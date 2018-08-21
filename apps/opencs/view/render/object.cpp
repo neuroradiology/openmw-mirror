@@ -1,8 +1,6 @@
 #include "object.hpp"
 
 #include <stdexcept>
-#include <string>
-#include <iostream>
 
 #include <osg/Depth>
 #include <osg/Group>
@@ -26,6 +24,7 @@
 #include "../../model/world/cellcoordinates.hpp"
 #include "../../model/prefs/state.hpp"
 
+#include <components/debug/debuglog.hpp>
 #include <components/resource/scenemanager.hpp>
 #include <components/sceneutil/lightutil.hpp>
 #include <components/sceneutil/lightmanager.hpp>
@@ -107,6 +106,14 @@ void CSVRender::Object::update()
         if (recordType == CSMWorld::UniversalId::Type_Light)
         {
             light = &dynamic_cast<const CSMWorld::Record<ESM::Light>& >(referenceables.getRecord(index)).get();
+            if (model.empty())
+                model = "marker_light.nif";
+        }
+
+        if (recordType == CSMWorld::UniversalId::Type_CreatureLevelledList)
+        {
+            if (model.empty())
+                model = "marker_creature.nif";
         }
 
         if (recordType != CSMWorld::UniversalId::Type_Npc && model.empty())
@@ -137,8 +144,8 @@ void CSVRender::Object::update()
         }
         catch (std::exception& e)
         {
-            std::cerr << e.what() << std::endl;
-            mBaseNode->addChild(createErrorCube());
+            // TODO: use error marker mesh
+            Log(Debug::Error) << e.what();
         }
     }
 
@@ -385,10 +392,10 @@ osg::ref_ptr<osg::Node> CSVRender::Object::makeRotateMarker (int axis)
                 indices[j] -= VertexCount;
         }
 
-        size_t offset = i * IndicesPerSegment;
+        size_t elementOffset = i * IndicesPerSegment;
         for (size_t j = 0; j < IndicesPerSegment; ++j)
         {
-            primitives->setElement(offset++, indices[IndexPattern[j]]);
+            primitives->setElement(elementOffset++, indices[IndexPattern[j]]);
         }
     }
 
