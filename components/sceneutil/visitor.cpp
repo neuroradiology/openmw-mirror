@@ -1,7 +1,5 @@
 #include "visitor.hpp"
 
-#include <iostream>
-
 #include <osg/Drawable>
 #include <osg/MatrixTransform>
 
