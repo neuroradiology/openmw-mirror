@@ -34,15 +34,6 @@ namespace Resource
 
 namespace MWRender
 {
-    class AtmosphereUpdater;
-    class AtmosphereNightUpdater;
-    class CloudUpdater;
-    class Sun;
-    class Moon;
-    class RainShooter;
-    class RainFader;
-    class AlphaFader;
-    class UnderwaterSwitchCallback;
 
     struct WeatherResult
     {
@@ -116,149 +107,58 @@ namespace MWRender
     class SkyManager
     {
     public:
-        SkyManager(osg::Group* parentNode, Resource::SceneManager* sceneManager);
-        ~SkyManager();
+        virtual ~SkyManager() {}
 
-        void update(float duration);
+        virtual void update(float duration) = 0;
 
-        void setEnabled(bool enabled);
+        virtual void setEnabled(bool enabled) = 0;
 
-        void setHour (double hour);
+        virtual void setDate (int day, int month) = 0;
         ///< will be called even when sky is disabled.
 
-        void setDate (int day, int month);
-        ///< will be called even when sky is disabled.
-
-        int getMasserPhase() const;
+        virtual int getMasserPhase() const = 0;
         ///< 0 new moon, 1 waxing or waning cresecent, 2 waxing or waning half,
         /// 3 waxing or waning gibbous, 4 full moon
 
-        int getSecundaPhase() const;
+        virtual int getSecundaPhase() const = 0;
         ///< 0 new moon, 1 waxing or waning cresecent, 2 waxing or waning half,
         /// 3 waxing or waning gibbous, 4 full moon
 
-        void setMoonColour (bool red);
+        virtual void setMoonColour (bool red) = 0;
         ///< change Secunda colour to red
 
-        void setWeather(const WeatherResult& weather);
+        virtual void setWeather(const WeatherResult& weather) = 0;
 
-        void sunEnable();
+        virtual void sunEnable() = 0;
 
-        void sunDisable();
+        virtual void sunDisable() = 0;
 
-        bool isEnabled();
+        virtual bool isEnabled() = 0;
 
-        bool hasRain();
+        virtual void setStormDirection(const osg::Vec3f& direction) = 0;
 
-        void setRainSpeed(float speed);
+        virtual void setSunDirection(const osg::Vec3f& direction) = 0;
 
-        void setStormDirection(const osg::Vec3f& direction);
+        virtual void setMasserState(const MoonState& state) = 0;
+        virtual void setSecundaState(const MoonState& state) = 0;
 
-        void setSunDirection(const osg::Vec3f& direction);
-
-        void setMasserState(const MoonState& state);
-        void setSecundaState(const MoonState& state);
-
-        void setGlareTimeOfDayFade(float val);
+        virtual void setGlareTimeOfDayFade(float val) = 0;
 
         /// Enable or disable the water plane (used to remove underwater weather particles)
-        void setWaterEnabled(bool enabled);
+        virtual void setWaterEnabled(bool enabled) = 0;
 
         /// Set height of water plane (used to remove underwater weather particles)
-        void setWaterHeight(float height);
+        virtual void setWaterHeight(float height) = 0;
 
-        void listAssetsToPreload(std::vector<std::string>& models, std::vector<std::string>& textures);
+        virtual void listAssetsToPreload(std::vector<std::string>& models, std::vector<std::string>& textures) = 0;
 
-        void setCamera(osg::Camera *camera);
+        virtual void setCamera(osg::Camera *camera) = 0;
 
-        void setRainIntensityUniform(osg::Uniform *uniform);
-
-    private:
-        void create();
-        ///< no need to call this, automatically done on first enable()
-
-        void createRain();
-        void destroyRain();
-        void switchUnderwaterRain();
-        void updateRainParameters();
-
-        Resource::SceneManager* mSceneManager;
-
-        osg::Camera *mCamera;
-        osg::Uniform *mRainIntensityUniform;
-
-        osg::ref_ptr<osg::Group> mRootNode;
-        osg::ref_ptr<osg::Group> mEarlyRenderBinRoot;
-
-        osg::ref_ptr<osg::PositionAttitudeTransform> mParticleNode;
-        osg::ref_ptr<osg::Node> mParticleEffect;
-        std::vector<osg::ref_ptr<AlphaFader> > mParticleFaders;
-        osg::ref_ptr<UnderwaterSwitchCallback> mUnderwaterSwitch;
-
-        osg::ref_ptr<osg::PositionAttitudeTransform> mCloudNode;
-
-        osg::ref_ptr<CloudUpdater> mCloudUpdater;
-        osg::ref_ptr<CloudUpdater> mCloudUpdater2;
-        osg::ref_ptr<osg::Node> mCloudMesh;
-        osg::ref_ptr<osg::Node> mCloudMesh2;
-
-        osg::ref_ptr<osg::Node> mAtmosphereDay;
-
-        osg::ref_ptr<osg::PositionAttitudeTransform> mAtmosphereNightNode;
-        float mAtmosphereNightRoll;
-        osg::ref_ptr<AtmosphereNightUpdater> mAtmosphereNightUpdater;
-
-        osg::ref_ptr<AtmosphereUpdater> mAtmosphereUpdater;
-
-        std::unique_ptr<Sun> mSun;
-        std::unique_ptr<Moon> mMasser;
-        std::unique_ptr<Moon> mSecunda;
-
-        osg::ref_ptr<osg::Group> mRainNode;
-        osg::ref_ptr<osgParticle::ParticleSystem> mRainParticleSystem;
-        osg::ref_ptr<RainShooter> mRainShooter;
-        osg::ref_ptr<RainFader> mRainFader;
-
-        bool mCreated;
-
-        bool mIsStorm;
-
-        int mDay;
-        int mMonth;
-
-        float mCloudAnimationTimer;
-
-        float mRainTimer;
-
-        osg::Vec3f mStormDirection;
-
-        // remember some settings so we don't have to apply them again if they didn't change
-        std::string mClouds;
-        std::string mNextClouds;
-        float mCloudBlendFactor;
-        float mCloudSpeed;
-        float mStarsOpacity;
-        osg::Vec4f mCloudColour;
-        osg::Vec4f mSkyColour;
-        osg::Vec4f mFogColour;
-
-        std::string mCurrentParticleEffect;
-
-        float mRemainingTransitionTime;
-
-        bool mRainEnabled;
-        std::string mRainEffect;
-        float mRainSpeed;
-        float mRainFrequency;
-        float mWindSpeed;
-
-        bool mEnabled;
-        bool mSunEnabled;
-
-        float mWeatherAlpha;
-
-        osg::Vec4f mMoonScriptColor;
+        virtual void setRainIntensityUniform(osg::Uniform *uniform) = 0;
     };
+
+
+    std::unique_ptr<SkyManager> createSkyManager(osg::Group* parentNode, Resource::SceneManager*);
 }
 
 #endif // GAME_RENDER_SKY_H
