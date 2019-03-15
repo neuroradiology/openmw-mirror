@@ -155,6 +155,10 @@ namespace MWRender
         virtual void setCamera(osg::Camera *camera) = 0;
 
         virtual void setRainIntensityUniform(osg::Uniform *uniform) = 0;
+
+        virtual void setSunHeight(float) {}
+        virtual void setWeather(int weatherID0, int weatherID1, float transitionFactor) {}
+        virtual void setCameraPos(osg::Vec3f pos) {}
     };
 
 
