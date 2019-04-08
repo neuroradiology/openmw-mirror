@@ -485,6 +485,19 @@ namespace MWMechanics
 
     bool makeFleeDecision(const MWWorld::Ptr& actor, const MWWorld::Ptr& enemy, float antiFleeRating)
     {
+		// Implement logic previously in canFight so we flee if enemy is right on top of us
+		if (actor.getClass().canWalk(actor) || actor.getClass().isBipedal(actor))
+		{
+			if (actor.getClass().getCreatureStats(actor).getMagicEffects().get(ESM::MagicEffect::Levitate).getMagnitude() <= 0)
+			{
+				if (!MWBase::Environment::get().getWorld()->isSwimming(actor))
+				{
+					if (getDistanceMinusHalfExtents(actor, enemy, true) <= 0.0f && MWBase::Environment::get().getWorld()->getLOS(actor,enemy))
+						return true;
+				}
+			}
+		}
+
         float fleeRating = vanillaRateFlee(actor, enemy);
         if (fleeRating < 100.0f)
             fleeRating = 0.0f;
