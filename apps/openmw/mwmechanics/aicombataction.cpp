@@ -447,18 +447,6 @@ namespace MWMechanics
             }
         }
 
-        if (!actor.getClass().canWalk(actor) && !actor.getClass().isBipedal(actor))
-            return true;
-
-        if (actor.getClass().getCreatureStats(actor).getMagicEffects().get(ESM::MagicEffect::Levitate).getMagnitude() > 0)
-            return true;
-
-        if (MWBase::Environment::get().getWorld()->isSwimming(actor))
-            return true;
-
-        if (getDistanceMinusHalfExtents(actor, enemy, true) <= 0.0f)
-            return false;
-
         return true;
     }
 
