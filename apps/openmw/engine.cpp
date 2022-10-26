@@ -13,6 +13,7 @@
 #include <components/debug/debuglog.hpp>
 #include <components/debug/gldebug.hpp>
 
+#include <components/misc/profiler.hpp>
 #include <components/misc/rng.hpp>
 
 #include <components/vfs/manager.hpp>
@@ -176,6 +177,7 @@ void OMW::Engine::executeLocalScripts()
 
 bool OMW::Engine::frame(float frametime)
 {
+    OPENMW_PROFILE_FUNC();
     const osg::Timer_t frameStart = mViewer->getStartTick();
     const unsigned int frameNumber = mViewer->getFrameStamp()->getFrameNumber();
     const osg::Timer* const timer = osg::Timer::instance();
@@ -337,7 +339,7 @@ bool OMW::Engine::frame(float frametime)
     mLuaWorker->allowUpdate(); // if there is a separate Lua thread, it starts the update now
 
     mViewer->renderingTraversals();
-
+    tracy::Profiler::SendFrameMark(nullptr);
     mLuaWorker->finishUpdate();
 
     return true;
@@ -941,6 +943,7 @@ void OMW::Engine::go()
                               std::min(frameRateLimiter.getLastFrameDuration(), maxSimulationInterval))
                               .count()
             * mEnvironment.getWorld()->getSimulationTimeScale();
+        ZoneScopedN("Update");
 
         mViewer->advance(simulationTime);
 

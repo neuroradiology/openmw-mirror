@@ -134,6 +134,10 @@ option(BOOST_STATIC "Link static build of Boost into the binaries" FALSE)
 option(SDL2_STATIC "Link static build of SDL into the binaries" FALSE)
 option(QT_STATIC "Link static build of Qt into the binaries" FALSE)
 
+option(OPENMW_USE_TRACY "Use Tracy profiler" ON)
+set ( TRACY_ENABLE ON)
+set ( TRACY_ON_DEMAND ON)
+
 option(OPENMW_USE_SYSTEM_BULLET "Use system provided bullet physics library" ON)
 if(OPENMW_USE_SYSTEM_BULLET)
     set(_bullet_static_default OFF)

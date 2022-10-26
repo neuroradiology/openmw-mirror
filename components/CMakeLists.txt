@@ -251,7 +251,7 @@ add_component_dir (esm4
 
 add_component_dir (misc
     constants utf8stream resourcehelpers rng messageformatparser weakcache thread
-    compression osguservalues color tuplemeta tuplehelpers
+    compression osguservalues color tuplemeta tuplehelpers profiler
     )
 
 add_component_dir (stereo
@@ -529,6 +529,7 @@ if(Boost_VERSION_STRING VERSION_GREATER_EQUAL 1.77.0)
 endif()
 
 target_link_libraries(components ${BULLET_LIBRARIES})
+target_link_libraries(components TracyClient)
 
 if (WIN32)
     target_link_libraries(components

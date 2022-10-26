@@ -17,6 +17,19 @@ macro(FetchContent_MakeAvailableExcludeFromAll)
     endforeach()
 endmacro()
 
+if(OPENMW_USE_TRACY)
+    cmake_minimum_required(VERSION 3.11) # for FetchContent
+    include(FetchContent)
+    FetchContent_Declare(tracy
+    GIT_REPOSITORY https://github.com/wolfpld/tracy.git
+    GIT_TAG a8511d357650282c6915f7aa9775e9c4945e42b5 #release 0.8.2
+    GIT_SHALLOW TRUE
+    GIT_PROGRESS TRUE
+    SOURCE_DIR fetched/tracy
+    )
+    FetchContent_MakeAvailableExcludeFromAll(tracy)
+endif()
+
 if(NOT OPENMW_USE_SYSTEM_BULLET)
     cmake_minimum_required(VERSION 3.11) # for FetchContent
 
