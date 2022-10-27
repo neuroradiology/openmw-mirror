@@ -17,7 +17,7 @@ macro(FetchContent_MakeAvailableExcludeFromAll)
     endforeach()
 endmacro()
 
-if(NOT OPENMW_USE_SYSTEM_TRACY)
+if(OPENMW_TRACY_ENABLE AND NOT OPENMW_USE_SYSTEM_TRACY)
     set(TRACY_ON_DEMAND ON)
     cmake_minimum_required(VERSION 3.11) # for FetchContent
     include(FetchContent)

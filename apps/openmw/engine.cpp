@@ -339,7 +339,7 @@ bool OMW::Engine::frame(float frametime)
     mLuaWorker->allowUpdate(); // if there is a separate Lua thread, it starts the update now
 
     mViewer->renderingTraversals();
-    tracy::Profiler::SendFrameMark(nullptr);
+    Profiler::sendFrameMark(nullptr);
     mLuaWorker->finishUpdate();
 
     return true;
@@ -943,7 +943,7 @@ void OMW::Engine::go()
                               std::min(frameRateLimiter.getLastFrameDuration(), maxSimulationInterval))
                               .count()
             * mEnvironment.getWorld()->getSimulationTimeScale();
-        ZoneScopedN("Update");
+        OPENMW_PROFILE_SCOPE("Update");
 
         mViewer->advance(simulationTime);
 

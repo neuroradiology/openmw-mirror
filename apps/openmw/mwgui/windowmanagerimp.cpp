@@ -1909,7 +1909,7 @@ namespace MWGui
             mViewer->advance(mViewer->getFrameStamp()->getSimulationTime());
 
             frameRateLimiter.limit();
-            tracy::Profiler::SendFrameMark(nullptr);
+            Profiler::sendFrameMark(nullptr);
         }
         mVideoWidget->stop();
 

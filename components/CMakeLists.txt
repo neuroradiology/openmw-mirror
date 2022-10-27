@@ -529,7 +529,9 @@ if(Boost_VERSION_STRING VERSION_GREATER_EQUAL 1.77.0)
 endif()
 
 target_link_libraries(components ${BULLET_LIBRARIES})
-target_link_libraries(components Tracy::TracyClient)
+if(OPENMW_TRACY_ENABLE)
+    target_link_libraries(components Tracy::TracyClient)
+endif()
 
 if (WIN32)
     target_link_libraries(components
