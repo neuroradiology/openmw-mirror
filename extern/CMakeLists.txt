@@ -17,12 +17,13 @@ macro(FetchContent_MakeAvailableExcludeFromAll)
     endforeach()
 endmacro()
 
-if(OPENMW_USE_TRACY)
+if(NOT OPENMW_USE_SYSTEM_TRACY)
+    set(TRACY_ON_DEMAND ON)
     cmake_minimum_required(VERSION 3.11) # for FetchContent
     include(FetchContent)
     FetchContent_Declare(tracy
     GIT_REPOSITORY https://github.com/wolfpld/tracy.git
-    GIT_TAG a8511d357650282c6915f7aa9775e9c4945e42b5 #release 0.8.2
+    GIT_TAG 5a1f5371b792c12aea324213e1dc738b2923ae21 #release 0.9
     GIT_SHALLOW TRUE
     GIT_PROGRESS TRUE
     SOURCE_DIR fetched/tracy

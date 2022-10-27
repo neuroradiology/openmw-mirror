@@ -197,6 +197,7 @@ namespace MWWorld
 
         void load(const std::filesystem::path& filepath, int& index, Loading::Listener* listener) override
         {
+            OPENMW_PROFILE_FUNC();
             const auto it
                 = mLoaders.find(Misc::StringUtils::lowerCase(Files::pathToUnicodeString(filepath.extension())));
             if (it != mLoaders.end())

@@ -529,7 +529,7 @@ if(Boost_VERSION_STRING VERSION_GREATER_EQUAL 1.77.0)
 endif()
 
 target_link_libraries(components ${BULLET_LIBRARIES})
-target_link_libraries(components TracyClient)
+target_link_libraries(components Tracy::TracyClient)
 
 if (WIN32)
     target_link_libraries(components
