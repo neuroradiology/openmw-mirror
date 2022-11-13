@@ -12,6 +12,7 @@
 #include <components/l10n/manager.hpp>
 
 #include <components/loadinglistener/loadinglistener.hpp>
+#include <components/misc/profiler.hpp>
 
 #include <components/files/conversion.hpp>
 #include <components/settings/settings.hpp>
@@ -145,6 +146,7 @@ MWState::StateManager::State MWState::StateManager::getState() const
 
 void MWState::StateManager::newGame(bool bypass)
 {
+    OPENMW_PROFILE_FUNC();
     cleanup();
 
     if (!bypass)
