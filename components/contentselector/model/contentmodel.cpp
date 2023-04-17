@@ -16,12 +16,13 @@ ContentSelectorModel::ContentModel::ContentModel(QObject* parent, QIcon warningI
     , mShowOMWScripts(showOMWScripts)
     , mMimeType("application/omwcontent")
     , mMimeTypes(QStringList() << mMimeType)
-    , mColumnCount(1)
+    , mColumnCount(2)
     , mDropActions(Qt::MoveAction)
 {
     setEncoding("win1252");
     uncheckAll();
 }
+
 
 ContentSelectorModel::ContentModel::~ContentModel()
 {
@@ -80,13 +81,13 @@ const ContentSelectorModel::EsmFile* ContentSelectorModel::ContentModel::item(co
     return nullptr;
 }
 
-QModelIndex ContentSelectorModel::ContentModel::indexFromItem(const EsmFile* item) const
+QModelIndex ContentSelectorModel::ContentModel::indexFromItem(const EsmFile* item, int colIndex) const
 {
     // workaround: non-const pointer cast for calls from outside contentmodel/contentselector
     EsmFile* non_const_file_ptr = const_cast<EsmFile*>(item);
 
     if (item)
-        return index(mFiles.indexOf(non_const_file_ptr), 0);
+        return index(mFiles.indexOf(non_const_file_ptr), colIndex);//0);
 
     return QModelIndex();
 }
@@ -157,7 +158,7 @@ QVariant ContentSelectorModel::ContentModel::data(const QModelIndex& index, int 
     {
         case Qt::DecorationRole:
         {
-            return isLoadOrderError(file) ? mWarningIcon : QVariant();
+            return isLoadOrderError(file) && column == 0 ? mWarningIcon : QVariant();
         }
 
         case Qt::BackgroundRole:
@@ -171,16 +172,18 @@ QVariant ContentSelectorModel::ContentModel::data(const QModelIndex& index, int 
 
         case Qt::ForegroundRole:
         {
-            if (isNew(file->fileName()))
-            {
-                return QVariant(QColor(Qt::black));
-            }
+            if (column == 1 && !isChecked(file->filePath()))
+                return QVariant(QColor(Qt::gray));
+            else if (isNew(file->fileName()))
+                    return QVariant(QColor(Qt::black));
             return QVariant();
         }
 
         case Qt::EditRole:
         case Qt::DisplayRole:
         {
+            if (column == 1)
+                return QVariant("As groundcover");
             if (column >= 0 && column <= EsmFile::FileProperty_GameFile)
                 return file->fileProperty(static_cast<EsmFile::FileProperty>(column));
 
@@ -192,8 +195,8 @@ QVariant ContentSelectorModel::ContentModel::data(const QModelIndex& index, int 
             switch (column)
             {
                 case 0:
-                case 1:
                     return QVariant(Qt::AlignLeft | Qt::AlignVCenter);
+                case 1:
                 case 2:
                 case 3:
                     return QVariant(Qt::AlignRight | Qt::AlignVCenter);
@@ -204,18 +207,37 @@ QVariant ContentSelectorModel::ContentModel::data(const QModelIndex& index, int 
 
         case Qt::ToolTipRole:
         {
-            if (column != 0)
-                return QVariant();
-
-            return toolTip(file);
+            switch (column)
+            {
+                case 0:
+                    return toolTip(file);
+                case 1:
+                {
+                    auto fileName = "\"<b>" + file->fileName() + "</b>\"";
+                    QString text("Use " + fileName + " as groundcover file. ");
+                    text += "<br>Groundcover objects are static objects which come from ESP files.";
+                    text += "That groundcover objects have no collisions, can not be moved or interacted with, ";
+                    text += "so they can be merged to pages and animated indifferently from distance from player.";
+                    text += "<br>Can be used only when " + fileName + " checked as content file first.";
+                    return text;
+                }
+                default:
+                    return QVariant();
+                    
+            }
         }
 
         case Qt::CheckStateRole:
         {
             if (file->isGameFile())
                 return QVariant();
-
-            return mCheckStates[file->filePath()];
+            switch (column)
+            {
+                case 0: return mCheckStates[file->filePath()];
+                case 1: return mGroundcoverCheckStates[file->filePath()];
+                default:
+                    return QVariant();
+            }
         }
 
         case Qt::UserRole:
@@ -241,6 +263,7 @@ bool ContentSelectorModel::ContentModel::setData(const QModelIndex& index, const
 
     EsmFile* file = item(index.row());
     QString fileName = file->fileName();
+    const int column = index.column();
     bool success = false;
 
     switch (role)
@@ -275,27 +298,33 @@ bool ContentSelectorModel::ContentModel::setData(const QModelIndex& index, const
 
         case Qt::CheckStateRole:
         {
+            bool isCheckedVar = column == 0 ? isChecked(file->filePath()) : isGroundcover(file->filePath());
+
             int checkValue = value.toInt();
             bool setState = false;
-            if ((checkValue == Qt::Checked) && !isChecked(file->filePath()))
+            if ((checkValue == Qt::Checked) && !isCheckedVar)
             {
                 setState = true;
                 success = true;
             }
-            else if ((checkValue == Qt::Checked) && isChecked(file->filePath()))
+            else if ((checkValue == Qt::Checked) && isCheckedVar)
                 setState = true;
             else if (checkValue == Qt::Unchecked)
                 setState = true;
 
             if (setState)
             {
-                setCheckState(file->filePath(), success);
+                if (column == 0)
+                    setCheckState(file->filePath(), success);
+                else if (column == 1)
+                    setGroundcoverState(file->filePath(), success);
                 emit dataChanged(index, index);
                 checkForLoadOrderErrors();
             }
             else
                 return success;
-
+             
+            
             for (EsmFile* file2 : mFiles)
             {
                 if (file2->gameFiles().contains(fileName, Qt::CaseInsensitive))
@@ -361,7 +390,7 @@ QMimeData* ContentSelectorModel::ContentModel::mimeData(const QModelIndexList& i
 
     for (const QModelIndex& index : indexes)
     {
-        if (!index.isValid())
+        if (!index.isValid() || index.column() > 0)
             continue;
 
         encodedData.append(item(index.row())->encodedData());
@@ -587,6 +616,14 @@ bool ContentSelectorModel::ContentModel::isChecked(const QString& filepath) cons
     return it.value() == Qt::Checked;
 }
 
+bool ContentSelectorModel::ContentModel::isGroundcover(const QString& filepath) const
+{
+    if (mGroundcoverCheckStates.contains(filepath))
+        return (mGroundcoverCheckStates[filepath] == Qt::Checked);
+
+    return false;
+}
+
 bool ContentSelectorModel::ContentModel::isEnabled(const QModelIndex& index) const
 {
     return (flags(index) & Qt::ItemIsEnabled);
@@ -618,10 +655,18 @@ bool ContentSelectorModel::ContentModel::isLoadOrderError(const EsmFile* file) c
     return mPluginsWithLoadOrderError.contains(file->filePath());
 }
 
-void ContentSelectorModel::ContentModel::setContentList(const QStringList& fileList)
+void ContentSelectorModel::ContentModel::setContentList(const QStringList& contentFileList, const QStringList& groundcoverFileList)
 {
     mPluginsWithLoadOrderError.clear();
     int previousPosition = -1;
+
+    // fileList contains only "content=" values
+    // groundcoverFileList only "groundcover=" values
+    auto files = contentFileList.toVector();
+    files.append(groundcoverFileList.toVector());
+    const QStringList& fileList = files.toList();
+
+
     for (const QString& filepath : fileList)
     {
         if (setCheckState(filepath, true))
@@ -637,6 +682,11 @@ void ContentSelectorModel::ContentModel::setContentList(const QStringList& fileL
             else
             {
                 previousPosition = filePosition;
+            }
+
+            if (groundcoverFileList.contains(filepath) && setGroundcoverState(filepath, true))
+            {
+                emit dataChanged(index(filePosition, 1, QModelIndex()), index(previousPosition, 1, QModelIndex()));
             }
         }
     }
@@ -730,7 +780,7 @@ bool ContentSelectorModel::ContentModel::setCheckState(const QString& filepath, 
         state = Qt::Checked;
 
     mCheckStates[filepath] = state;
-    emit dataChanged(indexFromItem(item(filepath)), indexFromItem(item(filepath)));
+    emit dataChanged(indexFromItem(item(filepath)), indexFromItem(item(filepath), 1));
 
     if (file->isGameFile())
         refreshModel();
@@ -754,6 +804,8 @@ bool ContentSelectorModel::ContentModel::setCheckState(const QString& filepath, 
     // otherwise, if we're unchecking an item (or the file is a game file) ensure all downstream files are unchecked.
     if (state == Qt::Unchecked)
     {
+        setGroundcoverState(filepath, false);
+
         for (const EsmFile* downstreamFile : mFiles)
         {
             QFileInfo fileInfo(filepath);
@@ -762,9 +814,12 @@ bool ContentSelectorModel::ContentModel::setCheckState(const QString& filepath, 
             if (downstreamFile->gameFiles().contains(filename, Qt::CaseInsensitive))
             {
                 if (mCheckStates.contains(downstreamFile->filePath()))
+                {
                     mCheckStates[downstreamFile->filePath()] = Qt::Unchecked;
+                    mGroundcoverCheckStates[downstreamFile->filePath()] = Qt::Unchecked;
+                }
 
-                emit dataChanged(indexFromItem(downstreamFile), indexFromItem(downstreamFile));
+                emit dataChanged(indexFromItem(downstreamFile), indexFromItem(downstreamFile, 1));
             }
         }
     }
@@ -772,15 +827,51 @@ bool ContentSelectorModel::ContentModel::setCheckState(const QString& filepath, 
     return true;
 }
 
-ContentSelectorModel::ContentFileList ContentSelectorModel::ContentModel::checkedItems() const
+bool ContentSelectorModel::ContentModel::setGroundcoverState(const QString& filepath, bool checkState)
+{
+    if (filepath.isEmpty())
+        return false;
+
+    const EsmFile* file = item(filepath);
+
+    if (!file)
+        return false;
+
+    Qt::CheckState state = Qt::Unchecked;
+
+    if (checkState && isChecked(filepath))
+        state = Qt::Checked;
+
+    mGroundcoverCheckStates[filepath] = state;
+    emit dataChanged(indexFromItem(item(filepath), 1), indexFromItem(item(filepath), 1));
+
+    if (file->isGameFile())
+        refreshModel();
+
+    return true;
+}
+
+ContentSelectorModel::ContentFileList ContentSelectorModel::ContentModel::checkedContentItems() const
 {
     ContentFileList list;
 
     // TODO:
     // First search for game files and next addons,
     // so we get more or less correct game files vs addons order.
+
     for (EsmFile* file : mFiles)
-        if (isChecked(file->filePath()))
+        if (isChecked(file->filePath()) && !isGroundcover(file->filePath()))
+            list << file;
+
+    return list;
+}
+
+ContentSelectorModel::ContentFileList ContentSelectorModel::ContentModel::checkedGroundcoverItems() const
+{
+    ContentFileList list;
+
+    for (EsmFile* file : mFiles)
+        if (isGroundcover(file->filePath()))
             list << file;
 
     return list;

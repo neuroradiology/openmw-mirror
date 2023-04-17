@@ -29,15 +29,16 @@ namespace ContentSelectorView
         void sortFiles();
         bool containsDataFiles(const QString& path);
         void clearFiles();
-        void setProfileContent(const QStringList& fileList);
+        void setProfileContent(const QStringList& fileList, const QStringList& groundcoverList);
 
         void clearCheckStates();
         void setEncoding(const QString& encoding);
-        void setContentList(const QStringList& list);
+        void setContentList(const QStringList& contentList, const QStringList& groundcoverList);
 
-        ContentSelectorModel::ContentFileList selectedFiles() const;
+        ContentSelectorModel::ContentFileList selectedContentFiles() const;
+        ContentSelectorModel::ContentFileList selectedGroundcoverFiles() const;
 
-        void setGameFile(const QString& filename = QString(""));
+        void setGameFile(const QString& filename = QString(""), bool isGroundcover = false);
 
         bool isGamefileSelected() const { return ui.gameFileView->currentIndex() > 0; }
 

@@ -11,6 +11,7 @@
 const char Config::GameSettings::sArchiveKey[] = "fallback-archive";
 const char Config::GameSettings::sContentKey[] = "content";
 const char Config::GameSettings::sDirectoryKey[] = "data";
+const char Config::GameSettings::sGroundcoverKey[] = "groundcover";
 
 namespace
 {
@@ -494,8 +495,7 @@ bool Config::GameSettings::hasMaster()
     return result;
 }
 
-void Config::GameSettings::setContentList(
-    const QStringList& dirNames, const QStringList& archiveNames, const QStringList& fileNames)
+void Config::GameSettings::setContentList(const QStringList& dirNames, const QStringList& archiveNames, const QStringList& fileNames, const QStringList& groundcoverNames)
 {
     auto const reset = [this](const char* key, const QStringList& list) {
         remove(key);
@@ -506,6 +506,7 @@ void Config::GameSettings::setContentList(
     reset(sDirectoryKey, dirNames);
     reset(sArchiveKey, archiveNames);
     reset(sContentKey, fileNames);
+    reset(sGroundcoverKey, groundcoverNames);
 }
 
 QStringList Config::GameSettings::getDataDirs() const
@@ -523,6 +524,12 @@ QStringList Config::GameSettings::getContentList() const
 {
     // QMap returns multiple rows in LIFO order, so need to reverse
     return reverse(values(sContentKey));
+}
+
+QStringList Config::GameSettings::getGroundcoverList() const
+{
+    // QMap returns multiple rows in LIFO order, so need to reverse
+    return reverse(values(sGroundcoverKey));
 }
 
 void Config::GameSettings::clear()

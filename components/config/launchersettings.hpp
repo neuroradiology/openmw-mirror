@@ -41,6 +41,7 @@ namespace Config
             QStringList mArchives;
             QStringList mData;
             QStringList mContent;
+            QStringList mGroundcover;
         };
 
         struct Profiles
@@ -63,7 +64,7 @@ namespace Config
 
         /// Create a Content List (or replace if it already exists)
         void setContentList(const QString& contentListName, const QStringList& dirNames,
-            const QStringList& archiveNames, const QStringList& fileNames);
+            const QStringList& archiveNames, const QStringList& fileNames, const QStringList& groundcoverNames);
 
         void removeContentList(const QString& value) { mProfiles.mValues.erase(value); }
 
@@ -74,6 +75,7 @@ namespace Config
         QStringList getDataDirectoryList(const QString& contentListName) const;
         QStringList getArchiveList(const QString& contentListName) const;
         QStringList getContentListFiles(const QString& contentListName) const;
+        QStringList getGroundcoverFiles(const QString& contentListName) const;
 
         bool isFirstRun() const { return mGeneral.mFirstRun; }
 

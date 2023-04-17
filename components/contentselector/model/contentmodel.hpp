@@ -49,7 +49,7 @@ namespace ContentSelectorModel
         bool containsDataFiles(const QString& path);
         void clearFiles();
 
-        QModelIndex indexFromItem(const EsmFile* item) const;
+        QModelIndex indexFromItem(const EsmFile* item, int colIndex = 0) const;
         const EsmFile* item(const QString& name) const;
         const EsmFile* item(int row) const;
         EsmFile* item(int row);
@@ -57,18 +57,21 @@ namespace ContentSelectorModel
 
         bool isEnabled(const QModelIndex& index) const;
         bool isChecked(const QString& filepath) const;
+        bool isGroundcover(const QString& filepath) const;
         bool setCheckState(const QString& filepath, bool isChecked);
+        bool setGroundcoverState(const QString& filepath, bool isChecked);
         bool isNew(const QString& filepath) const;
         void setNew(const QString& filepath, bool isChecked);
-        void setContentList(const QStringList& fileList);
-        ContentFileList checkedItems() const;
+        void setContentList(const QStringList& contentFileList, const QStringList& groundcoverFileList);
+        ContentFileList checkedContentItems() const;
+        ContentFileList checkedGroundcoverItems() const;
         void uncheckAll();
 
         void refreshModel();
 
         /// Checks all plug-ins for load order errors and updates mPluginsWithLoadOrderError with plug-ins with issues
         void checkForLoadOrderErrors();
-
+        
     private:
         void addFile(EsmFile* file);
 
@@ -84,6 +87,7 @@ namespace ContentSelectorModel
         ContentFileList mFiles;
         QStringList mArchives;
         QHash<QString, Qt::CheckState> mCheckStates;
+        QHash<QString, Qt::CheckState> mGroundcoverCheckStates;
         QHash<QString, bool> mNewFiles;
         QSet<QString> mPluginsWithLoadOrderError;
         QString mEncoding;

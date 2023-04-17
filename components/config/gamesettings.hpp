@@ -79,8 +79,9 @@ namespace Config
         bool writeFileWithComments(QFile& file);
 
         QStringList getArchiveList() const;
-        void setContentList(const QStringList& dirNames, const QStringList& archiveNames, const QStringList& fileNames);
+        void setContentList(const QStringList& dirNames, const QStringList& archiveNames, const QStringList& fileNames, const QStringList& groundcoverNames);
         QStringList getContentList() const;
+        QStringList getGroundcoverList() const;
 
         void clear();
 
@@ -97,6 +98,7 @@ namespace Config
         static const char sArchiveKey[];
         static const char sContentKey[];
         static const char sDirectoryKey[];
+        static const char sGroundcoverKey[];
 
         static bool isOrderedLine(const QString& line);
     };
