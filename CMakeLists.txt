@@ -55,6 +55,7 @@ option(BUILD_BENCHMARKS         "Build benchmarks with Google Benchmark" OFF)
 option(BUILD_NAVMESHTOOL        "Build navmesh tool" ON)
 option(BUILD_BULLETOBJECTTOOL   "Build Bullet object tool" ON)
 option(BUILD_OPENCS_TESTS       "Build OpenMW Construction Set tests" OFF)
+option(BUILD_TOOL_TESTS         "Build OpenMW related tool tests" OFF)
 
 set(OpenGL_GL_PREFERENCE LEGACY)  # Use LEGACY as we use GL2; GLNVD is for GL3 and up.
 
@@ -363,6 +364,12 @@ if (USE_SYSTEM_TINYXML)
     include_directories(SYSTEM ${TinyXML_INCLUDE_DIRS})
 endif()
 
+# CXXOPTS
+option(OPENMW_USE_SYSTEM_CXXOPTS "Use system provided cxxopts library" ON)
+if(OPENMW_USE_SYSTEM_CXXOPTS)
+    find_package(cxxopts CONFIG REQUIRED)
+endif()
+
 # Platform specific
 if (WIN32)
     if(NOT MINGW)
@@ -655,7 +662,7 @@ if (BUILD_LAUNCHER)
     add_subdirectory( apps/launcher )
 endif()
 
-if (BUILD_MWINIIMPORTER)
+if (BUILD_MWINIIMPORTER OR BUILD_TOOL_TESTS)
     add_subdirectory( apps/mwiniimporter )
 endif()
 
@@ -694,6 +701,10 @@ endif()
 
 if (BUILD_OPENCS_TESTS)
     add_subdirectory(apps/opencs_tests)
+endif()
+
+if (BUILD_TOOL_TESTS)
+    add_subdirectory( apps/mwiniimporter_tests )
 endif()
 
 if (WIN32)
