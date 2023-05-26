@@ -1036,6 +1036,7 @@ add_cmake_opts -DOPENMW_MP_BUILD=on
 add_cmake_opts -DCMAKE_INSTALL_PREFIX="${INSTALL_PREFIX}"
 add_cmake_opts -DOPENMW_USE_SYSTEM_SQLITE3=OFF
 add_cmake_opts -DOPENMW_USE_SYSTEM_YAML_CPP=OFF
+add_cmake_opts -DOPENMW_USE_SYSTEM_CLI11=OFF
 if [ ! -z $CI ]; then
 	case $STEP in
 		components )
@@ -1122,6 +1123,7 @@ fi
 if [ -n "${TEST_FRAMEWORK}" ]; then
 	add_cmake_opts -DBUILD_UNITTESTS=ON
 	add_cmake_opts -DBUILD_OPENCS_TESTS=ON
+	add_cmake_opts -DBUILD_TOOL_TESTS=ON
 fi
 
 if [ -n "$ACTIVATE_MSVC" ]; then
