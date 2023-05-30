@@ -189,6 +189,7 @@ bool OMW::Engine::frame(float frametime)
     {
         // update input
         {
+            OPENMW_PROFILE_SCOPE("Input");
             ScopedProfile<UserStatsType::Input> profile(frameStart, frameNumber, *timer, *stats);
             mInputManager->update(frametime, false);
         }
@@ -198,6 +199,7 @@ bool OMW::Engine::frame(float frametime)
         // changing widget textures (fixed in MyGUI 3.3.2), and destroyed widgets will not be deleted (not fixed yet,
         // https://github.com/MyGUI/mygui/issues/21)
         {
+            OPENMW_PROFILE_SCOPE("Sound");
             ScopedProfile<UserStatsType::Sound> profile(frameStart, frameNumber, *timer, *stats);
 
             if (!mWindowManager->isWindowVisible())
@@ -217,6 +219,7 @@ bool OMW::Engine::frame(float frametime)
         bool paused = mWindowManager->containsMode(MWGui::GM_MainMenu);
 
         {
+            OPENMW_PROFILE_SCOPE("LuaSyncUpdate");
             ScopedProfile<UserStatsType::LuaSyncUpdate> profile(frameStart, frameNumber, *timer, *stats);
             // Should be called after input manager update and before any change to the game world.
             // It applies to the game world queued changes from the previous frame.
@@ -225,6 +228,7 @@ bool OMW::Engine::frame(float frametime)
 
         // update game state
         {
+            OPENMW_PROFILE_SCOPE("State");
             ScopedProfile<UserStatsType::State> profile(frameStart, frameNumber, *timer, *stats);
             mStateManager->update(frametime);
         }
@@ -232,6 +236,7 @@ bool OMW::Engine::frame(float frametime)
         bool guiActive = mWindowManager->isGuiMode();
 
         {
+            OPENMW_PROFILE_SCOPE("Script");
             ScopedProfile<UserStatsType::Script> profile(frameStart, frameNumber, *timer, *stats);
 
             if (mStateManager->getState() != MWBase::StateManager::State_NoGame)
@@ -261,6 +266,7 @@ bool OMW::Engine::frame(float frametime)
 
         // update mechanics
         {
+            OPENMW_PROFILE_SCOPE("Mechanics");
             ScopedProfile<UserStatsType::Mechanics> profile(frameStart, frameNumber, *timer, *stats);
 
             if (mStateManager->getState() != MWBase::StateManager::State_NoGame)
@@ -278,6 +284,7 @@ bool OMW::Engine::frame(float frametime)
 
         // update physics
         {
+            OPENMW_PROFILE_SCOPE("Physics");
             ScopedProfile<UserStatsType::Physics> profile(frameStart, frameNumber, *timer, *stats);
 
             if (mStateManager->getState() != MWBase::StateManager::State_NoGame)
@@ -288,6 +295,7 @@ bool OMW::Engine::frame(float frametime)
 
         // update world
         {
+            OPENMW_PROFILE_SCOPE("World");
             ScopedProfile<UserStatsType::World> profile(frameStart, frameNumber, *timer, *stats);
 
             if (mStateManager->getState() != MWBase::StateManager::State_NoGame)
@@ -298,6 +306,7 @@ bool OMW::Engine::frame(float frametime)
 
         // update GUI
         {
+            OPENMW_PROFILE_SCOPE("Gui");
             ScopedProfile<UserStatsType::Gui> profile(frameStart, frameNumber, *timer, *stats);
             mWindowManager->update(frametime);
         }
@@ -328,17 +337,27 @@ bool OMW::Engine::frame(float frametime)
         mLuaManager->reportStats(frameNumber, *stats);
     }
 
-    mViewer->eventTraversal();
-    mViewer->updateTraversal();
+    {
+        OPENMW_PROFILE_SCOPE("Viewer event traversal");
+        mViewer->eventTraversal();
+    }
 
     {
+        OPENMW_PROFILE_SCOPE("Viewer update traversal");
+        mViewer->updateTraversal();
+    }
+
+    {
+        OPENMW_PROFILE_SCOPE("Window Manager");
         ScopedProfile<UserStatsType::WindowManager> profile(frameStart, frameNumber, *timer, *stats);
         mWorld->updateWindowManager();
     }
 
     mLuaWorker->allowUpdate(); // if there is a separate Lua thread, it starts the update now
-
-    mViewer->renderingTraversals();
+    {
+        OPENMW_PROFILE_SCOPE("Viewer rendering traversal");
+        mViewer->renderingTraversals();
+    }
     Profiler::sendFrameMark(nullptr);
     mLuaWorker->finishUpdate();
 
@@ -974,8 +993,10 @@ void OMW::Engine::go()
                     camera->getStats()->report(stats, reportFrameNumber);
             }
         }
-
-        frameRateLimiter.limit();
+        {
+            OPENMW_PROFILE_SCOPE("frame limiter");
+            frameRateLimiter.limit();
+        }
     }
 
     mLuaWorker->join();

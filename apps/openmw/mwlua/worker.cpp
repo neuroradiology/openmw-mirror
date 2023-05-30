@@ -4,6 +4,7 @@
 
 #include <apps/openmw/profile.hpp>
 
+#include <components/misc/profiler.hpp>
 #include <components/settings/values.hpp>
 
 #include <osgViewer/Viewer>
@@ -65,6 +66,7 @@ namespace MWLua
 
     void Worker::update()
     {
+        OPENMW_PROFILE_SCOPE("Lua");
         const osg::Timer_t frameStart = mViewer.getStartTick();
         const unsigned int frameNumber = mViewer.getFrameStamp()->getFrameNumber();
         OMW::ScopedProfile<OMW::UserStatsType::Lua> profile(
