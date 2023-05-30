@@ -162,6 +162,7 @@ option(OPENMW_TRACY_ENABLE "enables tracy profiling" ON)
 if(OPENMW_TRACY_ENABLE)
     option(OPENMW_USE_SYSTEM_TRACY "Use system provided Tracy library" OFF)
     if(OPENMW_USE_SYSTEM_TRACY)
+        set(TRACY_ON_DEMAND ON) #this makes it that capture only starts once the tracy app is connected
         find_package(Tracy CONFIG REQUIRED)
     endif()
 endif()
