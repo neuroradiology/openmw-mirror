@@ -16,7 +16,9 @@
 #include <osgUtil/LineSegmentIntersector>
 
 #include <osgViewer/Viewer>
-
+#ifdef TRACY_ENABLE
+#include <tracy/TracyC.h>
+#endif
 #include <components/nifosg/nifloader.hpp>
 
 #include <components/debug/debuglog.hpp>
@@ -45,6 +47,7 @@
 #include <components/sceneutil/writescene.hpp>
 
 #include <components/misc/constants.hpp>
+#include <components/misc/profiler.hpp>
 
 #include <components/terrain/quadtreeworld.hpp>
 #include <components/terrain/terraingrid.hpp>
@@ -95,6 +98,12 @@ namespace MWRender
         {
             mOpaqueTextureUnit = mSceneManager->getShaderManager().reserveGlobalTextureUnits(
                 Shader::ShaderManager::Slot::OpaqueDepthTexture);
+        }
+
+        void operator()(osg::Node* node, osg::NodeVisitor* nv) override
+        {
+            OPENMW_PROFILE_SCOPE("Scenegraph Cull");
+            SceneUtil::StateSetUpdater::operator()(node, nv);
         }
 
         void setDefaults(osg::StateSet* stateset) override
@@ -161,6 +170,12 @@ namespace MWRender
             , mWindSpeed(0.f)
             , mSkyBlendingStartCoef(Settings::Manager::getFloat("sky blending start", "Fog"))
         {
+        }
+
+        void operator()(osg::Node* node, osg::NodeVisitor* nv) override
+        {
+            OPENMW_PROFILE_SCOPE("Scenegraph Update");
+            SceneUtil::StateSetUpdater::operator()(node, nv);
         }
 
         void setDefaults(osg::StateSet* stateset) override
@@ -301,6 +316,60 @@ namespace MWRender
     private:
         Resource::ResourceSystem* mResourceSystem;
     };
+
+    static void setupProfiling(osg::Group* root)
+    {
+        // We create two cameras, one that will render at the very start of the frame, and one at the very end, to
+        // profile between those two events.
+#ifdef TRACY_ENABLE
+        static TracyCZoneCtx tracyCtx;
+
+        class CameraCallBackStart : public osg::Camera::DrawCallback
+        {
+        public:
+            CameraCallBackStart(TracyCZoneCtx& ctx)
+                : mCtx(ctx)
+            {
+            }
+            void operator()(osg::RenderInfo& renderInfo) const override
+            {
+                TracyCZoneN(ctx, "render", true);
+                mCtx = ctx;
+            }
+
+        protected:
+            TracyCZoneCtx& mCtx;
+        };
+
+        class CameraCallBackEnd : public osg::Camera::DrawCallback
+        {
+        public:
+            CameraCallBackEnd(TracyCZoneCtx& ctx)
+                : mCtx(ctx)
+            {
+            }
+            void operator()(osg::RenderInfo& renderInfo) const override { TracyCZoneEnd(mCtx); }
+
+        protected:
+            TracyCZoneCtx& mCtx;
+        };
+
+        {
+            osg::ref_ptr<osg::Camera> camera = new osg::Camera;
+            camera->setRenderOrder(osg::Camera::PRE_RENDER, std::numeric_limits<int>::lowest());
+            root->addChild(camera);
+            camera->setClearMask(0);
+            camera->setInitialDrawCallback(new CameraCallBackStart(tracyCtx));
+        }
+        {
+            osg::ref_ptr<osg::Camera> camera = new osg::Camera;
+            camera->setRenderOrder(osg::Camera::POST_RENDER, std::numeric_limits<int>::max());
+            root->addChild(camera);
+            camera->setClearMask(0);
+            camera->setFinalDrawCallback(new CameraCallBackEnd(tracyCtx));
+        }
+#endif
+    }
 
     RenderingManager::RenderingManager(osgViewer::Viewer* viewer, osg::ref_ptr<osg::Group> rootNode,
         Resource::ResourceSystem* resourceSystem, SceneUtil::WorkQueue* workQueue,
@@ -570,6 +639,7 @@ namespace MWRender
         updateProjectionMatrix();
 
         mViewer->getCamera()->setClearMask(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
+        setupProfiling(rootNode);
     }
 
     RenderingManager::~RenderingManager()

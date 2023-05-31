@@ -39,7 +39,7 @@ namespace SceneUtil
         StateSetUpdater();
         StateSetUpdater(const StateSetUpdater& copy, const osg::CopyOp& copyop);
 
-        void operator()(osg::Node* node, osg::NodeVisitor* nv);
+        virtual void operator()(osg::Node* node, osg::NodeVisitor* nv);
 
         /// Apply state - to override in derived classes
         /// @note Due to the double buffering approach you *have* to apply all state
