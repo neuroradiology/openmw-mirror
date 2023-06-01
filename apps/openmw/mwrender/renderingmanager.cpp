@@ -17,6 +17,9 @@
 
 #include <osgViewer/Viewer>
 #ifdef TRACY_ENABLE
+#include <osg/GL>
+#include <osg/GLExtensions>
+
 #include <tracy/TracyC.h>
 #endif
 #include <components/nifosg/nifloader.hpp>
@@ -323,21 +326,45 @@ namespace MWRender
         // profile between those two events.
 #ifdef TRACY_ENABLE
         static TracyCZoneCtx tracyCtx;
+        static std::unique_ptr<Profiler::GpuCtx> tracyGpuCtx_ptr;
 
-        class CameraCallBackStart : public osg::Camera::DrawCallback
+        class CameraCallbackStart : public osg::Camera::DrawCallback
         {
         public:
-            CameraCallBackStart(TracyCZoneCtx& ctx)
+            CameraCallbackStart(TracyCZoneCtx& ctx)
                 : mCtx(ctx)
             {
             }
             void operator()(osg::RenderInfo& renderInfo) const override
             {
-                TracyCZoneN(ctx, "render", true);
+                auto state = renderInfo.getState();
+                osg::GLExtensions* ext = osg::GLExtensions::Get(state->getContextID(), true);
+
+                if (!mContextInit)
+                {
+                    mContextInit = true;
+                    if (ext)
+                    {
+                        tracyGpuCtx_ptr = std::make_unique<Profiler::GpuCtx>(ext);
+                    }
+                }
+
+                if (tracyGpuCtx_ptr)
+                {
+                    using namespace tracy;
+                    unsigned int queryId = tracyGpuCtx_ptr->NextQueryId();
+                    ext->glQueryCounter(tracyGpuCtx_ptr->TranslateOpenGlQueryId(queryId), GL_TIMESTAMP);
+                    static constexpr tracy::SourceLocationData TracyConcat(
+                        __tracy_gpu_source_location, 0){ "GPU", __FUNCTION__, __FILE__, (uint32_t)0, 0 };
+                    auto sourceLoc = &TracyConcat(__tracy_gpu_source_location, 0);
+                    ___tracy_emit_gpu_zone_begin({ (uint64_t)sourceLoc, uint16_t(queryId), tracyGpuCtx_ptr->GetId() });
+                }
+                TracyCZoneN(ctx, "Draw", true);
                 mCtx = ctx;
             }
 
         protected:
+            mutable bool mContextInit = false;
             TracyCZoneCtx& mCtx;
         };
 
@@ -348,7 +375,20 @@ namespace MWRender
                 : mCtx(ctx)
             {
             }
-            void operator()(osg::RenderInfo& renderInfo) const override { TracyCZoneEnd(mCtx); }
+            void operator()(osg::RenderInfo& renderInfo) const override
+            {
+                auto state = renderInfo.getState();
+                osg::GLExtensions* ext = osg::GLExtensions::Get(state->getContextID(), true);
+
+                if (tracyGpuCtx_ptr)
+                {
+                    unsigned int queryId = tracyGpuCtx_ptr->NextQueryId();
+                    ext->glQueryCounter(tracyGpuCtx_ptr->TranslateOpenGlQueryId(queryId), GL_TIMESTAMP);
+                    ___tracy_emit_gpu_zone_end({ uint16_t(queryId), tracyGpuCtx_ptr->GetId() });
+                    tracyGpuCtx_ptr->Collect();
+                }
+                TracyCZoneEnd(mCtx);
+            }
 
         protected:
             TracyCZoneCtx& mCtx;
@@ -359,7 +399,7 @@ namespace MWRender
             camera->setRenderOrder(osg::Camera::PRE_RENDER, std::numeric_limits<int>::lowest());
             root->addChild(camera);
             camera->setClearMask(0);
-            camera->setInitialDrawCallback(new CameraCallBackStart(tracyCtx));
+            camera->setInitialDrawCallback(new CameraCallbackStart(tracyCtx));
         }
         {
             osg::ref_ptr<osg::Camera> camera = new osg::Camera;
