@@ -315,20 +315,6 @@ namespace MWRender
         Resource::ResourceSystem* mResourceSystem;
     };
 
-#define OPENMW_PROFILE_GENSOURCELOC(_Name_)                                                                            \
-    static constexpr tracy::SourceLocationData TracyConcat(                                                            \
-        __tracy_gpu_source_location, __LINE__){ _Name_, __FUNCTION__, __FILE__, (uint32_t)__LINE__, 0 };               \
-    auto sourceLoc = &TracyConcat(__tracy_gpu_source_location, __LINE__);
-
-    static void setupProfiling(osg::Group* root)
-    {
-        // We create two cameras, one that will render at the very start of the frame, and one at the very end, to
-        // profile between those two events.
-#ifdef TRACY_ENABLE
-        OPENMW_PROFILE8SUBGRAPH_DRAW(root, "Draw", "GPU");
-#endif
-    }
-
     RenderingManager::RenderingManager(osgViewer::Viewer* viewer, osg::ref_ptr<osg::Group> rootNode,
         Resource::ResourceSystem* resourceSystem, SceneUtil::WorkQueue* workQueue,
         DetourNavigator::Navigator& navigator, const MWWorld::GroundcoverStore& groundcoverStore,
@@ -597,7 +583,8 @@ namespace MWRender
         updateProjectionMatrix();
 
         mViewer->getCamera()->setClearMask(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
-        setupProfiling(rootNode);
+        OPENMW_PROFILE8SUBGRAPH_DRAW(rootNode, "Draw", "GPU");
+        Profiler::addGpuProfileCollector(rootNode);
     }
 
     RenderingManager::~RenderingManager()

@@ -52,6 +52,9 @@ namespace Profiler
         osg::GLExtensions* mExt;
     };
 
+    // Should be added only to the root of the entire graph, so the collection is only done once per frame
+    void addGpuProfileCollector(osg::Group* root);
+
     void profileSubGraphDraw(osg::Group* root, const char cpuScopeName[], TracyCZoneCtx& tracyCtx,
         const tracy::SourceLocationData* sourceLocation);
 

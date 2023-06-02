@@ -9,6 +9,7 @@
 
 namespace Profiler
 {
+#ifdef TRACY_ENABLE
 
     thread_local std::unique_ptr<Profiler::GpuCtx> tracyGpuCtx_ptr;
 
@@ -105,7 +106,6 @@ namespace Profiler
     void profileSubGraphDraw(osg::Group* root, const char cpuScopeName[], TracyCZoneCtx& tracyCtx,
         const tracy::SourceLocationData* sourceLocation)
     {
-#ifdef TRACY_ENABLE
 
         class CameraCallbackStart : public osg::Camera::DrawCallback
         {
@@ -165,7 +165,6 @@ namespace Profiler
                     unsigned int queryId = tracyGpuCtx_ptr->NextQueryId();
                     ext->glQueryCounter(tracyGpuCtx_ptr->TranslateOpenGlQueryId(queryId), GL_TIMESTAMP);
                     ___tracy_emit_gpu_zone_end({ uint16_t(queryId), tracyGpuCtx_ptr->GetId() });
-                    tracyGpuCtx_ptr->Collect();
                 }
                 TracyCZoneEnd(mCtx);
             }
@@ -188,6 +187,28 @@ namespace Profiler
             camera->setClearMask(0);
             camera->setFinalDrawCallback(new CameraCallBackEnd(tracyCtx));
         }
-#endif
     }
+
+    void addGpuProfileCollector(osg::Group* root)
+    {
+        class CameraCollectGpu : public osg::Camera::DrawCallback
+        {
+            void operator()(osg::RenderInfo& renderInfo) const override
+            {
+                if (tracyGpuCtx_ptr)
+                {
+                    tracyGpuCtx_ptr->Collect();
+                }
+            }
+        };
+
+        osg::ref_ptr<osg::Camera> camera = new osg::Camera;
+        camera->setRenderOrder(osg::Camera::POST_RENDER, std::numeric_limits<int>::max());
+        root->addChild(camera);
+        camera->setClearMask(0);
+        camera->setFinalDrawCallback(new CameraCollectGpu());
+    }
+
+#endif
+
 }
