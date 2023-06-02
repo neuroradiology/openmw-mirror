@@ -1,0 +1,193 @@
+#include "profiler.hpp"
+
+#ifdef TRACY_ENABLE
+#include <osg/GL>
+#include <osg/GLExtensions>
+
+#include <tracy/TracyC.h>
+#endif
+
+namespace Profiler
+{
+
+    thread_local std::unique_ptr<Profiler::GpuCtx> tracyGpuCtx_ptr;
+
+    GpuCtx::GpuCtx(osg::GLExtensions* ext)
+        : m_context(tracy::GetGpuCtxCounter().fetch_add(1, std::memory_order_relaxed))
+        , m_head(0)
+        , m_tail(0)
+        , mExt(ext)
+    {
+        using namespace tracy;
+        assert(m_context != 255);
+
+        mExt->glGenQueries(QueryCount, m_query);
+
+        int64_t tgpu;
+        mExt->glGetInteger64v(GL_TIMESTAMP, &tgpu);
+        int64_t tcpu = tracy::Profiler::GetTime();
+
+        GLint bits;
+        mExt->glGetQueryiv(GL_TIMESTAMP, GL_QUERY_COUNTER_BITS_ARB, &bits);
+
+        const float period = 1.f;
+        const auto thread = GetThreadHandle();
+        TracyLfqPrepare(QueueType::GpuNewContext);
+        MemWrite(&item->gpuNewContext.cpuTime, tcpu);
+        MemWrite(&item->gpuNewContext.gpuTime, tgpu);
+        MemWrite(&item->gpuNewContext.thread, thread);
+        MemWrite(&item->gpuNewContext.period, period);
+        MemWrite(&item->gpuNewContext.context, m_context);
+        MemWrite(&item->gpuNewContext.flags, uint8_t(0));
+        MemWrite(&item->gpuNewContext.type, GpuContextType::OpenGl);
+
+#ifdef TRACY_ON_DEMAND
+        tracy::GetProfiler().DeferItem(*item);
+#endif
+
+        TracyLfqCommit;
+    }
+
+    void GpuCtx::Name(const char* name, uint16_t len)
+    {
+        using namespace tracy;
+
+        auto ptr = (char*)tracy::tracy_malloc(len);
+        memcpy(ptr, name, len);
+
+        TracyLfqPrepare(QueueType::GpuContextName);
+        MemWrite(&item->gpuContextNameFat.context, m_context);
+        MemWrite(&item->gpuContextNameFat.ptr, (uint64_t)ptr);
+        MemWrite(&item->gpuContextNameFat.size, len);
+#ifdef TRACY_ON_DEMAND
+        tracy::GetProfiler().DeferItem(*item);
+#endif
+        TracyLfqCommit;
+    }
+
+    void GpuCtx::Collect()
+    {
+        using namespace tracy;
+
+        ZoneScopedC(Color::Red4);
+
+        if (m_tail == m_head)
+            return;
+
+#ifdef TRACY_ON_DEMAND
+        if (!tracy::GetProfiler().IsConnected())
+        {
+            m_head = m_tail = 0;
+            return;
+        }
+#endif
+
+        while (m_tail != m_head)
+        {
+            GLint available;
+            mExt->glGetQueryObjectiv(m_query[m_tail], GL_QUERY_RESULT_AVAILABLE, &available);
+            if (!available)
+                return;
+
+            uint64_t time;
+            mExt->glGetQueryObjectui64v(m_query[m_tail], GL_QUERY_RESULT, &time);
+
+            TracyLfqPrepare(QueueType::GpuTime);
+            MemWrite(&item->gpuTime.gpuTime, (int64_t)time);
+            MemWrite(&item->gpuTime.queryId, (uint16_t)m_tail);
+            MemWrite(&item->gpuTime.context, m_context);
+            TracyLfqCommit;
+
+            m_tail = (m_tail + 1) % QueryCount;
+        }
+    }
+
+    void profileSubGraphDraw(osg::Group* root, const char cpuScopeName[], TracyCZoneCtx& tracyCtx,
+        const tracy::SourceLocationData* sourceLocation)
+    {
+#ifdef TRACY_ENABLE
+
+        class CameraCallbackStart : public osg::Camera::DrawCallback
+        {
+        public:
+            CameraCallbackStart(TracyCZoneCtx& ctx, const tracy::SourceLocationData* sourceLocation)
+                : mCtx(ctx)
+                , mSourceLocation(sourceLocation)
+            {
+            }
+            void operator()(osg::RenderInfo& renderInfo) const override
+            {
+                auto state = renderInfo.getState();
+                osg::GLExtensions* ext = osg::GLExtensions::Get(state->getContextID(), true);
+
+                if (!mContextInit)
+                {
+                    mContextInit = true;
+                    if (ext)
+                    {
+                        tracyGpuCtx_ptr = std::make_unique<Profiler::GpuCtx>(ext);
+                    }
+                }
+
+                if (tracyGpuCtx_ptr)
+                {
+                    using namespace tracy;
+                    unsigned int queryId = tracyGpuCtx_ptr->NextQueryId();
+                    ext->glQueryCounter(tracyGpuCtx_ptr->TranslateOpenGlQueryId(queryId), GL_TIMESTAMP);
+
+                    ___tracy_emit_gpu_zone_begin(
+                        { (uint64_t)mSourceLocation, uint16_t(queryId), tracyGpuCtx_ptr->GetId() });
+                }
+                TracyCZoneN(ctx, "Draw", true);
+                mCtx = ctx;
+            }
+
+        protected:
+            mutable bool mContextInit = false;
+            TracyCZoneCtx& mCtx;
+            const tracy::SourceLocationData* mSourceLocation;
+        };
+
+        class CameraCallBackEnd : public osg::Camera::DrawCallback
+        {
+        public:
+            CameraCallBackEnd(TracyCZoneCtx& ctx)
+                : mCtx(ctx)
+            {
+            }
+            void operator()(osg::RenderInfo& renderInfo) const override
+            {
+                auto state = renderInfo.getState();
+                osg::GLExtensions* ext = osg::GLExtensions::Get(state->getContextID(), true);
+
+                if (tracyGpuCtx_ptr)
+                {
+                    unsigned int queryId = tracyGpuCtx_ptr->NextQueryId();
+                    ext->glQueryCounter(tracyGpuCtx_ptr->TranslateOpenGlQueryId(queryId), GL_TIMESTAMP);
+                    ___tracy_emit_gpu_zone_end({ uint16_t(queryId), tracyGpuCtx_ptr->GetId() });
+                    tracyGpuCtx_ptr->Collect();
+                }
+                TracyCZoneEnd(mCtx);
+            }
+
+        protected:
+            TracyCZoneCtx& mCtx;
+        };
+
+        {
+            osg::ref_ptr<osg::Camera> camera = new osg::Camera;
+            camera->setRenderOrder(osg::Camera::PRE_RENDER, std::numeric_limits<int>::lowest());
+            root->addChild(camera);
+            camera->setClearMask(0);
+            camera->setInitialDrawCallback(new CameraCallbackStart(tracyCtx, sourceLocation));
+        }
+        {
+            osg::ref_ptr<osg::Camera> camera = new osg::Camera;
+            camera->setRenderOrder(osg::Camera::POST_RENDER, std::numeric_limits<int>::max());
+            root->addChild(camera);
+            camera->setClearMask(0);
+            camera->setFinalDrawCallback(new CameraCallBackEnd(tracyCtx));
+        }
+#endif
+    }
+}

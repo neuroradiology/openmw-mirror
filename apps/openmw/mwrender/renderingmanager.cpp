@@ -16,12 +16,7 @@
 #include <osgUtil/LineSegmentIntersector>
 
 #include <osgViewer/Viewer>
-#ifdef TRACY_ENABLE
-#include <osg/GL>
-#include <osg/GLExtensions>
 
-#include <tracy/TracyC.h>
-#endif
 #include <components/nifosg/nifloader.hpp>
 
 #include <components/debug/debuglog.hpp>
@@ -320,94 +315,17 @@ namespace MWRender
         Resource::ResourceSystem* mResourceSystem;
     };
 
+#define OPENMW_PROFILE_GENSOURCELOC(_Name_)                                                                            \
+    static constexpr tracy::SourceLocationData TracyConcat(                                                            \
+        __tracy_gpu_source_location, __LINE__){ _Name_, __FUNCTION__, __FILE__, (uint32_t)__LINE__, 0 };               \
+    auto sourceLoc = &TracyConcat(__tracy_gpu_source_location, __LINE__);
+
     static void setupProfiling(osg::Group* root)
     {
         // We create two cameras, one that will render at the very start of the frame, and one at the very end, to
         // profile between those two events.
 #ifdef TRACY_ENABLE
-        static TracyCZoneCtx tracyCtx;
-        static std::unique_ptr<Profiler::GpuCtx> tracyGpuCtx_ptr;
-
-        class CameraCallbackStart : public osg::Camera::DrawCallback
-        {
-        public:
-            CameraCallbackStart(TracyCZoneCtx& ctx)
-                : mCtx(ctx)
-            {
-            }
-            void operator()(osg::RenderInfo& renderInfo) const override
-            {
-                auto state = renderInfo.getState();
-                osg::GLExtensions* ext = osg::GLExtensions::Get(state->getContextID(), true);
-
-                if (!mContextInit)
-                {
-                    mContextInit = true;
-                    if (ext)
-                    {
-                        tracyGpuCtx_ptr = std::make_unique<Profiler::GpuCtx>(ext);
-                    }
-                }
-
-                if (tracyGpuCtx_ptr)
-                {
-                    using namespace tracy;
-                    unsigned int queryId = tracyGpuCtx_ptr->NextQueryId();
-                    ext->glQueryCounter(tracyGpuCtx_ptr->TranslateOpenGlQueryId(queryId), GL_TIMESTAMP);
-                    static constexpr tracy::SourceLocationData TracyConcat(
-                        __tracy_gpu_source_location, 0){ "GPU", __FUNCTION__, __FILE__, (uint32_t)0, 0 };
-                    auto sourceLoc = &TracyConcat(__tracy_gpu_source_location, 0);
-                    ___tracy_emit_gpu_zone_begin({ (uint64_t)sourceLoc, uint16_t(queryId), tracyGpuCtx_ptr->GetId() });
-                }
-                TracyCZoneN(ctx, "Draw", true);
-                mCtx = ctx;
-            }
-
-        protected:
-            mutable bool mContextInit = false;
-            TracyCZoneCtx& mCtx;
-        };
-
-        class CameraCallBackEnd : public osg::Camera::DrawCallback
-        {
-        public:
-            CameraCallBackEnd(TracyCZoneCtx& ctx)
-                : mCtx(ctx)
-            {
-            }
-            void operator()(osg::RenderInfo& renderInfo) const override
-            {
-                auto state = renderInfo.getState();
-                osg::GLExtensions* ext = osg::GLExtensions::Get(state->getContextID(), true);
-
-                if (tracyGpuCtx_ptr)
-                {
-                    unsigned int queryId = tracyGpuCtx_ptr->NextQueryId();
-                    ext->glQueryCounter(tracyGpuCtx_ptr->TranslateOpenGlQueryId(queryId), GL_TIMESTAMP);
-                    ___tracy_emit_gpu_zone_end({ uint16_t(queryId), tracyGpuCtx_ptr->GetId() });
-                    tracyGpuCtx_ptr->Collect();
-                }
-                TracyCZoneEnd(mCtx);
-            }
-
-        protected:
-            TracyCZoneCtx& mCtx;
-        };
-
-        {
-            osg::ref_ptr<osg::Camera> camera = new osg::Camera;
-            camera->setRenderOrder(osg::Camera::PRE_RENDER, std::numeric_limits<int>::lowest());
-            root->addChild(camera);
-            camera->setClearMask(0);
-            camera->setInitialDrawCallback(new CameraCallbackStart(tracyCtx));
-        }
-        {
-            osg::ref_ptr<osg::Camera> camera = new osg::Camera;
-            camera->setRenderOrder(osg::Camera::POST_RENDER, std::numeric_limits<int>::max());
-            root->addChild(camera);
-            camera->setClearMask(0);
-            camera->setFinalDrawCallback(new CameraCallBackEnd(tracyCtx));
-        }
+        OPENMW_PROFILE8SUBGRAPH_DRAW(root, "Draw", "GPU");
 #endif
     }
 
