@@ -1,8 +1,11 @@
 #include "profiler.hpp"
 
 #ifdef TRACY_ENABLE
+#include <osg/Camera>
 #include <osg/GL>
 #include <osg/GLExtensions>
+#include <osg/Group>
+#include <osg/RenderInfo>
 
 #include <tracy/TracyC.h>
 #endif

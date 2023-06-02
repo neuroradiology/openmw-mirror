@@ -1,6 +1,12 @@
 #ifndef COMPONENTS_MISC_PROFILER_H
 #define COMPONENTS_MISC_PROFILER_H
 
+namespace osg
+{
+    class GLExtensions;
+    class Group;
+}
+
 #ifdef TRACY_ENABLE
 #include <tracy/Tracy.hpp>
 #include <tracy/TracyC.h>
