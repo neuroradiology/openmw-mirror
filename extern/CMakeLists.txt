@@ -22,8 +22,8 @@ if(OPENMW_TRACY_ENABLE AND NOT OPENMW_USE_SYSTEM_TRACY)
     cmake_minimum_required(VERSION 3.11) # for FetchContent
     include(FetchContent)
     FetchContent_Declare(tracy
-    GIT_REPOSITORY https://github.com/wolfpld/tracy.git
-    GIT_TAG 5a1f5371b792c12aea324213e1dc738b2923ae21 #release 0.9
+    URL  https://github.com/wolfpld/tracy/archive/refs/tags/v0.9.1.zip
+    URL_HASH SHA512=53B2E19D03F3B5BEEAEB26146F929F4EA7F5C734274E363493F61DCC9A0AFA4239954127F2886D155858E877975B4E529C055437F511994F590915B5F4FE4D0C
     GIT_SHALLOW TRUE
     GIT_PROGRESS TRUE
     SOURCE_DIR fetched/tracy

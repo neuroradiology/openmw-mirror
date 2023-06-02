@@ -963,7 +963,7 @@ void OMW::Engine::go()
                               std::min(frameRateLimiter.getLastFrameDuration(), maxSimulationInterval))
                               .count()
             * mEnvironment.getWorld()->getSimulationTimeScale();
-        OPENMW_PROFILE_SCOPE("Update");
+        OPENMW_PROFILE_SCOPE("Advance");
 
         mViewer->advance(simulationTime);
 
