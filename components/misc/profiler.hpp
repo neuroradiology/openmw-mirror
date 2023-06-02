@@ -58,7 +58,7 @@ namespace Profiler
     void profileSubGraphDraw(osg::Group* root, const char cpuScopeName[], TracyCZoneCtx& tracyCtx,
         const tracy::SourceLocationData* sourceLocation);
 
-#define OPENMW_PROFILE8SUBGRAPH_DRAW(_Node_, _CPU_SCOPE_, _GPU_SCOPE_)                                                 \
+#define OPENMW_PROFILE_SUBGRAPH_DRAW(_Node_, _CPU_SCOPE_, _GPU_SCOPE_)                                                 \
     static constexpr tracy::SourceLocationData TracyConcat(                                                            \
         __tracy_gpu_source_location, __LINE__){ _GPU_SCOPE_, __FUNCTION__, __FILE__, (uint32_t)__LINE__, 0 };          \
     static TracyCZoneCtx TracyConcat(tracyCtx, __LINE__);                                                              \
@@ -70,7 +70,7 @@ namespace Profiler
 #else
 #define OPENMW_PROFILE_FUNC()
 #define OPENMW_PROFILE_SCOPE(_Name)
-#define OPENMW_PROFILE8SUBGRAPH_DRAW(_Node_, _CPU_SCOPE_, _GPU_SCOPE_)
+#define OPENMW_PROFILE_SUBGRAPH_DRAW(_Node_, _CPU_SCOPE_, _GPU_SCOPE_)
 namespace Profiler
 {
     inline void sendFrameMark(const char* name) {}
