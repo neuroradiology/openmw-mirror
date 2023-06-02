@@ -10,6 +10,13 @@
 #include <tracy/TracyC.h>
 #endif
 
+// Tracy GPU profiling doesn't work on Mac or IOS
+#if defined(macintosh) || defined(Macintosh) || defined(__APPLE__) || defined(__MACH__)
+#define OPENMW_GPU_PROFILING_ENABLED false
+#else
+#define OPENMW_GPU_PROFILING_ENABLED true
+#endif
+
 namespace Profiler
 {
 #ifdef TRACY_ENABLE
@@ -22,6 +29,7 @@ namespace Profiler
         , m_tail(0)
         , mExt(ext)
     {
+#if OPENMW_GPU_PROFILING_ENABLED
         using namespace tracy;
         assert(m_context != 255);
 
@@ -54,6 +62,7 @@ namespace Profiler
 
     void GpuCtx::Name(const char* name, uint16_t len)
     {
+#ifdef OPENMW_GPU_PROFILING_ENABLED
         using namespace tracy;
 
         auto ptr = (char*)tracy::tracy_malloc(len);
@@ -67,10 +76,13 @@ namespace Profiler
         tracy::GetProfiler().DeferItem(*item);
 #endif
         TracyLfqCommit;
+#endif
+#endif
     }
 
     void GpuCtx::Collect()
     {
+#ifdef OPENMW_GPU_PROFILING_ENABLED
         using namespace tracy;
 
         ZoneScopedC(Color::Red4);
@@ -104,6 +116,7 @@ namespace Profiler
 
             m_tail = (m_tail + 1) % QueryCount;
         }
+#endif
     }
 
     void profileSubGraphDraw(osg::Group* root, const char cpuScopeName[], TracyCZoneCtx& tracyCtx,
@@ -121,6 +134,7 @@ namespace Profiler
             }
             void operator()(osg::RenderInfo& renderInfo) const override
             {
+#if OPENMW_GPU_PROFILING_ENABLED
                 auto state = renderInfo.getState();
                 osg::GLExtensions* ext = osg::GLExtensions::Get(state->getContextID(), true);
 
@@ -138,6 +152,7 @@ namespace Profiler
                     ___tracy_emit_gpu_zone_begin(
                         { (uint64_t)mSourceLocation, uint16_t(queryId), tracyGpuCtx_ptr->GetId() });
                 }
+#endif
                 TracyCZoneN(ctx, mCpuScope, true);
                 mCtx = ctx;
             }
@@ -158,6 +173,8 @@ namespace Profiler
             }
             void operator()(osg::RenderInfo& renderInfo) const override
             {
+#if OPENMW_GPU_PROFILING_ENABLED
+
                 auto state = renderInfo.getState();
                 osg::GLExtensions* ext = osg::GLExtensions::Get(state->getContextID(), true);
 
@@ -167,6 +184,7 @@ namespace Profiler
                     ext->glQueryCounter(tracyGpuCtx_ptr->TranslateOpenGlQueryId(queryId), GL_TIMESTAMP);
                     ___tracy_emit_gpu_zone_end({ uint16_t(queryId), tracyGpuCtx_ptr->GetId() });
                 }
+#endif
                 TracyCZoneEnd(mCtx);
             }
 
