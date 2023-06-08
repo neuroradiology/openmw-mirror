@@ -793,7 +793,7 @@ namespace MWRender
 
         mHUDCamera->getOrCreateStateSet()->setMode(GL_LIGHTING, osg::StateAttribute::OFF);
         mHUDCamera->getOrCreateStateSet()->setMode(GL_DEPTH_TEST, osg::StateAttribute::OFF);
-        OPENMW_PROFILE_CAMERA_DRAW(mHUDCamera, "HUD Camera", "GPU HUD");
+        OPENMW_PROFILE_CAMERA_DRAW(mHUDCamera, "Post Process", "GPU Post Process");
     }
 
     std::shared_ptr<fx::Technique> PostProcessor::loadTechnique(const std::string& name, bool loadNextFrame)

@@ -122,12 +122,11 @@ namespace Profiler
     class CameraCallbackStart : public osg::Camera::DrawCallback
     {
     public:
-        CameraCallbackStart(TracyCZoneCtx& ctx, const char scope[], const tracy::SourceLocationData* sourceLocationCPU,
+        CameraCallbackStart(TracyCZoneCtx& ctx, const tracy::SourceLocationData* sourceLocationCPU,
             const tracy::SourceLocationData* sourceLocationGPU)
             : mCtx(ctx)
             , mSourceLocationCPU(sourceLocationCPU)
             , mSourceLocationGPU(sourceLocationGPU)
-            , mCpuScope(scope)
         {
         }
         void operator()(osg::RenderInfo& renderInfo) const override
@@ -155,12 +154,9 @@ namespace Profiler
         }
 
     protected:
-        mutable bool mContextInit = false;
         TracyCZoneCtx& mCtx;
         const tracy::SourceLocationData* mSourceLocationCPU;
         const tracy::SourceLocationData* mSourceLocationGPU;
-
-        const char* mCpuScope;
     };
 
     class CameraCallBackEnd : public osg::Camera::DrawCallback
@@ -191,7 +187,7 @@ namespace Profiler
         TracyCZoneCtx& mCtx;
     };
 
-    void profileViewerRoot(osg::Group* root, const char cpuScopeName[], TracyCZoneCtx& tracyCtx,
+    void profileViewerRoot(osg::Group* root, TracyCZoneCtx& tracyCtx,
         const tracy::SourceLocationData* sourceLocationCPU, const tracy::SourceLocationData* sourceLocationGPU)
     {
 
@@ -200,8 +196,7 @@ namespace Profiler
             camera->setRenderOrder(osg::Camera::PRE_RENDER, std::numeric_limits<int>::lowest());
             root->addChild(camera);
             camera->setClearMask(0);
-            camera->setInitialDrawCallback(
-                new CameraCallbackStart(tracyCtx, cpuScopeName, sourceLocationGPU, sourceLocationGPU));
+            camera->setInitialDrawCallback(new CameraCallbackStart(tracyCtx, sourceLocationCPU, sourceLocationGPU));
         }
         {
             osg::ref_ptr<osg::Camera> camera = new osg::Camera;
@@ -212,12 +207,11 @@ namespace Profiler
         }
     }
 
-    void profileCamera(osg::Camera* camera, const char cpuScopeName[], TracyCZoneCtx& tracyCtx,
-        const tracy::SourceLocationData* sourceLocationCPU, const tracy::SourceLocationData* sourceLocationGPU)
+    void profileCamera(osg::Camera* camera, TracyCZoneCtx& tracyCtx, const tracy::SourceLocationData* sourceLocationCPU,
+        const tracy::SourceLocationData* sourceLocationGPU)
     {
-        camera->setInitialDrawCallback(
-            new CameraCallbackStart(tracyCtx, cpuScopeName, sourceLocationCPU, sourceLocationGPU));
-        camera->setFinalDrawCallback(new CameraCallBackEnd(tracyCtx));
+        camera->addPreDrawCallback(new CameraCallbackStart(tracyCtx, sourceLocationCPU, sourceLocationGPU));
+        camera->addPostDrawCallback(new CameraCallBackEnd(tracyCtx));
     }
 
     void addGpuProfileCollector(osg::Group* root)
