@@ -21,19 +21,54 @@ namespace Profiler
 {
 #ifdef TRACY_ENABLE
 
-    thread_local std::unique_ptr<Profiler::GpuCtx> tracyGpuCtx_ptr;
+    class GpuCtx
+    {
+        enum
+        {
+            QueryCount = 64 * 1024
+        };
+
+    public:
+        GpuCtx(osg::GLExtensions* ext);
+
+        void name(const char* name, uint16_t len);
+
+        void collect();
+
+        tracy_force_inline unsigned int nextQueryId()
+        {
+            const auto id = mHead;
+            mHead = (mHead + 1) % QueryCount;
+            assert(m_head != m_tail);
+            return id;
+        }
+
+        tracy_force_inline unsigned int translateOpenGlQueryId(unsigned int id) { return mQuery[id]; }
+
+        tracy_force_inline uint8_t getId() const { return mContext; }
+
+    private:
+        unsigned int mQuery[QueryCount];
+        uint8_t mContext;
+
+        unsigned int mHead;
+        unsigned int mTail;
+        osg::GLExtensions* mExt;
+    };
+
+    thread_local std::unique_ptr<GpuCtx> tracyGpuCtx_ptr;
 
     GpuCtx::GpuCtx(osg::GLExtensions* ext)
-        : m_context(tracy::GetGpuCtxCounter().fetch_add(1, std::memory_order_relaxed))
-        , m_head(0)
-        , m_tail(0)
+        : mContext(tracy::GetGpuCtxCounter().fetch_add(1, std::memory_order_relaxed))
+        , mHead(0)
+        , mTail(0)
         , mExt(ext)
     {
 #if OPENMW_GPU_PROFILING_ENABLED
         using namespace tracy;
         assert(m_context != 255);
 
-        mExt->glGenQueries(QueryCount, m_query);
+        mExt->glGenQueries(QueryCount, mQuery);
 
         int64_t tgpu;
         mExt->glGetInteger64v(GL_TIMESTAMP, &tgpu);
@@ -49,7 +84,7 @@ namespace Profiler
         MemWrite(&item->gpuNewContext.gpuTime, tgpu);
         MemWrite(&item->gpuNewContext.thread, thread);
         MemWrite(&item->gpuNewContext.period, period);
-        MemWrite(&item->gpuNewContext.context, m_context);
+        MemWrite(&item->gpuNewContext.context, mContext);
         MemWrite(&item->gpuNewContext.flags, uint8_t(0));
         MemWrite(&item->gpuNewContext.type, GpuContextType::OpenGl);
 
@@ -60,7 +95,7 @@ namespace Profiler
         TracyLfqCommit;
     }
 
-    void GpuCtx::Name(const char* name, uint16_t len)
+    void GpuCtx::name(const char* name, uint16_t len)
     {
 #ifdef OPENMW_GPU_PROFILING_ENABLED
         using namespace tracy;
@@ -69,7 +104,7 @@ namespace Profiler
         memcpy(ptr, name, len);
 
         TracyLfqPrepare(QueueType::GpuContextName);
-        MemWrite(&item->gpuContextNameFat.context, m_context);
+        MemWrite(&item->gpuContextNameFat.context, mContext);
         MemWrite(&item->gpuContextNameFat.ptr, (uint64_t)ptr);
         MemWrite(&item->gpuContextNameFat.size, len);
 #ifdef TRACY_ON_DEMAND
@@ -80,41 +115,41 @@ namespace Profiler
 #endif
     }
 
-    void GpuCtx::Collect()
+    void GpuCtx::collect()
     {
 #ifdef OPENMW_GPU_PROFILING_ENABLED
         using namespace tracy;
 
         ZoneScopedC(Color::Red4);
 
-        if (m_tail == m_head)
+        if (mTail == mHead)
             return;
 
 #ifdef TRACY_ON_DEMAND
         if (!tracy::GetProfiler().IsConnected())
         {
-            m_head = m_tail = 0;
+            mHead = mTail = 0;
             return;
         }
 #endif
 
-        while (m_tail != m_head)
+        while (mTail != mHead)
         {
             GLint available;
-            mExt->glGetQueryObjectiv(m_query[m_tail], GL_QUERY_RESULT_AVAILABLE, &available);
+            mExt->glGetQueryObjectiv(mQuery[mTail], GL_QUERY_RESULT_AVAILABLE, &available);
             if (!available)
                 return;
 
             uint64_t time;
-            mExt->glGetQueryObjectui64v(m_query[m_tail], GL_QUERY_RESULT, &time);
+            mExt->glGetQueryObjectui64v(mQuery[mTail], GL_QUERY_RESULT, &time);
 
             TracyLfqPrepare(QueueType::GpuTime);
             MemWrite(&item->gpuTime.gpuTime, (int64_t)time);
-            MemWrite(&item->gpuTime.queryId, (uint16_t)m_tail);
-            MemWrite(&item->gpuTime.context, m_context);
+            MemWrite(&item->gpuTime.queryId, (uint16_t)mTail);
+            MemWrite(&item->gpuTime.context, mContext);
             TracyLfqCommit;
 
-            m_tail = (m_tail + 1) % QueryCount;
+            mTail = (mTail + 1) % QueryCount;
         }
 #endif
     }
@@ -143,11 +178,11 @@ namespace Profiler
             if (tracyGpuCtx_ptr && ext)
             {
                 using namespace tracy;
-                unsigned int queryId = tracyGpuCtx_ptr->NextQueryId();
-                ext->glQueryCounter(tracyGpuCtx_ptr->TranslateOpenGlQueryId(queryId), GL_TIMESTAMP);
+                unsigned int queryId = tracyGpuCtx_ptr->nextQueryId();
+                ext->glQueryCounter(tracyGpuCtx_ptr->translateOpenGlQueryId(queryId), GL_TIMESTAMP);
 
                 ___tracy_emit_gpu_zone_begin(
-                    { (uint64_t)mSourceLocationGPU, uint16_t(queryId), tracyGpuCtx_ptr->GetId() });
+                    { (uint64_t)mSourceLocationGPU, uint16_t(queryId), tracyGpuCtx_ptr->getId() });
             }
 #endif
             mCtx = ___tracy_emit_zone_begin((const ___tracy_source_location_data*)mSourceLocationCPU, true);
@@ -175,9 +210,9 @@ namespace Profiler
 
             if (tracyGpuCtx_ptr && ext)
             {
-                unsigned int queryId = tracyGpuCtx_ptr->NextQueryId();
-                ext->glQueryCounter(tracyGpuCtx_ptr->TranslateOpenGlQueryId(queryId), GL_TIMESTAMP);
-                ___tracy_emit_gpu_zone_end({ uint16_t(queryId), tracyGpuCtx_ptr->GetId() });
+                unsigned int queryId = tracyGpuCtx_ptr->nextQueryId();
+                ext->glQueryCounter(tracyGpuCtx_ptr->translateOpenGlQueryId(queryId), GL_TIMESTAMP);
+                ___tracy_emit_gpu_zone_end({ uint16_t(queryId), tracyGpuCtx_ptr->getId() });
             }
 #endif
             TracyCZoneEnd(mCtx);
@@ -222,7 +257,7 @@ namespace Profiler
             {
                 if (tracyGpuCtx_ptr)
                 {
-                    tracyGpuCtx_ptr->Collect();
+                    tracyGpuCtx_ptr->collect();
                 }
             }
         };

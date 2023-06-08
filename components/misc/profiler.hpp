@@ -21,43 +21,6 @@ namespace Profiler
         tracy::Profiler::SendFrameMark(name);
     }
 
-    class GpuCtx
-    {
-        friend class GpuCtxScope;
-
-        enum
-        {
-            QueryCount = 64 * 1024
-        };
-
-    public:
-        GpuCtx(osg::GLExtensions* ext);
-
-        void Name(const char* name, uint16_t len);
-
-        void Collect();
-
-        tracy_force_inline unsigned int NextQueryId()
-        {
-            const auto id = m_head;
-            m_head = (m_head + 1) % QueryCount;
-            assert(m_head != m_tail);
-            return id;
-        }
-
-        tracy_force_inline unsigned int TranslateOpenGlQueryId(unsigned int id) { return m_query[id]; }
-
-        tracy_force_inline uint8_t GetId() const { return m_context; }
-
-    private:
-        unsigned int m_query[QueryCount];
-        uint8_t m_context;
-
-        unsigned int m_head;
-        unsigned int m_tail;
-        osg::GLExtensions* mExt;
-    };
-
     // Should be added only to the root of the entire graph, so the collection is only done once per frame
     void addGpuProfileCollector(osg::Group* root);
 
