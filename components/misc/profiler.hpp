@@ -12,7 +12,6 @@ namespace osg
 #include <tracy/Tracy.hpp>
 #include <tracy/TracyC.h>
 
-#define OPENMW_PROFILE_FUNC() ZoneScopedN(__FUNCTION__)
 #define OPENMW_PROFILE_SCOPE(_Name) ZoneScopedN(_Name)
 
 namespace Profiler
@@ -89,7 +88,6 @@ namespace Profiler
 }
 
 #else
-#define OPENMW_PROFILE_FUNC()
 #define OPENMW_PROFILE_SCOPE(_Name)
 #define OPENMW_PROFILE_SUBGRAPH_DRAW(_Node_, _CPU_SCOPE_, _GPU_SCOPE_)
 namespace Profiler

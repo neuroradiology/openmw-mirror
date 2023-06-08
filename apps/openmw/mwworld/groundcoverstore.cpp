@@ -19,7 +19,7 @@ namespace MWWorld
     void GroundcoverStore::init(const Store<ESM::Static>& statics, const Files::Collections& fileCollections,
         const std::vector<std::string>& groundcoverFiles, ToUTF8::Utf8Encoder* encoder, Loading::Listener* listener)
     {
-        OPENMW_PROFILE_FUNC();
+        OPENMW_PROFILE_SCOPE(__FUNCTION__);
         ::EsmLoader::Query query;
         query.mLoadStatics = true;
         query.mLoadCells = true;

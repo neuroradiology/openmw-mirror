@@ -146,7 +146,7 @@ MWState::StateManager::State MWState::StateManager::getState() const
 
 void MWState::StateManager::newGame(bool bypass)
 {
-    OPENMW_PROFILE_FUNC();
+    OPENMW_PROFILE_SCOPE(__FUNCTION__);
     cleanup();
 
     if (!bypass)

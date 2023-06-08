@@ -177,7 +177,7 @@ void OMW::Engine::executeLocalScripts()
 
 bool OMW::Engine::frame(float frametime)
 {
-    OPENMW_PROFILE_FUNC();
+    OPENMW_PROFILE_SCOPE(__FUNCTION__);
     const osg::Timer_t frameStart = mViewer->getStartTick();
     const unsigned int frameNumber = mViewer->getFrameStamp()->getFrameNumber();
     const osg::Timer* const timer = osg::Timer::instance();
@@ -669,7 +669,7 @@ void OMW::Engine::setWindowIcon()
 
 void OMW::Engine::prepareEngine()
 {
-    OPENMW_PROFILE_FUNC();
+    OPENMW_PROFILE_SCOPE(__FUNCTION__);
     mStateManager = std::make_unique<MWState::StateManager>(mCfgMgr.getUserDataPath() / "saves", mContentFiles);
     mEnvironment.setStateManager(*mStateManager);
 

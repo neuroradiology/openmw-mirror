@@ -46,7 +46,7 @@ void CSMDoc::Loader::stop()
 
 void CSMDoc::Loader::load()
 {
-    OPENMW_PROFILE_FUNC();
+    OPENMW_PROFILE_SCOPE(__FUNCTION__);
     if (mDocuments.empty())
     {
         mMutex.lock();
