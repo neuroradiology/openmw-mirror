@@ -583,7 +583,8 @@ namespace MWRender
         updateProjectionMatrix();
 
         mViewer->getCamera()->setClearMask(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
-        OPENMW_PROFILE_SUBGRAPH_DRAW(rootNode, "Draw", "GPU");
+        OPENMW_PROFILE_VIEWER_DRAW(rootNode, "Draw", "GPU");
+
         Profiler::addGpuProfileCollector(rootNode);
     }
 

@@ -30,6 +30,8 @@
 #include <deque>
 #include <vector>
 
+#include <components/misc/profiler.hpp>
+
 #include "shadowsbin.hpp"
 
 namespace {
@@ -617,6 +619,7 @@ MWShadowTechnique::ShadowData::ShadowData(MWShadowTechnique::ViewDependentData* 
         _camera->attach(osg::Camera::DEPTH_BUFFER, _texture.get());
         //_camera->attach(osg::Camera::COLOR_BUFFER, _texture.get());
     }
+    OPENMW_PROFILE_CAMERA_DRAW(_camera, "Draw Shadow", "GPU Shadow");
 }
 
 void MWShadowTechnique::ShadowData::releaseGLObjects(osg::State* state) const
