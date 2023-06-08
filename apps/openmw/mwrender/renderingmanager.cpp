@@ -98,10 +98,10 @@ namespace MWRender
                 Shader::ShaderManager::Slot::OpaqueDepthTexture);
         }
 
-        void operator()(osg::Node* node, osg::NodeVisitor* nv) override
+        bool run(osg::Object* object, osg::Object* data) override
         {
             OPENMW_PROFILE_SCOPE("Scenegraph Cull");
-            SceneUtil::StateSetUpdater::operator()(node, nv);
+            return SceneUtil::StateSetUpdater::run(object, data);
         }
 
         void setDefaults(osg::StateSet* stateset) override
@@ -170,10 +170,10 @@ namespace MWRender
         {
         }
 
-        void operator()(osg::Node* node, osg::NodeVisitor* nv) override
+        bool run(osg::Object* object, osg::Object* data) override
         {
             OPENMW_PROFILE_SCOPE("Scenegraph Update");
-            SceneUtil::StateSetUpdater::operator()(node, nv);
+            return SceneUtil::StateSetUpdater::run(object, data);
         }
 
         void setDefaults(osg::StateSet* stateset) override
