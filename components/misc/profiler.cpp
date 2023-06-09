@@ -39,7 +39,7 @@ namespace Profiler
         {
             const auto id = mHead;
             mHead = (mHead + 1) % QueryCount;
-            assert(m_head != m_tail);
+            assert(mHead != mTail);
             return id;
         }
 

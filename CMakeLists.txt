@@ -158,9 +158,9 @@ else()
 endif()
 option(MYGUI_STATIC "Link static build of Mygui into the binaries" ${_mygui_static_default})
 
-option(OPENMW_TRACY_ENABLE "enables tracy profiling" ON)
+option(OPENMW_TRACY_ENABLE "enables tracy profiling" OFF)
 if(OPENMW_TRACY_ENABLE)
-    option(OPENMW_USE_SYSTEM_TRACY "Use system provided Tracy library" OFF)
+    option(OPENMW_USE_SYSTEM_TRACY "Use system provided Tracy library" ON)
     if(OPENMW_USE_SYSTEM_TRACY)
         set(TRACY_ON_DEMAND ON) #this makes it that capture only starts once the tracy app is connected
         find_package(Tracy CONFIG REQUIRED)

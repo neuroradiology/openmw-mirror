@@ -52,10 +52,12 @@ namespace Profiler
 
 #else
 #define OPENMW_PROFILE_SCOPE(_Name)
-#define OPENMW_PROFILE_SUBGRAPH_DRAW(_Node_, _CPU_SCOPE_, _GPU_SCOPE_)
+#define OPENMW_PROFILE_VIEWER_DRAW(_Node_, _CPU_SCOPE_, _GPU_SCOPE_)
+#define OPENMW_PROFILE_CAMERA_DRAW(_Camera_, _CPU_SCOPE_, _GPU_SCOPE_)
 namespace Profiler
 {
     inline void sendFrameMark(const char* name) {}
+    inline void addGpuProfileCollector(osg::Group* root) {}
 }
 #endif
 
