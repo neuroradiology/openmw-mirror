@@ -963,9 +963,12 @@ void OMW::Engine::go()
                               std::min(frameRateLimiter.getLastFrameDuration(), maxSimulationInterval))
                               .count()
             * mEnvironment.getWorld()->getSimulationTimeScale();
-        OPENMW_PROFILE_SCOPE("Advance");
 
-        mViewer->advance(simulationTime);
+        OPENMW_PROFILE_SCOPE("Frame");
+        {
+            OPENMW_PROFILE_SCOPE("Advance");
+            mViewer->advance(simulationTime);
+        }
 
         if (!frame(dt))
         {
@@ -981,6 +984,7 @@ void OMW::Engine::go()
 
         if (stats)
         {
+            OPENMW_PROFILE_SCOPE("Stats");
             constexpr unsigned statsReportDelay = 3;
             const auto frameNumber = mViewer->getFrameStamp()->getFrameNumber();
             if (frameNumber >= statsReportDelay)
