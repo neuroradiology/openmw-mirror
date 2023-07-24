@@ -51,6 +51,7 @@
 #include <components/l10n/manager.hpp>
 
 #include <components/lua_ui/util.hpp>
+#include <components/misc/profiler.hpp>
 
 #include <components/settings/values.hpp>
 
@@ -1886,6 +1887,7 @@ namespace MWGui
             mViewer->advance(mViewer->getFrameStamp()->getSimulationTime());
 
             frameRateLimiter.limit();
+            Profiler::sendFrameMark(nullptr);
         }
         mVideoWidget->stop();
 

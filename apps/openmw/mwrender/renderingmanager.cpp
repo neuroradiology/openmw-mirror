@@ -45,6 +45,7 @@
 #include <components/sceneutil/writescene.hpp>
 
 #include <components/misc/constants.hpp>
+#include <components/misc/profiler.hpp>
 
 #include <components/terrain/quadtreeworld.hpp>
 #include <components/terrain/terraingrid.hpp>
@@ -95,6 +96,12 @@ namespace MWRender
         {
             mOpaqueTextureUnit = mSceneManager->getShaderManager().reserveGlobalTextureUnits(
                 Shader::ShaderManager::Slot::OpaqueDepthTexture);
+        }
+
+        bool run(osg::Object* object, osg::Object* data) override
+        {
+            OPENMW_PROFILE_SCOPE("Scenegraph Cull");
+            return SceneUtil::StateSetUpdater::run(object, data);
         }
 
         void setDefaults(osg::StateSet* stateset) override
@@ -161,6 +168,12 @@ namespace MWRender
             , mWindSpeed(0.f)
             , mSkyBlendingStartCoef(Settings::fog().mSkyBlendingStart)
         {
+        }
+
+        bool run(osg::Object* object, osg::Object* data) override
+        {
+            OPENMW_PROFILE_SCOPE("Scenegraph Update");
+            return SceneUtil::StateSetUpdater::run(object, data);
         }
 
         void setDefaults(osg::StateSet* stateset) override
@@ -567,6 +580,9 @@ namespace MWRender
         updateProjectionMatrix();
 
         mViewer->getCamera()->setClearMask(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
+        OPENMW_PROFILE_CAMERA_DRAW(mViewer->getCamera(), "Main Camera", "GPU Main Camera");
+        OPENMW_PROFILE_VIEWER_DRAW(mRootNode, "Draw", "GPU");
+        Profiler::addGpuProfileCollector(rootNode);
     }
 
     RenderingManager::~RenderingManager()

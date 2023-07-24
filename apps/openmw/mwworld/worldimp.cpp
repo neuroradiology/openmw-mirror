@@ -31,6 +31,7 @@
 #include <components/misc/constants.hpp>
 #include <components/misc/convert.hpp>
 #include <components/misc/mathutil.hpp>
+#include <components/misc/profiler.hpp>
 #include <components/misc/resourcehelpers.hpp>
 #include <components/misc/rng.hpp>
 
@@ -198,6 +199,7 @@ namespace MWWorld
 
         void load(const std::filesystem::path& filepath, int& index, Loading::Listener* listener) override
         {
+            OPENMW_PROFILE_SCOPE(__FUNCTION__);
             const auto it
                 = mLoaders.find(Misc::StringUtils::lowerCase(Files::pathToUnicodeString(filepath.extension())));
             if (it != mLoaders.end())
@@ -269,6 +271,7 @@ namespace MWWorld
         , mPlayerInJail(false)
         , mSpellPreloadTimer(0.f)
     {
+        OPENMW_PROFILE_SCOPE(__FUNCTION__);
         if (encoder)
             mReaders.setStatelessEncoder(encoder->getStatelessEncoder());
         mESMVersions.resize(mContentFiles.size(), -1);

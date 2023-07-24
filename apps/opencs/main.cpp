@@ -11,6 +11,7 @@
 
 #include <components/debug/debugging.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/misc/profiler.hpp>
 #include <components/platform/platform.hpp>
 
 #include "model/doc/messages.hpp"
@@ -30,6 +31,7 @@ class Application : public QApplication
 private:
     bool notify(QObject* receiver, QEvent* event) override
     {
+        Profiler::sendFrameMark(nullptr);
         try
         {
             return QApplication::notify(receiver, event);

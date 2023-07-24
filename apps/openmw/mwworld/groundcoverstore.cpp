@@ -5,6 +5,7 @@
 #include <components/esm3/readerscache.hpp>
 #include <components/esmloader/esmdata.hpp>
 #include <components/esmloader/load.hpp>
+#include <components/misc/profiler.hpp>
 #include <components/misc/resourcehelpers.hpp>
 #include <components/misc/strings/lower.hpp>
 #include <components/resource/resourcesystem.hpp>
@@ -18,6 +19,7 @@ namespace MWWorld
     void GroundcoverStore::init(const Store<ESM::Static>& statics, const Files::Collections& fileCollections,
         const std::vector<std::string>& groundcoverFiles, ToUTF8::Utf8Encoder* encoder, Loading::Listener* listener)
     {
+        OPENMW_PROFILE_SCOPE(__FUNCTION__);
         ::EsmLoader::Query query;
         query.mLoadStatics = true;
         query.mLoadCells = true;

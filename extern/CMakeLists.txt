@@ -17,6 +17,18 @@ macro(FetchContent_MakeAvailableExcludeFromAll)
     endforeach()
 endmacro()
 
+if(OPENMW_TRACY_ENABLE AND NOT OPENMW_USE_SYSTEM_TRACY)
+    set(TRACY_ON_DEMAND ON)
+    cmake_minimum_required(VERSION 3.11) # for FetchContent
+    include(FetchContent)
+    FetchContent_Declare(tracy
+    URL  https://github.com/wolfpld/tracy/archive/refs/tags/v0.9.1.zip
+    URL_HASH SHA512=53B2E19D03F3B5BEEAEB26146F929F4EA7F5C734274E363493F61DCC9A0AFA4239954127F2886D155858E877975B4E529C055437F511994F590915B5F4FE4D0C
+    SOURCE_DIR fetched/tracy
+    )
+    FetchContent_MakeAvailableExcludeFromAll(tracy)
+endif()
+
 if(NOT OPENMW_USE_SYSTEM_BULLET)
 
     set(BUILD_BULLET3 OFF CACHE BOOL "")
