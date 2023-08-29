@@ -16,5 +16,7 @@ namespace MWLua
             = [](const Object& object) { return object.ptr().getClass().getUpSoundId(object.ptr()).serializeText(); };
         item["getDropSound"]
             = [](const Object& object) { return object.ptr().getClass().getDownSoundId(object.ptr()).serializeText(); };
+        item["isRestocking"]
+            = [](const Object& object) -> bool { return object.ptr().getRefData().getCount(false) < 0; };
     }
 }
