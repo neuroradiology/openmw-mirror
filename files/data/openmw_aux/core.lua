@@ -10,7 +10,7 @@ local aux_core = {}
 ---
 -- Checks if the provided armor is Heavy, Medium, or Light
 -- @function [parent=#core] getArmorType
--- @param openmw.core#gameObject armor
+-- @param openmw.core#GameObject armor
 -- @return #string 
 function aux_core.getArmorType(item)
     if item.type ~= types.Armor then
@@ -93,7 +93,7 @@ end
 ---
 -- Get the sound that should be played when this item is dropped.
 -- @function [parent=#core] getDropSound
--- @param openmw.core#gameObject item
+-- @param openmw.core#GameObject item
 -- @return #string
 function aux_core.getDropSound(obj)
     local soundName = getItemSound(obj)
@@ -103,7 +103,7 @@ end
 ---
 -- Get the sound that should be played when this item is picked up.
 -- @function [parent=#core] getPickupSound
--- @param openmw.core#gameObject item
+-- @param openmw.core#GameObject item
 -- @return #string
 function aux_core.getPickupSound(obj)
     local soundName = getItemSound(obj)
