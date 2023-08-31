@@ -11,17 +11,17 @@ function aux_core.getArmorType(item)
         error("Not Armor")
     end
     local armorTypeData = {
-        [types.Armor.TYPE.Boots] = { bodyType = 1, heavyThreshold = 18, mediumThreshold = 12 },
-        [types.Armor.TYPE.Cuirass] = { bodyType = 2, heavyThreshold = 27, mediumThreshold = 18 },
-        [types.Armor.TYPE.Greaves] = { bodyType = 3, heavyThreshold = 13.5, mediumThreshold = 9 },
-        [types.Armor.TYPE.Shield] = { bodyType = 3, heavyThreshold = 13.5, mediumThreshold = 9 },
-        [types.Armor.TYPE.LBracer] = { bodyType = 4, heavyThreshold = 4.5, mediumThreshold = 3 },
-        [types.Armor.TYPE.RBracer] = { bodyType = 4, heavyThreshold = 4.5, mediumThreshold = 3 },
-        [types.Armor.TYPE.RPauldron] = { bodyType = 5, heavyThreshold = 9, mediumThreshold = 6 },
-        [types.Armor.TYPE.LPauldron] = { bodyType = 5, heavyThreshold = 9, mediumThreshold = 6 },
-        [types.Armor.TYPE.Helmet] = { bodyType = 4, heavyThreshold = 4.5, mediumThreshold = 3 },
-        [types.Armor.TYPE.LGauntlet] = { bodyType = 4, heavyThreshold = 4.5, mediumThreshold = 3 },
-        [types.Armor.TYPE.RGauntlet] = { bodyType = 4, heavyThreshold = 4.5, mediumThreshold = 3 },
+        [types.Armor.TYPE.Boots] = { heavyThreshold = 18, mediumThreshold = 12 },
+        [types.Armor.TYPE.Cuirass] = { heavyThreshold = 27, mediumThreshold = 18 },
+        [types.Armor.TYPE.Greaves] = { heavyThreshold = 13.5, mediumThreshold = 9 },
+        [types.Armor.TYPE.Shield] = { heavyThreshold = 13.5, mediumThreshold = 9 },
+        [types.Armor.TYPE.LBracer] = { heavyThreshold = 4.5, mediumThreshold = 3 },
+        [types.Armor.TYPE.RBracer] = { heavyThreshold = 4.5, mediumThreshold = 3 },
+        [types.Armor.TYPE.RPauldron] = { heavyThreshold = 9, mediumThreshold = 6 },
+        [types.Armor.TYPE.LPauldron] = { heavyThreshold = 9, mediumThreshold = 6 },
+        [types.Armor.TYPE.Helmet] = { heavyThreshold = 4.5, mediumThreshold = 3 },
+        [types.Armor.TYPE.LGauntlet] = { heavyThreshold = 4.5, mediumThreshold = 3 },
+        [types.Armor.TYPE.RGauntlet] = { heavyThreshold = 4.5, mediumThreshold = 3 },
     }
 
 
