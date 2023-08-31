@@ -8,6 +8,9 @@ local aux_core = {}
 
 function aux_core.getArmorType(item)
     local bodyType = -1
+    if item.type ~= types.Armor then
+        error("Not Armor")
+    end
     local weight = item.type.record(item).weight
     local armorTypes = { light = "Light", medium = "Medium", heavy = "Heavy" }
     if (types.Armor.record(item).type == types.Armor.TYPE.RGauntlet) then
