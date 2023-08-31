@@ -1,4 +1,5 @@
 local types = require('openmw.types')
+local core = require('openmw.core')
 ---
 -- `openmw_aux.core` defines utility functions for objects.
 -- Implementation can be found in `resources/vfs/openmw_aux/core.lua`.
@@ -6,40 +7,41 @@ local types = require('openmw.types')
 -- @usage local auxCore = require('openmw_aux.core')
 local aux_core = {}
 
+---
+-- Checks if the provided armor is Heavy, Medium, or Light
+-- @function [parent=#core] getArmorType
+-- @param openmw.core#gameObject armor
+-- @return #string 
 function aux_core.getArmorType(item)
     if item.type ~= types.Armor then
         error("Not Armor")
     end
-    local armorTypeData = {
-        [types.Armor.TYPE.Boots] = { heavyThreshold = 18, mediumThreshold = 12 },
-        [types.Armor.TYPE.Cuirass] = { heavyThreshold = 27, mediumThreshold = 18 },
-        [types.Armor.TYPE.Greaves] = { heavyThreshold = 13.5, mediumThreshold = 9 },
-        [types.Armor.TYPE.Shield] = { heavyThreshold = 13.5, mediumThreshold = 9 },
-        [types.Armor.TYPE.LBracer] = { heavyThreshold = 4.5, mediumThreshold = 3 },
-        [types.Armor.TYPE.RBracer] = { heavyThreshold = 4.5, mediumThreshold = 3 },
-        [types.Armor.TYPE.RPauldron] = { heavyThreshold = 9, mediumThreshold = 6 },
-        [types.Armor.TYPE.LPauldron] = { heavyThreshold = 9, mediumThreshold = 6 },
-        [types.Armor.TYPE.Helmet] = { heavyThreshold = 4.5, mediumThreshold = 3 },
-        [types.Armor.TYPE.LGauntlet] = { heavyThreshold = 4.5, mediumThreshold = 3 },
-        [types.Armor.TYPE.RGauntlet] = { heavyThreshold = 4.5, mediumThreshold = 3 },
+    local epsilon = 0.0005;
+    local lightMultiplier = core.getGMST("fLightMaxMod") + epsilon
+    local medMultiplier = core.getGMST("fMedMaxMod") + epsilon
+    local armorGMSTs = {
+        [types.Armor.TYPE.Boots] = "iBootsWeight",
+        [types.Armor.TYPE.Cuirass] = "iCuirassWeight",
+        [types.Armor.TYPE.Greaves] = "iGreavesWeight",
+        [types.Armor.TYPE.Shield] = "iShieldWeight",
+        [types.Armor.TYPE.LBracer] = "iGauntletWeight",
+        [types.Armor.TYPE.RBracer] = "iGauntletWeight",
+        [types.Armor.TYPE.RPauldron] = "iPauldronWeight",
+        [types.Armor.TYPE.LPauldron] = "iPauldronWeight",
+        [types.Armor.TYPE.Helmet] = "iHelmWeight",
+        [types.Armor.TYPE.LGauntlet] = "iGauntletWeight",
+        [types.Armor.TYPE.RGauntlet] = "iGauntletWeight",
     }
-
-
     local armorType = types.Armor.record(item).type
     local weight = item.type.record(item).weight
+    local armorTypeWeight = math.floor(core.getGMST(armorGMSTs[armorType]))
 
-    local armorData = armorTypeData[armorType]
-
-    if armorData then
-        if weight > armorData.heavyThreshold then
-            return "Heavy"
-        elseif weight > armorData.mediumThreshold then
-            return "Medium"
-        else
-            return "Light"
-        end
+    if weight <= armorTypeWeight * lightMultiplier then
+        return "Light"
+    elseif weight <= armorTypeWeight * medMultiplier then
+        return "Medium"
     else
-        error("Unhandled armor type for" .. item.recordId)
+        return "Heavy"
     end
 end
 
@@ -86,11 +88,23 @@ local function getItemSound(object)
     end
     return soundName
 end
+
+
+---
+-- Get the sound that should be played when this item is dropped.
+-- @function [parent=#core] getDropSound
+-- @param openmw.core#gameObject item
+-- @return #string
 function aux_core.getDropSound(obj)
     local soundName = getItemSound(obj)
     return string.format("Item %s Down", soundName)
 end
 
+---
+-- Get the sound that should be played when this item is picked up.
+-- @function [parent=#core] getPickupSound
+-- @param openmw.core#gameObject item
+-- @return #string
 function aux_core.getPickupSound(obj)
     local soundName = getItemSound(obj)
     return string.format("Item %s Up", soundName)
