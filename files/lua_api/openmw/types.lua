@@ -627,18 +627,6 @@
 -- @return #boolean
 
 ---
--- Get this item's pick up sound
--- @function [parent=#Item] getPickupSound
--- @param openmw.core#GameObject item
--- @return #string The String ID of the pick up sound for this item.
-
----
--- Get this item's drop sound
--- @function [parent=#Item] getDropSound
--- @param openmw.core#GameObject item
--- @return #string The String ID of the drop sound for this item.
-
----
 -- Get this item's current enchantment charge.
 -- @function [parent=#Item] getEnchantmentCharge
 -- @param openmw.core#GameObject item

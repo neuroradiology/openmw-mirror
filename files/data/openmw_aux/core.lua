@@ -8,13 +8,20 @@ local core = require('openmw.core')
 local aux_core = {}
 
 ---
--- Checks if the provided armor is Heavy, Medium, or Light
+-- Checks if the provided armor is Heavy, Medium, or Light. Errors if invaid object supplied.
 -- @function [parent=#core] getArmorType
--- @param openmw.core#GameObject armor
--- @return #string 
-function aux_core.getArmorType(item)
-    if item.type ~= types.Armor then
+-- @param openmw.core#GameObject armor Either a gameObject or a armor record.
+-- @return #string  Heavy, Medium, or Light
+function aux_core.getArmorType(armor)
+
+    if armor.type ~= types.Armor and not armor.baseArmor then
         error("Not Armor")
+    end
+    local record = nil
+    if armor.baseArmor then--A record was supplied, not a gameObject
+        record = armor
+    else
+        record = types.Armor.record(armor)
     end
     local epsilon = 0.0005;
     local lightMultiplier = core.getGMST("fLightMaxMod") + epsilon
@@ -32,8 +39,8 @@ function aux_core.getArmorType(item)
         [types.Armor.TYPE.LGauntlet] = "iGauntletWeight",
         [types.Armor.TYPE.RGauntlet] = "iGauntletWeight",
     }
-    local armorType = types.Armor.record(item).type
-    local weight = item.type.record(item).weight
+    local armorType = record.type
+    local weight = record.weight
     local armorTypeWeight = math.floor(core.getGMST(armorGMSTs[armorType]))
 
     if weight <= armorTypeWeight * lightMultiplier then
@@ -95,8 +102,8 @@ end
 -- @function [parent=#core] getDropSound
 -- @param openmw.core#GameObject item
 -- @return #string
-function aux_core.getDropSound(obj)
-    local soundName = getItemSound(obj)
+function aux_core.getDropSound(item)
+    local soundName = getItemSound(item)
     return string.format("Item %s Down", soundName)
 end
 
@@ -105,8 +112,8 @@ end
 -- @function [parent=#core] getPickupSound
 -- @param openmw.core#GameObject item
 -- @return #string
-function aux_core.getPickupSound(obj)
-    local soundName = getItemSound(obj)
+function aux_core.getPickupSound(item)
+    local soundName = getItemSound(item)
     return string.format("Item %s Up", soundName)
 end
 

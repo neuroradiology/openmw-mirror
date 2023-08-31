@@ -28,6 +28,7 @@ Lua API reference
     openmw_aux_util
     openmw_aux_time
     openmw_aux_ui
+    openmw_aux_core
     interface_activation
     interface_ai
     interface_camera
