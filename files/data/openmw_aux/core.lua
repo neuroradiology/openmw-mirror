@@ -7,75 +7,39 @@ local types = require('openmw.types')
 local aux_core = {}
 
 function aux_core.getArmorType(item)
-    local bodyType = -1
     if item.type ~= types.Armor then
         error("Not Armor")
     end
+    local armorTypeData = {
+        [types.Armor.TYPE.Boots] = { bodyType = 1, heavyThreshold = 18, mediumThreshold = 12 },
+        [types.Armor.TYPE.Cuirass] = { bodyType = 2, heavyThreshold = 27, mediumThreshold = 18 },
+        [types.Armor.TYPE.Greaves] = { bodyType = 3, heavyThreshold = 13.5, mediumThreshold = 9 },
+        [types.Armor.TYPE.Shield] = { bodyType = 3, heavyThreshold = 13.5, mediumThreshold = 9 },
+        [types.Armor.TYPE.LBracer] = { bodyType = 4, heavyThreshold = 4.5, mediumThreshold = 3 },
+        [types.Armor.TYPE.RBracer] = { bodyType = 4, heavyThreshold = 4.5, mediumThreshold = 3 },
+        [types.Armor.TYPE.RPauldron] = { bodyType = 5, heavyThreshold = 9, mediumThreshold = 6 },
+        [types.Armor.TYPE.LPauldron] = { bodyType = 5, heavyThreshold = 9, mediumThreshold = 6 },
+        [types.Armor.TYPE.Helmet] = { bodyType = 4, heavyThreshold = 4.5, mediumThreshold = 3 },
+        [types.Armor.TYPE.LGauntlet] = { bodyType = 4, heavyThreshold = 4.5, mediumThreshold = 3 },
+        [types.Armor.TYPE.RGauntlet] = { bodyType = 4, heavyThreshold = 4.5, mediumThreshold = 3 },
+    }
+
+
+    local armorType = types.Armor.record(item).type
     local weight = item.type.record(item).weight
-    local armorTypes = { light = "Light", medium = "Medium", heavy = "Heavy" }
-    if (types.Armor.record(item).type == types.Armor.TYPE.RGauntlet) then
-        bodyType = 4
-    elseif (types.Armor.record(item).type == types.Armor.TYPE.LGauntlet) then
-        bodyType = 4
-    elseif (types.Armor.record(item).type == types.Armor.TYPE.Boots) then
-        bodyType = 1
-    elseif (types.Armor.record(item).type == types.Armor.TYPE.Cuirass) then
-        bodyType = 2
-    elseif (types.Armor.record(item).type == types.Armor.TYPE.Greaves) then
-        bodyType = 3
-    elseif (types.Armor.record(item).type == types.Armor.TYPE.Shield) then
-        bodyType = 3
-    elseif (types.Armor.record(item).type == types.Armor.TYPE.LBracer) then
-        bodyType = 4
-    elseif (types.Armor.record(item).type == types.Armor.TYPE.RBracer) then
-        bodyType = 4
-    elseif (types.Armor.record(item).type == types.Armor.TYPE.RPauldron) then
-        bodyType = 5
-    elseif (types.Armor.record(item).type == types.Armor.TYPE.LPauldron) then
-        bodyType = 5
-    elseif (types.Armor.record(item).type == types.Armor.TYPE.Helmet) then
-        bodyType = 4
-    end
-    if bodyType == 1 then
-        if weight > 18 then
-            return armorTypes.heavy
-        elseif weight > 12 then
-            return armorTypes.medium
+
+    local armorData = armorTypeData[armorType]
+
+    if armorData then
+        if weight > armorData.heavyThreshold then
+            return "Heavy"
+        elseif weight > armorData.mediumThreshold then
+            return "Medium"
         else
-            return armorTypes.light
+            return "Light"
         end
-    elseif bodyType == 2 then
-        if weight > 27 then
-            return armorTypes.heavy
-        elseif weight > 18 then
-            return armorTypes.medium
-        else
-            return armorTypes.light
-        end
-    elseif bodyType == 3 then
-        if weight > 13.5 then
-            return armorTypes.heavy
-        elseif weight > 9 then
-            return armorTypes.medium
-        else
-            return armorTypes.light
-        end
-    elseif bodyType == 4 then
-        if weight > 4.5 then
-            return armorTypes.heavy
-        elseif weight > 3 then
-            return armorTypes.medium
-        else
-            return armorTypes.light
-        end
-    elseif bodyType == 5 then
-        if weight > 9 then
-            return armorTypes.heavy
-        elseif weight > 6 then
-            return armorTypes.medium
-        else
-            return armorTypes.light
-        end
+    else
+        error("Unhandled armor type for" .. item.recordId)
     end
 end
 
@@ -99,7 +63,7 @@ local weaponSound = {
 local goldIds = { gold_001 = true, gold_005 = true, gold_010 = true, gold_025 = true, gold_100 = true }
 local function getItemSound(object)
     local type = object.type
-    if object.type.baseType ~= types.Item then
+    if object.type.baseType ~= types.Item or not object then
         error("Invalid object supplied")
     end
     local record = object.type.record(object)
