@@ -10,13 +10,13 @@
 #include <components/esm3/esmreader.hpp>
 #include <components/files/qtconversion.hpp>
 
-ContentSelectorModel::ContentModel::ContentModel(QObject* parent, QIcon warningIcon, bool showOMWScripts)
+ContentSelectorModel::ContentModel::ContentModel(QObject* parent, QIcon warningIcon, bool showOMWScripts, int columnCount)
     : QAbstractTableModel(parent)
     , mWarningIcon(warningIcon)
     , mShowOMWScripts(showOMWScripts)
     , mMimeType("application/omwcontent")
     , mMimeTypes(QStringList() << mMimeType)
-    , mColumnCount(2)
+    , mColumnCount(columnCount)
     , mDropActions(Qt::MoveAction)
 {
     setEncoding("win1252");
@@ -172,9 +172,10 @@ QVariant ContentSelectorModel::ContentModel::data(const QModelIndex& index, int 
 
         case Qt::ForegroundRole:
         {
-            if (column == 1 && !isChecked(file->filePath()))
+            /*if (column == 1 && !isChecked(file->filePath()))
                 return QVariant(QColor(Qt::gray));
-            else if (isNew(file->fileName()))
+            else*/
+                if (isNew(file->fileName()))
                     return QVariant(QColor(Qt::black));
             return QVariant();
         }

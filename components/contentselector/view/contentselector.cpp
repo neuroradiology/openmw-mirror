@@ -7,7 +7,7 @@
 #include <QModelIndex>
 #include <QSortFilterProxyModel>
 
-ContentSelectorView::ContentSelector::ContentSelector(QWidget* parent, bool showOMWScripts)
+ContentSelectorView::ContentSelector::ContentSelector(QWidget* parent, bool showOMWScripts, bool showGroundcoverColumn)
     : QObject(parent)
 {
     ui.setupUi(parent);
@@ -19,15 +19,15 @@ ContentSelectorView::ContentSelector::ContentSelector(QWidget* parent, bool show
         ui.refreshButton->setHidden(true);
     }
 
-    buildContentModel(showOMWScripts);
+    buildContentModel(showOMWScripts, showGroundcoverColumn);
     buildGameFileView();
     buildAddonView();
 }
 
-void ContentSelectorView::ContentSelector::buildContentModel(bool showOMWScripts)
+void ContentSelectorView::ContentSelector::buildContentModel(bool showOMWScripts, bool showGroundcoverColumn)
 {
     QIcon warningIcon(ui.addonView->style()->standardIcon(QStyle::SP_MessageBoxWarning).pixmap(QSize(16, 15)));
-    mContentModel = new ContentSelectorModel::ContentModel(this, warningIcon, showOMWScripts);
+    mContentModel = new ContentSelectorModel::ContentModel(this, warningIcon, showOMWScripts, showGroundcoverColumn ? 2 : 1);
 }
 
 void ContentSelectorView::ContentSelector::buildGameFileView()
@@ -76,11 +76,10 @@ void ContentSelectorView::ContentSelector::buildAddonView()
     ui.addonView->setModel(mAddonProxyModel);
     ui.addonView->horizontalHeader()->setStretchLastSection(false);
     ui.addonView->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
-    ui.addonView->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
-    //ui.addonView->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Fixed);
-    //ui.addonView->setColumnWidth(1, 100);
-    
-
+    if (mContentModel->columnCount() > 1)
+    {
+        ui.addonView->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
+    }
 
     connect(ui.addonView, &QTableView::activated, this, &ContentSelector::slotAddonTableItemActivated);
     connect(mContentModel, &ContentSelectorModel::ContentModel::dataChanged, this,

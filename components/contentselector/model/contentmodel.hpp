@@ -23,7 +23,7 @@ namespace ContentSelectorModel
     {
         Q_OBJECT
     public:
-        explicit ContentModel(QObject* parent, QIcon warningIcon, bool showOMWScripts);
+        explicit ContentModel(QObject* parent, QIcon warningIcon, bool showOMWScripts, int columnCount = 1);
         ~ContentModel();
 
         void setEncoding(const QString& encoding);

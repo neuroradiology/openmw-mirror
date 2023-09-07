@@ -21,7 +21,7 @@ namespace ContentSelectorView
         QSortFilterProxyModel* mAddonProxyModel;
 
     public:
-        explicit ContentSelector(QWidget* parent = nullptr, bool showOMWScripts = false);
+        explicit ContentSelector(QWidget* parent = nullptr, bool showOMWScripts = false, bool showGroundcoverColumn = false);
 
         QString currentFile() const;
 
@@ -53,7 +53,7 @@ namespace ContentSelectorView
     private:
         Ui::ContentSelector ui;
 
-        void buildContentModel(bool showOMWScripts);
+        void buildContentModel(bool showOMWScripts, bool showGroundcoverColumn);
         void buildGameFileView();
         void buildAddonView();
         void buildContextMenu();

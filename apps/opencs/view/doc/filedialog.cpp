@@ -53,7 +53,7 @@ QStringList CSVDoc::FileDialog::selectedFilePaths()
 {
     QStringList filePaths;
 
-    for (ContentSelectorModel::EsmFile* file : mSelector->selectedFiles())
+    for (ContentSelectorModel::EsmFile* file : mSelector->selectedContentFiles())
         filePaths.append(file->filePath());
 
     return filePaths;
@@ -162,7 +162,7 @@ void CSVDoc::FileDialog::slotUpdateAcceptButton(int)
 
 void CSVDoc::FileDialog::slotUpdateAcceptButton(const QString& name, bool)
 {
-    bool success = !mSelector->selectedFiles().empty();
+    bool success = !mSelector->selectedContentFiles().empty();
 
     bool isNew = (mAction == ContentAction_New);
 
@@ -170,7 +170,7 @@ void CSVDoc::FileDialog::slotUpdateAcceptButton(const QString& name, bool)
         success = !name.isEmpty();
     else if (success)
     {
-        ContentSelectorModel::EsmFile* file = mSelector->selectedFiles().back();
+        ContentSelectorModel::EsmFile* file = mSelector->selectedContentFiles().back();
         mAdjusterWidget->setName(file->filePath(), !file->isGameFile());
     }
     else
@@ -214,7 +214,7 @@ void CSVDoc::FileDialog::slotNewFile()
 
 void CSVDoc::FileDialog::slotOpenFile()
 {
-    ContentSelectorModel::EsmFile* file = mSelector->selectedFiles().back();
+    ContentSelectorModel::EsmFile* file = mSelector->selectedContentFiles().back();
 
     mAdjusterWidget->setName(file->filePath(), !file->isGameFile());
 

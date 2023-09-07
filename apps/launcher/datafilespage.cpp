@@ -133,7 +133,7 @@ Launcher::DataFilesPage::DataFilesPage(const Files::ConfigurationManager& cfg, C
 {
     ui.setupUi(this);
     setObjectName("DataFilesPage");
-    mSelector = new ContentSelectorView::ContentSelector(ui.contentSelectorWidget, /*showOMWScripts=*/true);
+    mSelector = new ContentSelectorView::ContentSelector(ui.contentSelectorWidget, /*showOMWScripts=*/true, true);
     const QString encoding = mGameSettings.value("encoding", "win1252");
     mSelector->setEncoding(encoding);
 
@@ -339,7 +339,7 @@ void Launcher::DataFilesPage::saveSettings(const QString& profile)
             "max navmeshdb file size", "Navigator", static_cast<std::uint64_t>(std::max(0, value)) * 1024 * 1024);
 
     QString profileName = profile;
-
+    
     if (profileName.isEmpty())
         profileName = ui.profilesComboBox->currentText();
 
