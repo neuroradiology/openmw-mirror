@@ -97,7 +97,7 @@ namespace ESSImport
     void ConvertFMAP::read(ESM::ESMReader& esm)
     {
         MAPH maph;
-        esm.getHNT(maph, "MAPH");
+        esm.getHNTSized<8>(maph, "MAPH");
         std::vector<char> data;
         esm.getSubNameIs("MAPD");
         esm.getSubHeader();
@@ -300,7 +300,7 @@ namespace ESSImport
             ESM::CustomMarker marker;
             marker.mWorldX = notepos[0];
             marker.mWorldY = notepos[1];
-            marker.mNote = note;
+            marker.mNote = std::move(note);
             marker.mCell = cell.mId;
             mMarkers.push_back(marker);
         }
@@ -491,7 +491,7 @@ namespace ESSImport
 
                 out.mSpellId = ESM::RefId::stringRefId(it->mSPDT.mId.toString());
                 out.mSpeed = pnam.mSpeed * 0.001f; // not sure where this factor comes from
-                out.mSlot = 0;
+                out.mItem = ESM::RefNum();
 
                 esm.startRecord(ESM::REC_MPRJ);
                 out.save(esm);

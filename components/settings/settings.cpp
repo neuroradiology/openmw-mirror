@@ -141,6 +141,9 @@ namespace Settings
                 parser.loadSettingsFile(additionalDefaults, mDefaultSettings, false, true);
         }
 
+        if (!loadEditorSettings)
+            Settings::StaticValues::initDefaults();
+
         // Load "settings.cfg" or "openmw-cs.cfg" from the last config dir as user settings. This path will be used to
         // save modified settings.
         auto settingspath = paths.back() / userSettingsFile;
@@ -148,7 +151,7 @@ namespace Settings
             parser.loadSettingsFile(settingspath, mUserSettings, false, false);
 
         if (!loadEditorSettings)
-            Settings::Values::init();
+            Settings::StaticValues::init();
 
         for (const auto& [key, value] : originalDefaultSettings)
             if (!sInitialized.contains(key))
@@ -174,10 +177,8 @@ namespace Settings
         if (it != mDefaultSettings.end())
             return it->second;
 
-        std::string error("Trying to retrieve a non-existing setting: ");
-        error += setting;
-        error += ".\nMake sure the defaults.bin file was properly installed.";
-        throw std::runtime_error(error);
+        throw std::runtime_error("Trying to retrieve a non-existing setting: [" + std::string(category) + "] "
+            + std::string(setting) + ".\nMake sure the defaults.bin file was properly installed.");
     }
 
     std::vector<std::string> Manager::getStringArray(std::string_view setting, std::string_view category)
@@ -443,9 +444,41 @@ namespace Settings
         setVector3(setting, category, value);
     }
 
+    void Manager::set(std::string_view setting, std::string_view category, DetourNavigator::CollisionShapeType value)
+    {
+        setInt(setting, category, static_cast<int>(value));
+    }
+
+    void Manager::set(std::string_view setting, std::string_view category, const std::vector<std::string>& value)
+    {
+        setStringArray(setting, category, value);
+    }
+
+    void Manager::set(std::string_view setting, std::string_view category, const MyGUI::Colour& value)
+    {
+        setString(setting, category, value.print());
+    }
+
     void Manager::recordInit(std::string_view setting, std::string_view category)
     {
         sInitialized.emplace(category, setting);
     }
 
+    GyroscopeAxis parseGyroscopeAxis(std::string_view value)
+    {
+        if (value == "x")
+            return GyroscopeAxis::X;
+        else if (value == "y")
+            return GyroscopeAxis::Y;
+        else if (value == "z")
+            return GyroscopeAxis::Z;
+        else if (value == "-x")
+            return GyroscopeAxis::MinusX;
+        else if (value == "-y")
+            return GyroscopeAxis::MinusY;
+        else if (value == "-z")
+            return GyroscopeAxis::MinusZ;
+
+        throw std::runtime_error("Invalid gyroscope axis: " + std::string(value));
+    }
 }

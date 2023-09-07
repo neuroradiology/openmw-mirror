@@ -15,6 +15,7 @@
 #include <QVariant>
 
 #include <components/esm3/loaddial.hpp>
+#include <components/esm3/loadskil.hpp>
 #include <components/misc/strings/lower.hpp>
 
 #include "collectionbase.hpp"
@@ -86,6 +87,13 @@ namespace CSMWorld
         return ESM::RefId::stringRefId(LandTexture::createUniqueRecordId(record.mPluginIndex, record.mIndex));
     }
 
+    inline void setRecordId(const ESM::RefId& id, ESM::Skill& record)
+    {
+        if (const auto* skillId = id.getIf<ESM::SkillId>())
+            record.mId = *skillId;
+        throw std::runtime_error("Invalid skill id: " + id.toDebugString());
+    }
+
     /// \brief Single-type record collection
     template <typename ESXRecordT>
     class Collection : public CollectionBase
@@ -97,10 +105,6 @@ namespace CSMWorld
         std::vector<std::unique_ptr<Record<ESXRecordT>>> mRecords;
         std::map<ESM::RefId, int> mIndex;
         std::vector<Column<ESXRecordT>*> mColumns;
-
-        // not implemented
-        Collection(const Collection&);
-        Collection& operator=(const Collection&);
 
     protected:
         const std::vector<std::unique_ptr<Record<ESXRecordT>>>& getRecords() const;
@@ -120,7 +124,9 @@ namespace CSMWorld
         ///< Returns the index of the record on success, -1 on failure.
 
     public:
-        Collection();
+        Collection() = default;
+        Collection(const Collection&) = delete;
+        Collection& operator=(const Collection&) = delete;
 
         ~Collection() override;
 
@@ -296,9 +302,8 @@ namespace CSMWorld
         const int index = getIndex(id);
         Record<ESXRecordT>& record = *mRecords.at(index);
         if (record.isDeleted())
-        {
-            throw std::runtime_error("attempt to touch deleted record");
-        }
+            throw std::runtime_error("attempt to touch deleted record from collection of "
+                + std::string(ESXRecordT::getRecordType()) + ": " + id.toDebugString());
 
         if (!record.isModified())
         {
@@ -341,11 +346,6 @@ namespace CSMWorld
         }
 
         return false;
-    }
-
-    template <typename ESXRecordT>
-    Collection<ESXRecordT>::Collection()
-    {
     }
 
     template <typename ESXRecordT>
@@ -394,7 +394,8 @@ namespace CSMWorld
         int index = searchId(id);
 
         if (index == -1)
-            throw std::runtime_error("invalid ID: " + id.getRefIdString());
+            throw std::runtime_error("ID is not found in collection of " + std::string(ESXRecordT::getRecordType())
+                + " records: " + id.getRefIdString());
 
         return index;
     }
@@ -427,7 +428,8 @@ namespace CSMWorld
     NestableColumn* Collection<ESXRecordT>::getNestableColumn(int column) const
     {
         if (column < 0 || column >= static_cast<int>(mColumns.size()))
-            throw std::runtime_error("column index out of range");
+            throw std::runtime_error(
+                "column index out of range [0, " + std::to_string(mColumns.size()) + "): " + std::to_string(column));
 
         return mColumns.at(column);
     }

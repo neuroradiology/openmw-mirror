@@ -15,12 +15,6 @@
 namespace ESM
 {
 
-    struct TimeStamp
-    {
-        float mHour;
-        int mDay;
-    };
-
     struct EpochTimeStamp
     {
         float mGameHour;
@@ -32,13 +26,6 @@ namespace ESM
     // Pixel color value. Standard four-byte rr,gg,bb,aa format.
     typedef uint32_t Color;
 
-    enum Specialization
-    {
-        SPC_Combat = 0,
-        SPC_Magic = 1,
-        SPC_Stealth = 2
-    };
-
     enum RangeType
     {
         RT_Self = 0,
@@ -49,10 +36,10 @@ namespace ESM
     // Position and rotation
     struct Position
     {
-        float pos[3];
+        float pos[3]{};
 
         // In radians
-        float rot[3];
+        float rot[3]{};
 
         osg::Vec3f asVec3() const { return osg::Vec3f(pos[0], pos[1], pos[2]); }
 
@@ -192,6 +179,8 @@ namespace ESM
 
         // format 21 - Random state in saved games.
         REC_RAND = esm3Recname("RAND"), // Random state.
+
+        REC_ATTR = esm3Recname("ATTR"), // Attribute
 
         REC_AACT4 = esm4Recname(ESM4::REC_AACT), // Action
         REC_ACHR4 = esm4Recname(ESM4::REC_ACHR), // Actor Reference
@@ -339,17 +328,16 @@ namespace ESM
         return RecName & sEsm4RecnameFlag;
     }
 
-    inline FixedString<6> getRecNameString(ESM::RecNameInts recName)
+    constexpr inline FixedString<6> getRecNameString(ESM::RecNameInts recName)
     {
         ESM::FixedString<6> name;
-        name.assign("");
+        name.mData[5] = '\0';
+
         ESM::NAME fourCCName(recName & ~ESM::sEsm4RecnameFlag);
         for (int i = 0; i < 4; i++)
             name.mData[i] = fourCCName.mData[i];
-        if (ESM::isESM4Rec(recName))
-        {
-            name.mData[4] = '4';
-        }
+
+        name.mData[4] = ESM::isESM4Rec(recName) ? '4' : '\0';
         return name;
     }
 

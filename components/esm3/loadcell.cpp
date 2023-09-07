@@ -39,7 +39,7 @@ namespace ESM
 
 namespace ESM
 {
-    const std::string Cell::sDefaultWorldspace = "sys::default";
+    const StringRefId Cell::sDefaultWorldspaceId = StringRefId("sys::default");
 
     // Some overloaded compare operators.
     bool operator==(const MovedCellRef& ref, const RefNum& refNum)
@@ -144,7 +144,7 @@ namespace ESM
                         mWater = waterLevel;
                     break;
                 case fourCC("AMBI"):
-                    esm.getHT(mAmbi);
+                    esm.getHTSized<16>(mAmbi);
                     mHasAmbi = true;
                     break;
                 case fourCC("RGNN"):

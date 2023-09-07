@@ -85,14 +85,14 @@ namespace
 
     struct IdGettingVisitor
     {
-        const ESM::RefId& operator()(const MWWorld::Ptr& ptr) const
+        ESM::RefId operator()(const MWWorld::Ptr& ptr) const
         {
             if (ptr.isEmpty())
-                return ESM::RefId::sEmpty;
+                return ESM::RefId();
             return ptr.mRef->mRef.getRefId();
         }
 
-        const ESM::RefId& operator()(const std::pair<ESM::RefNum, ESM::RefId>& pair) const { return pair.second; }
+        ESM::RefId operator()(const std::pair<ESM::RefNum, ESM::RefId>& pair) const { return pair.second; }
     };
 }
 
@@ -115,7 +115,7 @@ namespace MWScript
         return ptr;
     }
 
-    const ESM::RefId& GlobalScriptDesc::getId() const
+    ESM::RefId GlobalScriptDesc::getId() const
     {
         return std::visit(IdGettingVisitor{}, mTarget);
     }
@@ -232,7 +232,7 @@ namespace MWScript
 
             desc->mLocals.write(script.mLocals, id);
 
-            script.mRunning = desc->mRunning ? 1 : 0;
+            script.mRunning = desc->mRunning;
 
             writer.startRecord(ESM::REC_GSCR);
             script.save(writer);
@@ -240,19 +240,12 @@ namespace MWScript
         }
     }
 
-    bool GlobalScripts::readRecord(ESM::ESMReader& reader, uint32_t type, const std::map<int, int>& contentFileMap)
+    bool GlobalScripts::readRecord(ESM::ESMReader& reader, uint32_t type)
     {
         if (type == ESM::REC_GSCR)
         {
             ESM::GlobalScript script;
             script.load(reader);
-
-            if (script.mTargetRef.hasContentFile())
-            {
-                auto iter = contentFileMap.find(script.mTargetRef.mContentFile);
-                if (iter != contentFileMap.end())
-                    script.mTargetRef.mContentFile = iter->second;
-            }
 
             auto iter = mScripts.find(script.mId);
 
@@ -283,7 +276,7 @@ namespace MWScript
                     return true;
             }
 
-            iter->second->mRunning = script.mRunning != 0;
+            iter->second->mRunning = script.mRunning;
             iter->second->mLocals.read(script.mLocals, script.mId);
 
             return true;
@@ -309,12 +302,12 @@ namespace MWScript
         return iter->second->mLocals;
     }
 
-    const Locals* GlobalScripts::getLocalsIfPresent(const ESM::RefId& name) const
+    const GlobalScriptDesc* GlobalScripts::getScriptIfPresent(const ESM::RefId& name) const
     {
         auto iter = mScripts.find(name);
         if (iter == mScripts.end())
             return nullptr;
-        return &iter->second->mLocals;
+        return iter->second.get();
     }
 
     void GlobalScripts::updatePtrs(const MWWorld::Ptr& base, const MWWorld::Ptr& updated)

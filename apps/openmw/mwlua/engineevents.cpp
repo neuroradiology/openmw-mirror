@@ -1,7 +1,7 @@
 #include "engineevents.hpp"
 
 #include <components/debug/debuglog.hpp>
-#include <components/settings/settings.hpp>
+#include <components/settings/values.hpp>
 
 #include "../mwbase/environment.hpp"
 #include "../mwworld/class.hpp"
@@ -21,8 +21,6 @@ namespace MWLua
             : mGlobalScripts(globalScripts)
         {
         }
-
-        void operator()(const OnNewGame&) const { mGlobalScripts.newGameStarted(); }
 
         void operator()(const OnActive& event) const
         {
@@ -50,6 +48,12 @@ namespace MWLua
                 scripts->setActive(false);
         }
 
+        void operator()(const OnTeleported& event) const
+        {
+            if (auto* scripts = getLocalScripts(event.mObject))
+                scripts->onTeleported();
+        }
+
         void operator()(const OnActivate& event) const
         {
             MWWorld::Ptr obj = getPtr(event.mObject);
@@ -59,6 +63,15 @@ namespace MWLua
             mGlobalScripts.onActivate(GObject(obj), GObject(actor));
             if (auto* scripts = getLocalScripts(obj))
                 scripts->onActivated(LObject(actor));
+        }
+
+        void operator()(const OnUseItem& event) const
+        {
+            MWWorld::Ptr obj = getPtr(event.mObject);
+            MWWorld::Ptr actor = getPtr(event.mActor);
+            if (actor.isEmpty() || obj.isEmpty())
+                return;
+            mGlobalScripts.onUseItem(GObject(obj), GObject(actor));
         }
 
         void operator()(const OnConsume& event) const
@@ -71,11 +84,13 @@ namespace MWLua
                 scripts->onConsume(LObject(consumable));
         }
 
+        void operator()(const OnNewExterior& event) const { mGlobalScripts.onNewExterior(GCell{ &event.mCell }); }
+
     private:
         MWWorld::Ptr getPtr(const ESM::RefNum& id) const
         {
             MWWorld::Ptr res = mWorldModel->getPtr(id);
-            if (res.isEmpty() && mLuaDebug)
+            if (res.isEmpty() && Settings::lua().mLuaDebug)
                 Log(Debug::Verbose) << "Can not find object" << id.toString() << " when calling engine hanglers";
             return res;
         }
@@ -91,7 +106,6 @@ namespace MWLua
         LocalScripts* getLocalScripts(const ESM::RefNum& id) const { return getLocalScripts(getPtr(id)); }
 
         GlobalScripts& mGlobalScripts;
-        bool mLuaDebug = Settings::Manager::getBool("lua debug", "Lua");
         MWWorld::WorldModel* mWorldModel = MWBase::Environment::get().getWorldModel();
     };
 

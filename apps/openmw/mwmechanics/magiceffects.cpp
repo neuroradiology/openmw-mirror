@@ -11,7 +11,6 @@
 
 #include "../mwbase/environment.hpp"
 #include "../mwbase/windowmanager.hpp"
-#include "../mwbase/world.hpp"
 
 #include "../mwworld/esmstore.hpp"
 
@@ -28,32 +27,30 @@ namespace MWMechanics
 {
     EffectKey::EffectKey()
         : mId(0)
-        , mArg(-1)
     {
     }
 
     EffectKey::EffectKey(const ESM::ENAMstruct& effect)
     {
         mId = effect.mEffectID;
-        mArg = -1;
+        mArg = ESM::Skill::indexToRefId(effect.mSkill);
 
-        if (effect.mSkill != -1)
-            mArg = effect.mSkill;
-
-        if (effect.mAttribute != -1)
+        ESM::RefId attribute = ESM::Attribute::indexToRefId(effect.mAttribute);
+        if (!attribute.empty())
         {
-            if (mArg != -1)
+            if (!mArg.empty())
                 throw std::runtime_error("magic effect can't have both a skill and an attribute argument");
 
-            mArg = effect.mAttribute;
+            mArg = attribute;
         }
     }
 
     std::string EffectKey::toString() const
     {
-        const ESM::MagicEffect* magicEffect
-            = MWBase::Environment::get().getWorld()->getStore().get<ESM::MagicEffect>().search(mId);
-        return getMagicEffectString(*magicEffect, mArg, mArg);
+        const auto& store = MWBase::Environment::get().getESMStore();
+        const ESM::MagicEffect* magicEffect = store->get<ESM::MagicEffect>().find(mId);
+        return getMagicEffectString(
+            *magicEffect, store->get<ESM::Attribute>().search(mArg), store->get<ESM::Skill>().search(mArg));
     }
 
     bool operator<(const EffectKey& left, const EffectKey& right)
@@ -147,7 +144,7 @@ namespace MWMechanics
     {
         for (Collection::iterator it = mCollection.begin(); it != mCollection.end(); ++it)
         {
-            it->second.setModifier(effects.get(it->first).getModifier());
+            it->second.setModifier(effects.getOrDefault(it->first).getModifier());
         }
 
         for (Collection::const_iterator it = effects.begin(); it != effects.end(); ++it)
@@ -156,18 +153,20 @@ namespace MWMechanics
         }
     }
 
-    EffectParam MagicEffects::get(const EffectKey& key) const
+    EffectParam MagicEffects::getOrDefault(const EffectKey& key) const
+    {
+        return get(key).value_or(EffectParam());
+    }
+
+    std::optional<EffectParam> MagicEffects::get(const EffectKey& key) const
     {
         Collection::const_iterator iter = mCollection.find(key);
 
-        if (iter == mCollection.end())
-        {
-            return EffectParam();
-        }
-        else
+        if (iter != mCollection.end())
         {
             return iter->second;
         }
+        return std::nullopt;
     }
 
     MagicEffects MagicEffects::diff(const MagicEffects& prev, const MagicEffects& now)
@@ -225,10 +224,11 @@ namespace MWMechanics
         }
     }
 
-    std::string getMagicEffectString(const ESM::MagicEffect& effect, int attributeArg, int skillArg)
+    std::string getMagicEffectString(
+        const ESM::MagicEffect& effect, const ESM::Attribute* attribute, const ESM::Skill* skill)
     {
-        const bool targetsSkill = effect.mData.mFlags & ESM::MagicEffect::TargetSkill && skillArg != -1;
-        const bool targetsAttribute = effect.mData.mFlags & ESM::MagicEffect::TargetAttribute && attributeArg != -1;
+        const bool targetsSkill = effect.mData.mFlags & ESM::MagicEffect::TargetSkill && skill;
+        const bool targetsAttribute = effect.mData.mFlags & ESM::MagicEffect::TargetAttribute && attribute;
 
         std::string spellLine;
 
@@ -263,19 +263,19 @@ namespace MWMechanics
 
         if (spellLine.empty())
         {
-            const std::string& effectIDStr = ESM::MagicEffect::effectIdToString(effect.mIndex);
+            auto& effectIDStr = ESM::MagicEffect::indexToGmstString(effect.mIndex);
             spellLine = windowManager->getGameSettingString(effectIDStr, {});
         }
 
         if (targetsSkill)
         {
             spellLine += ' ';
-            spellLine += windowManager->getGameSettingString(ESM::Skill::sSkillNameIds[skillArg], {});
+            spellLine += skill->mName;
         }
         else if (targetsAttribute)
         {
             spellLine += ' ';
-            spellLine += windowManager->getGameSettingString(ESM::Attribute::sGmstAttributeIds[attributeArg], {});
+            spellLine += attribute->mName;
         }
         return spellLine;
     }

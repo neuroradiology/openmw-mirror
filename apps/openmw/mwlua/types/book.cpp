@@ -1,5 +1,8 @@
 #include "types.hpp"
 
+#include <components/misc/strings/algorithm.hpp>
+#include <components/misc/strings/lower.hpp>
+
 #include <components/esm3/loadbook.hpp>
 #include <components/lua/luastate.hpp>
 #include <components/misc/resourcehelpers.hpp>
@@ -18,15 +21,76 @@ namespace sol
     };
 }
 
+namespace
+{
+    // Populates a book struct from a Lua table.
+    ESM::Book tableToBook(const sol::table& rec)
+    {
+        ESM::Book book;
+        if (rec["template"] != sol::nil)
+            book = LuaUtil::cast<ESM::Book>(rec["template"]);
+        else
+        {
+            book.blank();
+            book.mData.mSkillId = -1;
+        }
+        if (rec["name"] != sol::nil)
+            book.mName = rec["name"];
+        if (rec["model"] != sol::nil)
+            book.mModel = Misc::ResourceHelpers::meshPathForESM3(rec["model"].get<std::string_view>());
+        if (rec["icon"] != sol::nil)
+            book.mIcon = rec["icon"];
+        if (rec["text"] != sol::nil)
+            book.mText = rec["text"];
+        if (rec["enchant"] != sol::nil)
+        {
+            std::string_view enchantId = rec["enchant"].get<std::string_view>();
+            book.mEnchant = ESM::RefId::deserializeText(enchantId);
+        }
+
+        if (rec["enchantCapacity"] != sol::nil)
+            book.mData.mEnchant = std::round(rec["enchantCapacity"].get<float>() * 10);
+        if (rec["mwscript"] != sol::nil)
+        {
+            std::string_view scriptId = rec["mwscript"].get<std::string_view>();
+            book.mScript = ESM::RefId::deserializeText(scriptId);
+        }
+        if (rec["weight"] != sol::nil)
+            book.mData.mWeight = rec["weight"];
+        if (rec["value"] != sol::nil)
+            book.mData.mValue = rec["value"];
+        if (rec["isScroll"] != sol::nil)
+            book.mData.mIsScroll = rec["isScroll"];
+
+        if (rec["skill"] != sol::nil)
+        {
+            ESM::RefId skill = ESM::RefId::deserializeText(rec["skill"].get<std::string_view>());
+
+            book.mData.mSkillId = -1;
+            if (!skill.empty())
+            {
+                book.mData.mSkillId = ESM::Skill::refIdToIndex(skill);
+                if (book.mData.mSkillId == -1)
+                    throw std::runtime_error("Incorrect skill: " + skill.toDebugString());
+            }
+        }
+
+        return book;
+    }
+}
+
 namespace MWLua
 {
     void addBookBindings(sol::table book, const Context& context)
     {
+        // types.book.SKILL is deprecated (core.SKILL should be used instead)
+        // TODO: Remove book.SKILL after branching 0.49
         sol::table skill(context.mLua->sol(), sol::create);
         book["SKILL"] = LuaUtil::makeStrictReadOnly(skill);
-        for (int id = ESM::Skill::Block; id < ESM::Skill::Length; ++id)
+        book["createRecordDraft"] = tableToBook;
+        for (int id = 0; id < ESM::Skill::Length; ++id)
         {
-            std::string skillName = Misc::StringUtils::lowerCase(ESM::Skill::sSkillNames[id]);
+            std::string skillName = ESM::Skill::indexToRefId(id).serializeText();
             skill[skillName] = skillName;
         }
 
@@ -57,10 +121,10 @@ namespace MWLua
         record["enchantCapacity"]
             = sol::readonly_property([](const ESM::Book& rec) -> float { return rec.mData.mEnchant * 0.1f; });
         record["skill"] = sol::readonly_property([](const ESM::Book& rec) -> sol::optional<std::string> {
-            if (rec.mData.mSkillId >= 0)
-                return Misc::StringUtils::lowerCase(ESM::Skill::sSkillNames[rec.mData.mSkillId]);
-            else
-                return sol::nullopt;
+            ESM::RefId skill = ESM::Skill::indexToRefId(rec.mData.mSkillId);
+            if (!skill.empty())
+                return skill.serializeText();
+            return sol::nullopt;
         });
     }
 }

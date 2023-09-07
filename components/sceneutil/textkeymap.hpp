@@ -44,6 +44,8 @@ namespace SceneUtil
 
         bool hasGroupStart(std::string_view groupName) const { return mGroups.count(groupName) > 0; }
 
+        const std::set<std::string, std::less<>>& getGroups() const { return mGroups; }
+
     private:
         struct IsGroupStart
         {
@@ -51,8 +53,7 @@ namespace SceneUtil
 
             bool operator()(const std::multimap<float, std::string>::value_type& value) const
             {
-                return value.second.compare(0, mGroupName.size(), mGroupName) == 0
-                    && value.second.compare(mGroupName.size(), 2, ": ") == 0;
+                return value.second.starts_with(mGroupName) && value.second.compare(mGroupName.size(), 2, ": ") == 0;
             }
         };
 

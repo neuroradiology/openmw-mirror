@@ -12,13 +12,14 @@ namespace ESSImport
         while (esm.isNextSub("NPCO"))
         {
             ContItem contItem;
-            esm.getHT(contItem);
+            esm.getHTSized<36>(contItem);
 
             InventoryItem item;
             item.mId = contItem.mItem.toString();
             item.mCount = contItem.mCount;
             item.mRelativeEquipmentSlot = -1;
             item.mLockLevel = 0;
+            item.mChargeIntRemainder = 0;
 
             unsigned int itemCount = std::abs(item.mCount);
             bool separateStacks = false;

@@ -27,7 +27,6 @@
 #include "loadqust.hpp"
 
 #include <cstring>
-#include <iostream> // FIXME: for debugging only
 #include <stdexcept>
 
 #include "reader.hpp"
@@ -35,8 +34,7 @@
 
 void ESM4::Quest::load(ESM4::Reader& reader)
 {
-    mFormId = reader.hdr().record.getFormId();
-    reader.adjustFormId(mFormId);
+    mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
 
     while (reader.getSubRecordHeader())
@@ -69,7 +67,7 @@ void ESM4::Quest::load(ESM4::Reader& reader)
                 break;
             }
             case ESM4::SUB_SCRI:
-                reader.get(mQuestScript);
+                reader.getFormId(mQuestScript);
                 break;
             case ESM4::SUB_CTDA: // FIXME: how to detect if 1st/2nd param is a formid?
             {
@@ -144,6 +142,7 @@ void ESM4::Quest::load(ESM4::Reader& reader)
             case ESM4::SUB_ALSP: // TES5
             case ESM4::SUB_ALST: // TES5
             case ESM4::SUB_ALUA: // TES5
+            case ESM4::SUB_CIS1: // TES5
             case ESM4::SUB_CIS2: // TES5
             case ESM4::SUB_CNTO: // TES5
             case ESM4::SUB_COCT: // TES5
@@ -157,12 +156,21 @@ void ESM4::Quest::load(ESM4::Reader& reader)
             case ESM4::SUB_SPOR: // TES5
             case ESM4::SUB_VMAD: // TES5
             case ESM4::SUB_VTCK: // TES5
-            {
-                // std::cout << "QUST " << ESM::printName(subHdr.typeId) << " skipping..."
-                //<< subHdr.dataSize << std::endl;
+            case ESM4::SUB_ALCC: // FO4
+            case ESM4::SUB_ALCS: // FO4
+            case ESM4::SUB_ALDI: // FO4
+            case ESM4::SUB_ALFV: // FO4
+            case ESM4::SUB_ALLA: // FO4
+            case ESM4::SUB_ALMI: // FO4
+            case ESM4::SUB_GNAM: // FO4
+            case ESM4::SUB_GWOR: // FO4
+            case ESM4::SUB_LNAM: // FO4
+            case ESM4::SUB_NAM2: // FO4
+            case ESM4::SUB_OCOR: // FO4
+            case ESM4::SUB_SNAM: // FO4
+            case ESM4::SUB_XNAM: // FO4
                 reader.skipSubRecordData();
                 break;
-            }
             default:
                 throw std::runtime_error("ESM4::QUST::load - Unknown subrecord " + ESM::printName(subHdr.typeId));
         }

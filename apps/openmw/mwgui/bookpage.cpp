@@ -10,6 +10,7 @@
 
 #include <components/misc/utf8stream.hpp>
 #include <components/sceneutil/depth.hpp>
+#include <components/settings/values.hpp>
 
 namespace MWGui
 {
@@ -49,8 +50,8 @@ namespace MWGui
                     && partal_match(tstHotColour, tstActiveColour, tstNormalColour, tstInteractiveId);
             }
 
-            bool match(char const* tstFont, const MyGUI::Colour& tstHotColour, const MyGUI::Colour& tstActiveColour,
-                const MyGUI::Colour& tstNormalColour, intptr_t tstInteractiveId)
+            bool match(std::string_view tstFont, const MyGUI::Colour& tstHotColour,
+                const MyGUI::Colour& tstActiveColour, const MyGUI::Colour& tstNormalColour, intptr_t tstInteractiveId)
             {
                 return (mFont->getResourceName() == tstFont)
                     && partal_match(tstHotColour, tstActiveColour, tstNormalColour, tstInteractiveId);
@@ -280,7 +281,7 @@ namespace MWGui
                 fullFontName = "Journalbook " + fullFontName;
 
             for (Styles::iterator i = mBook->mStyles.begin(); i != mBook->mStyles.end(); ++i)
-                if (i->match(fullFontName.c_str(), fontColour, fontColour, fontColour, 0))
+                if (i->match(fullFontName, fontColour, fontColour, fontColour, 0))
                     return &*i;
 
             MyGUI::IFont* font = MyGUI::FontManager::getInstance().getByName(fullFontName);
@@ -551,7 +552,7 @@ namespace MWGui
             if (mPartialWhitespace.empty() && mPartialWord.empty())
                 return;
 
-            int fontHeight = MWBase::Environment::get().getWindowManager()->getFontHeight();
+            const int fontHeight = Settings::gui().mFontSize;
             int space_width = 0;
             int word_width = 0;
 
@@ -768,7 +769,7 @@ namespace MWGui
 
             void reset(float left, float top, MyGUI::Colour colour)
             {
-                mC = MyGUI::texture_utility::toColourARGB(colour) | 0xFF000000;
+                mC = MyGUI::texture_utility::toNativeColour(colour, MyGUI::VertexColourType::ColourARGB) | 0xFF000000;
                 MyGUI::texture_utility::convertColour(mC, mVertexColourType);
 
                 mCursor.left = mOrigin.left + left;
@@ -955,7 +956,7 @@ namespace MWGui
 
                 ActiveTextFormats::iterator i = mActiveTextFormats.find(Font);
 
-                if (mNode)
+                if (mNode && i != mActiveTextFormats.end())
                     mNode->outOfDate(i->second->mRenderItem);
             }
         }
@@ -1278,11 +1279,11 @@ namespace MWGui
         {
         }
 
-        void showPage(TypesetBook::Ptr book, size_t page) override { mPageDisplay->showPage(book, page); }
+        void showPage(TypesetBook::Ptr book, size_t page) override { mPageDisplay->showPage(std::move(book), page); }
 
         void adviseLinkClicked(std::function<void(InteractiveId)> linkClicked) override
         {
-            mPageDisplay->mLinkClicked = linkClicked;
+            mPageDisplay->mLinkClicked = std::move(linkClicked);
         }
 
         void unadviseLinkClicked() override { mPageDisplay->mLinkClicked = std::function<void(InteractiveId)>(); }

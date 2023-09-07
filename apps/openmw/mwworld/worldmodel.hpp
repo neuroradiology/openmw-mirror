@@ -4,13 +4,15 @@
 #include <list>
 #include <map>
 #include <string>
+#include <string_view>
 #include <unordered_map>
-#include <variant>
 
+#include <components/esm/util.hpp>
 #include <components/misc/algorithm.hpp>
 
 #include "cellstore.hpp"
 #include "ptr.hpp"
+#include "ptrregistry.hpp"
 
 namespace ESM
 {
@@ -37,55 +39,47 @@ namespace MWWorld
     /// \brief Cell container
     class WorldModel
     {
-        typedef std::vector<std::pair<ESM::RefId, CellStore*>> IdCache;
-        const MWWorld::ESMStore& mStore;
-        ESM::ReadersCache& mReaders;
-        mutable std::unordered_map<ESM::RefId, CellStore> mCells;
-        mutable std::map<std::string, CellStore*, Misc::StringUtils::CiComp> mInteriors;
-        mutable std::map<std::pair<int, int>, CellStore*> mExteriors;
-        IdCache mIdCache;
-        std::size_t mIdCacheIndex = 0;
-        std::unordered_map<ESM::RefNum, Ptr> mPtrIndex;
-        std::size_t mPtrIndexUpdateCounter = 0;
-        ESM::RefNum mLastGeneratedRefnum;
-
-        const ESM::Cell* getESMCellByName(std::string_view name);
-        ESM::CellVariant getCellByName(std::string_view name);
-
-        CellStore* getCellStore(const ESM::Cell* cell);
-        Ptr getPtrAndCache(const ESM::RefId& name, CellStore& cellStore);
-
-        void writeCell(ESM::ESMWriter& writer, CellStore& cell) const;
-
     public:
-        explicit WorldModel(const MWWorld::ESMStore& store, ESM::ReadersCache& reader);
+        explicit WorldModel(ESMStore& store, ESM::ReadersCache& reader);
 
         WorldModel(const WorldModel&) = delete;
         WorldModel& operator=(const WorldModel&) = delete;
 
         void clear();
 
-        CellStore* getExterior(int x, int y);
-        CellStore* getInterior(std::string_view name);
-        CellStore* getCell(std::string_view name); // interior or named exterior
-        CellStore* getCell(const ESM::RefId& Id);
+        CellStore& getExterior(ESM::ExteriorCellLocation location, bool forceLoad = true) const;
 
-        // If cellNameInSameWorldSpace is an interior - returns this interior.
-        // Otherwise returns exterior cell for given position in the same world space.
-        // At the moment multiple world spaces are not supported, so all exteriors are in one world space.
-        CellStore* getCellByPosition(const osg::Vec3f& pos, std::string_view cellNameInSameWorldSpace);
+        CellStore* findCell(ESM::RefId Id, bool forceLoad = true) const;
 
-        void registerPtr(const MWWorld::Ptr& ptr);
-        void deregisterPtr(const MWWorld::Ptr& ptr);
-        ESM::RefNum getLastGeneratedRefNum() const { return mLastGeneratedRefnum; }
-        void setLastGeneratedRefNum(ESM::RefNum v) { mLastGeneratedRefnum = v; }
-        size_t getPtrIndexUpdateCounter() const { return mPtrIndexUpdateCounter; }
-        const std::unordered_map<ESM::RefNum, Ptr>& getAllPtrs() const { return mPtrIndex; }
+        CellStore& getCell(ESM::RefId Id, bool forceLoad = true) const;
 
-        Ptr getPtr(const ESM::RefNum& refNum) const;
+        // Returns a special cell that is never active. Can be used for creating objects
+        // without adding them to the scene.
+        CellStore& getDraftCell() const;
 
-        Ptr getPtr(const ESM::RefId& name, CellStore& cellStore);
-        Ptr getPtr(const ESM::RefId& name);
+        CellStore* findInterior(std::string_view name, bool forceLoad = true) const;
+
+        CellStore& getInterior(std::string_view name, bool forceLoad = true) const;
+
+        CellStore* findCell(std::string_view name, bool forceLoad = true) const;
+
+        CellStore& getCell(std::string_view name, bool forceLoad = true) const;
+
+        Ptr getPtrByRefId(const ESM::RefId& name);
+
+        Ptr getPtr(ESM::RefNum refNum) const { return mPtrRegistry.getOrEmpty(refNum); }
+
+        PtrRegistryView getPtrRegistryView() const { return PtrRegistryView(mPtrRegistry); }
+
+        ESM::RefNum getLastGeneratedRefNum() const { return mPtrRegistry.getLastGenerated(); }
+
+        void setLastGeneratedRefNum(ESM::RefNum v) { mPtrRegistry.setLastGenerated(v); }
+
+        std::size_t getPtrRegistryRevision() const { return mPtrRegistry.getRevision(); }
+
+        void registerPtr(const Ptr& ptr) { mPtrRegistry.insert(ptr); }
+
+        void deregisterPtr(const Ptr& ptr) { mPtrRegistry.remove(ptr); }
 
         template <typename Fn>
         void forEachLoadedCellStore(Fn&& fn)
@@ -105,7 +99,27 @@ namespace MWWorld
 
         void write(ESM::ESMWriter& writer, Loading::Listener& progress) const;
 
-        bool readRecord(ESM::ESMReader& reader, uint32_t type, const std::map<int, int>& contentFileMap);
+        bool readRecord(ESM::ESMReader& reader, uint32_t type);
+
+    private:
+        PtrRegistry mPtrRegistry; // defined before mCells because during destruction it should be the last
+
+        MWWorld::ESMStore& mStore;
+        ESM::ReadersCache& mReaders;
+        mutable std::unordered_map<ESM::RefId, CellStore> mCells;
+        mutable std::map<std::string, CellStore*, Misc::StringUtils::CiComp> mInteriors;
+        mutable std::map<ESM::ExteriorCellLocation, CellStore*> mExteriors;
+        ESM::Cell mDraftCell;
+        std::vector<std::pair<ESM::RefId, CellStore*>> mIdCache;
+        std::size_t mIdCacheIndex = 0;
+
+        CellStore& getOrInsertCellStore(const ESM::Cell& cell);
+
+        CellStore& insertCellStore(const ESM::Cell& cell);
+
+        Ptr getPtrAndCache(const ESM::RefId& name, CellStore& cellStore);
+
+        void writeCell(ESM::ESMWriter& writer, CellStore& cell) const;
     };
 }
 

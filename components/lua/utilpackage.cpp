@@ -2,12 +2,16 @@
 
 #include <algorithm>
 #include <array>
+#include <iomanip>
+#include <limits>
 #include <sstream>
 
 #include <components/misc/color.hpp>
 #include <components/misc/mathutil.hpp>
 
 #include "luastate.hpp"
+
+#include "shapes/box.hpp"
 
 namespace sol
 {
@@ -38,6 +42,11 @@ namespace sol
 
     template <>
     struct is_automagical<LuaUtil::TransformQ> : std::false_type
+    {
+    };
+
+    template <>
+    struct is_automagical<LuaUtil::Box> : std::false_type
     {
     };
 }
@@ -80,6 +89,7 @@ namespace LuaUtil
             };
             vectorType[sol::meta_function::to_string] = [](const T& v) {
                 std::stringstream ss;
+                ss << std::setprecision(std::numeric_limits<typename T::value_type>::max_exponent10);
                 ss << "(" << v[0];
                 for (int i = 1; i < T::num_components; ++i)
                     ss << ", " << v[i];
@@ -121,6 +131,30 @@ namespace LuaUtil
         vec4Type["w"] = sol::readonly_property([](const Vec4& v) -> float { return v.w(); });
         addVectorMethods<Vec4>(vec4Type);
 
+        // Lua bindings for Box
+        util["box"] = sol::overload([](const Vec3& center, const Vec3& halfSize) { return Box(center, halfSize); },
+            [](const TransformM& transform) { return Box(transform.mM); });
+        sol::usertype<Box> boxType = lua.new_usertype<Box>("Box");
+        boxType["center"] = sol::readonly_property([](const Box& b) { return b.mCenter; });
+        boxType["halfSize"] = sol::readonly_property([](const Box& b) { return b.mHalfSize; });
+        boxType["transform"] = sol::readonly_property([](const Box& b) { return TransformM{ b.asTransform() }; });
+        boxType["vertices"] = sol::readonly_property([lua](const Box& b) {
+            sol::table table(lua, sol::create);
+            const auto vertices = b.vertices();
+            for (size_t i = 0; i < vertices.size(); ++i)
+                table[i + 1] = vertices[i];
+            return table;
+        });
+        boxType[sol::meta_function::equal_to] = [](const Box& a, const Box& b) { return a == b; };
+        boxType[sol::meta_function::to_string] = [](const Box& b) {
+            std::stringstream ss;
+            ss << "Box{ ";
+            ss << "center(" << b.mCenter.x() << ", " << b.mCenter.y() << ", " << b.mCenter.z() << ") ";
+            ss << "halfSize(" << b.mHalfSize.x() << ", " << b.mHalfSize.y() << ", " << b.mHalfSize.z() << ")";
+            ss << " }";
+            return ss.str();
+        };
+
         // Lua bindings for Color
         sol::usertype<Misc::Color> colorType = lua.new_usertype<Misc::Color>("Color");
         colorType["r"] = sol::readonly_property([](const Misc::Color& c) { return c.r(); });
@@ -144,7 +178,7 @@ namespace LuaUtil
         sol::table transforms(lua, sol::create);
         util["transform"] = LuaUtil::makeReadOnly(transforms);
 
-        transforms["identity"] = sol::make_object(lua, TransformM{ osg::Matrixf::identity() });
+        transforms["identity"] = sol::make_object(lua, TransformQ{ osg::Quat() });
         transforms["move"] = sol::overload([](const Vec3& v) { return TransformM{ osg::Matrixf::translate(v) }; },
             [](float x, float y, float z) { return TransformM{ osg::Matrixf::translate(x, y, z) }; });
         transforms["scale"] = sol::overload([](const Vec3& v) { return TransformM{ osg::Matrixf::scale(v) }; },
@@ -192,6 +226,22 @@ namespace LuaUtil
                 throw std::runtime_error("This Transform is not invertible");
             return res;
         };
+        transMType["getYaw"] = [](const TransformM& m) {
+            osg::Vec3f angles = Misc::toEulerAnglesXZ(m.mM);
+            return angles.z();
+        };
+        transMType["getPitch"] = [](const TransformM& m) {
+            osg::Vec3f angles = Misc::toEulerAnglesXZ(m.mM);
+            return angles.x();
+        };
+        transMType["getAnglesXZ"] = [](const TransformM& m) {
+            osg::Vec3f angles = Misc::toEulerAnglesXZ(m.mM);
+            return std::make_tuple(angles.x(), angles.z());
+        };
+        transMType["getAnglesZYX"] = [](const TransformM& m) {
+            osg::Vec3f angles = Misc::toEulerAnglesXZ(m.mM);
+            return std::make_tuple(angles.z(), angles.y(), angles.x());
+        };
 
         transQType[sol::meta_function::multiplication]
             = sol::overload([](const TransformQ& a, const Vec3& b) { return a.mQ * b; },
@@ -212,6 +262,22 @@ namespace LuaUtil
         };
         transQType["apply"] = [](const TransformQ& a, const Vec3& b) { return a.mQ * b; },
         transQType["inverse"] = [](const TransformQ& q) { return TransformQ{ q.mQ.inverse() }; };
+        transQType["getYaw"] = [](const TransformQ& q) {
+            osg::Vec3f angles = Misc::toEulerAnglesXZ(q.mQ);
+            return angles.z();
+        };
+        transQType["getPitch"] = [](const TransformQ& q) {
+            osg::Vec3f angles = Misc::toEulerAnglesXZ(q.mQ);
+            return angles.x();
+        };
+        transQType["getAnglesXZ"] = [](const TransformQ& q) {
+            osg::Vec3f angles = Misc::toEulerAnglesXZ(q.mQ);
+            return std::make_tuple(angles.x(), angles.z());
+        };
+        transQType["getAnglesZYX"] = [](const TransformQ& q) {
+            osg::Vec3f angles = Misc::toEulerAnglesXZ(q.mQ);
+            return std::make_tuple(angles.z(), angles.y(), angles.x());
+        };
 
         // Utility functions
         util["clamp"] = [](double value, double from, double to) { return std::clamp(value, from, to); };
@@ -236,17 +302,17 @@ namespace LuaUtil
         {
             util["bitOr"] = [](unsigned a, sol::variadic_args va) {
                 for (const auto& v : va)
-                    a |= v.as<unsigned>();
+                    a |= cast<unsigned>(v);
                 return a;
             };
             util["bitAnd"] = [](unsigned a, sol::variadic_args va) {
                 for (const auto& v : va)
-                    a &= v.as<unsigned>();
+                    a &= cast<unsigned>(v);
                 return a;
             };
             util["bitXor"] = [](unsigned a, sol::variadic_args va) {
                 for (const auto& v : va)
-                    a ^= v.as<unsigned>();
+                    a ^= cast<unsigned>(v);
                 return a;
             };
             util["bitNot"] = [](unsigned a) { return ~a; };

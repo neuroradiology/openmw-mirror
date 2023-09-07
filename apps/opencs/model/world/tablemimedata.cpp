@@ -13,6 +13,7 @@
 
 CSMWorld::TableMimeData::TableMimeData(UniversalId id, const CSMDoc::Document& document)
     : mDocument(document)
+    , mTableOfDragStart(nullptr)
 {
     mUniversalId.push_back(id);
     mObjectsFormats << QString::fromUtf8(("tabledata/" + id.getTypeName()).c_str());
@@ -21,6 +22,7 @@ CSMWorld::TableMimeData::TableMimeData(UniversalId id, const CSMDoc::Document& d
 CSMWorld::TableMimeData::TableMimeData(const std::vector<CSMWorld::UniversalId>& id, const CSMDoc::Document& document)
     : mUniversalId(id)
     , mDocument(document)
+    , mTableOfDragStart(nullptr)
 {
     for (std::vector<UniversalId>::iterator it(mUniversalId.begin()); it != mUniversalId.end(); ++it)
     {
@@ -32,8 +34,6 @@ QStringList CSMWorld::TableMimeData::formats() const
 {
     return mObjectsFormats;
 }
-
-CSMWorld::TableMimeData::~TableMimeData() {}
 
 std::string CSMWorld::TableMimeData::getIcon() const
 {
@@ -47,21 +47,21 @@ std::string CSMWorld::TableMimeData::getIcon() const
     std::string tmpIcon;
     bool firstIteration = true;
 
-    for (unsigned i = 0; i < mUniversalId.size(); ++i)
+    for (const auto& id : mUniversalId)
     {
         if (firstIteration)
         {
             firstIteration = false;
-            tmpIcon = mUniversalId[i].getIcon();
+            tmpIcon = id.getIcon();
             continue;
         }
 
-        if (tmpIcon != mUniversalId[i].getIcon())
+        if (tmpIcon != id.getIcon())
         {
             return ":/multitype.png"; // icon stolen from gnome TODO: get new icon
         }
 
-        tmpIcon = mUniversalId[i].getIcon();
+        tmpIcon = id.getIcon();
     }
 
     return mUniversalId.begin()->getIcon(); // All objects are of the same type;

@@ -2,13 +2,14 @@
 
 #include <limits>
 
-#include "../mwworld/esmstore.hpp"
-
 #include <components/compiler/opcodes.hpp>
 
+#include <components/interpreter/context.hpp>
 #include <components/interpreter/interpreter.hpp>
 #include <components/interpreter/opcodes.hpp>
 #include <components/interpreter/runtime.hpp>
+
+#include <components/misc/strings/algorithm.hpp>
 
 #include "../mwbase/environment.hpp"
 #include "../mwbase/statemanager.hpp"
@@ -19,8 +20,6 @@
 #include "../mwworld/scene.hpp"
 
 #include "../mwmechanics/actorutil.hpp"
-
-#include "interpretercontext.hpp"
 
 namespace MWScript
 {
@@ -91,11 +90,12 @@ namespace MWScript
 
                 ESM::Position pos;
                 MWBase::World* world = MWBase::Environment::get().getWorld();
-                const MWWorld::Ptr playerPtr = world->getPlayerPtr();
+                MWWorld::Ptr playerPtr = world->getPlayerPtr();
 
                 if (const ESM::RefId refId = world->findExteriorPosition(cell, pos); !refId.empty())
                 {
                     MWWorld::ActionTeleport(refId, pos, false).execute(playerPtr);
+                    playerPtr = world->getPlayerPtr(); // could be changed by ActionTeleport
                     world->adjustPosition(playerPtr, false);
                     return;
                 }
@@ -121,14 +121,18 @@ namespace MWScript
 
                 ESM::Position pos;
                 MWBase::World* world = MWBase::Environment::get().getWorld();
-                const MWWorld::Ptr playerPtr = world->getPlayerPtr();
+                MWWorld::Ptr playerPtr = world->getPlayerPtr();
 
-                world->indexToPosition(x, y, pos.pos[0], pos.pos[1], true);
+                osg::Vec2 posFromIndex
+                    = ESM::indexToPosition(ESM::ExteriorCellLocation(x, y, ESM::Cell::sDefaultWorldspaceId), true);
+                pos.pos[0] = posFromIndex.x();
+                pos.pos[1] = posFromIndex.y();
                 pos.pos[2] = 0;
 
                 pos.rot[0] = pos.rot[1] = pos.rot[2] = 0;
 
                 MWWorld::ActionTeleport(ESM::RefId::esm3ExteriorCell(x, y), pos, false).execute(playerPtr);
+                playerPtr = world->getPlayerPtr(); // could be changed by ActionTeleport
                 world->adjustPosition(playerPtr, false);
             }
         };

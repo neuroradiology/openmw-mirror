@@ -24,71 +24,88 @@ namespace MWMechanics
     class SpellList;
 }
 
-namespace ESM4
-{
-    class Reader;
-    struct Static;
-    struct Cell;
-    struct Light;
-    struct Reference;
-    struct Activator;
-    struct Potion;
-    struct Ammunition;
-    struct Armor;
-    struct Book;
-    struct Clothing;
-    struct Container;
-    struct Door;
-    struct Ingredient;
-    struct MiscItem;
-    struct Weapon;
-}
-
 namespace ESM
 {
     class ReadersCache;
+    class Script;
     struct Activator;
-    struct Potion;
     struct Apparatus;
     struct Armor;
+    struct Attribute;
+    struct BirthSign;
     struct BodyPart;
     struct Book;
-    struct BirthSign;
+    struct Cell;
     struct Class;
     struct Clothing;
     struct Container;
     struct Creature;
+    struct CreatureLevList;
     struct Dialogue;
     struct Door;
     struct Enchantment;
     struct Faction;
+    struct GameSetting;
     struct Global;
     struct Ingredient;
-    struct CreatureLevList;
     struct ItemLevList;
+    struct Land;
+    struct LandTexture;
     struct Light;
     struct Lockpick;
+    struct MagicEffect;
     struct Miscellaneous;
     struct NPC;
+    struct Pathgrid;
+    struct Potion;
     struct Probe;
     struct Race;
     struct Region;
     struct Repair;
-    struct SoundGenerator;
+    struct Skill;
     struct Sound;
+    struct SoundGenerator;
     struct Spell;
     struct StartScript;
     struct Static;
     struct Weapon;
-    struct GameSetting;
-    class Script;
+}
+
+namespace ESM4
+{
+    class Reader;
+    struct Activator;
+    struct ActorCharacter;
+    struct ActorCreature;
+    struct Ammunition;
+    struct Armor;
+    struct ArmorAddon;
+    struct Book;
     struct Cell;
+    struct Clothing;
+    struct Container;
+    struct Creature;
+    struct Door;
+    struct Furniture;
+    struct Hair;
+    struct HeadPart;
+    struct Ingredient;
     struct Land;
-    struct LandTexture;
-    struct Pathgrid;
-    struct MagicEffect;
-    struct Skill;
-    struct Attribute;
+    struct LevelledCreature;
+    struct LevelledItem;
+    struct LevelledNpc;
+    struct Light;
+    struct MiscItem;
+    struct Npc;
+    struct Outfit;
+    struct Potion;
+    struct Race;
+    struct Reference;
+    struct Static;
+    struct Terminal;
+    struct Tree;
+    struct Weapon;
+    struct World;
 }
 
 namespace MWWorld
@@ -117,10 +134,13 @@ namespace MWWorld
             // Special entry which is hardcoded and not loaded from an ESM
             Store<ESM::Attribute>,
 
-            Store<ESM4::Static>, Store<ESM4::Cell>, Store<ESM4::Light>, Store<ESM4::Reference>, Store<ESM4::Activator>,
-            Store<ESM4::Potion>, Store<ESM4::Ammunition>, Store<ESM4::Armor>, Store<ESM4::Book>, Store<ESM4::Clothing>,
-            Store<ESM4::Container>, Store<ESM4::Door>, Store<ESM4::Ingredient>, Store<ESM4::MiscItem>,
-            Store<ESM4::Weapon>>;
+            Store<ESM4::Activator>, Store<ESM4::ActorCharacter>, Store<ESM4::ActorCreature>, Store<ESM4::Ammunition>,
+            Store<ESM4::Armor>, Store<ESM4::ArmorAddon>, Store<ESM4::Book>, Store<ESM4::Cell>, Store<ESM4::Clothing>,
+            Store<ESM4::Container>, Store<ESM4::Creature>, Store<ESM4::Door>, Store<ESM4::Furniture>, Store<ESM4::Hair>,
+            Store<ESM4::HeadPart>, Store<ESM4::Ingredient>, Store<ESM4::Land>, Store<ESM4::LevelledCreature>,
+            Store<ESM4::LevelledItem>, Store<ESM4::LevelledNpc>, Store<ESM4::Light>, Store<ESM4::MiscItem>,
+            Store<ESM4::Npc>, Store<ESM4::Outfit>, Store<ESM4::Potion>, Store<ESM4::Race>, Store<ESM4::Reference>,
+            Store<ESM4::Static>, Store<ESM4::Terminal>, Store<ESM4::Tree>, Store<ESM4::Weapon>, Store<ESM4::World>>;
 
     private:
         template <typename T>
@@ -161,6 +181,8 @@ namespace MWWorld
             std::filesystem::path>; // path to an omwscripts file
         std::vector<LuaContent> mLuaContent;
 
+        bool mIsSetUpDone = false;
+
     public:
         void addOMWScripts(std::filesystem::path filePath) { mLuaContent.push_back(std::move(filePath)); }
         ESM::LuaScriptsCfg getLuaScriptsCfg() const;
@@ -181,6 +203,7 @@ namespace MWWorld
         ~ESMStore();
 
         void clearDynamic();
+        void rebuildIdsIndex();
 
         void movePlayerRecord();
 
@@ -197,6 +220,7 @@ namespace MWWorld
         }
 
         /// Insert a custom record (i.e. with a generated ID that will not clash will pre-existing records)
+        /// \return pointer to created record
         template <class T>
         const T* insert(const T& x)
         {

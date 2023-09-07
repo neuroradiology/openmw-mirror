@@ -45,9 +45,10 @@ std::set<MWMechanics::EffectKey> MWMechanics::Alchemy::listEffects() const
             for (int i = 0; i < 4; ++i)
                 if (ingredient->mBase->mData.mEffectID[i] != -1)
                 {
-                    EffectKey key(ingredient->mBase->mData.mEffectID[i],
-                        ingredient->mBase->mData.mSkills[i] != -1 ? ingredient->mBase->mData.mSkills[i]
-                                                                  : ingredient->mBase->mData.mAttributes[i]);
+                    ESM::RefId arg = ESM::Skill::indexToRefId(ingredient->mBase->mData.mSkills[i]);
+                    if (arg.empty())
+                        arg = ESM::Attribute::indexToRefId(ingredient->mBase->mData.mAttributes[i]);
+                    EffectKey key(ingredient->mBase->mData.mEffectID[i], arg);
 
                     if (seenEffects.insert(key).second)
                         ++effects[key];
@@ -139,26 +140,20 @@ void MWMechanics::Alchemy::updateEffects()
 
     x *= mTools[ESM::Apparatus::MortarPestle].get<ESM::Apparatus>()->mBase->mData.mQuality;
     x *= MWBase::Environment::get()
-             .getWorld()
-             ->getStore()
-             .get<ESM::GameSetting>()
+             .getESMStore()
+             ->get<ESM::GameSetting>()
              .find("fPotionStrengthMult")
              ->mValue.getFloat();
 
     // value
-    mValue = static_cast<int>(x
-        * MWBase::Environment::get()
-              .getWorld()
-              ->getStore()
-              .get<ESM::GameSetting>()
-              .find("iAlchemyMod")
-              ->mValue.getFloat());
+    mValue = static_cast<int>(
+        x * MWBase::Environment::get().getESMStore()->get<ESM::GameSetting>().find("iAlchemyMod")->mValue.getFloat());
 
     // build quantified effect list
     for (std::set<EffectKey>::const_iterator iter(effects.begin()); iter != effects.end(); ++iter)
     {
         const ESM::MagicEffect* magicEffect
-            = MWBase::Environment::get().getWorld()->getStore().get<ESM::MagicEffect>().find(iter->mId);
+            = MWBase::Environment::get().getESMStore()->get<ESM::MagicEffect>().find(iter->mId);
 
         if (magicEffect->mData.mBaseCost <= 0)
         {
@@ -167,9 +162,8 @@ void MWMechanics::Alchemy::updateEffects()
         }
 
         float fPotionT1MagMul = MWBase::Environment::get()
-                                    .getWorld()
-                                    ->getStore()
-                                    .get<ESM::GameSetting>()
+                                    .getESMStore()
+                                    ->get<ESM::GameSetting>()
                                     .find("fPotionT1MagMult")
                                     ->mValue.getFloat();
 
@@ -177,9 +171,8 @@ void MWMechanics::Alchemy::updateEffects()
             throw std::runtime_error("invalid gmst: fPotionT1MagMul");
 
         float fPotionT1DurMult = MWBase::Environment::get()
-                                     .getWorld()
-                                     ->getStore()
-                                     .get<ESM::GameSetting>()
+                                     .getESMStore()
+                                     ->get<ESM::GameSetting>()
                                      .find("fPotionT1DurMult")
                                      ->mValue.getFloat();
 
@@ -211,9 +204,9 @@ void MWMechanics::Alchemy::updateEffects()
             effect.mSkill = -1;
 
             if (magicEffect->mData.mFlags & ESM::MagicEffect::TargetSkill)
-                effect.mSkill = iter->mArg;
+                effect.mSkill = ESM::Skill::refIdToIndex(iter->mArg);
             else if (magicEffect->mData.mFlags & ESM::MagicEffect::TargetAttribute)
-                effect.mAttribute = iter->mArg;
+                effect.mAttribute = ESM::Attribute::refIdToIndex(iter->mArg);
 
             effect.mRange = 0;
             effect.mArea = 0;
@@ -228,7 +221,7 @@ void MWMechanics::Alchemy::updateEffects()
 
 const ESM::Potion* MWMechanics::Alchemy::getRecord(const ESM::Potion& toFind) const
 {
-    const MWWorld::Store<ESM::Potion>& potions = MWBase::Environment::get().getWorld()->getStore().get<ESM::Potion>();
+    const MWWorld::Store<ESM::Potion>& potions = MWBase::Environment::get().getESMStore()->get<ESM::Potion>();
 
     MWWorld::Store<ESM::Potion>::iterator iter = potions.begin();
     for (; iter != potions.end(); ++iter)
@@ -299,6 +292,7 @@ void MWMechanics::Alchemy::addPotion(const std::string& name)
 
     newRecord.mData.mValue = mValue;
     newRecord.mData.mAutoCalc = 0;
+    newRecord.mRecordFlags = 0;
 
     newRecord.mName = name;
 
@@ -315,7 +309,7 @@ void MWMechanics::Alchemy::addPotion(const std::string& name)
 
     const ESM::Potion* record = getRecord(newRecord);
     if (!record)
-        record = MWBase::Environment::get().getWorld()->createRecord(newRecord);
+        record = MWBase::Environment::get().getESMStore()->insert(newRecord);
 
     mAlchemist.getClass().getContainerStore(mAlchemist).add(record->mId, 1);
 }
@@ -480,12 +474,8 @@ MWMechanics::Alchemy::TEffectsIterator MWMechanics::Alchemy::endEffects() const
 bool MWMechanics::Alchemy::knownEffect(unsigned int potionEffectIndex, const MWWorld::Ptr& npc)
 {
     float alchemySkill = npc.getClass().getSkill(npc, ESM::Skill::Alchemy);
-    static const float fWortChanceValue = MWBase::Environment::get()
-                                              .getWorld()
-                                              ->getStore()
-                                              .get<ESM::GameSetting>()
-                                              .find("fWortChanceValue")
-                                              ->mValue.getFloat();
+    static const float fWortChanceValue
+        = MWBase::Environment::get().getESMStore()->get<ESM::GameSetting>().find("fWortChanceValue")->mValue.getFloat();
     return (potionEffectIndex <= 1 && alchemySkill >= fWortChanceValue)
         || (potionEffectIndex <= 3 && alchemySkill >= fWortChanceValue * 2)
         || (potionEffectIndex <= 5 && alchemySkill >= fWortChanceValue * 3)
@@ -573,23 +563,24 @@ std::vector<std::string> MWMechanics::Alchemy::effectsDescription(const MWWorld:
     std::vector<std::string> effects;
 
     const auto& item = ptr.get<ESM::Ingredient>()->mBase;
-    const auto& gmst = MWBase::Environment::get().getWorld()->getStore().get<ESM::GameSetting>();
-    const auto& mgef = MWBase::Environment::get().getWorld()->getStore().get<ESM::MagicEffect>();
-    const static auto fWortChanceValue = gmst.find("fWortChanceValue")->mValue.getFloat();
+    const auto& store = MWBase::Environment::get().getESMStore();
+    const auto& mgef = store->get<ESM::MagicEffect>();
+    const static auto fWortChanceValue = store->get<ESM::GameSetting>().find("fWortChanceValue")->mValue.getFloat();
     const auto& data = item->mData;
 
     for (auto i = 0; i < 4; ++i)
     {
         const auto effectID = data.mEffectID[i];
-        const auto skillID = data.mSkills[i];
-        const auto attributeID = data.mAttributes[i];
 
         if (alchemySkill < fWortChanceValue * (i + 1))
             break;
 
         if (effectID != -1)
         {
-            std::string effect = getMagicEffectString(*mgef.find(effectID), attributeID, skillID);
+            const ESM::Attribute* attribute
+                = store->get<ESM::Attribute>().search(ESM::Attribute::indexToRefId(data.mAttributes[i]));
+            const ESM::Skill* skill = store->get<ESM::Skill>().search(ESM::Skill::indexToRefId(data.mSkills[i]));
+            std::string effect = getMagicEffectString(*mgef.find(effectID), attribute, skill);
 
             effects.push_back(effect);
         }

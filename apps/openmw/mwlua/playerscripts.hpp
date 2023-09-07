@@ -20,7 +20,7 @@ namespace MWLua
         {
             registerEngineHandlers({ &mConsoleCommandHandlers, &mKeyPressHandlers, &mKeyReleaseHandlers,
                 &mControllerButtonPressHandlers, &mControllerButtonReleaseHandlers, &mActionHandlers, &mOnFrameHandlers,
-                &mTouchpadPressed, &mTouchpadReleased, &mTouchpadMoved });
+                &mTouchpadPressed, &mTouchpadReleased, &mTouchpadMoved, &mQuestUpdate, &mUiModeChanged });
         }
 
         void processInputEvent(const MWBase::LuaManager::InputEvent& event)
@@ -56,12 +56,22 @@ namespace MWLua
         }
 
         void onFrame(float dt) { callEngineHandlers(mOnFrameHandlers, dt); }
+        void onQuestUpdate(std::string_view questId, int stage) { callEngineHandlers(mQuestUpdate, questId, stage); }
 
         bool consoleCommand(
             const std::string& consoleMode, const std::string& command, const sol::object& selectedObject)
         {
             callEngineHandlers(mConsoleCommandHandlers, consoleMode, command, selectedObject);
             return !mConsoleCommandHandlers.mList.empty();
+        }
+
+        // `arg` is either forwarded from MWGui::pushGuiMode or empty
+        void uiModeChanged(const MWWorld::Ptr& arg)
+        {
+            if (arg.isEmpty())
+                callEngineHandlers(mUiModeChanged);
+            else
+                callEngineHandlers(mUiModeChanged, LObject(arg));
         }
 
     private:
@@ -75,6 +85,8 @@ namespace MWLua
         EngineHandlerList mTouchpadPressed{ "onTouchPress" };
         EngineHandlerList mTouchpadReleased{ "onTouchRelease" };
         EngineHandlerList mTouchpadMoved{ "onTouchMove" };
+        EngineHandlerList mQuestUpdate{ "onQuestUpdate" };
+        EngineHandlerList mUiModeChanged{ "_onUiModeChanged" };
     };
 
 }

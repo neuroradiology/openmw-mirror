@@ -116,29 +116,14 @@ namespace ESM
 
             std::string operator()(ESM::StringRefId v) const { return Misc::StringUtils::lowerCase(v.getValue()); }
 
+            std::string operator()(ESM::FormId v) const { return v.toString(formIdRefIdPrefix); }
+
             template <class T>
             std::string operator()(const T& v) const
             {
                 return v.toDebugString();
             }
         };
-    }
-
-    const RefId RefId::sEmpty = {};
-
-    std::string EmptyRefId::toString() const
-    {
-        return std::string();
-    }
-
-    std::string EmptyRefId::toDebugString() const
-    {
-        return "Empty{}";
-    }
-
-    std::ostream& operator<<(std::ostream& stream, EmptyRefId value)
-    {
-        return stream << value.toDebugString();
     }
 
     bool RefId::operator==(std::string_view rhs) const
@@ -154,11 +139,6 @@ namespace ESM
     bool operator<(std::string_view lhs, RefId rhs)
     {
         return std::visit(IsGreaterThanString{ lhs }, rhs.mValue);
-    }
-
-    std::ostream& operator<<(std::ostream& stream, RefId value)
-    {
-        return std::visit([&](auto v) -> std::ostream& { return stream << v; }, value.mValue);
     }
 
     RefId RefId::stringRefId(std::string_view value)
@@ -180,7 +160,14 @@ namespace ESM
 
     std::string RefId::toDebugString() const
     {
-        return std::visit([](auto v) { return v.toDebugString(); }, mValue);
+        return std::visit(
+            [](auto v) {
+                if constexpr (std::is_same_v<decltype(v), FormId>)
+                    return v.toString(formIdRefIdPrefix);
+                else
+                    return v.toDebugString();
+            },
+            mValue);
     }
 
     bool RefId::startsWith(std::string_view prefix) const
@@ -229,7 +216,7 @@ namespace ESM
             uint64_t v = deserializeHexIntegral<uint64_t>(formIdRefIdPrefix.size(), value);
             uint32_t index = static_cast<uint32_t>(v) & 0xffffff;
             int contentFile = static_cast<int>(v >> 24);
-            return ESM::RefId::formIdRefId({ index, contentFile });
+            return ESM::FormId{ index, contentFile };
         }
 
         if (value.starts_with(generatedRefIdPrefix))
@@ -256,6 +243,8 @@ namespace ESM
             return ESM::ESM3ExteriorCellRefId(x, y);
         }
 
-        return ESM::RefId::stringRefId(value);
+        if (auto id = ESM::StringRefId::deserializeExisting(value))
+            return *id;
+        return {};
     }
 }

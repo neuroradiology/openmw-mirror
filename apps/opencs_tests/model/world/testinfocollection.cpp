@@ -129,6 +129,11 @@ namespace CSMWorld
             saveAndLoadDialogueWithInfos(data.mDialogue, data.mInfos, base, infoCollection, infoOrder);
         }
 
+        MATCHER_P(InfoId, v, "")
+        {
+            return arg.mId == v;
+        }
+
         TEST(CSMWorldInfoCollectionTest, loadShouldAddRecord)
         {
             ESM::Dialogue dialogue;
@@ -152,6 +157,9 @@ namespace CSMWorld
             EXPECT_EQ(record.mBase.mTopicId, dialogue.mId);
             EXPECT_EQ(record.mBase.mOriginalId, info.mId);
             EXPECT_EQ(record.mBase.mId, ESM::RefId::stringRefId("dialogue#info0"));
+
+            ASSERT_THAT(infoOrder, ElementsAre(Key(dialogue.mId)));
+            EXPECT_THAT(infoOrder.find(dialogue.mId)->second.getOrderedInfo(), ElementsAre(InfoId(info.mId)));
         }
 
         TEST(CSMWorldInfoCollectionTest, loadShouldAddRecordAndMarkModifiedOnlyWhenNotBase)
@@ -177,6 +185,9 @@ namespace CSMWorld
             EXPECT_EQ(record.mModified.mTopicId, dialogue.mId);
             EXPECT_EQ(record.mModified.mOriginalId, info.mId);
             EXPECT_EQ(record.mModified.mId, ESM::RefId::stringRefId("dialogue#info0"));
+
+            ASSERT_THAT(infoOrder, ElementsAre(Key(dialogue.mId)));
+            EXPECT_THAT(infoOrder.find(dialogue.mId)->second.getOrderedInfo(), ElementsAre(InfoId(info.mId)));
         }
 
         TEST(CSMWorldInfoCollectionTest, loadShouldUpdateRecord)
@@ -204,6 +215,9 @@ namespace CSMWorld
             const Record<Info>& record = collection.getRecord(0);
             ASSERT_EQ(record.mState, RecordBase::State_BaseOnly);
             EXPECT_EQ(record.mBase.mActor, ESM::RefId::stringRefId("newActor"));
+
+            ASSERT_THAT(infoOrder, ElementsAre(Key(dialogue.mId)));
+            EXPECT_THAT(infoOrder.find(dialogue.mId)->second.getOrderedInfo(), ElementsAre(InfoId(info.mId)));
         }
 
         TEST(CSMWorldInfoCollectionTest, loadShouldUpdateRecordAndMarkModifiedWhenNotBase)
@@ -231,6 +245,9 @@ namespace CSMWorld
             const Record<Info>& record = collection.getRecord(0);
             ASSERT_EQ(record.mState, RecordBase::State_Modified);
             EXPECT_EQ(record.mModified.mActor, ESM::RefId::stringRefId("newActor"));
+
+            ASSERT_THAT(infoOrder, ElementsAre(Key(dialogue.mId)));
+            EXPECT_THAT(infoOrder.find(dialogue.mId)->second.getOrderedInfo(), ElementsAre(InfoId(info.mId)));
         }
 
         TEST(CSMWorldInfoCollectionTest, loadShouldSkipAbsentDeletedRecord)
@@ -251,6 +268,8 @@ namespace CSMWorld
             saveAndLoadDialogueWithInfos(dialogue, std::array{ info }, base, collection, infoOrder);
 
             EXPECT_EQ(collection.getSize(), 0);
+
+            ASSERT_THAT(infoOrder, ElementsAre());
         }
 
         TEST(CSMWorldInfoCollectionTest, loadShouldRemovePresentDeletedBaseRecord)
@@ -275,6 +294,9 @@ namespace CSMWorld
             saveAndLoadDialogueWithInfos(dialogue, std::array{ info }, base, collection, infoOrder);
 
             EXPECT_EQ(collection.getSize(), 0);
+
+            ASSERT_THAT(infoOrder, ElementsAre(Key(dialogue.mId)));
+            EXPECT_THAT(infoOrder.find(dialogue.mId)->second.getOrderedInfo(), ElementsAre());
         }
 
         TEST(CSMWorldInfoCollectionTest, loadShouldMarkAsDeletedNotBaseRecord)
@@ -301,9 +323,12 @@ namespace CSMWorld
             EXPECT_EQ(collection.getSize(), 1);
             EXPECT_EQ(
                 collection.getRecord(ESM::RefId::stringRefId("dialogue#info0")).mState, RecordBase::State_Deleted);
+
+            ASSERT_THAT(infoOrder, ElementsAre(Key(dialogue.mId)));
+            EXPECT_THAT(infoOrder.find(dialogue.mId)->second.getOrderedInfo(), ElementsAre(InfoId(info.mValue.mId)));
         }
 
-        TEST(CSMWorldInfoCollectionTest, sortShouldOrderRecordsBasedOnPrevAndNext)
+        TEST(CSMWorldInfoCollectionTest, sortShouldOrderRecordsBasedOnPrev)
         {
             const DialogueData<ESM::DialInfo> data = generateDialogueWithInfos(3);
 
@@ -320,7 +345,7 @@ namespace CSMWorld
             EXPECT_EQ(collection.searchId(ESM::RefId::stringRefId("dialogue#info2")), 2);
         }
 
-        TEST(CSMWorldInfoCollectionTest, sortShouldOrderRecordsBasedOnPrevAndNextWhenReversed)
+        TEST(CSMWorldInfoCollectionTest, sortShouldOrderRecordsBasedOnPrevWhenReversed)
         {
             DialogueData<ESM::DialInfo> data = generateDialogueWithInfos(3);
 
@@ -335,8 +360,8 @@ namespace CSMWorld
 
             EXPECT_EQ(collection.getSize(), 3);
             EXPECT_EQ(collection.searchId(ESM::RefId::stringRefId("dialogue#info0")), 0);
-            EXPECT_EQ(collection.searchId(ESM::RefId::stringRefId("dialogue#info1")), 1);
-            EXPECT_EQ(collection.searchId(ESM::RefId::stringRefId("dialogue#info2")), 2);
+            EXPECT_EQ(collection.searchId(ESM::RefId::stringRefId("dialogue#info2")), 1);
+            EXPECT_EQ(collection.searchId(ESM::RefId::stringRefId("dialogue#info1")), 2);
         }
 
         TEST(CSMWorldInfoCollectionTest, sortShouldInsertNewRecordBasedOnPrev)
@@ -354,33 +379,6 @@ namespace CSMWorld
             newInfo.mId = ESM::RefId::stringRefId("newInfo");
             newInfo.mPrev = data.mInfos[1].mId;
             newInfo.mNext = ESM::RefId::stringRefId("invalid");
-
-            saveAndLoadDialogueWithInfos(data.mDialogue, std::array{ newInfo }, base, collection, infoOrder);
-
-            collection.sort(infoOrder);
-
-            EXPECT_EQ(collection.getSize(), 4);
-            EXPECT_EQ(collection.searchId(ESM::RefId::stringRefId("dialogue#info0")), 0);
-            EXPECT_EQ(collection.searchId(ESM::RefId::stringRefId("dialogue#info1")), 1);
-            EXPECT_EQ(collection.searchId(ESM::RefId::stringRefId("dialogue#newInfo")), 2);
-            EXPECT_EQ(collection.searchId(ESM::RefId::stringRefId("dialogue#info2")), 3);
-        }
-
-        TEST(CSMWorldInfoCollectionTest, sortShouldInsertNewRecordBasedOnNextWhenPrevIsNotFound)
-        {
-            const bool base = true;
-            InfoOrderByTopic infoOrder;
-            InfoCollection collection;
-
-            const DialogueData<ESM::DialInfo> data = generateDialogueWithInfos(3);
-
-            saveAndLoadDialogueWithInfos(data, base, collection, infoOrder);
-
-            ESM::DialInfo newInfo;
-            newInfo.blank();
-            newInfo.mId = ESM::RefId::stringRefId("newInfo");
-            newInfo.mPrev = ESM::RefId::stringRefId("invalid");
-            newInfo.mNext = data.mInfos[2].mId;
 
             saveAndLoadDialogueWithInfos(data.mDialogue, std::array{ newInfo }, base, collection, infoOrder);
 
@@ -419,7 +417,7 @@ namespace CSMWorld
             EXPECT_EQ(collection.searchId(ESM::RefId::stringRefId("dialogue#info2")), 3);
         }
 
-        TEST(CSMWorldInfoCollectionTest, sortShouldInsertNewRecordToBackWhenNextIsEmpty)
+        TEST(CSMWorldInfoCollectionTest, sortShouldInsertNewRecordToBackWhenPrevIsNotFound)
         {
             const bool base = true;
             InfoOrderByTopic infoOrder;
@@ -514,7 +512,7 @@ namespace CSMWorld
             EXPECT_EQ(collection.searchId(ESM::RefId::stringRefId("dialogue#info2")), 0);
         }
 
-        TEST(CSMWorldInfoCollectionTest, sortShouldMoveToBackUpdatedRecordWhenNextIsEmpty)
+        TEST(CSMWorldInfoCollectionTest, sortShouldMoveToBackUpdatedRecordWhenPrevIsNotFound)
         {
             const bool base = true;
             InfoOrderByTopic infoOrder;

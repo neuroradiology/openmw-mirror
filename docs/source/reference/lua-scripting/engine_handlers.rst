@@ -1,6 +1,8 @@
 Engine handlers reference
 =========================
 
+.. include:: version.rst
+
 Engine handler is a function defined by a script, that can be called by the engine.
 
 
@@ -39,7 +41,8 @@ Engine handler is a function defined by a script, that can be called by the engi
   * - onNewGame()
     - New game is started.
   * - onPlayerAdded(player)
-    - Player added to the game world. The argument is a `Game object`.
+    - | Player added to the game world. The argument is a `Game object`. 
+      | Note that this is triggered at the start of a game, and when a game is loaded.
   * - onObjectActive(object)
     - Object becomes active.
   * - onActorActive(actor)
@@ -49,6 +52,8 @@ Engine handler is a function defined by a script, that can be called by the engi
       | Does not apply to items in inventories or containers.
   * - onActivate(object, actor)
     - Object is activated by an actor.
+  * - onNewExterior(cell)
+    - A new exterior cell not defined by a content file has been generated.
 
 **Only for local scripts**
 
@@ -62,6 +67,8 @@ Engine handler is a function defined by a script, that can be called by the engi
     - | Object became inactive. Since it is inactive the handler
       | can not access anything nearby, but it is possible to send
       | an event to global scripts.
+  * - onTeleported()
+    - Object was teleported.
   * - onActivated(actor)
     - | Called on an object when an actor activates it. Note that picking
       | up an item is also an activation and works this way: (1) a copy of
@@ -87,6 +94,8 @@ Engine handler is a function defined by a script, that can be called by the engi
     - | `Key <openmw_input.html##(KeyboardEvent)>`_ is pressed.
       | Usage example:
       | ``if key.symbol == 'z' and key.withShift then ...``
+  * - onQuestUpdate(questId, stage)
+    - | Called when a quest is updated.
   * - onKeyRelease(key)
     - | `Key <openmw_input.html##(KeyboardEvent)>`_ is released.
       | Usage example:

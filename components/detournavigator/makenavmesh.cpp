@@ -19,7 +19,6 @@
 #include <DetourNavMesh.h>
 #include <DetourNavMeshBuilder.h>
 #include <Recast.h>
-#include <RecastAlloc.h>
 
 #include <algorithm>
 #include <array>
@@ -163,15 +162,9 @@ namespace DetourNavigator
             const osg::Vec3f bmin(shift.x() - halfBoundsSize, minZ, shift.y() - halfBoundsSize);
             const osg::Vec3f bmax(shift.x() + halfBoundsSize, maxZ, shift.y() + halfBoundsSize);
 
-            if (width < 0)
+            if (size < 0)
             {
-                Log(Debug::Warning) << context.getPrefix() << "Invalid width to init heightfield: " << width;
-                return false;
-            }
-
-            if (height < 0)
-            {
-                Log(Debug::Warning) << context.getPrefix() << "Invalid height to init heightfield: " << height;
+                Log(Debug::Warning) << context.getPrefix() << "Invalid size to init heightfield: " << size;
                 return false;
             }
 
@@ -518,9 +511,10 @@ namespace DetourNavigator
 namespace DetourNavigator
 {
     std::unique_ptr<PreparedNavMeshData> prepareNavMeshTileData(const RecastMesh& recastMesh,
-        const TilePosition& tilePosition, const AgentBounds& agentBounds, const RecastSettings& settings)
+        std::string_view worldspace, const TilePosition& tilePosition, const AgentBounds& agentBounds,
+        const RecastSettings& settings)
     {
-        RecastContext context(tilePosition, agentBounds);
+        RecastContext context(worldspace, tilePosition, agentBounds);
 
         const auto [minZ, maxZ] = getBoundsByZ(recastMesh, agentBounds.mHalfExtents.z(), settings);
 

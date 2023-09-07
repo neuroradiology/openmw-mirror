@@ -1,7 +1,6 @@
 #include "esmreader.hpp"
 
 #include "readerscache.hpp"
-#include "savedgame.hpp"
 
 #include <components/esm3/cellid.hpp>
 #include <components/esm3/loadcell.hpp>
@@ -88,6 +87,18 @@ namespace ESM
         }
     }
 
+    bool ESMReader::applyContentFileMapping(FormId& id)
+    {
+        if (mContentFileMapping && id.hasContentFile())
+        {
+            auto iter = mContentFileMapping->find(id.mContentFile);
+            if (iter == mContentFileMapping->end())
+                return false;
+            id.mContentFile = iter->second;
+        }
+        return true;
+    }
+
     ESM::RefId ESMReader::getCellId()
     {
         if (mHeader.mFormatVersion <= ESM::MaxUseEsmCellIdFormatVersion)
@@ -149,7 +160,7 @@ namespace ESM
     {
         if (isNextSub(name))
             return getRefId();
-        return ESM::RefId::sEmpty;
+        return ESM::RefId();
     }
 
     void ESMReader::skipHNORefId(NAME name)
@@ -343,10 +354,7 @@ namespace ESM
         getUint(mCtx.leftSub);
         mCtx.leftRec -= sizeof(mCtx.leftSub);
 
-        // Adjust number of record bytes left
-        if (mCtx.leftRec < mCtx.leftSub)
-            fail("Record size is larger than rest of file: " + std::to_string(mCtx.leftRec) + " < "
-                + std::to_string(mCtx.leftSub));
+        // Adjust number of record bytes left; may go negative
         mCtx.leftRec -= mCtx.leftSub;
     }
 
@@ -354,6 +362,13 @@ namespace ESM
     {
         if (!hasMoreRecs())
             fail("No more records, getRecName() failed");
+        if (hasMoreSubs())
+            fail("Previous record contains unread bytes");
+
+        // We went out of the previous record's bounds. Backtrack.
+        if (mCtx.leftRec < 0)
+            mEsm->seekg(mCtx.leftRec, std::ios::cur);
+
         getName(mCtx.recName);
         mCtx.leftFile -= decltype(mCtx.recName)::sCapacity;
 
@@ -374,11 +389,8 @@ namespace ESM
 
     void ESMReader::getRecHeader(uint32_t& flags)
     {
-        // General error checking
         if (mCtx.leftFile < static_cast<std::streamsize>(3 * sizeof(uint32_t)))
             fail("End of file while reading record header");
-        if (mCtx.leftRec)
-            fail("Previous record contains unread bytes");
 
         std::uint32_t leftRec = 0;
         getUint(leftRec);
@@ -484,8 +496,11 @@ namespace ESM
             case RefIdType::FormId:
             {
                 FormId formId{};
-                getT(formId);
-                return RefId::formIdRefId(formId);
+                getTSized<8>(formId);
+                if (applyContentFileMapping(formId))
+                    return RefId(formId);
+                else
+                    return RefId(); // content file was removed from load order
             }
             case RefIdType::Generated:
             {

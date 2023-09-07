@@ -1,6 +1,7 @@
 #include "spelleffects.hpp"
 
 #include <algorithm>
+#include <array>
 
 #include <components/esm3/loadcrea.hpp>
 #include <components/esm3/loadench.hpp>
@@ -8,7 +9,7 @@
 #include <components/esm3/loadstat.hpp>
 #include <components/misc/resourcehelpers.hpp>
 #include <components/misc/rng.hpp>
-#include <components/settings/settings.hpp>
+#include <components/settings/values.hpp>
 
 #include "../mwbase/environment.hpp"
 #include "../mwbase/mechanicsmanager.hpp"
@@ -79,33 +80,36 @@ namespace
     void damageAttribute(const MWWorld::Ptr& target, const ESM::ActiveEffect& effect, float magnitude)
     {
         auto& creatureStats = target.getClass().getCreatureStats(target);
-        auto attr = creatureStats.getAttribute(effect.mArg);
+        auto attribute = effect.getSkillOrAttribute();
+        auto attr = creatureStats.getAttribute(attribute);
         if (effect.mEffectId == ESM::MagicEffect::DamageAttribute)
             magnitude = std::min(attr.getModified(), magnitude);
         attr.damage(magnitude);
-        creatureStats.setAttribute(effect.mArg, attr);
+        creatureStats.setAttribute(attribute, attr);
     }
 
     void restoreAttribute(const MWWorld::Ptr& target, const ESM::ActiveEffect& effect, float magnitude)
     {
         auto& creatureStats = target.getClass().getCreatureStats(target);
-        auto attr = creatureStats.getAttribute(effect.mArg);
+        auto attribute = effect.getSkillOrAttribute();
+        auto attr = creatureStats.getAttribute(attribute);
         attr.restore(magnitude);
-        creatureStats.setAttribute(effect.mArg, attr);
+        creatureStats.setAttribute(attribute, attr);
     }
 
     void fortifyAttribute(const MWWorld::Ptr& target, const ESM::ActiveEffect& effect, float magnitude)
     {
         auto& creatureStats = target.getClass().getCreatureStats(target);
-        auto attr = creatureStats.getAttribute(effect.mArg);
+        auto attribute = effect.getSkillOrAttribute();
+        auto attr = creatureStats.getAttribute(attribute);
         attr.setModifier(attr.getModifier() + magnitude);
-        creatureStats.setAttribute(effect.mArg, attr);
+        creatureStats.setAttribute(attribute, attr);
     }
 
     void damageSkill(const MWWorld::Ptr& target, const ESM::ActiveEffect& effect, float magnitude)
     {
         auto& npcStats = target.getClass().getNpcStats(target);
-        auto& skill = npcStats.getSkill(effect.mArg);
+        auto& skill = npcStats.getSkill(effect.getSkillOrAttribute());
         if (effect.mEffectId == ESM::MagicEffect::DamageSkill)
             magnitude = std::min(skill.getModified(), magnitude);
         skill.damage(magnitude);
@@ -114,14 +118,14 @@ namespace
     void restoreSkill(const MWWorld::Ptr& target, const ESM::ActiveEffect& effect, float magnitude)
     {
         auto& npcStats = target.getClass().getNpcStats(target);
-        auto& skill = npcStats.getSkill(effect.mArg);
+        auto& skill = npcStats.getSkill(effect.getSkillOrAttribute());
         skill.restore(magnitude);
     }
 
     void fortifySkill(const MWWorld::Ptr& target, const ESM::ActiveEffect& effect, float magnitude)
     {
         auto& npcStats = target.getClass().getNpcStats(target);
-        auto& skill = npcStats.getSkill(effect.mArg);
+        auto& skill = npcStats.getSkill(effect.getSkillOrAttribute());
         skill.setModifier(skill.getModifier() + magnitude);
     }
 
@@ -267,7 +271,7 @@ namespace
         if (effect.mFlags & ESM::ActiveEffect::Flag_Applied && effect.mEffectId != ESM::MagicEffect::Corprus)
         {
             const auto* magicEffect
-                = MWBase::Environment::get().getWorld()->getStore().get<ESM::MagicEffect>().find(effect.mEffectId);
+                = MWBase::Environment::get().getESMStore()->get<ESM::MagicEffect>().find(effect.mEffectId);
             if (magicEffect->mData.mFlags & ESM::MagicEffect::Flags::AppliedOnce
                 && (!harmfulOnly || magicEffect->mData.mFlags & ESM::MagicEffect::Flags::Harmful))
                 return true;
@@ -277,7 +281,7 @@ namespace
 
     void absorbSpell(const ESM::RefId& spellId, const MWWorld::Ptr& caster, const MWWorld::Ptr& target)
     {
-        const auto& esmStore = MWBase::Environment::get().getWorld()->getStore();
+        const auto& esmStore = *MWBase::Environment::get().getESMStore();
         const ESM::Static* absorbStatic = esmStore.get<ESM::Static>().find(ESM::RefId::stringRefId("VFX_Absorb"));
         MWRender::Animation* animation = MWBase::Environment::get().getWorld()->getAnimation(target);
         if (animation && !absorbStatic->mModel.empty())
@@ -296,8 +300,7 @@ namespace
         {
             const ESM::Enchantment* enchantment = esmStore.get<ESM::Enchantment>().search(spellId);
             if (enchantment)
-                spellCost = MWMechanics::getEffectiveEnchantmentCastCost(
-                    static_cast<float>(enchantment->mData.mCost), caster);
+                spellCost = MWMechanics::getEffectiveEnchantmentCastCost(*enchantment, caster);
         }
 
         // Magicka is increased by the cost of the spell
@@ -319,9 +322,9 @@ namespace
         {
             bool canReflect = !(magicEffect->mData.mFlags & ESM::MagicEffect::Unreflectable)
                 && !(effect.mFlags & ESM::ActiveEffect::Flag_Ignore_Reflect)
-                && magnitudes.get(ESM::MagicEffect::Reflect).getMagnitude() > 0.f && !caster.isEmpty();
+                && magnitudes.getOrDefault(ESM::MagicEffect::Reflect).getMagnitude() > 0.f && !caster.isEmpty();
             bool canAbsorb = !(effect.mFlags & ESM::ActiveEffect::Flag_Ignore_SpellAbsorption)
-                && magnitudes.get(ESM::MagicEffect::SpellAbsorption).getMagnitude() > 0.f;
+                && magnitudes.getOrDefault(ESM::MagicEffect::SpellAbsorption).getMagnitude() > 0.f;
             if (canReflect || canAbsorb)
             {
                 auto& prng = MWBase::Environment::get().getWorld()->getPrng();
@@ -359,7 +362,7 @@ namespace
         {
             const ESM::Spell* spell = nullptr;
             if (spellParams.getType() == ESM::ActiveSpells::Type_Temporary)
-                spell = MWBase::Environment::get().getWorld()->getStore().get<ESM::Spell>().search(spellParams.getId());
+                spell = MWBase::Environment::get().getESMStore()->get<ESM::Spell>().search(spellParams.getId());
             float magnitudeMult
                 = MWMechanics::getEffectMultiplier(effect.mEffectId, target, caster, spell, &magnitudes);
             if (magnitudeMult == 0)
@@ -431,8 +434,7 @@ namespace MWMechanics
                         if (params.getType() == ESM::ActiveSpells::Type_Temporary)
                         {
                             const ESM::Spell* spell
-                                = MWBase::Environment::get().getWorld()->getStore().get<ESM::Spell>().search(
-                                    params.getId());
+                                = MWBase::Environment::get().getESMStore()->get<ESM::Spell>().search(params.getId());
                             if (spell && spell->mData.mType == ESM::Spell::ST_Spell)
                             {
                                 auto& prng = MWBase::Environment::get().getWorld()->getPrng();
@@ -562,7 +564,8 @@ namespace MWMechanics
                 {
                     const auto& magnitudes = target.getClass().getCreatureStats(target).getMagicEffects();
                     float volume = std::clamp(
-                        (magnitudes.get(effect.mEffectId).getModifier() + effect.mMagnitude) / 100.f, 0.f, 1.f);
+                        (magnitudes.getOrDefault(effect.mEffectId).getModifier() + effect.mMagnitude) / 100.f, 0.f,
+                        1.f);
                     MWBase::Environment::get().getSoundManager()->playSound3D(target,
                         ESM::RefId::stringRefId("magic sound"), volume, 1.f, MWSound::Type::Sfx,
                         MWSound::PlayMode::LoopNoEnv);
@@ -647,9 +650,8 @@ namespace MWMechanics
                         modDynamicStat(target, index, -effect.mMagnitude);
                     else
                     {
-                        static const bool uncappedDamageFatigue
-                            = Settings::Manager::getBool("uncapped damage fatigue", "Game");
-                        adjustDynamicStat(target, index, -effect.mMagnitude, index == 2 && uncappedDamageFatigue);
+                        adjustDynamicStat(
+                            target, index, -effect.mMagnitude, index == 2 && Settings::game().mUncappedDamageFatigue);
                         if (index == 0)
                             receivedMagicDamage = affectedHealth = true;
                     }
@@ -668,7 +670,7 @@ namespace MWMechanics
                     if (spellParams.getType() == ESM::ActiveSpells::Type_Ability)
                     {
                         auto& npcStats = target.getClass().getNpcStats(target);
-                        SkillValue& skill = npcStats.getSkill(effect.mArg);
+                        SkillValue& skill = npcStats.getSkill(effect.getSkillOrAttribute());
                         // Damage Skill abilities reduce base skill :todd:
                         skill.setBase(std::max(skill.getBase() - effect.mMagnitude, 0.f));
                     }
@@ -714,10 +716,9 @@ namespace MWMechanics
             case ESM::MagicEffect::DrainFatigue:
                 if (!godmode)
                 {
-                    static const bool uncappedDamageFatigue
-                        = Settings::Manager::getBool("uncapped damage fatigue", "Game");
                     int index = effect.mEffectId - ESM::MagicEffect::DrainHealth;
-                    adjustDynamicStat(target, index, -effect.mMagnitude, uncappedDamageFatigue && index == 2);
+                    adjustDynamicStat(
+                        target, index, -effect.mMagnitude, Settings::game().mUncappedDamageFatigue && index == 2);
                     if (index == 0)
                         receivedMagicDamage = affectedHealth = true;
                 }
@@ -740,9 +741,10 @@ namespace MWMechanics
                 if (spellParams.getType() == ESM::ActiveSpells::Type_Ability)
                 {
                     auto& creatureStats = target.getClass().getCreatureStats(target);
-                    AttributeValue attr = creatureStats.getAttribute(effect.mArg);
+                    auto attribute = effect.getSkillOrAttribute();
+                    AttributeValue attr = creatureStats.getAttribute(attribute);
                     attr.setBase(attr.getBase() + effect.mMagnitude);
-                    creatureStats.setAttribute(effect.mArg, attr);
+                    creatureStats.setAttribute(attribute, attr);
                 }
                 else
                     fortifyAttribute(target, effect, effect.mMagnitude);
@@ -760,7 +762,7 @@ namespace MWMechanics
                 {
                     // Abilities affect base stats, but not for drain
                     auto& npcStats = target.getClass().getNpcStats(target);
-                    auto& skill = npcStats.getSkill(effect.mArg);
+                    auto& skill = npcStats.getSkill(effect.getSkillOrAttribute());
                     skill.setBase(skill.getBase() + effect.mMagnitude);
                 }
                 else
@@ -947,15 +949,15 @@ namespace MWMechanics
                 int magnitude = static_cast<int>(roll(effect));
                 if (target.getCellRef().getLockLevel() <= magnitude)
                 {
-                    if (target.getCellRef().getLockLevel() > 0)
+                    if (target.getCellRef().isLocked())
                     {
                         MWBase::Environment::get().getSoundManager()->playSound3D(
                             target, ESM::RefId::stringRefId("Open Lock"), 1.f, 1.f);
 
                         if (caster == getPlayer())
                             MWBase::Environment::get().getWindowManager()->messageBox("#{sMagicOpenSuccess}");
+                        target.getCellRef().unlock();
                     }
-                    target.getCellRef().unlock();
                 }
                 else
                 {
@@ -1031,7 +1033,8 @@ namespace MWMechanics
                 applyMagicEffect(target, caster, spellParams, effect, invalid, receivedMagicDamage, affectedHealth,
                     recalculateMagicka);
             effect.mMagnitude = magnitude;
-            magnitudes.add(EffectKey(effect.mEffectId, effect.mArg), EffectParam(effect.mMagnitude - oldMagnitude));
+            magnitudes.add(EffectKey(effect.mEffectId, effect.getSkillOrAttribute()),
+                EffectParam(effect.mMagnitude - oldMagnitude));
         }
         effect.mTimeLeft -= dt;
         if (invalid)
@@ -1059,7 +1062,7 @@ namespace MWMechanics
         {
             case ESM::MagicEffect::CommandCreature:
             case ESM::MagicEffect::CommandHumanoid:
-                if (magnitudes.get(effect.mEffectId).getMagnitude() <= 0.f)
+                if (magnitudes.getOrDefault(effect.mEffectId).getMagnitude() <= 0.f)
                 {
                     auto& seq = target.getClass().getCreatureStats(target).getAiSequence();
                     seq.erasePackageIf([&](const auto& package) {
@@ -1069,7 +1072,7 @@ namespace MWMechanics
                 }
                 break;
             case ESM::MagicEffect::ExtraSpell:
-                if (magnitudes.get(effect.mEffectId).getMagnitude() <= 0.f)
+                if (magnitudes.getOrDefault(effect.mEffectId).getMagnitude() <= 0.f)
                     target.getClass().getInventoryStore(target).autoEquip();
                 break;
             case ESM::MagicEffect::TurnUndead:
@@ -1097,7 +1100,7 @@ namespace MWMechanics
                 break;
             case ESM::MagicEffect::NightEye:
             {
-                const MWMechanics::EffectParam nightEye = magnitudes.get(effect.mEffectId);
+                const MWMechanics::EffectParam nightEye = magnitudes.getOrDefault(effect.mEffectId);
                 if (nightEye.getMagnitude() < 0.f && nightEye.getBase() < 0)
                 {
                     // The PCVisionBonus functions are different from every other magic effect function in that they
@@ -1116,7 +1119,7 @@ namespace MWMechanics
                     target, effect, ESM::MagicEffect::RallyCreature, AiSetting::Flee, effect.mMagnitude, invalid);
                 break;
             case ESM::MagicEffect::Sound:
-                if (magnitudes.get(effect.mEffectId).getModifier() <= 0.f && target == getPlayer())
+                if (magnitudes.getOrDefault(effect.mEffectId).getModifier() <= 0.f && target == getPlayer())
                     MWBase::Environment::get().getSoundManager()->stopSound3D(
                         target, ESM::RefId::stringRefId("magic sound"));
                 break;
@@ -1143,13 +1146,14 @@ namespace MWMechanics
             case ESM::MagicEffect::SummonCreature04:
             case ESM::MagicEffect::SummonCreature05:
             {
-                if (effect.mArg != -1)
-                    MWBase::Environment::get().getMechanicsManager()->cleanupSummonedCreature(target, effect.mArg);
+                int actorId = effect.getActorId();
+                if (actorId != -1)
+                    MWBase::Environment::get().getMechanicsManager()->cleanupSummonedCreature(target, actorId);
                 auto& summons = target.getClass().getCreatureStats(target).getSummonedCreatureMap();
                 auto [begin, end] = summons.equal_range(effect.mEffectId);
                 for (auto it = begin; it != end; ++it)
                 {
-                    if (it->second == effect.mArg)
+                    if (it->second == actorId)
                     {
                         summons.erase(it);
                         break;
@@ -1203,9 +1207,10 @@ namespace MWMechanics
                 if (spellParams.getType() == ESM::ActiveSpells::Type_Ability)
                 {
                     auto& creatureStats = target.getClass().getCreatureStats(target);
-                    AttributeValue attr = creatureStats.getAttribute(effect.mArg);
+                    auto attribute = effect.getSkillOrAttribute();
+                    AttributeValue attr = creatureStats.getAttribute(attribute);
                     attr.setBase(attr.getBase() - effect.mMagnitude);
-                    creatureStats.setAttribute(effect.mArg, attr);
+                    creatureStats.setAttribute(attribute, attr);
                 }
                 else
                     fortifyAttribute(target, effect, -effect.mMagnitude);
@@ -1218,7 +1223,7 @@ namespace MWMechanics
                 if (spellParams.getType() == ESM::ActiveSpells::Type_Ability)
                 {
                     auto& npcStats = target.getClass().getNpcStats(target);
-                    auto& skill = npcStats.getSkill(effect.mArg);
+                    auto& skill = npcStats.getSkill(effect.getSkillOrAttribute());
                     skill.setBase(skill.getBase() - effect.mMagnitude);
                 }
                 else
@@ -1274,9 +1279,9 @@ namespace MWMechanics
         if (!(effect.mFlags & ESM::ActiveEffect::Flag_Applied))
             return;
         auto& magnitudes = target.getClass().getCreatureStats(target).getMagicEffects();
-        magnitudes.add(EffectKey(effect.mEffectId, effect.mArg), EffectParam(-effect.mMagnitude));
+        magnitudes.add(EffectKey(effect.mEffectId, effect.getSkillOrAttribute()), EffectParam(-effect.mMagnitude));
         removeMagicEffect(target, spellParams, effect);
-        if (magnitudes.get(effect.mEffectId).getMagnitude() <= 0.f)
+        if (magnitudes.getOrDefault(effect.mEffectId).getMagnitude() <= 0.f)
         {
             auto anim = MWBase::Environment::get().getWorld()->getAnimation(target);
             if (anim)

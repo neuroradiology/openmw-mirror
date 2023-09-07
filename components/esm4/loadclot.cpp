@@ -27,14 +27,13 @@
 #include "loadclot.hpp"
 
 #include <stdexcept>
-//#include <iostream> // FIXME: for debugging only
 
 #include "reader.hpp"
 //#include "writer.hpp"
 
 void ESM4::Clothing::load(ESM4::Reader& reader)
 {
-    mId = reader.getRefIdFromHeader();
+    mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
 
     while (reader.getSubRecordHeader())
@@ -91,11 +90,8 @@ void ESM4::Clothing::load(ESM4::Reader& reader)
             case ESM4::SUB_MO2T:
             case ESM4::SUB_MO3T:
             case ESM4::SUB_MO4T:
-            {
-                // std::cout << "CLOT " << ESM::printName(subHdr.typeId) << " skipping..." << std::endl;
                 reader.skipSubRecordData();
                 break;
-            }
             default:
                 throw std::runtime_error("ESM4::CLOT::load - Unknown subrecord " + ESM::printName(subHdr.typeId));
         }

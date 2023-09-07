@@ -1,4 +1,5 @@
 #include "containerstore.hpp"
+#include "inventorystore.hpp"
 
 #include <cassert>
 #include <stdexcept>
@@ -16,6 +17,7 @@
 
 #include "../mwmechanics/levelledlist.hpp"
 #include "../mwmechanics/recharge.hpp"
+#include "../mwmechanics/spellutil.hpp"
 
 #include "class.hpp"
 #include "esmstore.hpp"
@@ -23,6 +25,7 @@
 #include "manualref.hpp"
 #include "player.hpp"
 #include "refdata.hpp"
+#include "worldmodel.hpp"
 
 namespace
 {
@@ -93,7 +96,7 @@ MWWorld::ContainerStoreIterator MWWorld::ContainerStore::getState(
     if (!LiveCellRef<T>::checkState(state))
         return ContainerStoreIterator(this); // not valid anymore with current content files -> skip
 
-    const T* record = MWBase::Environment::get().getWorld()->getStore().get<T>().search(state.mRef.mRefID);
+    const T* record = MWBase::Environment::get().getESMStore()->get<T>().search(state.mRef.mRefID);
 
     if (!record)
         return ContainerStoreIterator(this);
@@ -101,8 +104,10 @@ MWWorld::ContainerStoreIterator MWWorld::ContainerStore::getState(
     LiveCellRef<T> ref(record);
     ref.load(state);
     collection.mList.push_back(ref);
+    auto it = ContainerStoreIterator(this, --collection.mList.end());
+    MWBase::Environment::get().getWorldModel()->registerPtr(*it);
 
-    return ContainerStoreIterator(this, --collection.mList.end());
+    return it;
 }
 
 void MWWorld::ContainerStore::storeEquipmentState(
@@ -152,7 +157,19 @@ MWWorld::ContainerStore::ContainerStore()
 {
 }
 
-MWWorld::ContainerStore::~ContainerStore() {}
+MWWorld::ContainerStore::~ContainerStore()
+{
+    try
+    {
+        MWWorld::WorldModel* worldModel = MWBase::Environment::get().getWorldModel();
+        for (MWWorld::ContainerStoreIterator iter(begin()); iter != end(); ++iter)
+            worldModel->deregisterPtr(*iter);
+    }
+    catch (const std::exception& e)
+    {
+        Log(Debug::Error) << "Failed to deregister container store: " << e.what();
+    }
+}
 
 MWWorld::ConstContainerStoreIterator MWWorld::ContainerStore::cbegin(int mask) const
 {
@@ -193,10 +210,14 @@ int MWWorld::ContainerStore::count(const ESM::RefId& id) const
     return total;
 }
 
-void MWWorld::ContainerStore::clearRefNums()
+void MWWorld::ContainerStore::updateRefNums()
 {
     for (const auto& iter : *this)
+    {
         iter.getCellRef().unsetRefNum();
+        iter.getRefData().setLuaScripts(nullptr);
+        MWBase::Environment::get().getWorldModel()->registerPtr(iter);
+    }
 }
 
 MWWorld::ContainerStoreListener* MWWorld::ContainerStore::getContListener() const
@@ -215,6 +236,12 @@ MWWorld::ContainerStoreIterator MWWorld::ContainerStore::unstack(const Ptr& ptr,
     if (ptr.getRefData().getCount() <= count)
         return end();
     MWWorld::ContainerStoreIterator it = addNewStack(ptr, subtractItems(ptr.getRefData().getCount(false), count));
+
+    MWWorld::Ptr newPtr = *it;
+    newPtr.getCellRef().unsetRefNum();
+    newPtr.getRefData().setLuaScripts(nullptr);
+    MWBase::Environment::get().getWorldModel()->registerPtr(newPtr);
+
     const ESM::RefId& script = it->getClass().getScript(*it);
     if (!script.empty())
         MWBase::Environment::get().getWorld()->getLocalScripts().add(script, *it);
@@ -265,10 +292,9 @@ bool MWWorld::ContainerStore::stacks(const ConstPtr& ptr1, const ConstPtr& ptr2)
     // If it has an enchantment, don't stack when some of the charge is already used
     if (!ptr1.getClass().getEnchantment(ptr1).empty())
     {
-        const ESM::Enchantment* enchantment
-            = MWBase::Environment::get().getWorld()->getStore().get<ESM::Enchantment>().find(
-                ptr1.getClass().getEnchantment(ptr1));
-        float maxCharge = static_cast<float>(enchantment->mData.mCharge);
+        const ESM::Enchantment* enchantment = MWBase::Environment::get().getESMStore()->get<ESM::Enchantment>().find(
+            ptr1.getClass().getEnchantment(ptr1));
+        const float maxCharge = static_cast<float>(MWMechanics::getEnchantmentCharge(*enchantment));
         float enchantCharge1
             = ptr1.getCellRef().getEnchantmentCharge() == -1 ? maxCharge : ptr1.getCellRef().getEnchantmentCharge();
         float enchantCharge2
@@ -292,10 +318,10 @@ bool MWWorld::ContainerStore::stacks(const ConstPtr& ptr1, const ConstPtr& ptr2)
                 && cls2.getItemHealth(ptr2) == cls2.getItemMaxHealth(ptr2)));
 }
 
-MWWorld::ContainerStoreIterator MWWorld::ContainerStore::add(const ESM::RefId& id, int count)
+MWWorld::ContainerStoreIterator MWWorld::ContainerStore::add(const ESM::RefId& id, int count, bool allowAutoEquip)
 {
-    MWWorld::ManualRef ref(MWBase::Environment::get().getWorld()->getStore(), id, count);
-    return add(ref.getPtr(), count);
+    MWWorld::ManualRef ref(*MWBase::Environment::get().getESMStore(), id, count);
+    return add(ref.getPtr(), count, allowAutoEquip);
 }
 
 MWWorld::ContainerStoreIterator MWWorld::ContainerStore::add(
@@ -304,9 +330,11 @@ MWWorld::ContainerStoreIterator MWWorld::ContainerStore::add(
     Ptr player = MWBase::Environment::get().getWorld()->getPlayerPtr();
 
     MWWorld::ContainerStoreIterator it = addImp(itemPtr, count, resolve);
+    itemPtr.getRefData().setLuaScripts(nullptr); // clear Lua scripts on the original (removed) item.
 
     // The copy of the original item we just made
     MWWorld::Ptr item = *it;
+    MWBase::Environment::get().getWorldModel()->registerPtr(item);
 
     // we may have copied an item from the world, so reset a few things first
     item.getRefData().setBaseNode(
@@ -326,14 +354,11 @@ MWWorld::ContainerStoreIterator MWWorld::ContainerStore::add(
     item.getCellRef().setFaction(ESM::RefId());
     item.getCellRef().setFactionRank(-2);
 
-    // must reset the RefNum on the copied item, so that the RefNum on the original item stays unique
-    // maybe we should do this in the copy constructor instead?
-    item.getCellRef().unsetRefNum(); // destroy link to content file
-
     const ESM::RefId& script = item.getClass().getScript(item);
     if (!script.empty())
     {
-        if (mActor == player)
+        const Ptr& contPtr = getPtr();
+        if (contPtr == player)
         {
             // Items in player's inventory have cell set to 0, so their scripts will never be removed
             item.mCell = nullptr;
@@ -342,10 +367,8 @@ MWWorld::ContainerStoreIterator MWWorld::ContainerStore::add(
         {
             // Set mCell to the cell of the container/actor, so that the scripts are removed properly when
             // the cell of the container/actor goes inactive
-            if (!mPtr.isEmpty())
-                item.mCell = mPtr.getCell();
-            else if (!mActor.isEmpty())
-                item.mCell = mActor.getCell();
+            if (!contPtr.isEmpty())
+                item.mCell = contPtr.getCell();
         }
 
         item.mContainerStore = this;
@@ -354,12 +377,12 @@ MWWorld::ContainerStoreIterator MWWorld::ContainerStore::add(
 
         // Set OnPCAdd special variable, if it is declared
         // Make sure to do this *after* we have added the script to LocalScripts
-        if (mActor == player)
+        if (contPtr == player)
             item.getRefData().getLocals().setVarByInt(script, "onpcadd", 1);
     }
 
     // we should not fire event for InventoryStore yet - it has some custom logic
-    if (mListener && !(!mActor.isEmpty() && mActor.getClass().hasInventoryStore(mActor)))
+    if (mListener && typeid(*this) == typeid(ContainerStore))
         mListener->itemAdded(item, count);
 
     return it;
@@ -371,7 +394,7 @@ MWWorld::ContainerStoreIterator MWWorld::ContainerStore::addImp(const Ptr& ptr, 
         resolve();
     int type = getType(ptr);
 
-    const MWWorld::ESMStore& esmStore = MWBase::Environment::get().getWorld()->getStore();
+    const MWWorld::ESMStore& esmStore = *MWBase::Environment::get().getESMStore();
 
     // gold needs special handling: when it is inserted into a container, the base object automatically becomes Gold_001
     // this ensures that gold piles of different sizes stack with each other (also, several scripts rely on Gold_001 for
@@ -397,6 +420,11 @@ MWWorld::ContainerStoreIterator MWWorld::ContainerStore::addImp(const Ptr& ptr, 
     // determine whether to stack or not
     for (MWWorld::ContainerStoreIterator iter(begin(type)); iter != end(); ++iter)
     {
+        // Don't stack with equipped items
+        if (auto* inventoryStore = dynamic_cast<InventoryStore*>(this))
+            if (inventoryStore->isEquipped(*iter))
+                continue;
+
         if (stacks(*iter, ptr))
         {
             // stack
@@ -499,7 +527,7 @@ void MWWorld::ContainerStore::updateRechargingItems()
         if (!enchantmentId.empty())
         {
             const ESM::Enchantment* enchantment
-                = MWBase::Environment::get().getWorld()->getStore().get<ESM::Enchantment>().search(enchantmentId);
+                = MWBase::Environment::get().getESMStore()->get<ESM::Enchantment>().search(enchantmentId);
             if (!enchantment)
             {
                 Log(Debug::Warning) << "Warning: Can't find enchantment '" << enchantmentId << "' on item "
@@ -509,7 +537,7 @@ void MWWorld::ContainerStore::updateRechargingItems()
 
             if (enchantment->mData.mType == ESM::Enchantment::WhenUsed
                 || enchantment->mData.mType == ESM::Enchantment::WhenStrikes)
-                mRechargingItems.emplace_back(it, static_cast<float>(enchantment->mData.mCharge));
+                mRechargingItems.emplace_back(it, static_cast<float>(MWMechanics::getEnchantmentCharge(*enchantment)));
         }
     }
 }
@@ -564,7 +592,7 @@ int MWWorld::ContainerStore::remove(const Ptr& item, int count, bool equipReplac
     flagAsModified();
 
     // we should not fire event for InventoryStore yet - it has some custom logic
-    if (mListener && !(!mActor.isEmpty() && mActor.getClass().hasInventoryStore(mActor)))
+    if (mListener && typeid(*this) == typeid(ContainerStore))
         mListener->itemRemoved(item, count - toRemove);
 
     // number of removed items
@@ -601,7 +629,7 @@ void MWWorld::ContainerStore::addInitialItem(
         return; // Don't restock with nothing.
     try
     {
-        ManualRef ref(MWBase::Environment::get().getWorld()->getStore(), id, count);
+        ManualRef ref(*MWBase::Environment::get().getESMStore(), id, count);
         if (ref.getPtr().getClass().getScript(ref.getPtr()).empty())
         {
             addInitialItemImp(ref.getPtr(), owner, count, prng, topLevel);
@@ -645,7 +673,8 @@ void MWWorld::ContainerStore::addInitialItemImp(
     else
     {
         ptr.getCellRef().setOwner(owner);
-        addImp(ptr, count, false);
+        MWWorld::ContainerStoreIterator it = addImp(ptr, count, false);
+        MWBase::Environment::get().getWorldModel()->registerPtr(*it);
     }
 }
 
@@ -671,13 +700,14 @@ bool MWWorld::ContainerStore::isResolved() const
 
 void MWWorld::ContainerStore::resolve()
 {
-    if (!mResolved && !mPtr.isEmpty())
+    const Ptr& container = getPtr();
+    if (!mResolved && !container.isEmpty() && container.getType() == ESM::REC_CONT)
     {
         for (const auto&& ptr : *this)
             ptr.getRefData().setCount(0);
         Misc::Rng::Generator prng{ mSeed };
-        fill(mPtr.get<ESM::Container>()->mBase->mInventory, ESM::RefId(), prng);
-        addScripts(*this, mPtr.mCell);
+        fill(container.get<ESM::Container>()->mBase->mInventory, ESM::RefId(), prng);
+        addScripts(*this, container.mCell);
     }
     mModified = true;
 }
@@ -692,13 +722,14 @@ MWWorld::ResolutionHandle MWWorld::ContainerStore::resolveTemporarily()
         listener = std::make_shared<ResolutionListener>(*this);
         mResolutionListener = listener;
     }
-    if (!mResolved && !mPtr.isEmpty())
+    const Ptr& container = getPtr();
+    if (!mResolved && !container.isEmpty() && container.getType() == ESM::REC_CONT)
     {
         for (const auto&& ptr : *this)
             ptr.getRefData().setCount(0);
         Misc::Rng::Generator prng{ mSeed };
-        fill(mPtr.get<ESM::Container>()->mBase->mInventory, ESM::RefId(), prng);
-        addScripts(*this, mPtr.mCell);
+        fill(container.get<ESM::Container>()->mBase->mInventory, ESM::RefId(), prng);
+        addScripts(*this, container.mCell);
     }
     return { listener };
 }
@@ -708,12 +739,13 @@ void MWWorld::ContainerStore::unresolve()
     if (mModified)
         return;
 
-    if (mResolved && !mPtr.isEmpty())
+    const Ptr& container = getPtr();
+    if (mResolved && !container.isEmpty() && container.getType() == ESM::REC_CONT)
     {
         for (const auto&& ptr : *this)
             ptr.getRefData().setCount(0);
-        fillNonRandom(mPtr.get<ESM::Container>()->mBase->mInventory, ESM::RefId(), mSeed);
-        addScripts(*this, mPtr.mCell);
+        fillNonRandom(container.get<ESM::Container>()->mBase->mInventory, ESM::RefId(), mSeed);
+        addScripts(*this, container.mCell);
         mResolved = false;
     }
 }
@@ -932,7 +964,7 @@ void MWWorld::ContainerStore::readState(const ESM::InventoryState& inventory)
     int index = 0;
     for (const ESM::ObjectState& state : inventory.mItems)
     {
-        int type = MWBase::Environment::get().getWorld()->getStore().find(state.mRef.mRefID);
+        int type = MWBase::Environment::get().getESMStore()->find(state.mRef.mRefID);
 
         int thisIndex = index++;
 

@@ -23,8 +23,22 @@
 -- @field [parent=#nearby] openmw.core#ObjectList doors
 
 ---
--- Everything that can be picked up in the nearby.
+-- Everything nearby that is derived from @{openmw.types#Item}.
 -- @field [parent=#nearby] openmw.core#ObjectList items
+
+---
+-- List of nearby players. Currently (since multiplayer is not yet implemented) always has one element.
+-- @field [parent=#nearby] openmw.core#ObjectList players
+
+---
+-- Return an object by RefNum/FormId.
+-- Note: the function always returns @{openmw.core#GameObject} and doesn't validate that
+-- the object exists in the game world. If it doesn't exist or not yet loaded to memory),
+-- then `obj:isValid()` will be `false`.
+-- @function [parent=#nearby] getObjectByFormId
+-- @param #string formId String returned by `core.getFormId`
+-- @return openmw.core#GameObject
+-- @usage local obj = nearby.getObjectByFormId(core.getFormId('Morrowind.esm', 128964))
 
 ---
 -- @type COLLISION_TYPE
@@ -35,7 +49,7 @@
 -- @field [parent=#COLLISION_TYPE] #number Projectile
 -- @field [parent=#COLLISION_TYPE] #number Water
 -- @field [parent=#COLLISION_TYPE] #number Default Used by default: World+Door+Actor+HeightMap
--- @field [parent=#COLLISION_TYPE] #number AnyPhysical : World+Door+Actor+HeightMap+Projectile+Water
+-- @field [parent=#COLLISION_TYPE] #number AnyPhysical World+Door+Actor+HeightMap+Projectile+Water
 -- @field [parent=#COLLISION_TYPE] #number Camera Objects that should collide only with camera
 -- @field [parent=#COLLISION_TYPE] #number VisualOnly Objects that were not intended to be part of the physics world
 
@@ -101,7 +115,7 @@
 
 ---
 -- @type COLLISION_SHAPE_TYPE
--- @field [parent=#CCOLLISION_SHAPE_TYPE] #number Aabb Axis-Aligned Bounding Box is used for NPC and symmetric
+-- @field [parent=#COLLISION_SHAPE_TYPE] #number Aabb Axis-Aligned Bounding Box is used for NPC and symmetric
 -- Creatures;
 -- @field [parent=#COLLISION_SHAPE_TYPE] #number RotatingBox is used for Creatures with big difference in width and
 -- height;
@@ -121,12 +135,16 @@
 -- @field [parent=#FIND_PATH_STATUS] #number EndPolygonNotFound `destination` position is too far from available
 -- navigation mesh. The status may appear when navigation mesh is not fully generated or position is outside of covered
 -- area;
+-- @field [parent=#FIND_PATH_STATUS] #number TargetPolygonNotFound adjusted `destination` position is too far from available
+-- navigation mesh. The status may appear when navigation mesh is not fully generated or position is outside of covered
+-- area;
 -- @field [parent=#FIND_PATH_STATUS] #number MoveAlongSurfaceFailed Found path couldn't be smoothed due to imperfect
 -- algorithm implementation or bad navigation mesh data;
 -- @field [parent=#FIND_PATH_STATUS] #number FindPathOverPolygonsFailed Path over navigation mesh from `source` to
 -- `destination` does not exist or navigation mesh is not fully generated to provide the path;
 -- @field [parent=#FIND_PATH_STATUS] #number InitNavMeshQueryFailed Couldn't initialize required data due to bad input
 -- or bad navigation mesh data.
+-- @field [parent=#FIND_PATH_STATUS] #number FindStraightPathFailed Couldn't map path over polygons into world coordinates.
 
 ---
 -- Find path over navigation mesh from source to destination with given options. Result is unstable since navigation
@@ -140,8 +158,6 @@
 --
 --     * `shapeType` - one of @{#COLLISION_SHAPE_TYPE} values;
 --     * `halfExtents` - @{openmw.util#Vector3} defining agent bounds size;
---   * `stepSize` - a floating point number to define frequency of path points
---     (default: `2 * math.max(halfExtents:x, halfExtents:y)`)
 --   * `includeFlags` - allowed areas for agent to move, a sum of @{#NAVIGATOR_FLAGS} values
 --     (default: @{#NAVIGATOR_FLAGS.Walk} + @{#NAVIGATOR_FLAGS.Swim} +
 --     @{#NAVIGATOR_FLAGS.OpenDoor} + @{#NAVIGATOR_FLAGS.UsePathgrid});

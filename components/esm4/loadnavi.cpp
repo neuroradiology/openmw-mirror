@@ -26,14 +26,7 @@
 */
 #include "loadnavi.hpp"
 
-#ifdef NDEBUG // FIXME: debuggigng only
-#undef NDEBUG
-#endif
-
-#include <cassert>
 #include <stdexcept>
-
-#include <iostream> // FIXME: debugging only
 
 #include "reader.hpp"
 //#include "writer.hpp"
@@ -80,7 +73,7 @@ void ESM4::Navigation::NavMeshInfo::load(ESM4::Reader& reader)
 {
     std::uint32_t count;
 
-    reader.get(formId);
+    reader.getFormId(formId);
     reader.get(flags);
     reader.get(x);
     reader.get(y);
@@ -107,10 +100,8 @@ void ESM4::Navigation::NavMeshInfo::load(ESM4::Reader& reader)
     {
         // std::cout << "NVMI countMerged " << std::dec << count << std::endl;
         formIdMerged.resize(count);
-        for (std::vector<FormId>::iterator it = formIdMerged.begin(); it != formIdMerged.end(); ++it)
-        {
-            reader.get(*it);
-        }
+        for (ESM::FormId& value : formIdMerged)
+            reader.getFormId(value);
     }
 
     reader.get(count); // countPrefMerged;
@@ -118,10 +109,8 @@ void ESM4::Navigation::NavMeshInfo::load(ESM4::Reader& reader)
     {
         // std::cout << "NVMI countPrefMerged " << std::dec << count << std::endl;
         formIdPrefMerged.resize(count);
-        for (std::vector<FormId>::iterator it = formIdPrefMerged.begin(); it != formIdPrefMerged.end(); ++it)
-        {
-            reader.get(*it);
-        }
+        for (ESM::FormId& value : formIdPrefMerged)
+            reader.getFormId(value);
     }
 
     reader.get(count); // countLinkedDoors;
@@ -143,15 +132,16 @@ void ESM4::Navigation::NavMeshInfo::load(ESM4::Reader& reader)
         island2.load(reader);
         islandInfo.push_back(island2); // Maybe don't use a vector for just one entry?
     }
-    else if (flags == FLG_Island) // FIXME: debug only
-        std::cerr << "nvmi no island but has 0x20 flag" << std::endl;
+    // else if (flags == FLG_Island) // FIXME: debug only
+    //   std::cerr << "nvmi no island but has 0x20 flag" << std::endl;
 
     reader.get(locationMarker);
 
-    reader.get(worldSpaceId);
+    reader.getFormId(worldSpaceId);
     // FLG_Tamriel    = 0x0000003c, // grid info follows, possibly Tamriel?
     // FLG_Morrowind  = 0x01380000, // grid info follows, probably Skywind
-    if (worldSpaceId == FormId{ 0x3c, 0 } || worldSpaceId == FormId{ 0x380000, 1 })
+    // FIXME: this check doesn't work because `getFormId` changes the index of content file.
+    if (worldSpaceId == ESM::FormId{ 0x3c, 0 } || worldSpaceId == ESM::FormId{ 0x380000, 1 })
     {
         Grid grid;
         reader.get(grid.y); // NOTE: reverse order
@@ -169,8 +159,8 @@ void ESM4::Navigation::NavMeshInfo::load(ESM4::Reader& reader)
     }
     else
     {
-        FormId cellId;
-        reader.get(cellId);
+        ESM::FormId cellId;
+        reader.getFormId(cellId);
         cellGrid = cellId;
 
 #if 0
@@ -259,6 +249,13 @@ void ESM4::Navigation::load(ESM4::Reader& reader)
             }
             case ESM4::SUB_NVPP:
             {
+                // FIXME: this is both the version for FO4 and for some TES4 files
+                // How to distinguish?
+                if (esmVer == ESM::VER_100)
+                {
+                    reader.skipSubRecordData();
+                    break;
+                }
                 std::uint32_t total;
                 std::uint32_t count;
                 reader.get(total);
@@ -268,26 +265,32 @@ void ESM4::Navigation::load(ESM4::Reader& reader)
                     break;
                 }
 
-                total -= 10; // HACK
-                std::uint32_t node;
+                if (total >= 10)
+                    total -= 10; // HACK
+                else
+                    throw std::runtime_error("expected total amount of chunks >= 0xa");
+
+                std::uint32_t node = 0;
+                bool nodeFound = false;
                 for (std::uint32_t i = 0; i < total; ++i)
                 {
-                    std::vector<FormId> preferredPaths;
+                    std::vector<ESM::FormId> preferredPaths;
                     reader.get(count);
                     if (count == 1)
                     {
                         reader.get(node);
                         reader.get(count);
+                        nodeFound = true;
                     }
-                    if (count)
+                    if (count > 0)
                     {
                         preferredPaths.resize(count);
-                        for (std::vector<FormId>::iterator it = preferredPaths.begin(); it != preferredPaths.end();
-                             ++it)
-                        {
-                            reader.get(*it);
-                        }
+                        for (ESM::FormId& value : preferredPaths)
+                            reader.getFormId(value);
                     }
+                    if (!nodeFound)
+                        throw std::runtime_error("node not found");
+
                     mPreferredPaths.push_back(std::make_pair(node, preferredPaths));
 #if 0
                     std::cout << "node " << std::hex << node // FIXME: debugging only
@@ -295,10 +298,11 @@ void ESM4::Navigation::load(ESM4::Reader& reader)
 #endif
                 }
                 reader.get(count);
-                assert(count == 1 && "expected separator");
+                if (count != 1)
+                    throw std::runtime_error("expected separator");
 
                 reader.get(node); // HACK
-                std::vector<FormId> preferredPaths;
+                std::vector<ESM::FormId> preferredPaths;
                 mPreferredPaths.push_back(std::make_pair(node, preferredPaths)); // empty
 #if 0
                 std::cout << "node " << std::hex << node // FIXME: debugging only
@@ -306,7 +310,9 @@ void ESM4::Navigation::load(ESM4::Reader& reader)
 #endif
 
                 reader.get(count); // HACK
-                assert(count == 10 && "expected 0xa");
+                if (count != 10)
+                    throw std::runtime_error("expected 0xa");
+
                 std::uint32_t index;
                 for (std::uint32_t i = 0; i < count; ++i)
                 {
@@ -316,7 +322,7 @@ void ESM4::Navigation::load(ESM4::Reader& reader)
                     std::cout << "node " << std::hex << node // FIXME: debugging only
                         << ", index " << index << ", i " << std::dec << total+i << std::endl;
 #endif
-                    FormId nodeFormId = FormId::fromUint32(node); // should we apply reader.adjustFormId?
+                    ESM::FormId nodeFormId = ESM::FormId::fromUint32(node); // should we apply reader.adjustFormId?
                     // std::pair<std::map<FormId, std::uint32_t>::iterator, bool> res =
                     mPathIndexMap.emplace(nodeFormId, index);
                     // FIXME: this throws if more than one file is being loaded
@@ -334,9 +340,11 @@ void ESM4::Navigation::load(ESM4::Reader& reader)
             }
             case ESM4::SUB_NVMI: // multiple
             {
-                if (esmVer == ESM::VER_094 || esmVer == ESM::VER_170 || isFONV)
+                // Can only read TES4 navmesh data
+                // Note FO4 FIXME above
+                if (esmVer == ESM::VER_094 || esmVer == ESM::VER_170 || isFONV || esmVer == ESM::VER_100)
                 {
-                    reader.skipSubRecordData(); // FIXME: FO3/FONV have different form of NavMeshInfo
+                    reader.skipSubRecordData();
                     break;
                 }
 

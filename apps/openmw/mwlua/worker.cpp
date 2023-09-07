@@ -4,7 +4,8 @@
 
 #include <apps/openmw/profile.hpp>
 
-#include <components/settings/settings.hpp>
+#include <components/debug/debuglog.hpp>
+#include <components/settings/values.hpp>
 
 #include <osgViewer/Viewer>
 
@@ -14,7 +15,7 @@ namespace MWLua
         : mManager(manager)
         , mViewer(viewer)
     {
-        if (Settings::Manager::getInt("lua num threads", "Lua") > 0)
+        if (Settings::lua().mLuaNumThreads > 0)
             mThread = std::thread([this] { run(); });
     }
 
@@ -82,7 +83,14 @@ namespace MWLua
             if (mJoinRequest)
                 break;
 
-            update();
+            try
+            {
+                update();
+            }
+            catch (std::exception& e)
+            {
+                Log(Debug::Error) << "Failed to update LuaManager: " << e.what();
+            }
 
             mUpdateRequest = false;
             lk.unlock();

@@ -2,15 +2,20 @@
 #define COMPONENTS_SETTINGS_H
 
 #include "categories.hpp"
+#include "gyroscopeaxis.hpp"
 
+#include "components/detournavigator/collisionshapetype.hpp"
+
+#include <filesystem>
 #include <set>
 #include <string>
 #include <string_view>
 #include <vector>
 
-#include <filesystem>
 #include <osg/Vec2f>
 #include <osg/Vec3f>
+
+#include <MyGUI_Colour.h>
 
 namespace Files
 {
@@ -101,12 +106,15 @@ namespace Settings
         static void set(std::string_view setting, std::string_view category, bool value);
         static void set(std::string_view setting, std::string_view category, const osg::Vec2f& value);
         static void set(std::string_view setting, std::string_view category, const osg::Vec3f& value);
+        static void set(std::string_view setting, std::string_view category, DetourNavigator::CollisionShapeType value);
+        static void set(std::string_view setting, std::string_view category, const std::vector<std::string>& value);
+        static void set(std::string_view setting, std::string_view category, const MyGUI::Colour& value);
 
     private:
         static std::set<std::pair<std::string_view, std::string_view>> sInitialized;
 
         template <class T>
-        static T getImpl(std::string_view setting, std::string_view category);
+        static T getImpl(std::string_view setting, std::string_view category) = delete;
 
         static void recordInit(std::string_view setting, std::string_view category);
     };
@@ -169,6 +177,34 @@ namespace Settings
     inline osg::Vec3f Manager::getImpl<osg::Vec3f>(std::string_view setting, std::string_view category)
     {
         return getVector3(setting, category);
+    }
+
+    template <>
+    inline DetourNavigator::CollisionShapeType Manager::getImpl<DetourNavigator::CollisionShapeType>(
+        std::string_view setting, std::string_view category)
+    {
+        return DetourNavigator::toCollisionShapeType(getInt(setting, category));
+    }
+
+    template <>
+    inline std::vector<std::string> Manager::getImpl<std::vector<std::string>>(
+        std::string_view setting, std::string_view category)
+    {
+        return getStringArray(setting, category);
+    }
+
+    template <>
+    inline MyGUI::Colour Manager::getImpl<MyGUI::Colour>(std::string_view setting, std::string_view category)
+    {
+        return MyGUI::Colour::parse(getString(setting, category));
+    }
+
+    GyroscopeAxis parseGyroscopeAxis(std::string_view value);
+
+    template <>
+    inline GyroscopeAxis Manager::getImpl<GyroscopeAxis>(std::string_view setting, std::string_view category)
+    {
+        return parseGyroscopeAxis(getString(setting, category));
     }
 }
 

@@ -16,6 +16,28 @@ namespace sol
     {
     };
 }
+namespace
+{
+    // Populates a activator struct from a Lua table.
+    ESM::Activator tableToActivator(const sol::table& rec)
+    {
+        ESM::Activator activator;
+        if (rec["template"] != sol::nil)
+            activator = LuaUtil::cast<ESM::Activator>(rec["template"]);
+        else
+            activator.blank();
+        if (rec["name"] != sol::nil)
+            activator.mName = rec["name"];
+        if (rec["model"] != sol::nil)
+            activator.mModel = Misc::ResourceHelpers::meshPathForESM3(rec["model"].get<std::string_view>());
+        if (rec["mwscript"] != sol::nil)
+        {
+            std::string_view scriptId = rec["mwscript"].get<std::string_view>();
+            activator.mScript = ESM::RefId::deserializeText(scriptId);
+        }
+        return activator;
+    }
+}
 
 namespace MWLua
 {
@@ -23,6 +45,7 @@ namespace MWLua
     {
         auto vfs = MWBase::Environment::get().getResourceSystem()->getVFS();
 
+        activator["createRecordDraft"] = tableToActivator;
         addRecordFunctionBinding<ESM::Activator>(activator, context);
 
         sol::usertype<ESM::Activator> record = context.mLua->sol().new_usertype<ESM::Activator>("ESM3_Activator");

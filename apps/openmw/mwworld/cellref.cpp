@@ -3,10 +3,15 @@
 #include <cassert>
 
 #include <components/debug/debuglog.hpp>
+#include <components/esm/refid.hpp>
 #include <components/esm3/loadcell.hpp>
 #include <components/esm3/objectstate.hpp>
+#include <components/esm4/loadrefr.hpp>
 
-#include <apps/openmw/mwworld/cellutils.hpp>
+#include <apps/openmw/mwbase/environment.hpp>
+#include <apps/openmw/mwbase/world.hpp>
+#include <apps/openmw/mwmechanics/spellutil.hpp>
+#include <apps/openmw/mwworld/esmstore.hpp>
 
 namespace MWWorld
 {
@@ -20,12 +25,16 @@ namespace MWWorld
     {
     }
 
-    static const ESM::RefNum emptyRefNum = {};
+    CellRef::CellRef(const ESM4::ActorCharacter& ref)
+        : mCellRef(ESM::ReferenceVariant(ref))
+    {
+    }
 
     const ESM::RefNum& CellRef::getRefNum() const
     {
         return std::visit(ESM::VisitOverload{
-                              [&](const ESM4::Reference& ref) -> const ESM::RefNum& { return ref.mFormId; },
+                              [&](const ESM4::Reference& ref) -> const ESM::RefNum& { return ref.mId; },
+                              [&](const ESM4::ActorCharacter& ref) -> const ESM::RefNum& { return ref.mId; },
                               [&](const ESM::CellRef& ref) -> const ESM::RefNum& { return ref.mRefNum; },
                           },
             mCellRef.mVariant);
@@ -34,7 +43,8 @@ namespace MWWorld
     const ESM::RefNum& CellRef::getOrAssignRefNum(ESM::RefNum& lastAssignedRefNum)
     {
         ESM::RefNum& refNum = std::visit(ESM::VisitOverload{
-                                             [&](ESM4::Reference& ref) -> ESM::RefNum& { return ref.mFormId; },
+                                             [&](ESM4::Reference& ref) -> ESM::RefNum& { return ref.mId; },
+                                             [&](ESM4::ActorCharacter& ref) -> ESM::RefNum& { return ref.mId; },
                                              [&](ESM::CellRef& ref) -> ESM::RefNum& { return ref.mRefNum; },
                                          },
             mCellRef.mVariant);
@@ -56,11 +66,12 @@ namespace MWWorld
         return refNum;
     }
 
-    void CellRef::unsetRefNum()
+    void CellRef::setRefNum(ESM::RefNum refNum)
     {
         std::visit(ESM::VisitOverload{
-                       [&](ESM4::Reference& ref) { ref.mFormId = emptyRefNum; },
-                       [&](ESM::CellRef& ref) { ref.mRefNum = emptyRefNum; },
+                       [&](ESM4::Reference& ref) { ref.mId = refNum; },
+                       [&](ESM4::ActorCharacter& ref) { ref.mId = refNum; },
+                       [&](ESM::CellRef& ref) { ref.mRefNum = refNum; },
                    },
             mCellRef.mVariant);
     }
@@ -70,10 +81,12 @@ namespace MWWorld
     ESM::Position CellRef::getDoorDest() const
     {
 
-        return std::visit(ESM::VisitOverload{
-                              [&](const ESM4::Reference& ref) { return ref.mDoor.destPos; },
-                              [&](const ESM::CellRef& ref) -> ESM::Position { return ref.mDoorDest; },
-                          },
+        return std::visit(
+            ESM::VisitOverload{
+                [&](const ESM4::Reference& ref) { return ref.mDoor.destPos; },
+                [&](const ESM::CellRef& ref) -> ESM::Position { return ref.mDoorDest; },
+                [&](const ESM4::ActorCharacter&) -> ESM::Position { throw std::logic_error("Not applicable"); },
+            },
             mCellRef.mVariant);
     }
 
@@ -86,17 +99,23 @@ namespace MWWorld
             }
             else
             {
-                const osg::Vec2i index = positionToCellIndex(ref.mDoorDest.pos[0], ref.mDoorDest.pos[1]);
-                return ESM::RefId::esm3ExteriorCell(index.x(), index.y());
+                const auto cellPos = ESM::positionToExteriorCellLocation(ref.mDoorDest.pos[0], ref.mDoorDest.pos[1]);
+                return ESM::RefId::esm3ExteriorCell(cellPos.mX, cellPos.mY);
             }
         };
+        auto esm4Visit = [&](const ESM4::Reference& ref) -> ESM::RefId {
+            if (ref.mDoor.destDoor.isZeroOrUnset())
+                return ESM::RefId();
+            const ESM4::Reference* refDest
+                = MWBase::Environment::get().getESMStore()->get<ESM4::Reference>().searchStatic(ref.mDoor.destDoor);
+            if (refDest)
+                return refDest->mParent;
+            return ESM::RefId();
+        };
+        auto actorDestCell
+            = [&](const ESM4::ActorCharacter&) -> ESM::RefId { throw std::logic_error("Not applicable"); };
 
-        return std::visit(
-            ESM::VisitOverload{
-                [&](const ESM4::Reference& ref) -> ESM::RefId { return ESM::RefId::sEmpty; },
-                esm3Visit,
-            },
-            mCellRef.mVariant);
+        return std::visit(ESM::VisitOverload{ esm3Visit, esm4Visit, actorDestCell }, mCellRef.mVariant);
     }
 
     void CellRef::setScale(float scale)
@@ -119,12 +138,14 @@ namespace MWWorld
         return std::visit(ESM::VisitOverload{
                               [&](const ESM4::Reference& /*ref*/) { return 0.f; },
                               [&](const ESM::CellRef& ref) { return ref.mEnchantmentCharge; },
+                              [&](const ESM4::ActorCharacter&) -> float { throw std::logic_error("Not applicable"); },
                           },
             mCellRef.mVariant);
     }
 
-    float CellRef::getNormalizedEnchantmentCharge(int maxCharge) const
+    float CellRef::getNormalizedEnchantmentCharge(const ESM::Enchantment& enchantment) const
     {
+        const int maxCharge = MWMechanics::getEnchantmentCharge(enchantment);
         if (maxCharge == 0)
         {
             return 0;
@@ -147,6 +168,7 @@ namespace MWWorld
 
             std::visit(ESM::VisitOverload{
                            [&](ESM4::Reference& /*ref*/) {},
+                           [&](ESM4::ActorCharacter&) {},
                            [&](ESM::CellRef& ref) { ref.mEnchantmentCharge = charge; },
                        },
                 mCellRef.mVariant);
@@ -157,6 +179,7 @@ namespace MWWorld
     {
         std::visit(ESM::VisitOverload{
                        [&](ESM4::Reference& /*ref*/) {},
+                       [&](ESM4::ActorCharacter&) {},
                        [&](ESM::CellRef& ref) { ref.mChargeInt = charge; },
                    },
             mCellRef.mVariant);
@@ -180,11 +203,11 @@ namespace MWWorld
                 cellRef3.mChargeIntRemainder = newChargeRemainder;
             }
         };
-        std::visit(
-            ESM::VisitOverload{
-                [&](ESM4::Reference& /*ref*/) {},
-                esm3Visit,
-            },
+        std::visit(ESM::VisitOverload{
+                       [&](ESM4::Reference& /*ref*/) {},
+                       [&](ESM4::ActorCharacter&) {},
+                       esm3Visit,
+                   },
             mCellRef.mVariant);
     }
 
@@ -192,6 +215,7 @@ namespace MWWorld
     {
         std::visit(ESM::VisitOverload{
                        [&](ESM4::Reference& /*ref*/) {},
+                       [&](ESM4::ActorCharacter&) {},
                        [&](ESM::CellRef& ref) { ref.mChargeFloat = charge; },
                    },
             mCellRef.mVariant);
@@ -201,6 +225,7 @@ namespace MWWorld
     {
         return std::visit(ESM::VisitOverload{
                               [&](const ESM4::Reference& /*ref*/) -> const std::string& { return emptyString; },
+                              [&](const ESM4::ActorCharacter& /*ref*/) -> const std::string& { return emptyString; },
                               [&](const ESM::CellRef& ref) -> const std::string& { return ref.mGlobalVariable; },
                           },
             mCellRef.mVariant);
@@ -213,6 +238,7 @@ namespace MWWorld
             mChanged = true;
             std::visit(ESM::VisitOverload{
                            [&](ESM4::Reference& /*ref*/) {},
+                           [&](ESM4::ActorCharacter& /*ref*/) {},
                            [&](ESM::CellRef& ref) { ref.mGlobalVariable.erase(); },
                        },
                 mCellRef.mVariant);
@@ -224,7 +250,9 @@ namespace MWWorld
         if (factionRank != getFactionRank())
         {
             mChanged = true;
-            std::visit([&](auto&& ref) { ref.mFactionRank = factionRank; }, mCellRef.mVariant);
+            std::visit(ESM::VisitOverload{
+                           [&](ESM4::ActorCharacter&) {}, [&](auto&& ref) { ref.mFactionRank = factionRank; } },
+                mCellRef.mVariant);
         }
     }
 
@@ -234,6 +262,7 @@ namespace MWWorld
         {
             std::visit(ESM::VisitOverload{
                            [&](ESM4::Reference& /*ref*/) {},
+                           [&](ESM4::ActorCharacter&) {},
                            [&](ESM::CellRef& ref) { ref.mOwner = owner; },
                        },
                 mCellRef.mVariant);
@@ -247,6 +276,7 @@ namespace MWWorld
             mChanged = true;
             std::visit(ESM::VisitOverload{
                            [&](ESM4::Reference& /*ref*/) {},
+                           [&](ESM4::ActorCharacter&) {},
                            [&](ESM::CellRef& ref) { ref.mSoul = soul; },
                        },
                 mCellRef.mVariant);
@@ -260,6 +290,7 @@ namespace MWWorld
             mChanged = true;
             std::visit(ESM::VisitOverload{
                            [&](ESM4::Reference& /*ref*/) {},
+                           [&](ESM4::ActorCharacter&) {},
                            [&](ESM::CellRef& ref) { ref.mFaction = faction; },
                        },
                 mCellRef.mVariant);
@@ -271,21 +302,46 @@ namespace MWWorld
         if (lockLevel != getLockLevel())
         {
             mChanged = true;
-            std::visit([&](auto&& ref) { ref.mLockLevel = lockLevel; }, mCellRef.mVariant);
+            std::visit(ESM::VisitOverload{
+                           [&](ESM4::Reference& ref) { ref.mLockLevel = lockLevel; },
+                           [&](ESM4::ActorCharacter&) {},
+                           [&](ESM::CellRef& ref) { ref.mLockLevel = lockLevel; },
+                       },
+                mCellRef.mVariant);
         }
     }
 
     void CellRef::lock(int lockLevel)
     {
-        if (lockLevel != 0)
-            setLockLevel(abs(lockLevel)); // Changes lock to locklevel, if positive
-        else
-            setLockLevel(ESM::UnbreakableLock); // If zero, set to max lock level
+        setLockLevel(lockLevel);
+        setLocked(true);
     }
 
     void CellRef::unlock()
     {
-        setLockLevel(-abs(getLockLevel())); // Makes lockLevel negative
+        setLockLevel(-getLockLevel());
+        setLocked(false);
+    }
+
+    bool CellRef::isLocked() const
+    {
+        struct Visitor
+        {
+            bool operator()(const ESM::CellRef& ref) { return ref.mIsLocked; }
+            bool operator()(const ESM4::Reference& ref) { return ref.mIsLocked; }
+            bool operator()(const ESM4::ActorCharacter&) { throw std::logic_error("Not applicable"); }
+        };
+        return std::visit(Visitor(), mCellRef.mVariant);
+    }
+
+    void CellRef::setLocked(bool locked)
+    {
+        std::visit(ESM::VisitOverload{
+                       [&](ESM4::Reference& ref) { ref.mIsLocked = locked; },
+                       [&](ESM4::ActorCharacter&) {},
+                       [&](ESM::CellRef& ref) { ref.mIsLocked = locked; },
+                   },
+            mCellRef.mVariant);
     }
 
     void CellRef::setTrap(const ESM::RefId& trap)
@@ -295,7 +351,22 @@ namespace MWWorld
             mChanged = true;
             std::visit(ESM::VisitOverload{
                            [&](ESM4::Reference& /*ref*/) {},
+                           [&](ESM4::ActorCharacter&) {},
                            [&](ESM::CellRef& ref) { ref.mTrap = trap; },
+                       },
+                mCellRef.mVariant);
+        }
+    }
+
+    void CellRef::setKey(const ESM::RefId& key)
+    {
+        if (key != getKey())
+        {
+            mChanged = true;
+            std::visit(ESM::VisitOverload{
+                           [&](ESM4::Reference& /*ref*/) {},
+                           [&](ESM4::ActorCharacter&) {},
+                           [&](ESM::CellRef& ref) { ref.mKey = key; },
                        },
                 mCellRef.mVariant);
         }
@@ -308,6 +379,7 @@ namespace MWWorld
             mChanged = true;
             std::visit(ESM::VisitOverload{
                            [&](ESM4::Reference& /*ref*/) {},
+                           [&](ESM4::ActorCharacter&) {},
                            [&](ESM::CellRef& ref) { ref.mGoldValue = value; },
                        },
                 mCellRef.mVariant);
@@ -318,6 +390,7 @@ namespace MWWorld
     {
         std::visit(ESM::VisitOverload{
                        [&](const ESM4::Reference& /*ref*/) {},
+                       [&](const ESM4::ActorCharacter&) {},
                        [&](const ESM::CellRef& ref) { state.mRef = ref; },
                    },
             mCellRef.mVariant);

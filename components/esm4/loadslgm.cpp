@@ -33,8 +33,7 @@
 
 void ESM4::SoulGem::load(ESM4::Reader& reader)
 {
-    mFormId = reader.hdr().record.getFormId();
-    reader.adjustFormId(mFormId);
+    mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
 
     while (reader.getSubRecordHeader())
@@ -74,11 +73,8 @@ void ESM4::SoulGem::load(ESM4::Reader& reader)
             case ESM4::SUB_KWDA:
             case ESM4::SUB_NAM0:
             case ESM4::SUB_OBND:
-            {
-                // std::cout << "SLGM " << ESM::printName(subHdr.typeId) << " skipping..." << std::endl;
                 reader.skipSubRecordData();
                 break;
-            }
             default:
                 throw std::runtime_error("ESM4::SLGM::load - Unknown subrecord " + ESM::printName(subHdr.typeId));
         }

@@ -8,25 +8,17 @@
 
 namespace ESM
 {
-    const Class::Specialization Class::sSpecializationIds[3] = { Class::Combat, Class::Magic, Class::Stealth };
-
-    const char* Class::sGmstSpecializationIds[3]
+    const std::string_view Class::sGmstSpecializationIds[3]
         = { "sSpecializationCombat", "sSpecializationMagic", "sSpecializationStealth" };
 
-    int& Class::CLDTstruct::getSkill(int index, bool major)
+    int32_t& Class::CLDTstruct::getSkill(int index, bool major)
     {
-        if (index < 0 || index >= 5)
-            throw std::logic_error("skill index out of range");
-
-        return mSkills[index][major ? 1 : 0];
+        return mSkills.at(index)[major ? 1 : 0];
     }
 
-    int Class::CLDTstruct::getSkill(int index, bool major) const
+    int32_t Class::CLDTstruct::getSkill(int index, bool major) const
     {
-        if (index < 0 || index >= 5)
-            throw std::logic_error("skill index out of range");
-
-        return mSkills[index][major ? 1 : 0];
+        return mSkills.at(index)[major ? 1 : 0];
     }
 
     void Class::load(ESMReader& esm, bool& isDeleted)
@@ -49,7 +41,8 @@ namespace ESM
                     mName = esm.getHString();
                     break;
                 case fourCC("CLDT"):
-                    esm.getHTSized<60>(mData);
+                    esm.getHT(
+                        mData.mAttribute, mData.mSpecialization, mData.mSkills, mData.mIsPlayable, mData.mServices);
                     if (mData.mIsPlayable > 1)
                         esm.fail("Unknown bool value");
                     hasData = true;
@@ -93,13 +86,12 @@ namespace ESM
         mName.clear();
         mDescription.clear();
 
-        mData.mAttribute[0] = mData.mAttribute[1] = 0;
+        mData.mAttribute.fill(0);
         mData.mSpecialization = 0;
         mData.mIsPlayable = 0;
         mData.mServices = 0;
 
-        for (int i = 0; i < 5; ++i)
-            for (int i2 = 0; i2 < 2; ++i2)
-                mData.mSkills[i][i2] = 0;
+        for (auto& skills : mData.mSkills)
+            skills.fill(0);
     }
 }

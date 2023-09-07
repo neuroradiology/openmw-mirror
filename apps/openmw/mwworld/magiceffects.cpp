@@ -11,7 +11,6 @@
 #include <components/esm3/npcstate.hpp>
 
 #include "../mwbase/environment.hpp"
-#include "../mwbase/world.hpp"
 
 #include "../mwmechanics/magiceffects.hpp"
 
@@ -20,7 +19,7 @@ namespace
     template <class T>
     void getEnchantedItem(const ESM::RefId& id, ESM::RefId& enchantment, std::string& itemName)
     {
-        const T* item = MWBase::Environment::get().getWorld()->getStore().get<T>().search(id);
+        const T* item = MWBase::Environment::get().getESMStore()->get<T>().search(id);
         if (item)
         {
             enchantment = item->mEnchant;
@@ -33,7 +32,7 @@ namespace MWWorld
 {
     void convertMagicEffects(ESM::CreatureStats& creatureStats, ESM::InventoryState& inventory, ESM::NpcStats* npcStats)
     {
-        const auto& store = MWBase::Environment::get().getWorld()->getStore();
+        const auto& store = *MWBase::Environment::get().getESMStore();
         // Convert corprus to format 10
         for (const auto& [id, oldStats] : creatureStats.mSpells.mCorprusSpells)
         {
@@ -43,8 +42,7 @@ namespace MWWorld
 
             ESM::CreatureStats::CorprusStats stats;
             stats.mNextWorsening = oldStats.mNextWorsening;
-            for (int i = 0; i < ESM::Attribute::Length; ++i)
-                stats.mWorsenings[i] = 0;
+            stats.mWorsenings.fill(0);
 
             for (auto& effect : spell->mEffects.mList)
             {
@@ -179,14 +177,14 @@ namespace MWWorld
             {
                 it->mNextWorsening = spell.second.mNextWorsening;
                 int worsenings = 0;
-                for (int i = 0; i < ESM::Attribute::Length; ++i)
-                    worsenings = std::max(spell.second.mWorsenings[i], worsenings);
+                for (const auto& worsening : spell.second.mWorsenings)
+                    worsenings = std::max(worsening, worsenings);
                 it->mWorsenings = worsenings;
             }
         }
         for (const auto& [key, actorId] : creatureStats.mSummonedCreatureMap)
         {
-            if (actorId == -1)
+            if (actorId < 0)
                 continue;
             for (auto& params : creatureStats.mActiveSpells.mSpells)
             {
@@ -197,7 +195,7 @@ namespace MWWorld
                     {
                         if (effect.mEffectId == key.mEffectId && effect.mEffectIndex == key.mEffectIndex)
                         {
-                            effect.mArg = actorId;
+                            effect.mArg = ESM::RefId::generated(static_cast<uint64_t>(actorId));
                             effect.mFlags |= ESM::ActiveEffect::Flag_Applied | ESM::ActiveEffect::Flag_Remove;
                             found = true;
                             break;
@@ -209,20 +207,19 @@ namespace MWWorld
             }
         }
         // Reset modifiers that were previously recalculated each frame
-        for (std::size_t i = 0; i < ESM::Attribute::Length; ++i)
-            creatureStats.mAttributes[i].mMod = 0.f;
-        for (std::size_t i = 0; i < 3; ++i)
+        for (auto& attribute : creatureStats.mAttributes)
+            attribute.mMod = 0.f;
+        for (auto& dynamic : creatureStats.mDynamic)
         {
-            auto& dynamic = creatureStats.mDynamic[i];
             dynamic.mCurrent -= dynamic.mMod - dynamic.mBase;
             dynamic.mMod = 0.f;
         }
-        for (std::size_t i = 0; i < 4; ++i)
-            creatureStats.mAiSettings[i].mMod = 0.f;
+        for (auto& setting : creatureStats.mAiSettings)
+            setting.mMod = 0.f;
         if (npcStats)
         {
-            for (std::size_t i = 0; i < ESM::Skill::Length; ++i)
-                npcStats->mSkills[i].mMod = 0.f;
+            for (auto& skill : npcStats->mSkills)
+                skill.mMod = 0.f;
         }
     }
 
@@ -230,9 +227,9 @@ namespace MWWorld
     // version or not
     void convertStats(ESM::CreatureStats& creatureStats)
     {
-        for (std::size_t i = 0; i < 3; ++i)
-            creatureStats.mDynamic[i].mMod = 0.f;
-        for (std::size_t i = 0; i < 4; ++i)
-            creatureStats.mAiSettings[i].mMod = 0.f;
+        for (auto& dynamic : creatureStats.mDynamic)
+            dynamic.mMod = 0.f;
+        for (auto& setting : creatureStats.mAiSettings)
+            setting.mMod = 0.f;
     }
 }

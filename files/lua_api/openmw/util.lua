@@ -397,6 +397,29 @@
 -- @param #Vector4 v
 -- @return #Vector4
 
+---
+-- Immutable box.
+-- @type Box
+-- @field #Vector3 center The center of the box
+-- @field #Vector3 halfSize The half sizes of the box along each axis
+-- @field #Transform transform A transformation which encapsulates the boxes center pointer (translation), half sizes (scale), and rotation.
+-- @field #table vertices Table of the 8 vertices which comprise the box, taking rotation into account
+
+---
+-- Creates a new Box with a given center and half sizes. Boxes are immutable and can not be changed after creation.
+-- @function [parent=#util] box
+-- @param #Vector3 center
+-- @param #Vector3 halfSize in each dimension (x, y, z)
+-- @return #Box
+
+---
+-- Creates a new Box from a given transformation. Boxes are immutable and can not be changed after creation.
+-- @function [parent=#util] box
+-- @param #Transform transform A transformation which encapsulates the boxes center pointer (translation), half sizes (scale), and rotation.
+-- @return #Box
+-- @usage
+-- -- Creates a 1x1x1 length box centered at the origin
+-- util.box(util.transform.scale(util.vector3(0.5, 0.5, 0.5)))
 
 ---
 -- Color in RGBA format. All of the component values are in the range [0, 1].
@@ -479,6 +502,33 @@
 -- @return #Vector3
 
 ---
+-- Get yaw angle (radians)
+-- @function [parent=#Transform] getYaw
+-- @param self
+-- @return #number
+
+---
+-- Get pitch angle (radians)
+-- @function [parent=#Transform] getPitch
+-- @param self
+-- @return #number
+
+---
+-- Get Euler angles for XZ rotation order (pitch and yaw; radians)
+-- @function [parent=#Transform] getAnglesXZ
+-- @param self
+-- @return #number pitch (rotation around X axis)
+-- @return #number yaw (rotation around Z axis)
+
+---
+-- Get Euler angles for ZYX rotation order (radians)
+-- @function [parent=#Transform] getAnglesZYX
+-- @param self
+-- @return #number rotation around Z axis (first rotation)
+-- @return #number rotation around Y axis (second rotation)
+-- @return #number rotation around X axis (third rotation)
+
+---
 -- @type TRANSFORM
 -- @field [parent=#TRANSFORM] #Transform identity Empty transform.
 
@@ -538,12 +588,12 @@
 -- @usage
 -- local util = require('openmw.util')
 -- local trans = util.transform
--- local fromActorSpace = trans.move(actor.position) * trans.rotateZ(actor.rotation.z)
+-- local fromActorSpace = trans.move(actor.position) * trans.rotateZ(actor.rotation:getYaw())
 --
 -- -- rotation is applied first, movement is second
 -- local posBehindActor = fromActorSpace * util.vector3(0, -100, 0)
 --
--- -- equivalent to trans.rotateZ(-actor.rotation.z) * trans.move(-actor.position)
+-- -- equivalent to trans.rotateZ(-actor.rotation:getYaw()) * trans.move(-actor.position)
 -- local toActorSpace = fromActorSpace:inverse()
 -- local relativeTargetPos = toActorSpace * target.position
 -- local deltaAngle = math.atan2(relativeTargetPos.y, relativeTargetPos.x)

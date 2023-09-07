@@ -2,6 +2,7 @@
 
 #if defined(_WIN32) || defined(__WINDOWS__)
 
+#include <array>
 #include <cstring>
 
 #define FAR
@@ -13,9 +14,6 @@
 
 #undef NEAR
 #undef FAR
-
-#include <boost/locale.hpp>
-namespace bconv = boost::locale::conv;
 
 #include <components/debug/debuglog.hpp>
 

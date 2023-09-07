@@ -3,7 +3,8 @@
 
 #include <osg/Object>
 
-#include <components/esm3terrain/storage.hpp>
+#include <components/esm/util.hpp>
+#include <components/esmterrain/storage.hpp>
 #include <components/resource/resourcemanager.hpp>
 
 namespace ESM
@@ -14,13 +15,13 @@ namespace ESM
 namespace MWRender
 {
 
-    class LandManager : public Resource::GenericResourceManager<std::pair<int, int>>
+    class LandManager : public Resource::GenericResourceManager<ESM::ExteriorCellLocation>
     {
     public:
         LandManager(int loadFlags);
 
         /// @note Will return nullptr if not found.
-        osg::ref_ptr<ESMTerrain::LandObject> getLand(int x, int y);
+        osg::ref_ptr<ESMTerrain::LandObject> getLand(ESM::ExteriorCellLocation cellIndex);
 
         void reportStats(unsigned int frameNumber, osg::Stats* stats) const override;
 

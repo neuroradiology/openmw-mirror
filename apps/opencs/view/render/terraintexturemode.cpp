@@ -14,7 +14,6 @@
 
 #include <osg/Vec2f>
 #include <osg/Vec3d>
-#include <osg/ref_ptr>
 
 #include <apps/opencs/model/prefs/category.hpp>
 #include <apps/opencs/model/prefs/setting.hpp>
@@ -41,7 +40,6 @@
 #include "../../model/world/landtexture.hpp"
 #include "../../model/world/tablemimedata.hpp"
 #include "../../model/world/universalid.hpp"
-#include "../widget/brushshapes.hpp"
 
 #include "brushdraw.hpp"
 #include "editmode.hpp"
@@ -370,10 +368,9 @@ void CSVRender::TerrainTextureMode::editTerrainTextureGrid(const WorldspaceHitRe
 
     if (mBrushShape == CSVWidget::BrushShape_Point)
     {
-        CSMWorld::LandTexturesColumn::DataType newTerrainPointer
+        CSMWorld::LandTexturesColumn::DataType newTerrain
             = landTable.data(landTable.getModelIndex(mCellId, textureColumn))
                   .value<CSMWorld::LandTexturesColumn::DataType>();
-        CSMWorld::LandTexturesColumn::DataType newTerrain(newTerrainPointer);
 
         if (allowLandTextureEditing(mCellId))
         {
@@ -405,10 +402,9 @@ void CSVRender::TerrainTextureMode::editTerrainTextureGrid(const WorldspaceHitRe
                 iteratedCellId = CSMWorld::CellCoordinates::generateId(i_cell, j_cell);
                 if (allowLandTextureEditing(iteratedCellId))
                 {
-                    CSMWorld::LandTexturesColumn::DataType newTerrainPointer
+                    CSMWorld::LandTexturesColumn::DataType newTerrain
                         = landTable.data(landTable.getModelIndex(iteratedCellId, textureColumn))
                               .value<CSMWorld::LandTexturesColumn::DataType>();
-                    CSMWorld::LandTexturesColumn::DataType newTerrain(newTerrainPointer);
                     for (int i = 0; i < landTextureSize; i++)
                     {
                         for (int j = 0; j < landTextureSize; j++)
@@ -469,10 +465,9 @@ void CSVRender::TerrainTextureMode::editTerrainTextureGrid(const WorldspaceHitRe
                 iteratedCellId = CSMWorld::CellCoordinates::generateId(i_cell, j_cell);
                 if (allowLandTextureEditing(iteratedCellId))
                 {
-                    CSMWorld::LandTexturesColumn::DataType newTerrainPointer
+                    CSMWorld::LandTexturesColumn::DataType newTerrain
                         = landTable.data(landTable.getModelIndex(iteratedCellId, textureColumn))
                               .value<CSMWorld::LandTexturesColumn::DataType>();
-                    CSMWorld::LandTexturesColumn::DataType newTerrain(newTerrainPointer);
                     for (int i = 0; i < landTextureSize; i++)
                     {
                         for (int j = 0; j < landTextureSize; j++)
@@ -518,10 +513,9 @@ void CSVRender::TerrainTextureMode::editTerrainTextureGrid(const WorldspaceHitRe
 
     if (mBrushShape == CSVWidget::BrushShape_Custom)
     {
-        CSMWorld::LandTexturesColumn::DataType newTerrainPointer
+        CSMWorld::LandTexturesColumn::DataType newTerrain
             = landTable.data(landTable.getModelIndex(mCellId, textureColumn))
                   .value<CSMWorld::LandTexturesColumn::DataType>();
-        CSMWorld::LandTexturesColumn::DataType newTerrain(newTerrainPointer);
 
         if (allowLandTextureEditing(mCellId) && !mCustomBrushShape.empty())
         {
@@ -543,10 +537,9 @@ void CSVRender::TerrainTextureMode::editTerrainTextureGrid(const WorldspaceHitRe
                         = CSMWorld::CellCoordinates::generateId(cellX + cellXDifference, cellY + cellYDifference);
                     if (allowLandTextureEditing(cellId))
                     {
-                        CSMWorld::LandTexturesColumn::DataType newTerrainPointerOtherCell
+                        CSMWorld::LandTexturesColumn::DataType newTerrainOtherCell
                             = landTable.data(landTable.getModelIndex(cellId, textureColumn))
                                   .value<CSMWorld::LandTexturesColumn::DataType>();
-                        CSMWorld::LandTexturesColumn::DataType newTerrainOtherCell(newTerrainPointerOtherCell);
                         newTerrainOtherCell[yInOtherCell * landTextureSize + xInOtherCell] = brushInt;
                         pushEditToCommand(newTerrainOtherCell, document, landTable, cellId);
                     }
@@ -668,7 +661,7 @@ void CSVRender::TerrainTextureMode::pushEditToCommand(CSMWorld::LandTexturesColu
     undoStack.push(new CSMWorld::TouchLandCommand(landTable, ltexTable, cellId));
 }
 
-void CSVRender::TerrainTextureMode::createTexture(std::string textureFileName)
+void CSVRender::TerrainTextureMode::createTexture(const std::string& textureFileName)
 {
     CSMDoc::Document& document = getWorldspaceWidget().getDocument();
 
@@ -698,12 +691,10 @@ void CSVRender::TerrainTextureMode::createTexture(std::string textureFileName)
     } while (freeIndexFound == false);
 
     std::size_t idlocation = textureFileName.find("Texture: ");
-    textureFileName = textureFileName.substr(idlocation + 9);
-
-    QVariant textureNameVariant;
+    QString fileName = QString::fromStdString(textureFileName.substr(idlocation + 9));
 
     QVariant textureFileNameVariant;
-    textureFileNameVariant.setValue(QString::fromStdString(textureFileName));
+    textureFileNameVariant.setValue(fileName);
 
     undoStack.beginMacro("Add land texture record");
 
@@ -714,7 +705,7 @@ void CSVRender::TerrainTextureMode::createTexture(std::string textureFileName)
     mBrushTexture = newId;
 }
 
-bool CSVRender::TerrainTextureMode::allowLandTextureEditing(std::string cellId)
+bool CSVRender::TerrainTextureMode::allowLandTextureEditing(const std::string& cellId)
 {
     CSMDoc::Document& document = getWorldspaceWidget().getDocument();
     CSMWorld::IdTable& landTable
@@ -842,5 +833,5 @@ void CSVRender::TerrainTextureMode::setBrushShape(CSVWidget::BrushShape brushSha
 
 void CSVRender::TerrainTextureMode::setBrushTexture(std::string brushTexture)
 {
-    mBrushTexture = brushTexture;
+    mBrushTexture = std::move(brushTexture);
 }

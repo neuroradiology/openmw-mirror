@@ -1,12 +1,27 @@
 #include "values.hpp"
 
+#include <stdexcept>
+
 namespace Settings
 {
-    Values* Values::sValues = nullptr;
+    Index* StaticValues::sIndex = nullptr;
+    Values* StaticValues::sValues = nullptr;
 
-    void Values::init()
+    void StaticValues::initDefaults()
     {
-        static Values values;
-        Values::sValues = &values;
+        if (sValues != nullptr)
+            throw std::logic_error("Default settings already initialized");
+        static Index index;
+        static Values values(index);
+        sIndex = &index;
+        sValues = &values;
+    }
+
+    void StaticValues::init()
+    {
+        if (sValues == nullptr)
+            throw std::logic_error("Default settings are not initialized");
+        static Values values(std::move(*sValues));
+        sValues = &values;
     }
 }

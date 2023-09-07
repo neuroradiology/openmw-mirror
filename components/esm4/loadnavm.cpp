@@ -26,11 +26,10 @@
 */
 #include "loadnavm.hpp"
 
-#include <cassert>
 #include <cstring>
 #include <stdexcept>
 
-#include <iostream> // FIXME: debugging only
+#include <components/debug/debuglog.hpp>
 
 #include "reader.hpp"
 //#include "writer.hpp"
@@ -44,10 +43,11 @@ void ESM4::NavMesh::NVNMstruct::load(ESM4::Reader& reader)
 
     reader.get(unknownNVER);
     reader.get(unknownLCTN);
-    reader.get(worldSpaceId);
+    reader.getFormId(worldSpaceId);
     // FLG_Tamriel    = 0x0000003c, // grid info follows, possibly Tamriel?
     // FLG_Morrowind  = 0x01380000, // grid info follows, probably Skywind
-    if (worldSpaceId == FormId{ 0x3c, 0 } || worldSpaceId == FormId{ 380000, 1 })
+    // FIXME: this check doesn't work because `getFormId` adjusts content file index
+    if (worldSpaceId == ESM::FormId{ 0x3c, 0 } || worldSpaceId == ESM::FormId{ 380000, 1 })
     {
         //   ^
         // Y |                   X Y Index
@@ -81,8 +81,8 @@ void ESM4::NavMesh::NVNMstruct::load(ESM4::Reader& reader)
     }
     else
     {
-        FormId cellId;
-        reader.get(cellId);
+        ESM::FormId cellId;
+        reader.getFormId(cellId);
         cellGrid = cellId;
 
 #if 0
@@ -180,7 +180,8 @@ void ESM4::NavMesh::NVNMstruct::load(ESM4::Reader& reader)
         }
         triSegments.push_back(indices);
     }
-    assert(triSegments.size() == divisor * divisor && "tiangle segments size is not the square of divisor");
+    if (triSegments.size() != divisor * divisor)
+        throw std::runtime_error("Triangle segments size is not the square of divisor");
 #if 0
     if (triSegments.size() != divisor*divisor)
         std::cout << "divisor " << std::dec << divisor << ", segments " << triSegments.size() << //std::endl;
@@ -190,11 +191,11 @@ void ESM4::NavMesh::NVNMstruct::load(ESM4::Reader& reader)
 
 void ESM4::NavMesh::load(ESM4::Reader& reader)
 {
-    mFormId = reader.hdr().record.getFormId();
+    mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
 
+    std::uint32_t esmVer = reader.esmVersion();
     // std::cout << "NavMesh 0x" << std::hex << this << std::endl; // FIXME
-    std::uint32_t subSize = 0; // for XXXX sub record
 
 // FIXME: debugging only
 #if 0
@@ -205,10 +206,19 @@ void ESM4::NavMesh::load(ESM4::Reader& reader)
 #endif
     while (reader.getSubRecordHeader())
     {
-        switch (reader.subRecordHeader().typeId)
+        const ESM4::SubRecordHeader& subHdr = reader.subRecordHeader();
+        switch (subHdr.typeId)
         {
             case ESM4::SUB_NVNM:
             {
+                // See FIXME in ESM4::Navigation::load.
+                // FO4 updates the format
+                if (esmVer == ESM::VER_100)
+                {
+                    reader.skipSubRecordData();
+                    break;
+                }
+
                 NVNMstruct nvnm;
                 nvnm.load(reader);
                 mData.push_back(nvnm); // FIXME try swap
@@ -217,25 +227,6 @@ void ESM4::NavMesh::load(ESM4::Reader& reader)
             case ESM4::SUB_ONAM:
             case ESM4::SUB_PNAM:
             case ESM4::SUB_NNAM:
-            {
-                if (subSize)
-                {
-                    reader.skipSubRecordData(subSize); // special post XXXX
-                    reader.updateRecordRead(subSize); // WARNING: manual update
-                    subSize = 0;
-                }
-                else
-                    // const ESM4::SubRecordHeader& subHdr = reader.subRecordHeader();
-                    // std::cout << ESM::printName(subHdr.typeId) << " skipping..." << std::endl;
-                    reader.skipSubRecordData(); // FIXME: process the subrecord rather than skip
-
-                break;
-            }
-            case ESM4::SUB_XXXX:
-            {
-                reader.get(subSize);
-                break;
-            }
             case ESM4::SUB_NVER: // FO3
             case ESM4::SUB_DATA: // FO3
             case ESM4::SUB_NVVX: // FO3
@@ -245,13 +236,11 @@ void ESM4::NavMesh::load(ESM4::Reader& reader)
             case ESM4::SUB_NVGD: // FO3
             case ESM4::SUB_NVEX: // FO3
             case ESM4::SUB_EDID: // FO3
-            {
-                reader.skipSubRecordData(); // FIXME:
+            case ESM4::SUB_MNAM: // FO4
+                reader.skipSubRecordData();
                 break;
-            }
             default:
-                throw std::runtime_error(
-                    "ESM4::NAVM::load - Unknown subrecord " + ESM::printName(reader.subRecordHeader().typeId));
+                throw std::runtime_error("ESM4::NAVM::load - Unknown subrecord " + ESM::printName(subHdr.typeId));
         }
     }
     // std::cout << "num nvnm " << std::dec << mData.size() << std::endl; // FIXME

@@ -27,7 +27,6 @@
 #include "loadbptd.hpp"
 
 #include <cstring>
-#include <iostream> // FIXME: testing only
 #include <stdexcept>
 
 #include "reader.hpp"
@@ -46,8 +45,7 @@ void ESM4::BodyPartData::BodyPart::clear()
 
 void ESM4::BodyPartData::load(ESM4::Reader& reader)
 {
-    mFormId = reader.hdr().record.getFormId();
-    reader.adjustFormId(mFormId);
+    mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
 
     BodyPart bodyPart;
@@ -80,29 +78,36 @@ void ESM4::BodyPartData::load(ESM4::Reader& reader)
                 reader.getZString(bodyPart.mIKStartNode);
                 break;
             case ESM4::SUB_BPND:
-                reader.get(bodyPart.mData);
+                if (subHdr.dataSize == sizeof(bodyPart.mData))
+                    reader.get(bodyPart.mData);
+                // FIXME: FO4
+                else
+                    reader.skipSubRecordData();
                 break;
             case ESM4::SUB_NAM1:
                 reader.getZString(bodyPart.mLimbReplacementModel);
                 break;
             case ESM4::SUB_NAM4: // FIXME: assumed occurs last
-            {
                 reader.getZString(bodyPart.mGoreEffectsTarget); // target bone
-
                 mBodyParts.push_back(bodyPart); // FIXME: possible without copying?
-
                 bodyPart.clear();
                 break;
-            }
             case ESM4::SUB_NAM5:
             case ESM4::SUB_RAGA: // ragdoll
+            case ESM4::SUB_MODT: // Model data
+            case ESM4::SUB_MODC:
             case ESM4::SUB_MODS:
-            case ESM4::SUB_MODT:
-            {
-                // std::cout << "BPTD " << ESM::printName(subHdr.typeId) << " skipping..." << std::endl;
+            case ESM4::SUB_MODF: // Model data end
+            case ESM4::SUB_BNAM: // FO4
+            case ESM4::SUB_CNAM: // FO4
+            case ESM4::SUB_DNAM: // FO4
+            case ESM4::SUB_ENAM: // FO4
+            case ESM4::SUB_FNAM: // FO4
+            case ESM4::SUB_INAM: // FO4
+            case ESM4::SUB_JNAM: // FO4
+            case ESM4::SUB_NAM2: // FO4
                 reader.skipSubRecordData();
                 break;
-            }
             default:
                 throw std::runtime_error("ESM4::BPTD::load - Unknown subrecord " + ESM::printName(subHdr.typeId));
         }

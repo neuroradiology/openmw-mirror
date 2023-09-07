@@ -1,16 +1,16 @@
-#include "luabindings.hpp"
+#include "nearbybindings.hpp"
 
 #include <components/detournavigator/navigator.hpp>
 #include <components/detournavigator/navigatorutils.hpp>
 #include <components/lua/luastate.hpp>
-#include <components/settings/settings.hpp>
+#include <components/settings/values.hpp>
 
 #include "../mwbase/environment.hpp"
 #include "../mwbase/world.hpp"
 #include "../mwphysics/raycasting.hpp"
 
 #include "luamanagerimp.hpp"
-#include "worldview.hpp"
+#include "objectlists.hpp"
 
 namespace sol
 {
@@ -25,7 +25,7 @@ namespace MWLua
     sol::table initNearbyPackage(const Context& context)
     {
         sol::table api(context.mLua->sol(), sol::create);
-        WorldView* worldView = context.mWorldView;
+        ObjectLists* objectLists = context.mObjectLists;
 
         sol::usertype<MWPhysics::RayCastingResult> rayResult
             = context.mLua->sol().new_usertype<MWPhysics::RayCastingResult>("RayCastingResult");
@@ -124,11 +124,19 @@ namespace MWLua
             });
         };
 
-        api["activators"] = LObjectList{ worldView->getActivatorsInScene() };
-        api["actors"] = LObjectList{ worldView->getActorsInScene() };
-        api["containers"] = LObjectList{ worldView->getContainersInScene() };
-        api["doors"] = LObjectList{ worldView->getDoorsInScene() };
-        api["items"] = LObjectList{ worldView->getItemsInScene() };
+        api["getObjectByFormId"] = [](std::string_view formIdStr) -> LObject {
+            ESM::RefId refId = ESM::RefId::deserializeText(formIdStr);
+            if (!refId.is<ESM::FormId>())
+                throw std::runtime_error("FormId expected, got " + std::string(formIdStr) + "; use core.getFormId");
+            return LObject(*refId.getIf<ESM::FormId>());
+        };
+
+        api["activators"] = LObjectList{ objectLists->getActivatorsInScene() };
+        api["actors"] = LObjectList{ objectLists->getActorsInScene() };
+        api["containers"] = LObjectList{ objectLists->getContainersInScene() };
+        api["doors"] = LObjectList{ objectLists->getDoorsInScene() };
+        api["items"] = LObjectList{ objectLists->getItemsInScene() };
+        api["players"] = LObjectList{ objectLists->getPlayers() };
 
         api["NAVIGATOR_FLAGS"]
             = LuaUtil::makeStrictReadOnly(context.mLua->tableFromPairs<std::string_view, DetourNavigator::Flag>({
@@ -155,21 +163,19 @@ namespace MWLua
                 { "MoveAlongSurfaceFailed", DetourNavigator::Status::MoveAlongSurfaceFailed },
                 { "FindPathOverPolygonsFailed", DetourNavigator::Status::FindPathOverPolygonsFailed },
                 { "InitNavMeshQueryFailed", DetourNavigator::Status::InitNavMeshQueryFailed },
+                { "FindStraightPathFailed", DetourNavigator::Status::FindStraightPathFailed },
             }));
 
         static const DetourNavigator::AgentBounds defaultAgentBounds{
-            DetourNavigator::toCollisionShapeType(Settings::Manager::getInt("actor collision shape type", "Game")),
-            Settings::Manager::getVector3("default actor pathfind half extents", "Game"),
+            Settings::game().mActorCollisionShapeType,
+            Settings::game().mDefaultActorPathfindHalfExtents,
         };
-        static const float defaultStepSize
-            = 2 * std::max(defaultAgentBounds.mHalfExtents.x(), defaultAgentBounds.mHalfExtents.y());
         static constexpr DetourNavigator::Flags defaultIncludeFlags = DetourNavigator::Flag_walk
             | DetourNavigator::Flag_swim | DetourNavigator::Flag_openDoor | DetourNavigator::Flag_usePathgrid;
 
         api["findPath"]
             = [](const osg::Vec3f& source, const osg::Vec3f& destination, const sol::optional<sol::table>& options) {
                   DetourNavigator::AgentBounds agentBounds = defaultAgentBounds;
-                  float stepSize = defaultStepSize;
                   DetourNavigator::Flags includeFlags = defaultIncludeFlags;
                   DetourNavigator::AreaCosts areaCosts{};
                   float destinationTolerance = 1;
@@ -181,13 +187,8 @@ namespace MWLua
                           if (const auto& v = t->get<sol::optional<DetourNavigator::CollisionShapeType>>("shapeType"))
                               agentBounds.mShapeType = *v;
                           if (const auto& v = t->get<sol::optional<osg::Vec3f>>("halfExtents"))
-                          {
                               agentBounds.mHalfExtents = *v;
-                              stepSize = 2 * std::max(v->x(), v->y());
-                          }
                       }
-                      if (const auto& v = options->get<sol::optional<float>>("stepSize"))
-                          stepSize = *v;
                       if (const auto& v = options->get<sol::optional<DetourNavigator::Flags>>("includeFlags"))
                           includeFlags = *v;
                       if (const auto& t = options->get<sol::optional<sol::table>>("areaCosts"))
@@ -208,8 +209,8 @@ namespace MWLua
                   std::vector<osg::Vec3f> result;
 
                   const DetourNavigator::Status status = DetourNavigator::findPath(
-                      *MWBase::Environment::get().getWorld()->getNavigator(), agentBounds, stepSize, source,
-                      destination, includeFlags, areaCosts, destinationTolerance, std::back_inserter(result));
+                      *MWBase::Environment::get().getWorld()->getNavigator(), agentBounds, source, destination,
+                      includeFlags, areaCosts, destinationTolerance, std::back_inserter(result));
 
                   return std::make_tuple(status, std::move(result));
               };

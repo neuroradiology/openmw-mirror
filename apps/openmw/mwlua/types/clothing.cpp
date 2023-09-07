@@ -16,11 +16,57 @@ namespace sol
     {
     };
 }
+namespace
+{
+    // Populates a clothing struct from a Lua table.
+    ESM::Clothing tableToClothing(const sol::table& rec)
+    {
+        ESM::Clothing clothing;
+        if (rec["template"] != sol::nil)
+            clothing = LuaUtil::cast<ESM::Clothing>(rec["template"]);
+        else
+            clothing.blank();
 
+        if (rec["name"] != sol::nil)
+            clothing.mName = rec["name"];
+        if (rec["model"] != sol::nil)
+            clothing.mModel = Misc::ResourceHelpers::meshPathForESM3(rec["model"].get<std::string_view>());
+        if (rec["icon"] != sol::nil)
+            clothing.mIcon = rec["icon"];
+        if (rec["mwscript"] != sol::nil)
+        {
+            std::string_view scriptId = rec["mwscript"].get<std::string_view>();
+            clothing.mScript = ESM::RefId::deserializeText(scriptId);
+        }
+
+        if (rec["enchant"] != sol::nil)
+        {
+            std::string_view enchantId = rec["enchant"].get<std::string_view>();
+            clothing.mEnchant = ESM::RefId::deserializeText(enchantId);
+        }
+        if (rec["enchantCapacity"] != sol::nil)
+            clothing.mData.mEnchant = std::round(rec["enchantCapacity"].get<float>() * 10);
+        if (rec["weight"] != sol::nil)
+            clothing.mData.mWeight = rec["weight"];
+        if (rec["value"] != sol::nil)
+            clothing.mData.mValue = rec["value"];
+        if (rec["type"] != sol::nil)
+        {
+            int clothingType = rec["type"].get<int>();
+            if (clothingType >= 0 && clothingType <= ESM::Clothing::Amulet)
+                clothing.mData.mType = clothingType;
+            else
+                throw std::runtime_error("Invalid Clothing Type provided: " + std::to_string(clothingType));
+        }
+        return clothing;
+    }
+}
 namespace MWLua
 {
     void addClothingBindings(sol::table clothing, const Context& context)
     {
+        clothing["createRecordDraft"] = tableToClothing;
+
         clothing["TYPE"] = LuaUtil::makeStrictReadOnly(context.mLua->tableFromPairs<std::string_view, int>({
             { "Amulet", ESM::Clothing::Amulet },
             { "Belt", ESM::Clothing::Belt },

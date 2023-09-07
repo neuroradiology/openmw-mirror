@@ -14,7 +14,6 @@
 #include "../mwbase/environment.hpp"
 #include "../mwbase/mechanicsmanager.hpp"
 #include "../mwbase/windowmanager.hpp"
-#include "../mwbase/world.hpp"
 
 #include "../mwworld/class.hpp"
 #include "../mwworld/containerstore.hpp"
@@ -35,10 +34,10 @@ namespace
     bool sortMagicEffects(short id1, short id2)
     {
         const MWWorld::Store<ESM::GameSetting>& gmst
-            = MWBase::Environment::get().getWorld()->getStore().get<ESM::GameSetting>();
+            = MWBase::Environment::get().getESMStore()->get<ESM::GameSetting>();
 
-        return gmst.find(ESM::MagicEffect::effectIdToString(id1))->mValue.getString()
-            < gmst.find(ESM::MagicEffect::effectIdToString(id2))->mValue.getString();
+        return gmst.find(ESM::MagicEffect::indexToGmstString(id1))->mValue.getString()
+            < gmst.find(ESM::MagicEffect::indexToGmstString(id2))->mValue.getString();
     }
 
     void init(ESM::ENAMstruct& effect)
@@ -161,7 +160,7 @@ namespace MWGui
     void EditEffectDialog::editEffect(ESM::ENAMstruct effect)
     {
         const ESM::MagicEffect* magicEffect
-            = MWBase::Environment::get().getWorld()->getStore().get<ESM::MagicEffect>().find(effect.mEffectID);
+            = MWBase::Environment::get().getESMStore()->get<ESM::MagicEffect>().find(effect.mEffectID);
 
         setMagicEffect(magicEffect);
         mOldEffect = effect;
@@ -196,7 +195,7 @@ namespace MWGui
         mEffectImage->setImageTexture(Misc::ResourceHelpers::correctIconPath(
             effect->mIcon, MWBase::Environment::get().getResourceSystem()->getVFS()));
 
-        mEffectName->setCaptionWithReplacing("#{" + ESM::MagicEffect::effectIdToString(effect->mIndex) + "}");
+        mEffectName->setCaptionWithReplacing("#{" + ESM::MagicEffect::indexToGmstString(effect->mIndex) + "}");
 
         mEffect.mEffectID = effect->mIndex;
 
@@ -286,15 +285,15 @@ namespace MWGui
         exit();
     }
 
-    void EditEffectDialog::setSkill(int skill)
+    void EditEffectDialog::setSkill(ESM::RefId skill)
     {
-        mEffect.mSkill = skill;
+        mEffect.mSkill = ESM::Skill::refIdToIndex(skill);
         eventEffectModified(mEffect);
     }
 
-    void EditEffectDialog::setAttribute(int attribute)
+    void EditEffectDialog::setAttribute(ESM::RefId attribute)
     {
-        mEffect.mAttribute = attribute;
+        mEffect.mAttribute = ESM::Attribute::refIdToIndex(attribute);
         eventEffectModified(mEffect);
     }
 
@@ -365,8 +364,11 @@ namespace MWGui
 
     void SpellCreationDialog::setPtr(const MWWorld::Ptr& actor)
     {
+        if (actor.isEmpty() || !actor.getClass().isActor())
+            throw std::runtime_error("Invalid argument in SpellCreationDialog::setPtr");
+
         mPtr = actor;
-        mNameEdit->setCaption("");
+        mNameEdit->setCaption({});
 
         startEditing();
     }
@@ -384,7 +386,7 @@ namespace MWGui
             return;
         }
 
-        if (mNameEdit->getCaption() == "")
+        if (mNameEdit->getCaption().empty())
         {
             MWBase::Environment::get().getWindowManager()->messageBox("#{sNotifyMessage10}");
             return;
@@ -416,7 +418,7 @@ namespace MWGui
 
         MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Mysticism Hit"));
 
-        const ESM::Spell* spell = MWBase::Environment::get().getWorld()->createRecord(mSpell);
+        const ESM::Spell* spell = MWBase::Environment::get().getESMStore()->insert(mSpell);
 
         MWMechanics::CreatureStats& stats = player.getClass().getCreatureStats(player);
         MWMechanics::Spells& spells = stats.getSpells();
@@ -457,7 +459,7 @@ namespace MWGui
 
         float y = 0;
 
-        const MWWorld::ESMStore& store = MWBase::Environment::get().getWorld()->getStore();
+        const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
 
         for (const ESM::ENAMstruct& effect : mEffects)
         {
@@ -529,8 +531,7 @@ namespace MWGui
             for (const ESM::ENAMstruct& effectInfo : spell->mEffects.mList)
             {
                 const ESM::MagicEffect* effect
-                    = MWBase::Environment::get().getWorld()->getStore().get<ESM::MagicEffect>().find(
-                        effectInfo.mEffectID);
+                    = MWBase::Environment::get().getESMStore()->get<ESM::MagicEffect>().find(effectInfo.mEffectID);
 
                 // skip effects that do not allow spellmaking/enchanting
                 int requiredFlags
@@ -551,10 +552,9 @@ namespace MWGui
         for (const short effectId : knownEffects)
         {
             mAvailableEffectsList->addItem(MWBase::Environment::get()
-                                               .getWorld()
-                                               ->getStore()
-                                               .get<ESM::GameSetting>()
-                                               .find(ESM::MagicEffect::effectIdToString(effectId))
+                                               .getESMStore()
+                                               ->get<ESM::GameSetting>()
+                                               .find(ESM::MagicEffect::indexToGmstString(effectId))
                                                ->mValue.getString());
             mButtonMapping[i] = effectId;
             ++i;
@@ -565,10 +565,9 @@ namespace MWGui
         for (const short effectId : knownEffects)
         {
             const std::string& name = MWBase::Environment::get()
-                                          .getWorld()
-                                          ->getStore()
-                                          .get<ESM::GameSetting>()
-                                          .find(ESM::MagicEffect::effectIdToString(effectId))
+                                          .getESMStore()
+                                          ->get<ESM::GameSetting>()
+                                          .find(ESM::MagicEffect::indexToGmstString(effectId))
                                           ->mValue.getString();
             MyGUI::Widget* w = mAvailableEffectsList->getItemWidget(name);
 
@@ -591,7 +590,7 @@ namespace MWGui
     void EffectEditorBase::onSelectAttribute()
     {
         const ESM::MagicEffect* effect
-            = MWBase::Environment::get().getWorld()->getStore().get<ESM::MagicEffect>().find(mSelectedKnownEffectId);
+            = MWBase::Environment::get().getESMStore()->get<ESM::MagicEffect>().find(mSelectedKnownEffectId);
 
         mAddEffectDialog.newEffect(effect);
         mAddEffectDialog.setAttribute(mSelectAttributeDialog->getAttributeId());
@@ -601,7 +600,7 @@ namespace MWGui
     void EffectEditorBase::onSelectSkill()
     {
         const ESM::MagicEffect* effect
-            = MWBase::Environment::get().getWorld()->getStore().get<ESM::MagicEffect>().find(mSelectedKnownEffectId);
+            = MWBase::Environment::get().getESMStore()->get<ESM::MagicEffect>().find(mSelectedKnownEffectId);
 
         mAddEffectDialog.newEffect(effect);
         mAddEffectDialog.setSkill(mSelectSkillDialog->getSkillId());
@@ -628,7 +627,7 @@ namespace MWGui
         mSelectedKnownEffectId = mButtonMapping[buttonId];
 
         const ESM::MagicEffect* effect
-            = MWBase::Environment::get().getWorld()->getStore().get<ESM::MagicEffect>().find(mSelectedKnownEffectId);
+            = MWBase::Environment::get().getESMStore()->get<ESM::MagicEffect>().find(mSelectedKnownEffectId);
 
         bool allowSelf = (effect->mData.mFlags & ESM::MagicEffect::CastSelf) != 0;
         bool allowTouch = (effect->mData.mFlags & ESM::MagicEffect::CastTouch) && !mConstantEffect;
@@ -693,8 +692,8 @@ namespace MWGui
         {
             Widgets::SpellEffectParams params;
             params.mEffectID = effectInfo.mEffectID;
-            params.mSkill = effectInfo.mSkill;
-            params.mAttribute = effectInfo.mAttribute;
+            params.mSkill = ESM::Skill::indexToRefId(effectInfo.mSkill);
+            params.mAttribute = ESM::Attribute::indexToRefId(effectInfo.mAttribute);
             params.mDuration = effectInfo.mDuration;
             params.mMagnMin = effectInfo.mMagnMin;
             params.mMagnMax = effectInfo.mMagnMax;
@@ -703,7 +702,7 @@ namespace MWGui
             params.mIsConstant = mConstantEffect;
 
             MyGUI::Button* button = mUsedEffectsView->createWidget<MyGUI::Button>(
-                "", MyGUI::IntCoord(0, size.height, 0, 24), MyGUI::Align::Default);
+                {}, MyGUI::IntCoord(0, size.height, 0, 24), MyGUI::Align::Default);
             button->setUserData(i);
             button->eventMouseButtonClick += MyGUI::newDelegate(this, &SpellCreationDialog::onEditEffect);
             button->setNeedMouseFocus(true);
@@ -761,7 +760,7 @@ namespace MWGui
         {
             if (it->mRange != ESM::RT_Self)
             {
-                auto& store = MWBase::Environment::get().getWorld()->getStore();
+                auto& store = *MWBase::Environment::get().getESMStore();
                 auto magicEffect = store.get<ESM::MagicEffect>().find(it->mEffectID);
                 if ((magicEffect->mData.mFlags & ESM::MagicEffect::CastSelf) == 0)
                 {

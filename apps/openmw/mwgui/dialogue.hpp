@@ -35,7 +35,7 @@ namespace MWGui
         {
         }
 
-        void addResponse(const std::string& title, const std::string& text) override;
+        void addResponse(std::string_view title, std::string_view text) override;
 
         void updateTopics() const;
     };
@@ -79,7 +79,7 @@ namespace MWGui
 
     struct Topic : Link
     {
-        typedef MyGUI::delegates::CMultiDelegate1<const std::string&> EventHandle_TopicId;
+        typedef MyGUI::delegates::MultiDelegate<const std::string&> EventHandle_TopicId;
         EventHandle_TopicId eventTopicActivated;
         Topic(const std::string& id)
             : mTopicId(id)
@@ -91,7 +91,7 @@ namespace MWGui
 
     struct Choice : Link
     {
-        typedef MyGUI::delegates::CMultiDelegate1<int> EventHandle_ChoiceId;
+        typedef MyGUI::delegates::MultiDelegate<int> EventHandle_ChoiceId;
         EventHandle_ChoiceId eventChoiceActivated;
         Choice(int id)
             : mChoiceId(id)
@@ -103,16 +103,16 @@ namespace MWGui
 
     struct Goodbye : Link
     {
-        typedef MyGUI::delegates::CMultiDelegate0 Event_Activated;
+        typedef MyGUI::delegates::MultiDelegate<> Event_Activated;
         Event_Activated eventActivated;
         void activated() override;
     };
 
-    typedef MWDialogue::KeywordSearch<std::string, intptr_t> KeywordSearchT;
+    typedef MWDialogue::KeywordSearch<intptr_t> KeywordSearchT;
 
     struct DialogueText
     {
-        virtual ~DialogueText() {}
+        virtual ~DialogueText() = default;
         virtual void write(BookTypesetter::Ptr typesetter, KeywordSearchT* keywordSearch,
             std::map<std::string, std::unique_ptr<Link>>& topicLinks) const = 0;
         std::string mText;
@@ -120,7 +120,7 @@ namespace MWGui
 
     struct Response : DialogueText
     {
-        Response(const std::string& text, const std::string& title = "", bool needMargin = true);
+        Response(std::string_view text, std::string_view title = {}, bool needMargin = true);
         void write(BookTypesetter::Ptr typesetter, KeywordSearchT* keywordSearch,
             std::map<std::string, std::unique_ptr<Link>>& topicLinks) const override;
         void addTopicLink(BookTypesetter::Ptr typesetter, intptr_t topicId, size_t begin, size_t end) const;
@@ -130,7 +130,7 @@ namespace MWGui
 
     struct Message : DialogueText
     {
-        Message(const std::string& text);
+        Message(std::string_view text);
         void write(BookTypesetter::Ptr typesetter, KeywordSearchT* keywordSearch,
             std::map<std::string, std::unique_ptr<Link>>& topicLinks) const override;
     };
@@ -145,7 +145,7 @@ namespace MWGui
         bool exit() override;
 
         // Events
-        typedef MyGUI::delegates::CMultiDelegate0 EventHandle_Void;
+        typedef MyGUI::delegates::MultiDelegate<> EventHandle_Void;
 
         void notifyLinkClicked(TypesetBook::InteractiveId link);
 
@@ -154,9 +154,9 @@ namespace MWGui
         /// @return true if stale keywords were updated successfully
         bool setKeywords(const std::list<std::string>& keyWord);
 
-        void addResponse(const std::string& title, const std::string& text, bool needMargin = true);
+        void addResponse(std::string_view title, std::string_view text, bool needMargin = true);
 
-        void addMessageBox(const std::string& text);
+        void addMessageBox(std::string_view text);
 
         void onFrame(float dt) override;
         void clear() override { resetReference(); }
@@ -164,6 +164,8 @@ namespace MWGui
         void updateTopics();
 
         void onClose() override;
+
+        std::string_view getWindowIdForLua() const override { return "Dialogue"; }
 
     protected:
         void updateTopicsPane();

@@ -18,6 +18,35 @@ namespace sol
     };
 }
 
+namespace
+{
+    // Populates a misc struct from a Lua table.
+    ESM::Miscellaneous tableToMisc(const sol::table& rec)
+    {
+        ESM::Miscellaneous misc;
+        if (rec["template"] != sol::nil)
+            misc = LuaUtil::cast<ESM::Miscellaneous>(rec["template"]);
+        else
+            misc.blank();
+        if (rec["name"] != sol::nil)
+            misc.mName = rec["name"];
+        if (rec["model"] != sol::nil)
+            misc.mModel = Misc::ResourceHelpers::meshPathForESM3(rec["model"].get<std::string_view>());
+        if (rec["icon"] != sol::nil)
+            misc.mIcon = rec["icon"];
+        if (rec["mwscript"] != sol::nil)
+        {
+            std::string_view scriptId = rec["mwscript"].get<std::string_view>();
+            misc.mScript = ESM::RefId::deserializeText(scriptId);
+        }
+        if (rec["weight"] != sol::nil)
+            misc.mData.mWeight = rec["weight"];
+        if (rec["value"] != sol::nil)
+            misc.mData.mValue = rec["value"];
+        return misc;
+    }
+}
+
 namespace MWLua
 {
     void addMiscellaneousBindings(sol::table miscellaneous, const Context& context)
@@ -25,10 +54,11 @@ namespace MWLua
         auto vfs = MWBase::Environment::get().getResourceSystem()->getVFS();
 
         addRecordFunctionBinding<ESM::Miscellaneous>(miscellaneous, context);
+        miscellaneous["createRecordDraft"] = tableToMisc;
 
         miscellaneous["setSoul"] = [](const GObject& object, std::string_view soulId) {
             ESM::RefId creature = ESM::RefId::deserializeText(soulId);
-            const MWWorld::ESMStore& store = MWBase::Environment::get().getWorld()->getStore();
+            const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
 
             if (!store.get<ESM::Creature>().search(creature))
             {
@@ -38,13 +68,14 @@ namespace MWLua
 
             object.ptr().getCellRef().setSoul(creature);
         };
-        miscellaneous["soul"] = [](const Object& object) -> sol::optional<std::string> {
+        miscellaneous["getSoul"] = [](const Object& object) -> sol::optional<std::string> {
             ESM::RefId soul = object.ptr().getCellRef().getSoul();
             if (soul.empty())
                 return sol::nullopt;
             else
                 return soul.serializeText();
         };
+        miscellaneous["soul"] = miscellaneous["getSoul"]; // for compatibility; should be removed later
         sol::usertype<ESM::Miscellaneous> record
             = context.mLua->sol().new_usertype<ESM::Miscellaneous>("ESM3_Miscellaneous");
         record[sol::meta_function::to_string]

@@ -2,6 +2,7 @@
 #define OPENMW_ESM_SKIL_H
 
 #include <array>
+#include <optional>
 #include <string>
 
 #include "components/esm/defs.hpp"
@@ -12,6 +13,24 @@ namespace ESM
 
     class ESMReader;
     class ESMWriter;
+
+    using SkillId = StringRefId;
+
+    struct MagicSchool
+    {
+        ESM::RefId mAreaSound;
+        ESM::RefId mBoltSound;
+        ESM::RefId mCastSound;
+        ESM::RefId mFailureSound;
+        ESM::RefId mHitSound;
+        std::string mName;
+        int mAutoCalcMax;
+
+        static constexpr int Length = 6;
+
+        static RefId indexToSkillRefId(int index);
+        static int skillRefIdToIndex(RefId id);
+    };
 
     /*
      * Skill information
@@ -26,7 +45,7 @@ namespace ESM
         static std::string_view getRecordType() { return "Skill"; }
 
         unsigned int mRecordFlags;
-        RefId mId;
+        SkillId mId;
 
         struct SKDTstruct
         {
@@ -38,48 +57,40 @@ namespace ESM
         }; // Total size: 24 bytes
         SKDTstruct mData;
 
-        // Skill index. Skils don't have an id ("NAME") like most records,
-        // they only have a numerical index that matches one of the
-        // hard-coded skills in the game.
-        int mIndex;
-
         std::string mDescription;
+        std::string mName;
+        std::string mIcon;
+        float mWerewolfValue{};
+        std::optional<MagicSchool> mSchool;
 
-        enum SkillEnum
-        {
-            Block = 0,
-            Armorer = 1,
-            MediumArmor = 2,
-            HeavyArmor = 3,
-            BluntWeapon = 4,
-            LongBlade = 5,
-            Axe = 6,
-            Spear = 7,
-            Athletics = 8,
-            Enchant = 9,
-            Destruction = 10,
-            Alteration = 11,
-            Illusion = 12,
-            Conjuration = 13,
-            Mysticism = 14,
-            Restoration = 15,
-            Alchemy = 16,
-            Unarmored = 17,
-            Security = 18,
-            Sneak = 19,
-            Acrobatics = 20,
-            LightArmor = 21,
-            ShortBlade = 22,
-            Marksman = 23,
-            Mercantile = 24,
-            Speechcraft = 25,
-            HandToHand = 26,
-            Length
-        };
-        static const std::string sSkillNames[Length];
-        static const std::string sSkillNameIds[Length];
-        static const std::string sIconNames[Length];
-        static const std::array<SkillEnum, Length> sSkillIds;
+        static const SkillId Block;
+        static const SkillId Armorer;
+        static const SkillId MediumArmor;
+        static const SkillId HeavyArmor;
+        static const SkillId BluntWeapon;
+        static const SkillId LongBlade;
+        static const SkillId Axe;
+        static const SkillId Spear;
+        static const SkillId Athletics;
+        static const SkillId Enchant;
+        static const SkillId Destruction;
+        static const SkillId Alteration;
+        static const SkillId Illusion;
+        static const SkillId Conjuration;
+        static const SkillId Mysticism;
+        static const SkillId Restoration;
+        static const SkillId Alchemy;
+        static const SkillId Unarmored;
+        static const SkillId Security;
+        static const SkillId Sneak;
+        static const SkillId Acrobatics;
+        static const SkillId LightArmor;
+        static const SkillId ShortBlade;
+        static const SkillId Marksman;
+        static const SkillId Mercantile;
+        static const SkillId Speechcraft;
+        static const SkillId HandToHand;
+        static constexpr int Length = 27;
 
         void load(ESMReader& esm, bool& isDeleted);
         void save(ESMWriter& esm, bool isDeleted = false) const;
@@ -88,6 +99,7 @@ namespace ESM
         ///< Set record to default state (does not touch the ID/index).
 
         static RefId indexToRefId(int index);
+        static int refIdToIndex(RefId id);
     };
 }
 #endif

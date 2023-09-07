@@ -33,8 +33,7 @@
 
 void ESM4::Material::load(ESM4::Reader& reader)
 {
-    // mFormId = reader.adjustFormId(reader.hdr().record.id); // FIXME: use master adjusted?
-    mFormId = reader.hdr().record.getFormId();
+    mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
 
     while (reader.getSubRecordHeader())
@@ -50,11 +49,12 @@ void ESM4::Material::load(ESM4::Reader& reader)
                 break;
             case ESM4::SUB_DNAM:
             case ESM4::SUB_DATA:
-            {
-                // std::cout << "MATO " << ESM::printName(subHdr.typeId) << " skipping..." << std::endl;
+            case ESM4::SUB_MODT: // Model data
+            case ESM4::SUB_MODC:
+            case ESM4::SUB_MODS:
+            case ESM4::SUB_MODF: // Model data end
                 reader.skipSubRecordData();
                 break;
-            }
             default:
                 throw std::runtime_error("ESM4::MATO::load - Unknown subrecord " + ESM::printName(subHdr.typeId));
         }

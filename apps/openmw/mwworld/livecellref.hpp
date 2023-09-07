@@ -36,6 +36,7 @@ namespace MWWorld
 
         LiveCellRefBase(unsigned int type, const ESM::CellRef& cref = ESM::CellRef());
         LiveCellRefBase(unsigned int type, const ESM4::Reference& cref);
+        LiveCellRefBase(unsigned int type, const ESM4::ActorCharacter& cref);
         /* Need this for the class to be recognized as polymorphic */
         virtual ~LiveCellRefBase() {}
 
@@ -122,6 +123,12 @@ namespace MWWorld
         {
         }
 
+        LiveCellRef(const ESM4::ActorCharacter& cref, const X* b = nullptr)
+            : LiveCellRefBase(X::sRecordId, cref)
+            , mBase(b)
+        {
+        }
+
         LiveCellRef(const X* b = nullptr)
             : LiveCellRefBase(X::sRecordId)
             , mBase(b)
@@ -142,7 +149,10 @@ namespace MWWorld
         std::string_view getTypeDescription() const override
         {
             if constexpr (ESM::isESM4Rec(X::sRecordId))
-                return ESM::getRecNameString(X::sRecordId).toStringView();
+            {
+                static constexpr ESM::FixedString<6> name = ESM::getRecNameString(X::sRecordId);
+                return name.toStringView();
+            }
             else
                 return X::getRecordType();
         }

@@ -63,7 +63,7 @@ namespace MWGui
 
         RangeType getMarkers(const ESM::RefId& cellId) const;
 
-        typedef MyGUI::delegates::CMultiDelegate0 EventHandle_Void;
+        typedef MyGUI::delegates::MultiDelegate<> EventHandle_Void;
         EventHandle_Void eventMarkersChanged;
 
     private:
@@ -73,7 +73,7 @@ namespace MWGui
     class LocalMapBase
     {
     public:
-        LocalMapBase(CustomMarkerCollection& markers, MWRender::LocalMap* localMapRender, bool fogOfWarEnabled = true);
+        LocalMapBase(CustomMarkerCollection& markers, MWRender::LocalMap* localMapRender, bool fogOfWarEnabled);
         virtual ~LocalMapBase();
         void init(MyGUI::ScrollView* widget, MyGUI::ImageBox* compass, int cellDistance = Constants::CellGridRadius);
 
@@ -126,8 +126,6 @@ namespace MWGui
         bool mChanged;
         bool mFogOfWarToggled;
         bool mFogOfWarEnabled;
-
-        int mMapWidgetSize;
 
         int mNumCells; // for convenience, mCellDistance * 2 + 1
         int mCellDistance;
@@ -214,7 +212,7 @@ namespace MWGui
         void setText(const std::string& text);
         std::string getText();
 
-        typedef MyGUI::delegates::CMultiDelegate0 EventHandle_Void;
+        typedef MyGUI::delegates::MultiDelegate<> EventHandle_Void;
 
         EventHandle_Void eventDeleteClicked;
         EventHandle_Void eventOkClicked;
@@ -270,6 +268,8 @@ namespace MWGui
 
         void asyncPrepareSaveMap();
 
+        std::string_view getWindowIdForLua() const override { return "Map"; }
+
     private:
         void onDragStart(MyGUI::Widget* _sender, int _left, int _top, MyGUI::MouseButton _id);
         void onMouseDrag(MyGUI::Widget* _sender, int _left, int _top, MyGUI::MouseButton _id);
@@ -301,7 +301,6 @@ namespace MWGui
         MyGUI::ImageBox* mPlayerArrowGlobal;
         MyGUI::Button* mButton;
         MyGUI::IntPoint mLastDragPos;
-        bool mGlobal;
 
         MyGUI::IntCoord mLastScrollWindowCoordinates;
 
@@ -328,7 +327,6 @@ namespace MWGui
 
         EditNoteDialog mEditNoteDialog;
         ESM::CustomMarker mEditingMarker;
-        bool mAllowZooming;
 
         void onPinToggled() override;
         void onTitleDoubleClicked() override;

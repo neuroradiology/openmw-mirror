@@ -33,8 +33,7 @@
 
 void ESM4::IdleAnimation::load(ESM4::Reader& reader)
 {
-    mFormId = reader.hdr().record.getFormId();
-    reader.adjustFormId(mFormId);
+    mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
 
     while (reader.getSubRecordHeader())
@@ -53,19 +52,48 @@ void ESM4::IdleAnimation::load(ESM4::Reader& reader)
                 break;
             case ESM4::SUB_ANAM:
             {
-                reader.get(mParent);
-                reader.get(mPrevious);
+                switch (subHdr.dataSize)
+                {
+                    case 1: // TES4
+                    {
+                        // Animation group section
+                        uint8_t dummy;
+                        reader.get(dummy);
+                        break;
+                    }
+                    case 8: // Everything else
+                    {
+                        // These IDs go into DATA for TES4
+                        reader.getFormId(mParent);
+                        reader.getFormId(mPrevious);
+                        break;
+                    }
+                    default:
+                        reader.skipSubRecordData();
+                        break;
+                }
                 break;
             }
+            case ESM4::SUB_MODL:
+                reader.getZString(mModel);
+                break;
+            case ESM4::SUB_MODB:
+                reader.get(mBoundRadius);
+                break;
             case ESM4::SUB_CTDA: // formId
-            case ESM4::SUB_DATA: // formId
-            {
-                // std::cout << "IDLE " << ESM::printName(subHdr.typeId) << " skipping..." << std::endl;
+            case ESM4::SUB_CTDT:
+            case ESM4::SUB_CIS1:
+            case ESM4::SUB_CIS2:
+            case ESM4::SUB_DATA:
+            case ESM4::SUB_MODD:
+            case ESM4::SUB_MODS:
+            case ESM4::SUB_MODT:
+            case ESM4::SUB_GNAM: // FO4
                 reader.skipSubRecordData();
                 break;
-            }
             default:
-                throw std::runtime_error("ESM4::IDLE::load - Unknown subrecord " + ESM::printName(subHdr.typeId));
+                throw std::runtime_error("ESM4::IDLE::load - Unknown subrecord " + std::to_string(subHdr.typeId) + " "
+                    + ESM::printName(subHdr.typeId));
         }
     }
 }

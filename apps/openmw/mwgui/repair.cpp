@@ -4,16 +4,15 @@
 
 #include <MyGUI_ScrollView.h>
 
+#include <components/esm3/loadrepa.hpp>
 #include <components/widgets/box.hpp>
 
 #include "../mwbase/environment.hpp"
 #include "../mwbase/windowmanager.hpp"
-#include "../mwbase/world.hpp"
 
 #include "../mwmechanics/actorutil.hpp"
 
 #include "../mwworld/class.hpp"
-#include "../mwworld/containerstore.hpp"
 
 #include "inventoryitemmodel.hpp"
 #include "itemchargeview.hpp"
@@ -57,6 +56,9 @@ namespace MWGui
 
     void Repair::setPtr(const MWWorld::Ptr& item)
     {
+        if (item.isEmpty() || !item.getClass().isItem(item))
+            throw std::runtime_error("Invalid argument in Repair::setPtr");
+
         MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Item Repair Up"));
 
         mRepair.setTool(item);

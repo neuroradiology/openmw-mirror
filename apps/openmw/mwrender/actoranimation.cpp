@@ -20,12 +20,11 @@
 
 #include <components/misc/resourcehelpers.hpp>
 
-#include <components/settings/settings.hpp>
+#include <components/settings/values.hpp>
 
 #include <components/vfs/manager.hpp>
 
 #include "../mwbase/environment.hpp"
-#include "../mwbase/world.hpp"
 #include "../mwmechanics/actorutil.hpp"
 #include "../mwmechanics/creaturestats.hpp"
 #include "../mwmechanics/drawstate.hpp"
@@ -43,7 +42,7 @@ namespace MWRender
 
     ActorAnimation::ActorAnimation(
         const MWWorld::Ptr& ptr, osg::ref_ptr<osg::Group> parentNode, Resource::ResourceSystem* resourceSystem)
-        : Animation(ptr, parentNode, resourceSystem)
+        : Animation(ptr, std::move(parentNode), resourceSystem)
     {
         MWWorld::ContainerStore& store = mPtr.getClass().getContainerStore(mPtr);
 
@@ -112,7 +111,7 @@ namespace MWRender
         // Try to recover the body part model, use ground model as a fallback otherwise.
         if (!bodyparts.empty())
         {
-            const MWWorld::ESMStore& store = MWBase::Environment::get().getWorld()->getStore();
+            const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
             const MWWorld::Store<ESM::BodyPart>& partStore = store.get<ESM::BodyPart>();
             for (const auto& part : bodyparts)
             {
@@ -163,8 +162,7 @@ namespace MWRender
 
     bool ActorAnimation::updateCarriedLeftVisible(const int weaptype) const
     {
-        static const bool shieldSheathing = Settings::Manager::getBool("shield sheathing", "Game");
-        if (shieldSheathing)
+        if (Settings::game().mShieldSheathing)
         {
             const MWWorld::Class& cls = mPtr.getClass();
             MWMechanics::CreatureStats& stats = cls.getCreatureStats(mPtr);
@@ -189,8 +187,7 @@ namespace MWRender
 
     void ActorAnimation::updateHolsteredShield(bool showCarriedLeft)
     {
-        static const bool shieldSheathing = Settings::Manager::getBool("shield sheathing", "Game");
-        if (!shieldSheathing)
+        if (!Settings::game().mShieldSheathing)
             return;
 
         if (!mPtr.getClass().hasInventoryStore(mPtr))
@@ -256,8 +253,7 @@ namespace MWRender
 
     bool ActorAnimation::useShieldAnimations() const
     {
-        static const bool shieldSheathing = Settings::Manager::getBool("shield sheathing", "Game");
-        if (!shieldSheathing)
+        if (!Settings::game().mShieldSheathing)
             return false;
 
         const MWWorld::Class& cls = mPtr.getClass();
@@ -325,8 +321,7 @@ namespace MWRender
 
     void ActorAnimation::updateHolsteredWeapon(bool showHolsteredWeapons)
     {
-        static const bool weaponSheathing = Settings::Manager::getBool("weapon sheathing", "Game");
-        if (!weaponSheathing)
+        if (!Settings::game().mWeaponSheathing)
             return;
 
         if (!mPtr.getClass().hasInventoryStore(mPtr))
@@ -405,8 +400,7 @@ namespace MWRender
 
     void ActorAnimation::updateQuiver()
     {
-        static const bool weaponSheathing = Settings::Manager::getBool("weapon sheathing", "Game");
-        if (!weaponSheathing)
+        if (!Settings::game().mWeaponSheathing)
             return;
 
         if (!mPtr.getClass().hasInventoryStore(mPtr))
@@ -480,7 +474,7 @@ namespace MWRender
             osg::ref_ptr<osg::Group> arrowNode = ammoNode->getChild(i)->asGroup();
             osg::ref_ptr<osg::Node> arrow = mResourceSystem->getSceneManager()->getInstance(model, arrowNode);
             if (!ammo->getClass().getEnchantment(*ammo).empty())
-                mGlowUpdater = SceneUtil::addEnchantedGlow(arrow, mResourceSystem, glowColor);
+                mGlowUpdater = SceneUtil::addEnchantedGlow(std::move(arrow), mResourceSystem, glowColor);
         }
     }
 

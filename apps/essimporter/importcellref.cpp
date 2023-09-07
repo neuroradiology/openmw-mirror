@@ -48,14 +48,14 @@ namespace ESSImport
         if (esm.isNextSub("ACDT"))
         {
             mActorData.mHasACDT = true;
-            esm.getHT(mActorData.mACDT);
+            esm.getHTSized<264>(mActorData.mACDT);
         }
 
         mActorData.mHasACSC = false;
         if (esm.isNextSub("ACSC"))
         {
             mActorData.mHasACSC = true;
-            esm.getHT(mActorData.mACSC);
+            esm.getHTSized<112>(mActorData.mACSC);
         }
 
         if (esm.isNextSub("ACSL"))
@@ -101,7 +101,7 @@ namespace ESSImport
             if (esm.isNextSub("XNAM"))
                 mActorData.mSelectedEnchantItem = esm.getHString();
             else
-                mActorData.mSelectedSpell = id;
+                mActorData.mSelectedSpell = std::move(id);
 
             if (esm.isNextSub("YNAM"))
                 esm.skipHSub(); // 4 byte, 0
@@ -137,7 +137,7 @@ namespace ESSImport
         if (esm.isNextSub("ANIS"))
         {
             mActorData.mHasANIS = true;
-            esm.getHT(mActorData.mANIS);
+            esm.getHTSized<8>(mActorData.mANIS);
         }
 
         if (esm.isNextSub("LVCR"))

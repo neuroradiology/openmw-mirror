@@ -26,7 +26,6 @@
 */
 #include "loadtact.hpp"
 
-#include <iostream> // FIXME: testing only
 #include <stdexcept>
 
 #include "reader.hpp"
@@ -34,8 +33,7 @@
 
 void ESM4::TalkingActivator::load(ESM4::Reader& reader)
 {
-    mFormId = reader.hdr().record.getFormId();
-    reader.adjustFormId(mFormId);
+    mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
 
     while (reader.getSubRecordHeader())
@@ -64,18 +62,25 @@ void ESM4::TalkingActivator::load(ESM4::Reader& reader)
             case ESM4::SUB_MODL:
                 reader.getZString(mModel);
                 break;
-            case ESM4::SUB_DEST: // FO3 destruction
-            case ESM4::SUB_DSTD: // FO3 destruction
-            case ESM4::SUB_DSTF: // FO3 destruction
+            case ESM4::SUB_DAMC: // Destructible
+            case ESM4::SUB_DEST:
+            case ESM4::SUB_DMDC:
+            case ESM4::SUB_DMDL:
+            case ESM4::SUB_DMDT:
+            case ESM4::SUB_DMDS:
+            case ESM4::SUB_DSTA:
+            case ESM4::SUB_DSTD:
+            case ESM4::SUB_DSTF: // Destructible end
             case ESM4::SUB_FNAM:
             case ESM4::SUB_PNAM:
-            case ESM4::SUB_MODT: // texture file hash?
+            case ESM4::SUB_MODT: // Model data
+            case ESM4::SUB_MODC:
+            case ESM4::SUB_MODS:
+            case ESM4::SUB_MODF: // Model data end
             case ESM4::SUB_OBND:
-            {
-                // std::cout << "TACT " << ESM::printName(subHdr.typeId) << " skipping..." << std::endl;
+            case ESM4::SUB_VMAD:
                 reader.skipSubRecordData();
                 break;
-            }
             default:
                 throw std::runtime_error("ESM4::TACT::load - Unknown subrecord " + ESM::printName(subHdr.typeId));
         }

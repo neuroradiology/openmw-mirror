@@ -32,6 +32,7 @@
 #include <components/misc/strings/conversion.hpp>
 
 #include <components/vfs/manager.hpp>
+#include <components/vfs/pathutil.hpp>
 
 #include <components/sceneutil/clone.hpp>
 #include <components/sceneutil/controller.hpp>
@@ -507,7 +508,7 @@ namespace Resource
 
     bool SceneManager::checkLoaded(const std::string& name, double timeStamp)
     {
-        return mCache->checkInObjectCache(mVFS->normalizeFilename(name), timeStamp);
+        return mCache->checkInObjectCache(VFS::Path::normalizeFilename(name), timeStamp);
     }
 
     /// @brief Callback to read image files from the VFS.
@@ -783,7 +784,7 @@ namespace Resource
 
             // NPC skeleton files can not be optimized because of keyframes added in post
             // (most of them are usually named like 'xbase_anim.nif' anyway, but not all of them :( )
-            if (basename.compare(0, 9, "base_anim") == 0 || basename.compare(0, 4, "skin") == 0)
+            if (basename.starts_with("base_anim") || basename.starts_with("skin"))
                 return false;
         }
 
@@ -862,7 +863,7 @@ namespace Resource
 
     osg::ref_ptr<const osg::Node> SceneManager::getTemplate(const std::string& name, bool compile)
     {
-        std::string normalized = mVFS->normalizeFilename(name);
+        std::string normalized = VFS::Path::normalizeFilename(name);
 
         osg::ref_ptr<osg::Object> obj = mCache->getRefFromObjectCache(normalized);
         if (obj)

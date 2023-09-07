@@ -23,7 +23,9 @@
 #include <components/interpreter/defines.hpp>
 #include <components/interpreter/interpreter.hpp>
 
-#include <components/settings/settings.hpp>
+#include <components/misc/resourcehelpers.hpp>
+
+#include <components/settings/values.hpp>
 
 #include "../mwbase/environment.hpp"
 #include "../mwbase/journal.hpp"
@@ -155,17 +157,16 @@ namespace MWDialogue
         mActorKnownTopics.clear();
 
         // greeting
-        const MWWorld::Store<ESM::Dialogue>& dialogs
-            = MWBase::Environment::get().getWorld()->getStore().get<ESM::Dialogue>();
+        const MWWorld::Store<ESM::Dialogue>& dialogs = MWBase::Environment::get().getESMStore()->get<ESM::Dialogue>();
 
         Filter filter(actor, mChoice, mTalkedTo);
 
-        for (MWWorld::Store<ESM::Dialogue>::iterator it = dialogs.begin(); it != dialogs.end(); ++it)
+        for (const ESM::Dialogue& dialogue : dialogs)
         {
-            if (it->mType == ESM::Dialogue::Greeting)
+            if (dialogue.mType == ESM::Dialogue::Greeting)
             {
                 // Search a response (we do not accept a fallback to "Info refusal" here)
-                if (const ESM::DialInfo* info = filter.search(*it, false))
+                if (const ESM::DialInfo* info = filter.search(dialogue, false).second)
                 {
                     creatureStats.talkedToPlayer();
 
@@ -175,9 +176,9 @@ namespace MWDialogue
                     }
 
                     MWScript::InterpreterContext interpreterContext(&mActor.getRefData().getLocals(), mActor);
-                    callback->addResponse("", Interpreter::fixDefinesDialog(info->mResponse, interpreterContext));
+                    callback->addResponse({}, Interpreter::fixDefinesDialog(info->mResponse, interpreterContext));
                     executeScript(info->mResultScript, mActor);
-                    mLastTopic = it->mId;
+                    mLastTopic = dialogue.mId;
 
                     addTopicsFromText(info->mResponse);
 
@@ -288,16 +289,15 @@ namespace MWDialogue
     {
         Filter filter(mActor, mChoice, mTalkedTo);
 
-        const MWWorld::Store<ESM::Dialogue>& dialogues
-            = MWBase::Environment::get().getWorld()->getStore().get<ESM::Dialogue>();
+        const MWWorld::Store<ESM::Dialogue>& dialogues = MWBase::Environment::get().getESMStore()->get<ESM::Dialogue>();
 
         const ESM::Dialogue& dialogue = *dialogues.find(topic);
 
-        const ESM::DialInfo* info = filter.search(dialogue, true);
+        const auto [responseTopic, info] = filter.search(dialogue, true);
 
         if (info)
         {
-            std::string title;
+            std::string_view title;
             if (dialogue.mType == ESM::Dialogue::Persuasion)
             {
                 // Determine GMST from dialogue topic. GMSTs are:
@@ -308,7 +308,7 @@ namespace MWDialogue
                 modifiedTopic.erase(std::remove(modifiedTopic.begin(), modifiedTopic.end(), ' '), modifiedTopic.end());
 
                 const MWWorld::Store<ESM::GameSetting>& gmsts
-                    = MWBase::Environment::get().getWorld()->getStore().get<ESM::GameSetting>();
+                    = MWBase::Environment::get().getESMStore()->get<ESM::GameSetting>();
 
                 title = gmsts.find(modifiedTopic)->mValue.getString();
             }
@@ -322,15 +322,8 @@ namespace MWDialogue
             {
                 // Make sure the returned DialInfo is from the Dialogue we supplied. If could also be from the Info
                 // refusal group, in which case it should not be added to the journal.
-                for (ESM::Dialogue::InfoContainer::const_iterator iter = dialogue.mInfo.begin();
-                     iter != dialogue.mInfo.end(); ++iter)
-                {
-                    if (iter->mId == info->mId)
-                    {
-                        MWBase::Environment::get().getJournal()->addTopic(topic, info->mId, mActor);
-                        break;
-                    }
-                }
+                if (responseTopic == &dialogue)
+                    MWBase::Environment::get().getJournal()->addTopic(topic, info->mId, mActor);
             }
 
             mLastTopic = topic;
@@ -343,7 +336,7 @@ namespace MWDialogue
 
     const ESM::Dialogue* DialogueManager::searchDialogue(const ESM::RefId& id)
     {
-        return MWBase::Environment::get().getWorld()->getStore().get<ESM::Dialogue>().search(id);
+        return MWBase::Environment::get().getESMStore()->get<ESM::Dialogue>().search(id);
     }
 
     void DialogueManager::updateGlobals()
@@ -357,7 +350,7 @@ namespace MWDialogue
 
         mActorKnownTopics.clear();
 
-        const auto& dialogs = MWBase::Environment::get().getWorld()->getStore().get<ESM::Dialogue>();
+        const auto& dialogs = MWBase::Environment::get().getESMStore()->get<ESM::Dialogue>();
 
         Filter filter(mActor, -1, mTalkedTo);
 
@@ -365,7 +358,7 @@ namespace MWDialogue
         {
             if (dialog.mType == ESM::Dialogue::Topic)
             {
-                const auto* answer = filter.search(dialog, true);
+                const auto* answer = filter.search(dialog, true).second;
                 const auto& topicId = dialog.mId;
 
                 if (answer != nullptr)
@@ -410,12 +403,12 @@ namespace MWDialogue
         updateActorKnownTopics();
 
         std::list<std::string> keywordList;
-
+        const auto& store = MWBase::Environment::get().getESMStore()->get<ESM::Dialogue>();
         for (const auto& [topic, topicInfo] : mActorKnownTopics)
         {
             // does the player know the topic?
-            if (mKnownTopics.count(topic))
-                keywordList.push_back(topic.getRefIdString());
+            if (mKnownTopics.contains(topic))
+                keywordList.push_back(store.find(topic)->mStringId);
         }
 
         // sort again, because the previous sort was case-sensitive
@@ -431,14 +424,14 @@ namespace MWDialogue
         return 0;
     }
 
-    void DialogueManager::keywordSelected(const std::string& keyword, ResponseCallback* callback)
+    void DialogueManager::keywordSelected(std::string_view keyword, ResponseCallback* callback)
     {
         if (!mIsInChoice)
         {
             const ESM::Dialogue* dialogue = searchDialogue(ESM::RefId::stringRefId(keyword));
             if (dialogue && dialogue->mType == ESM::Dialogue::Topic)
             {
-                executeTopic(ESM::RefId::stringRefId(keyword), callback);
+                executeTopic(dialogue->mId, callback);
             }
         }
     }
@@ -479,9 +472,10 @@ namespace MWDialogue
 
             if (dialogue->mType == ESM::Dialogue::Topic || dialogue->mType == ESM::Dialogue::Greeting)
             {
-                if (const ESM::DialInfo* info = filter.search(*dialogue, true))
+                const auto [responseTopic, info] = filter.search(*dialogue, true);
+                if (info)
                 {
-                    std::string text = info->mResponse;
+                    const std::string& text = info->mResponse;
                     addTopicsFromText(text);
 
                     mChoice = -1;
@@ -489,21 +483,14 @@ namespace MWDialogue
                     mChoices.clear();
 
                     MWScript::InterpreterContext interpreterContext(&mActor.getRefData().getLocals(), mActor);
-                    callback->addResponse("", Interpreter::fixDefinesDialog(text, interpreterContext));
+                    callback->addResponse({}, Interpreter::fixDefinesDialog(text, interpreterContext));
 
                     if (dialogue->mType == ESM::Dialogue::Topic)
                     {
                         // Make sure the returned DialInfo is from the Dialogue we supplied. If could also be from the
                         // Info refusal group, in which case it should not be added to the journal
-                        for (ESM::Dialogue::InfoContainer::const_iterator iter = dialogue->mInfo.begin();
-                             iter != dialogue->mInfo.end(); ++iter)
-                        {
-                            if (iter->mId == info->mId)
-                            {
-                                MWBase::Environment::get().getJournal()->addTopic(mLastTopic, info->mId, mActor);
-                                break;
-                            }
-                        }
+                        if (responseTopic == dialogue)
+                            MWBase::Environment::get().getJournal()->addTopic(mLastTopic, info->mId, mActor);
                     }
 
                     executeScript(info->mResultScript, mActor);
@@ -593,12 +580,12 @@ namespace MWDialogue
 
     void DialogueManager::applyBarterDispositionChange(int delta)
     {
-        if (mActor.getClass().isNpc())
+        if (!mActor.isEmpty() && mActor.getClass().isNpc())
         {
             updateOriginalDisposition();
             mCurrentDisposition += delta;
             mActor.getClass().getNpcStats(mActor).setBaseDisposition(mCurrentDisposition);
-            if (Settings::Manager::getBool("barter disposition change is permanent", "Game"))
+            if (Settings::game().mBarterDispositionChangeIsPermanent)
                 mPermanentDispositionChange += delta;
         }
     }
@@ -607,20 +594,19 @@ namespace MWDialogue
     {
         Filter filter(mActor, service, mTalkedTo);
 
-        const MWWorld::Store<ESM::Dialogue>& dialogues
-            = MWBase::Environment::get().getWorld()->getStore().get<ESM::Dialogue>();
+        const MWWorld::Store<ESM::Dialogue>& dialogues = MWBase::Environment::get().getESMStore()->get<ESM::Dialogue>();
 
         const ESM::Dialogue& dialogue = *dialogues.find(ESM::RefId::stringRefId("Service Refusal"));
 
-        std::vector<const ESM::DialInfo*> infos = filter.list(dialogue, false, false, true);
+        std::vector<Filter::Response> infos = filter.list(dialogue, false, false, true);
         if (!infos.empty())
         {
-            const ESM::DialInfo* info = infos[0];
+            const ESM::DialInfo* info = infos[0].second;
 
             addTopicsFromText(info->mResponse);
 
             const MWWorld::Store<ESM::GameSetting>& gmsts
-                = MWBase::Environment::get().getWorld()->getStore().get<ESM::GameSetting>();
+                = MWBase::Environment::get().getESMStore()->get<ESM::GameSetting>();
 
             MWScript::InterpreterContext interpreterContext(&mActor.getRefData().getLocals(), mActor);
 
@@ -654,19 +640,19 @@ namespace MWDialogue
             return;
         }
 
-        const MWWorld::ESMStore& store = MWBase::Environment::get().getWorld()->getStore();
+        const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
         const ESM::Dialogue* dial = store.get<ESM::Dialogue>().find(topic);
 
         const MWMechanics::CreatureStats& creatureStats = actor.getClass().getCreatureStats(actor);
         Filter filter(actor, 0, creatureStats.hasTalkedToPlayer());
-        const ESM::DialInfo* info = filter.search(*dial, false);
+        const ESM::DialInfo* info = filter.search(*dial, false).second;
         if (info != nullptr)
         {
             MWBase::WindowManager* winMgr = MWBase::Environment::get().getWindowManager();
-            if (winMgr->getSubtitlesEnabled())
+            if (Settings::gui().mSubtitles)
                 winMgr->messageBox(info->mResponse);
             if (!info->mSound.empty())
-                sndMgr->say(actor, info->mSound);
+                sndMgr->say(actor, Misc::ResourceHelpers::correctSoundPath(info->mSound));
             if (!info->mResultScript.empty())
                 executeScript(info->mResultScript, actor);
         }
@@ -695,15 +681,14 @@ namespace MWDialogue
     {
         if (type == ESM::REC_DIAS)
         {
-            const MWWorld::ESMStore& store = MWBase::Environment::get().getWorld()->getStore();
+            const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
 
             ESM::DialogueState state;
             state.load(reader);
 
-            for (std::vector<ESM::RefId>::const_iterator iter(state.mKnownTopics.begin());
-                 iter != state.mKnownTopics.end(); ++iter)
-                if (store.get<ESM::Dialogue>().search(*iter))
-                    mKnownTopics.insert(*iter);
+            for (const auto& knownTopic : state.mKnownTopics)
+                if (store.get<ESM::Dialogue>().search(knownTopic))
+                    mKnownTopics.insert(knownTopic);
 
             mChangedFactionReaction = state.mChangedFactionReaction;
         }
@@ -712,8 +697,8 @@ namespace MWDialogue
     void DialogueManager::modFactionReaction(const ESM::RefId& faction1, const ESM::RefId& faction2, int diff)
     {
         // Make sure the factions exist
-        MWBase::Environment::get().getWorld()->getStore().get<ESM::Faction>().find(faction1);
-        MWBase::Environment::get().getWorld()->getStore().get<ESM::Faction>().find(faction2);
+        MWBase::Environment::get().getESMStore()->get<ESM::Faction>().find(faction1);
+        MWBase::Environment::get().getESMStore()->get<ESM::Faction>().find(faction2);
 
         int newValue = getFactionReaction(faction1, faction2) + diff;
 
@@ -724,8 +709,8 @@ namespace MWDialogue
     void DialogueManager::setFactionReaction(const ESM::RefId& faction1, const ESM::RefId& faction2, int absolute)
     {
         // Make sure the factions exist
-        MWBase::Environment::get().getWorld()->getStore().get<ESM::Faction>().find(faction1);
-        MWBase::Environment::get().getWorld()->getStore().get<ESM::Faction>().find(faction2);
+        MWBase::Environment::get().getESMStore()->get<ESM::Faction>().find(faction1);
+        MWBase::Environment::get().getESMStore()->get<ESM::Faction>().find(faction2);
 
         auto& map = mChangedFactionReaction[faction1];
         map[faction2] = absolute;
@@ -734,11 +719,14 @@ namespace MWDialogue
     int DialogueManager::getFactionReaction(const ESM::RefId& faction1, const ESM::RefId& faction2) const
     {
         ModFactionReactionMap::const_iterator map = mChangedFactionReaction.find(faction1);
-        if (map != mChangedFactionReaction.end() && map->second.find(faction2) != map->second.end())
-            return map->second.at(faction2);
+        if (map != mChangedFactionReaction.end())
+        {
+            auto it = map->second.find(faction2);
+            if (it != map->second.end())
+                return it->second;
+        }
 
-        const ESM::Faction* faction
-            = MWBase::Environment::get().getWorld()->getStore().get<ESM::Faction>().find(faction1);
+        const ESM::Faction* faction = MWBase::Environment::get().getESMStore()->get<ESM::Faction>().find(faction1);
 
         auto it = faction->mReactions.begin();
         for (; it != faction->mReactions.end(); ++it)

@@ -138,6 +138,11 @@ namespace Nif
         unsigned int type{ 0u }, flags1{ 0u }, flags2{ 0u };
         float envMapIntensity{ 0.f };
         void read(NIFStream* nif) override;
+
+        bool specular() const { return flags1 & 1; }
+        bool doubleSided() const { return (flags2 >> 4) & 1; }
+        bool treeAnim() const { return (flags2 >> 29) & 1; }
+        bool decal() const { return (flags1 >> 26) & 1; }
     };
 
     struct BSShaderLightingProperty : public BSShaderProperty
@@ -229,6 +234,8 @@ namespace Nif
         std::string mGreyscaleTexture;
 
         void read(NIFStream* nif) override;
+
+        bool useFalloff() const { return (flags >> 6) & 1; }
     };
 
     struct NiDitherProperty : public Property

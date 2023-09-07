@@ -15,7 +15,6 @@
 
 #include "../mwbase/environment.hpp"
 #include "../mwbase/windowmanager.hpp"
-#include "../mwbase/world.hpp"
 
 #include "../mwmechanics/magiceffects.hpp"
 
@@ -28,26 +27,15 @@ namespace MWGui::Widgets
     /* MWSkill */
 
     MWSkill::MWSkill()
-        : mSkillId(ESM::Skill::Length)
-        , mSkillNameWidget(nullptr)
+        : mSkillNameWidget(nullptr)
         , mSkillValueWidget(nullptr)
     {
     }
 
-    void MWSkill::setSkillId(ESM::Skill::SkillEnum skill)
+    void MWSkill::setSkillId(ESM::RefId skill)
     {
         mSkillId = skill;
         updateWidgets();
-    }
-
-    void MWSkill::setSkillNumber(int skill)
-    {
-        if (skill < 0)
-            setSkillId(ESM::Skill::Length);
-        else if (skill < ESM::Skill::Length)
-            setSkillId(static_cast<ESM::Skill::SkillEnum>(skill));
-        else
-            throw std::runtime_error("Skill number out of range");
     }
 
     void MWSkill::setSkillValue(const SkillValue& value)
@@ -60,16 +48,11 @@ namespace MWGui::Widgets
     {
         if (mSkillNameWidget)
         {
-            if (mSkillId == ESM::Skill::Length)
-            {
-                mSkillNameWidget->setCaption("");
-            }
+            const ESM::Skill* skill = MWBase::Environment::get().getESMStore()->get<ESM::Skill>().search(mSkillId);
+            if (skill == nullptr)
+                mSkillNameWidget->setCaption({});
             else
-            {
-                MyGUI::UString name = toUString(MWBase::Environment::get().getWindowManager()->getGameSettingString(
-                    ESM::Skill::sSkillNameIds[mSkillId], {}));
-                mSkillNameWidget->setCaption(name);
-            }
+                mSkillNameWidget->setCaption(skill->mName);
         }
         if (mSkillValueWidget)
         {
@@ -118,13 +101,12 @@ namespace MWGui::Widgets
     /* MWAttribute */
 
     MWAttribute::MWAttribute()
-        : mId(-1)
-        , mAttributeNameWidget(nullptr)
+        : mAttributeNameWidget(nullptr)
         , mAttributeValueWidget(nullptr)
     {
     }
 
-    void MWAttribute::setAttributeId(int attributeId)
+    void MWAttribute::setAttributeId(ESM::RefId attributeId)
     {
         mId = attributeId;
         updateWidgets();
@@ -145,17 +127,15 @@ namespace MWGui::Widgets
     {
         if (mAttributeNameWidget)
         {
-            if (mId < 0 || mId >= 8)
+            const ESM::Attribute* attribute
+                = MWBase::Environment::get().getESMStore()->get<ESM::Attribute>().search(mId);
+            if (!attribute)
             {
-                mAttributeNameWidget->setCaption("");
+                mAttributeNameWidget->setCaption({});
             }
             else
             {
-                static const std::string_view attributes[8]
-                    = { "sAttributeStrength", "sAttributeIntelligence", "sAttributeWillpower", "sAttributeAgility",
-                          "sAttributeSpeed", "sAttributeEndurance", "sAttributePersonality", "sAttributeLuck" };
-                MyGUI::UString name = toUString(
-                    MWBase::Environment::get().getWindowManager()->getGameSettingString(attributes[mId], {}));
+                MyGUI::UString name = toUString(attribute->mName);
                 mAttributeNameWidget->setCaption(name);
             }
         }
@@ -171,8 +151,6 @@ namespace MWGui::Widgets
                 mAttributeValueWidget->_setWidgetState("normal");
         }
     }
-
-    MWAttribute::~MWAttribute() {}
 
     void MWAttribute::initialiseOverride()
     {
@@ -214,7 +192,7 @@ namespace MWGui::Widgets
     void MWSpell::createEffectWidgets(
         std::vector<MyGUI::Widget*>& effects, MyGUI::Widget* creator, MyGUI::IntCoord& coord, int flags)
     {
-        const MWWorld::ESMStore& store = MWBase::Environment::get().getWorld()->getStore();
+        const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
 
         const ESM::Spell* spell = store.get<ESM::Spell>().search(mId);
         MYGUI_ASSERT(spell, "spell with id '" << mId << "' not found");
@@ -225,8 +203,8 @@ namespace MWGui::Widgets
                 = creator->createWidget<MWSpellEffect>("MW_EffectImage", coord, MyGUI::Align::Default);
             SpellEffectParams params;
             params.mEffectID = effectInfo.mEffectID;
-            params.mSkill = effectInfo.mSkill;
-            params.mAttribute = effectInfo.mAttribute;
+            params.mSkill = ESM::Skill::indexToRefId(effectInfo.mSkill);
+            params.mAttribute = ESM::Attribute::indexToRefId(effectInfo.mAttribute);
             params.mDuration = effectInfo.mDuration;
             params.mMagnMin = effectInfo.mMagnMin;
             params.mMagnMax = effectInfo.mMagnMax;
@@ -245,13 +223,13 @@ namespace MWGui::Widgets
     {
         if (mSpellNameWidget && MWBase::Environment::get().getWindowManager())
         {
-            const MWWorld::ESMStore& store = MWBase::Environment::get().getWorld()->getStore();
+            const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
 
             const ESM::Spell* spell = store.get<ESM::Spell>().search(mId);
             if (spell)
                 mSpellNameWidget->setCaption(spell->mName);
             else
-                mSpellNameWidget->setCaption("");
+                mSpellNameWidget->setCaption({});
         }
     }
 
@@ -336,8 +314,8 @@ namespace MWGui::Widgets
         {
             SpellEffectParams params;
             params.mEffectID = effectInfo.mEffectID;
-            params.mSkill = effectInfo.mSkill;
-            params.mAttribute = effectInfo.mAttribute;
+            params.mSkill = ESM::Skill::indexToRefId(effectInfo.mSkill);
+            params.mAttribute = ESM::Attribute::indexToRefId(effectInfo.mAttribute);
             params.mDuration = effectInfo.mDuration;
             params.mMagnMin = effectInfo.mMagnMin;
             params.mMagnMax = effectInfo.mMagnMax;
@@ -371,13 +349,15 @@ namespace MWGui::Widgets
             mTextWidget->setCoord(sIconOffset / 2, mTextWidget->getCoord().top, mTextWidget->getCoord().width,
                 mTextWidget->getCoord().height); // Compensates for the missing image when effect is not known
             mRequestedWidth = mTextWidget->getTextSize().width + sIconOffset;
-            mImageWidget->setImageTexture("");
+            mImageWidget->setImageTexture({});
             return;
         }
 
-        const MWWorld::ESMStore& store = MWBase::Environment::get().getWorld()->getStore();
+        const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
 
         const ESM::MagicEffect* magicEffect = store.get<ESM::MagicEffect>().search(mEffectParams.mEffectID);
+        const ESM::Attribute* attribute = store.get<ESM::Attribute>().search(mEffectParams.mAttribute);
+        const ESM::Skill* skill = store.get<ESM::Skill>().search(mEffectParams.mSkill);
 
         assert(magicEffect);
 
@@ -393,8 +373,7 @@ namespace MWGui::Widgets
         std::string sec = " " + std::string{ windowManager->getGameSettingString("ssecond", {}) };
         std::string secs = " " + std::string{ windowManager->getGameSettingString("sseconds", {}) };
 
-        std::string spellLine
-            = MWMechanics::getMagicEffectString(*magicEffect, mEffectParams.mAttribute, mEffectParams.mSkill);
+        std::string spellLine = MWMechanics::getMagicEffectString(*magicEffect, attribute, skill);
 
         if (mEffectParams.mMagnMin || mEffectParams.mMagnMax)
         {

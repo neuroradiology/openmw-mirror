@@ -31,6 +31,8 @@ namespace MWGui
 
         void clear() override { resetReference(); }
 
+        std::string_view getWindowIdForLua() const override { return "Training"; }
+
     protected:
         void onReferenceUnavailable() override;
 
@@ -42,7 +44,7 @@ namespace MWGui
 
         // Retrieve the base skill value if the setting 'training skills based on base skill' is set;
         // otherwise returns the modified skill
-        float getSkillForTraining(const MWMechanics::NpcStats& stats, int skillId) const;
+        float getSkillForTraining(const MWMechanics::NpcStats& stats, ESM::RefId id) const;
 
         MyGUI::Widget* mTrainingOptions;
         MyGUI::Button* mCancelButton;
@@ -50,7 +52,6 @@ namespace MWGui
 
         WaitDialogProgressBar mProgressBar;
         TimeAdvancer mTimeAdvancer;
-        bool mTrainingSkillBasedOnBaseSkill; // corresponds to the setting 'training skills based on base skill'
     };
 
 }

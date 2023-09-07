@@ -30,12 +30,12 @@ namespace MWGui
 
         void setConstantEffect(bool constant);
 
-        void setSkill(int skill);
-        void setAttribute(int attribute);
+        void setSkill(ESM::RefId skill);
+        void setAttribute(ESM::RefId attribute);
 
         void newEffect(const ESM::MagicEffect* effect);
         void editEffect(ESM::ENAMstruct effect);
-        typedef MyGUI::delegates::CMultiDelegate1<ESM::ENAMstruct> EventHandle_Effect;
+        typedef MyGUI::delegates::MultiDelegate<ESM::ENAMstruct> EventHandle_Effect;
 
         EventHandle_Effect eventEffectAdded;
         EventHandle_Effect eventEffectModified;
@@ -157,6 +157,8 @@ namespace MWGui
         void onFrame(float dt) override { checkReferenceAvailable(); }
 
         void setPtr(const MWWorld::Ptr& actor) override;
+
+        std::string_view getWindowIdForLua() const override { return "SpellCreationDialog"; }
 
     protected:
         void onReferenceUnavailable() override;

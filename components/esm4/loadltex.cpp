@@ -26,24 +26,15 @@
 */
 #include "loadltex.hpp"
 
-#ifdef NDEBUG // FIXME: debuggigng only
-#undef NDEBUG
-#endif
-
-#include <cassert>
 #include <stdexcept>
-//#include <iostream> // FIXME: debugging only
 
 #include "reader.hpp"
 //#include "writer.hpp"
 
 void ESM4::LandTexture::load(ESM4::Reader& reader)
 {
-    mFormId = reader.hdr().record.getFormId();
-    reader.adjustFormId(mFormId);
+    mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
-    std::uint32_t esmVer = reader.esmVersion();
-    bool isFONV = esmVer == ESM::VER_132 || esmVer == ESM::VER_133 || esmVer == ESM::VER_134;
 
     while (reader.getSubRecordHeader())
     {
@@ -55,25 +46,18 @@ void ESM4::LandTexture::load(ESM4::Reader& reader)
                 break;
             case ESM4::SUB_HNAM:
             {
-                if (isFONV)
+                switch (subHdr.dataSize)
                 {
-                    reader.skipSubRecordData(); // FIXME: skip FONV for now
-                    break;
-                }
-
-                if ((reader.esmVersion() == ESM::VER_094 || reader.esmVersion() == ESM::VER_170)
-                    && subHdr.dataSize == 2) // FO3 is VER_094 but dataSize 3
-                {
-                    // assert(subHdr.dataSize == 2 && "LTEX unexpected HNAM size");
-                    reader.get(mHavokFriction);
-                    reader.get(mHavokRestitution);
-                }
-                else
-                {
-                    assert(subHdr.dataSize == 3 && "LTEX unexpected HNAM size");
-                    reader.get(mHavokMaterial);
-                    reader.get(mHavokFriction);
-                    reader.get(mHavokRestitution);
+                    case 3: // TES4, FO3, FNV
+                        reader.get(mHavokMaterial);
+                        [[fallthrough]];
+                    case 2:
+                        reader.get(mHavokFriction);
+                        reader.get(mHavokRestitution);
+                        break;
+                    default:
+                        reader.skipSubRecordData();
+                        break;
                 }
                 break;
             }
@@ -84,14 +68,14 @@ void ESM4::LandTexture::load(ESM4::Reader& reader)
                 reader.get(mTextureSpecular);
                 break;
             case ESM4::SUB_GNAM:
-                reader.getFormId(mGrass);
+                reader.getFormId(mGrass.emplace_back());
                 break;
             case ESM4::SUB_TNAM:
                 reader.getFormId(mTexture);
-                break; // TES5 only
+                break; // TES5, FO4
             case ESM4::SUB_MNAM:
                 reader.getFormId(mMaterial);
-                break; // TES5 only
+                break; // TES5, FO4
             default:
                 throw std::runtime_error("ESM4::LTEX::load - Unknown subrecord " + ESM::printName(subHdr.typeId));
         }

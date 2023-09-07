@@ -201,11 +201,10 @@ void CSMDoc::Document::createBase()
 
     addGmsts();
 
-    for (int i = 0; i < 27; ++i)
+    for (int i = 0; i < ESM::Skill::Length; ++i)
     {
         ESM::Skill record;
-        record.mIndex = i;
-        record.mId = ESM::Skill::indexToRefId(record.mIndex);
+        record.mId = *ESM::Skill::indexToRefId(i).getIf<ESM::SkillId>();
         record.blank();
 
         getData().getSkills().add(record);
@@ -296,12 +295,12 @@ void CSMDoc::Document::createBase()
 
 CSMDoc::Document::Document(const Files::ConfigurationManager& configuration, std::vector<std::filesystem::path> files,
     bool new_, const std::filesystem::path& savePath, const std::filesystem::path& resDir, ToUTF8::FromType encoding,
-    const std::vector<std::string>& blacklistedScripts, bool fsStrict, const Files::PathContainer& dataPaths,
+    const std::vector<std::string>& blacklistedScripts, const Files::PathContainer& dataPaths,
     const std::vector<std::string>& archives)
     : mSavePath(savePath)
     , mContentFiles(std::move(files))
     , mNew(new_)
-    , mData(encoding, fsStrict, dataPaths, archives, resDir)
+    , mData(encoding, dataPaths, archives, resDir)
     , mTools(*this, encoding)
     , mProjectPath((configuration.getUserDataPath() / "projects") / (savePath.filename().u8string() + u8".project"))
     , mSavingOperation(*this, mProjectPath, encoding)
@@ -360,8 +359,6 @@ CSMDoc::Document::Document(const Files::ConfigurationManager& configuration, std
 
     connect(&mRunner, &Runner::runStateChanged, this, &Document::runStateChanged);
 }
-
-CSMDoc::Document::~Document() {}
 
 QUndoStack& CSMDoc::Document::getUndoStack()
 {

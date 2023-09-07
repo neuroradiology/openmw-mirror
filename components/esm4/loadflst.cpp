@@ -27,15 +27,13 @@
 #include "loadflst.hpp"
 
 #include <stdexcept>
-//#include <iostream> // FIXME: for debugging only
 
 #include "reader.hpp"
 //#include "writer.hpp"
 
 void ESM4::FormIdList::load(ESM4::Reader& reader)
 {
-    mFormId = reader.hdr().record.getFormId();
-    reader.adjustFormId(mFormId);
+    mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
 
     while (reader.getSubRecordHeader())
@@ -46,23 +44,16 @@ void ESM4::FormIdList::load(ESM4::Reader& reader)
             case ESM4::SUB_EDID:
                 reader.getZString(mEditorId);
                 break;
-            case ESM4::SUB_LNAM:
-            {
-                FormId formId;
-                reader.getFormId(formId);
-
-                mObjects.push_back(formId);
-
+            case ESM4::SUB_FULL:
+                reader.getLocalizedString(mFullName);
                 break;
-            }
+            case ESM4::SUB_LNAM:
+                reader.getFormId(mObjects.emplace_back());
+                break;
             default:
-                // std::cout << "FLST " << ESM::printName(subHdr.typeId) << " skipping..."
-                //<< subHdr.dataSize << std::endl;
-                // reader.skipSubRecordData();
                 throw std::runtime_error("ESM4::FLST::load - Unknown subrecord " + ESM::printName(subHdr.typeId));
         }
     }
-    // std::cout << "flst " << mEditorId << " " << mObjects.size() << std::endl; // FIXME
 }
 
 // void ESM4::FormIdList::save(ESM4::Writer& writer) const

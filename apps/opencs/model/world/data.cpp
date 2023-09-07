@@ -27,6 +27,7 @@
 #include <apps/opencs/model/world/subcellcollection.hpp>
 #include <apps/opencs/model/world/universalid.hpp>
 
+#include <components/debug/debuglog.hpp>
 #include <components/esm/defs.hpp>
 #include <components/esm/esmcommon.hpp>
 #include <components/esm3/cellref.hpp>
@@ -72,17 +73,18 @@ namespace CSMWorld
 
             for (const OrderedInfo& info : topicInfoOrder->second.getOrderedInfo())
             {
-                const Record<Info>& record = infoCollection.getRecord(info.mId);
+                const ESM::RefId id = makeCompositeInfoRefId(dialogueId, info.mId);
+                const Record<Info>& record = infoCollection.getRecord(id);
 
                 if (record.mState == RecordBase::State_ModifiedOnly)
                 {
-                    erasedRecords.push_back(infoCollection.searchId(info.mId));
+                    erasedRecords.push_back(infoCollection.searchId(id));
                     continue;
                 }
 
                 auto deletedRecord = std::make_unique<Record<Info>>(record);
                 deletedRecord->mState = RecordBase::State_Deleted;
-                infoCollection.setRecord(infoCollection.searchId(info.mId), std::move(deletedRecord));
+                infoCollection.setRecord(infoCollection.searchId(id), std::move(deletedRecord));
             }
 
             while (!erasedRecords.empty())
@@ -90,8 +92,6 @@ namespace CSMWorld
                 infoCollection.removeRows(erasedRecords.back(), 1);
                 erasedRecords.pop_back();
             }
-
-            infoOrders.erase(topicInfoOrder);
         }
     }
 }
@@ -132,7 +132,7 @@ int CSMWorld::Data::count(RecordBase::State state, const CollectionBase& collect
     return number;
 }
 
-CSMWorld::Data::Data(ToUTF8::FromType encoding, bool fsStrict, const Files::PathContainer& dataPaths,
+CSMWorld::Data::Data(ToUTF8::FromType encoding, const Files::PathContainer& dataPaths,
     const std::vector<std::string>& archives, const std::filesystem::path& resDir)
     : mEncoder(encoding)
     , mPathgrids(mCells)
@@ -140,12 +140,11 @@ CSMWorld::Data::Data(ToUTF8::FromType encoding, bool fsStrict, const Files::Path
     , mReader(nullptr)
     , mDialogue(nullptr)
     , mReaderIndex(1)
-    , mFsStrict(fsStrict)
     , mDataPaths(dataPaths)
     , mArchives(archives)
 {
-    mVFS = std::make_unique<VFS::Manager>(mFsStrict);
-    VFS::registerArchives(mVFS.get(), Files::Collections(mDataPaths, !mFsStrict), mArchives, true);
+    mVFS = std::make_unique<VFS::Manager>();
+    VFS::registerArchives(mVFS.get(), Files::Collections(mDataPaths), mArchives, true);
 
     mResourcesManager.setVFS(mVFS.get());
     mResourceSystem = std::make_unique<Resource::ResourceSystem>(mVFS.get());
@@ -1026,12 +1025,12 @@ int CSMWorld::Data::getTotalRecords(const std::vector<std::filesystem::path>& fi
 
     std::unique_ptr<ESM::ESMReader> reader = std::make_unique<ESM::ESMReader>();
 
-    for (unsigned int i = 0; i < files.size(); ++i)
+    for (const auto& file : files)
     {
-        if (!std::filesystem::exists(files[i]))
+        if (!std::filesystem::exists(file))
             continue;
 
-        reader->open(files[i]);
+        reader->open(file);
         records += reader->getRecordCount();
         reader->close();
     }
@@ -1041,6 +1040,8 @@ int CSMWorld::Data::getTotalRecords(const std::vector<std::filesystem::path>& fi
 
 int CSMWorld::Data::startLoading(const std::filesystem::path& path, bool base, bool project)
 {
+    Log(Debug::Info) << "Loading content file " << path;
+
     // Don't delete the Reader yet. Some record types store a reference to the Reader to handle on-demand loading
     std::shared_ptr<ESM::ESMReader> ptr(mReader);
     mReaders.push_back(ptr);
@@ -1442,7 +1443,7 @@ std::vector<ESM::RefId> CSMWorld::Data::getIds(bool listDeleted) const
 void CSMWorld::Data::assetsChanged()
 {
     mVFS.get()->reset();
-    VFS::registerArchives(mVFS.get(), Files::Collections(mDataPaths, !mFsStrict), mArchives, true);
+    VFS::registerArchives(mVFS.get(), Files::Collections(mDataPaths), mArchives, true);
 
     const UniversalId assetTableIds[] = { UniversalId::Type_Meshes, UniversalId::Type_Icons, UniversalId::Type_Musics,
         UniversalId::Type_SoundsRes, UniversalId::Type_Textures, UniversalId::Type_Videos };

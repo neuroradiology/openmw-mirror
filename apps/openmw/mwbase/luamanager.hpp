@@ -7,10 +7,12 @@
 
 #include <SDL_events.h>
 
+#include "../mwgui/mode.hpp"
 #include <components/sdlutil/events.hpp>
 
 namespace MWWorld
 {
+    class CellStore;
     class Ptr;
 }
 
@@ -23,6 +25,7 @@ namespace ESM
 {
     class ESMReader;
     class ESMWriter;
+    class RefId;
     struct LuaScripts;
 }
 
@@ -45,8 +48,16 @@ namespace MWBase
         virtual void gameLoaded() = 0;
         virtual void objectAddedToScene(const MWWorld::Ptr& ptr) = 0;
         virtual void objectRemovedFromScene(const MWWorld::Ptr& ptr) = 0;
+        virtual void objectTeleported(const MWWorld::Ptr& ptr) = 0;
         virtual void itemConsumed(const MWWorld::Ptr& consumable, const MWWorld::Ptr& actor) = 0;
         virtual void objectActivated(const MWWorld::Ptr& object, const MWWorld::Ptr& actor) = 0;
+        virtual void useItem(const MWWorld::Ptr& object, const MWWorld::Ptr& actor) = 0;
+        virtual void exteriorCreated(MWWorld::CellStore& cell) = 0;
+        virtual void questUpdated(const ESM::RefId& questId, int stage) = 0;
+
+        // `arg` is either forwarded from MWGui::pushGuiMode or empty
+        virtual void uiModeChanged(const MWWorld::Ptr& arg) = 0;
+
         // TODO: notify LuaManager about other events
         // virtual void objectOnHit(const MWWorld::Ptr &ptr, float damage, bool ishealth, const MWWorld::Ptr &object,
         //                          const MWWorld::Ptr &attacker, const osg::Vec3f &hitPosition, bool successful) = 0;
@@ -92,6 +103,9 @@ namespace MWBase
         int countSavedGameRecords() const { return 1; }
         virtual void write(ESM::ESMWriter& writer, Loading::Listener& progress) = 0;
         virtual void saveLocalScripts(const MWWorld::Ptr& ptr, ESM::LuaScripts& data) = 0;
+
+        // Must be called before save, otherwise the world can be saved in an inconsistent state.
+        virtual void applyDelayedActions() = 0;
 
         // Loading from a save
         virtual void readRecord(ESM::ESMReader& reader, uint32_t type) = 0;

@@ -26,7 +26,6 @@
 */
 #include "loadlvli.hpp"
 
-#include <iostream> // FIXME: for debugging
 #include <stdexcept>
 
 #include "reader.hpp"
@@ -34,8 +33,7 @@
 
 void ESM4::LevelledItem::load(ESM4::Reader& reader)
 {
-    mFormId = reader.hdr().record.getFormId();
-    reader.adjustFormId(mFormId);
+    mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
 
     while (reader.getSubRecordHeader())
@@ -66,9 +64,6 @@ void ESM4::LevelledItem::load(ESM4::Reader& reader)
                         reader.get(lvlo.level);
                         reader.get(lvlo.item);
                         reader.get(lvlo.count);
-                        //                        std::cout << "LVLI " << mEditorId << " LVLO lev " << lvlo.level << ",
-                        //                        item " << lvlo.item
-                        //                                  << ", count " << lvlo.count << std::endl;
                         break;
                     }
                     else
@@ -85,13 +80,12 @@ void ESM4::LevelledItem::load(ESM4::Reader& reader)
             case ESM4::SUB_OBND: // FO3/FONV
             case ESM4::SUB_COED: // FO3/FONV
             case ESM4::SUB_LVLG: // FO3/FONV
-            {
-
-                // std::cout << "LVLI " << ESM::printName(subHdr.typeId) << " skipping..." << subHdr.dataSize <<
-                // std::endl;
+            case ESM4::SUB_LLKC: // FO4
+            case ESM4::SUB_LVLM: // FO4
+            case ESM4::SUB_LVSG: // FO4
+            case ESM4::SUB_ONAM: // FO4
                 reader.skipSubRecordData();
                 break;
-            }
             default:
                 throw std::runtime_error("ESM4::LVLI::load - Unknown subrecord " + ESM::printName(subHdr.typeId));
         }

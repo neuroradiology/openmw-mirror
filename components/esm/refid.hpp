@@ -11,7 +11,7 @@
 #include <components/misc/notnullptr.hpp>
 
 #include "esm3exteriorcellrefid.hpp"
-#include "formidrefid.hpp"
+#include "formid.hpp"
 #include "generatedrefid.hpp"
 #include "indexrefid.hpp"
 #include "stringrefid.hpp"
@@ -24,11 +24,9 @@ namespace ESM
 
         constexpr bool operator<(EmptyRefId /*rhs*/) const { return false; }
 
-        std::string toString() const;
+        std::string toString() const { return ""; }
 
-        std::string toDebugString() const;
-
-        friend std::ostream& operator<<(std::ostream& stream, EmptyRefId value);
+        std::string toDebugString() const { return "Empty{}"; }
     };
 
     enum class RefIdType : std::uint8_t
@@ -48,10 +46,7 @@ namespace ESM
     class RefId
     {
     public:
-        const static RefId sEmpty;
-
-        using Value
-            = std::variant<EmptyRefId, StringRefId, FormIdRefId, GeneratedRefId, IndexRefId, ESM3ExteriorCellRefId>;
+        using Value = std::variant<EmptyRefId, ESM3ExteriorCellRefId, StringRefId, FormId, GeneratedRefId, IndexRefId>;
 
         // Constructs RefId from a serialized string containing byte by byte copy of RefId::mValue.
         static ESM::RefId deserialize(std::string_view value);
@@ -63,7 +58,7 @@ namespace ESM
         static RefId stringRefId(std::string_view value);
 
         // Constructs RefId from FormId storing the value in-place.
-        static RefId formIdRefId(FormId value) noexcept { return RefId(FormIdRefId(value)); }
+        static RefId formIdRefId(FormId value) { return RefId(value); }
 
         // Constructs RefId from uint64 storing the value in-place. Should be used for generated records where id is a
         // global counter.
@@ -87,9 +82,14 @@ namespace ESM
         {
         }
 
-        constexpr RefId(FormIdRefId value) noexcept
-            : mValue(value)
+        constexpr RefId(FormId value)
         {
+            if (value.isZeroOrUnset())
+                mValue = EmptyRefId();
+            else if (value.hasContentFile())
+                mValue = value;
+            else
+                throw std::logic_error("RefId can't be a generated FormId");
         }
 
         constexpr RefId(GeneratedRefId value) noexcept
@@ -158,7 +158,7 @@ namespace ESM
 
         friend bool operator<(std::string_view lhs, RefId rhs);
 
-        friend std::ostream& operator<<(std::ostream& stream, RefId value);
+        friend std::ostream& operator<<(std::ostream& stream, RefId value) { return stream << value.toDebugString(); }
 
         template <class F, class... T>
         friend constexpr auto visit(F&& f, T&&... v)

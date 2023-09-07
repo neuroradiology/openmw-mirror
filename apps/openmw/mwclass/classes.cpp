@@ -1,6 +1,23 @@
 #include "classes.hpp"
 
-#include <components/esm/records.hpp>
+#include <components/esm4/loadacti.hpp>
+#include <components/esm4/loadalch.hpp>
+#include <components/esm4/loadammo.hpp>
+#include <components/esm4/loadarmo.hpp>
+#include <components/esm4/loadbook.hpp>
+#include <components/esm4/loadclot.hpp>
+#include <components/esm4/loadcont.hpp>
+#include <components/esm4/loadcrea.hpp>
+#include <components/esm4/loaddoor.hpp>
+#include <components/esm4/loadfurn.hpp>
+#include <components/esm4/loadingr.hpp>
+#include <components/esm4/loadligh.hpp>
+#include <components/esm4/loadmisc.hpp>
+#include <components/esm4/loadnpc.hpp>
+#include <components/esm4/loadstat.hpp>
+#include <components/esm4/loadterm.hpp>
+#include <components/esm4/loadtree.hpp>
+#include <components/esm4/loadweap.hpp>
 
 #include "activator.hpp"
 #include "apparatus.hpp"
@@ -24,6 +41,8 @@
 #include "repair.hpp"
 #include "static.hpp"
 #include "weapon.hpp"
+
+#include "esm4base.hpp"
 
 namespace MWClass
 {
@@ -51,18 +70,23 @@ namespace MWClass
         Static::registerSelf();
         BodyPart::registerSelf();
 
-        ESM4Static<ESM4::Activator>::registerSelf();
-        ESM4Static<ESM4::Potion>::registerSelf();
-        ESM4Static<ESM4::Ammunition>::registerSelf();
-        ESM4Static<ESM4::Armor>::registerSelf();
-        ESM4Static<ESM4::Book>::registerSelf();
-        ESM4Static<ESM4::Clothing>::registerSelf();
-        ESM4Static<ESM4::Container>::registerSelf();
-        ESM4Static<ESM4::Door>::registerSelf();
-        ESM4Static<ESM4::Ingredient>::registerSelf();
-        ESM4Static<ESM4::MiscItem>::registerSelf();
-        ESM4Static<ESM4::Static>::registerSelf();
-        ESM4Static<ESM4::Weapon>::registerSelf();
+        ESM4Named<ESM4::Activator>::registerSelf();
+        ESM4Named<ESM4::Potion>::registerSelf();
+        ESM4Named<ESM4::Ammunition>::registerSelf();
+        ESM4Named<ESM4::Armor>::registerSelf();
+        ESM4Named<ESM4::Book>::registerSelf();
+        ESM4Named<ESM4::Clothing>::registerSelf();
+        ESM4Named<ESM4::Container>::registerSelf();
+        ESM4Named<ESM4::Door>::registerSelf();
+        ESM4Named<ESM4::Furniture>::registerSelf();
+        ESM4Named<ESM4::Ingredient>::registerSelf();
+        ESM4Named<ESM4::MiscItem>::registerSelf();
+        ESM4Static::registerSelf();
+        ESM4Named<ESM4::Terminal>::registerSelf();
+        ESM4Tree::registerSelf();
+        ESM4Named<ESM4::Weapon>::registerSelf();
         ESM4Light::registerSelf();
+        ESM4Actor<ESM4::Npc>::registerSelf();
+        ESM4Actor<ESM4::Creature>::registerSelf();
     }
 }

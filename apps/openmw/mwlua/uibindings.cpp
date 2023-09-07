@@ -1,3 +1,5 @@
+#include "uibindings.hpp"
+
 #include <components/lua_ui/alignment.hpp>
 #include <components/lua_ui/content.hpp>
 #include <components/lua_ui/element.hpp>
@@ -7,82 +9,32 @@
 #include <components/lua_ui/util.hpp>
 
 #include <components/misc/strings/format.hpp>
-#include <components/settings/settings.hpp>
+#include <components/settings/values.hpp>
 
 #include "context.hpp"
 #include "luamanagerimp.hpp"
 
+#include "../mwbase/environment.hpp"
 #include "../mwbase/windowmanager.hpp"
 
 namespace MWLua
 {
     namespace
     {
-        class UiAction final : public LuaManager::Action
+        template <typename Fn>
+        void wrapAction(const std::shared_ptr<LuaUi::Element>& element, Fn&& fn)
         {
-        public:
-            enum Type
+            try
             {
-                CREATE = 0,
-                UPDATE,
-                DESTROY,
-            };
-
-            UiAction(Type type, std::shared_ptr<LuaUi::Element> element, LuaUtil::LuaState* state)
-                : Action(state)
-                , mType{ type }
-                , mElement{ std::move(element) }
-            {
+                fn();
             }
-
-            void apply() const override
+            catch (...)
             {
-                try
-                {
-                    switch (mType)
-                    {
-                        case CREATE:
-                            mElement->create();
-                            break;
-                        case UPDATE:
-                            mElement->update();
-                            break;
-                        case DESTROY:
-                            mElement->destroy();
-                            break;
-                    }
-                }
-                catch (std::exception&)
-                {
-                    // prevent any actions on a potentially corrupted widget
-                    mElement->mRoot = nullptr;
-                    throw;
-                }
+                // prevent any actions on a potentially corrupted widget
+                element->mRoot = nullptr;
+                throw;
             }
-
-            std::string toString() const override
-            {
-                std::string result;
-                switch (mType)
-                {
-                    case CREATE:
-                        result += "Create";
-                        break;
-                    case UPDATE:
-                        result += "Update";
-                        break;
-                    case DESTROY:
-                        result += "Destroy";
-                        break;
-                }
-                result += " UI";
-                return result;
-            }
-
-        private:
-            Type mType;
-            std::shared_ptr<LuaUi::Element> mElement;
-        };
+        }
 
         // Lua arrays index from 1
         inline size_t fromLuaIndex(size_t i)
@@ -93,24 +45,69 @@ namespace MWLua
         {
             return i + 1;
         }
+
+        const std::unordered_map<MWGui::GuiMode, std::string_view> modeToName{
+            { MWGui::GM_Settings, "SettingsMenu" },
+            { MWGui::GM_Inventory, "Interface" },
+            { MWGui::GM_Container, "Container" },
+            { MWGui::GM_Companion, "Companion" },
+            { MWGui::GM_MainMenu, "MainMenu" },
+            { MWGui::GM_Journal, "Journal" },
+            { MWGui::GM_Scroll, "Scroll" },
+            { MWGui::GM_Book, "Book" },
+            { MWGui::GM_Alchemy, "Alchemy" },
+            { MWGui::GM_Repair, "Repair" },
+            { MWGui::GM_Dialogue, "Dialogue" },
+            { MWGui::GM_Barter, "Barter" },
+            { MWGui::GM_Rest, "Rest" },
+            { MWGui::GM_SpellBuying, "SpellBuying" },
+            { MWGui::GM_Travel, "Travel" },
+            { MWGui::GM_SpellCreation, "SpellCreation" },
+            { MWGui::GM_Enchanting, "Enchanting" },
+            { MWGui::GM_Recharge, "Recharge" },
+            { MWGui::GM_Training, "Training" },
+            { MWGui::GM_MerchantRepair, "MerchantRepair" },
+            { MWGui::GM_Levelup, "LevelUp" },
+            { MWGui::GM_Name, "ChargenName" },
+            { MWGui::GM_Race, "ChargenRace" },
+            { MWGui::GM_Birth, "ChargenBirth" },
+            { MWGui::GM_Class, "ChargenClass" },
+            { MWGui::GM_ClassGenerate, "ChargenClassGenerate" },
+            { MWGui::GM_ClassPick, "ChargenClassPick" },
+            { MWGui::GM_ClassCreate, "ChargenClassCreate" },
+            { MWGui::GM_Review, "ChargenClassReview" },
+            { MWGui::GM_Loading, "Loading" },
+            { MWGui::GM_LoadingWallpaper, "LoadingWallpaper" },
+            { MWGui::GM_Jail, "Jail" },
+            { MWGui::GM_QuickKeysMenu, "QuickKeysMenu" },
+        };
+
+        const auto nameToMode = [] {
+            std::unordered_map<std::string_view, MWGui::GuiMode> res;
+            for (const auto& [mode, name] : modeToName)
+                res[name] = mode;
+            return res;
+        }();
     }
 
     sol::table initUserInterfacePackage(const Context& context)
     {
+        MWBase::WindowManager* windowManager = MWBase::Environment::get().getWindowManager();
+
         auto element = context.mLua->sol().new_usertype<LuaUi::Element>("Element");
         element["layout"] = sol::property([](LuaUi::Element& element) { return element.mLayout; },
             [](LuaUi::Element& element, const sol::table& layout) { element.mLayout = layout; });
-        element["update"] = [context](const std::shared_ptr<LuaUi::Element>& element) {
+        element["update"] = [luaManager = context.mLuaManager](const std::shared_ptr<LuaUi::Element>& element) {
             if (element->mDestroy || element->mUpdate)
                 return;
             element->mUpdate = true;
-            context.mLuaManager->addAction(std::make_unique<UiAction>(UiAction::UPDATE, element, context.mLua));
+            luaManager->addAction([element] { wrapAction(element, [&] { element->update(); }); }, "Update UI");
         };
-        element["destroy"] = [context](const std::shared_ptr<LuaUi::Element>& element) {
+        element["destroy"] = [luaManager = context.mLuaManager](const std::shared_ptr<LuaUi::Element>& element) {
             if (element->mDestroy)
                 return;
             element->mDestroy = true;
-            context.mLuaManager->addAction(std::make_unique<UiAction>(UiAction::DESTROY, element, context.mLua));
+            luaManager->addAction([element] { wrapAction(element, [&] { element->destroy(); }); }, "Destroy UI");
         };
 
         sol::table api = context.mLua->newTable();
@@ -126,25 +123,24 @@ namespace MWLua
             = [luaManager = context.mLuaManager](const std::string& message, const Misc::Color& color) {
                   luaManager->addInGameConsoleMessage(message + "\n", color);
               };
-        api["setConsoleMode"] = [luaManager = context.mLuaManager](std::string_view mode) {
-            luaManager->addAction(
-                [mode = std::string(mode)] { MWBase::Environment::get().getWindowManager()->setConsoleMode(mode); });
+        api["setConsoleMode"] = [luaManager = context.mLuaManager, windowManager](std::string_view mode) {
+            luaManager->addAction([mode = std::string(mode), windowManager] { windowManager->setConsoleMode(mode); });
         };
-        api["setConsoleSelectedObject"] = [luaManager = context.mLuaManager](const sol::object& obj) {
-            const auto wm = MWBase::Environment::get().getWindowManager();
+        api["setConsoleSelectedObject"] = [luaManager = context.mLuaManager, windowManager](const sol::object& obj) {
             if (obj == sol::nil)
-                luaManager->addAction([wm] { wm->setConsoleSelectedObject(MWWorld::Ptr()); });
+                luaManager->addAction([windowManager] { windowManager->setConsoleSelectedObject(MWWorld::Ptr()); });
             else
             {
                 if (!obj.is<LObject>())
                     throw std::runtime_error("Game object expected");
-                luaManager->addAction([wm, obj = obj.as<LObject>()] { wm->setConsoleSelectedObject(obj.ptr()); });
+                luaManager->addAction(
+                    [windowManager, obj = obj.as<LObject>()] { windowManager->setConsoleSelectedObject(obj.ptr()); });
             }
         };
         api["content"] = LuaUi::loadContentConstructor(context.mLua);
-        api["create"] = [context](const sol::table& layout) {
+        api["create"] = [luaManager = context.mLuaManager](const sol::table& layout) {
             auto element = LuaUi::Element::make(layout);
-            context.mLuaManager->addAction(std::make_unique<UiAction>(UiAction::CREATE, element, context.mLua));
+            luaManager->addAction([element] { wrapAction(element, [&] { element->create(); }); }, "Create UI");
             return element;
         };
         api["updateAll"] = [context]() {
@@ -152,7 +148,7 @@ namespace MWLua
             context.mLuaManager->addAction(
                 []() { LuaUi::Element::forEach([](LuaUi::Element* e) { e->update(); }); }, "Update all UI elements");
         };
-        api["_getMenuTransparency"] = []() { return Settings::Manager::getFloat("menu transparency", "GUI"); };
+        api["_getMenuTransparency"] = []() -> float { return Settings::gui().mMenuTransparency; };
 
         auto uiLayer = context.mLua->sol().new_usertype<LuaUi::Layer>("UiLayer");
         uiLayer["name"] = sol::property([](LuaUi::Layer& self) { return self.name(); });
@@ -236,6 +232,65 @@ namespace MWLua
             return osg::Vec2f(
                 Settings::Manager::getInt("resolution x", "Video"), Settings::Manager::getInt("resolution y", "Video"));
         };
+
+        api["_getAllUiModes"] = [](sol::this_state lua) {
+            sol::table res(lua, sol::create);
+            for (const auto& [_, name] : modeToName)
+                res[name] = name;
+            return res;
+        };
+        api["_getUiModeStack"] = [windowManager](sol::this_state lua) {
+            sol::table res(lua, sol::create);
+            int i = 1;
+            for (MWGui::GuiMode m : windowManager->getGuiModeStack())
+                res[i++] = modeToName.at(m);
+            return res;
+        };
+        api["_setUiModeStack"]
+            = [windowManager, luaManager = context.mLuaManager](sol::table modes, sol::optional<LObject> arg) {
+                  std::vector<MWGui::GuiMode> newStack(modes.size());
+                  for (unsigned i = 0; i < newStack.size(); ++i)
+                      newStack[i] = nameToMode.at(LuaUtil::cast<std::string_view>(modes[i + 1]));
+                  luaManager->addAction(
+                      [windowManager, newStack, arg]() {
+                          MWWorld::Ptr ptr;
+                          if (arg.has_value())
+                              ptr = arg->ptr();
+                          const std::vector<MWGui::GuiMode>& stack = windowManager->getGuiModeStack();
+                          unsigned common = 0;
+                          while (common < std::min(stack.size(), newStack.size()) && stack[common] == newStack[common])
+                              common++;
+                          // TODO: Maybe disallow opening/closing special modes (main menu, settings, loading screen)
+                          // from player scripts. Add new Lua context "menu" that can do it.
+                          for (unsigned i = stack.size() - common; i > 0; i--)
+                              windowManager->popGuiMode();
+                          if (common == newStack.size() && !newStack.empty() && arg.has_value())
+                              windowManager->pushGuiMode(newStack.back(), ptr);
+                          for (unsigned i = common; i < newStack.size(); ++i)
+                              windowManager->pushGuiMode(newStack[i], ptr);
+                      },
+                      "Set UI modes");
+              };
+        api["_getAllWindowIds"] = [windowManager](sol::this_state lua) {
+            sol::table res(lua, sol::create);
+            for (std::string_view name : windowManager->getAllWindowIds())
+                res[name] = name;
+            return res;
+        };
+        api["_getAllowedWindows"] = [windowManager](sol::this_state lua, std::string_view mode) {
+            sol::table res(lua, sol::create);
+            for (std::string_view name : windowManager->getAllowedWindowIds(nameToMode.at(mode)))
+                res[name] = name;
+            return res;
+        };
+        api["_setWindowDisabled"]
+            = [windowManager, luaManager = context.mLuaManager](std::string_view window, bool disabled) {
+                  luaManager->addAction([=]() { windowManager->setDisabledByLua(window, disabled); });
+              };
+
+        // TODO
+        // api["_showHUD"] = [](bool) {};
+        // api["_showMouseCursor"] = [](bool) {};
 
         return LuaUtil::makeReadOnly(api);
     }

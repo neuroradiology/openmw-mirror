@@ -50,7 +50,6 @@
 
 #include "cameracontroller.hpp"
 #include "instancemode.hpp"
-#include "mask.hpp"
 #include "object.hpp"
 #include "pathgridmode.hpp"
 
@@ -138,8 +137,6 @@ CSVRender::WorldspaceWidget::WorldspaceWidget(CSMDoc::Document& document, QWidge
 
     mInConstructor = false;
 }
-
-CSVRender::WorldspaceWidget::~WorldspaceWidget() {}
 
 void CSVRender::WorldspaceWidget::settingChanged(const CSMPrefs::Setting* setting)
 {

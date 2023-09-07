@@ -33,6 +33,7 @@
 
 #include "../mwworld/cellstore.hpp"
 #include "../mwworld/class.hpp"
+#include "../mwworld/datetimemanager.hpp"
 #include "../mwworld/esmstore.hpp"
 #include "../mwworld/globals.hpp"
 #include "../mwworld/scene.hpp"
@@ -188,8 +189,10 @@ void MWState::StateManager::resumeGame()
     mState = State_Running;
 }
 
-void MWState::StateManager::saveGame(const std::string& description, const Slot* slot)
+void MWState::StateManager::saveGame(std::string_view description, const Slot* slot)
 {
+    MWBase::Environment::get().getLuaManager()->applyDelayedActions();
+
     MWState::Character* character = getCurrentCharacter();
 
     try
@@ -225,7 +228,7 @@ void MWState::StateManager::saveGame(const std::string& description, const Slot*
             profile.mPlayerClassId = classId;
 
         profile.mPlayerCellName = world.getCellName();
-        profile.mInGameTime = world.getEpochTimeStamp();
+        profile.mInGameTime = world.getTimeManager()->getEpochTimeStamp();
         profile.mTimePlayed = mTimePlayed;
         profile.mDescription = description;
 
@@ -412,6 +415,7 @@ void MWState::StateManager::loadGame(const Character* character, const std::file
                 "to the newest OpenMW version to load this file.");
 
         std::map<int, int> contentFileMap = buildContentFileIndexMap(reader);
+        reader.setContentFileMapping(&contentFileMap);
         MWBase::Environment::get().getLuaManager()->setContentFileMapping(contentFileMap);
 
         Loading::Listener& listener = *MWBase::Environment::get().getWindowManager()->getLoadingScreen();
@@ -461,6 +465,8 @@ void MWState::StateManager::loadGame(const Character* character, const std::file
                     break;
 
                 case ESM::REC_ALCH:
+                case ESM::REC_MISC:
+                case ESM::REC_ACTI:
                 case ESM::REC_ARMO:
                 case ESM::REC_BOOK:
                 case ESM::REC_CLAS:
@@ -483,7 +489,7 @@ void MWState::StateManager::loadGame(const Character* character, const std::file
                 case ESM::REC_CREA:
                 case ESM::REC_CONT:
                 case ESM::REC_RAND:
-                    MWBase::Environment::get().getWorld()->readRecord(reader, n.toInt(), contentFileMap);
+                    MWBase::Environment::get().getWorld()->readRecord(reader, n.toInt());
                     break;
 
                 case ESM::REC_CAM_:
@@ -492,8 +498,7 @@ void MWState::StateManager::loadGame(const Character* character, const std::file
 
                 case ESM::REC_GSCR:
 
-                    MWBase::Environment::get().getScriptManager()->getGlobalScripts().readRecord(
-                        reader, n.toInt(), contentFileMap);
+                    MWBase::Environment::get().getScriptManager()->getGlobalScripts().readRecord(reader, n.toInt());
                     break;
 
                 case ESM::REC_GMAP:
@@ -562,18 +567,18 @@ void MWState::StateManager::loadGame(const Character* character, const std::file
         else
         {
             // Cell no longer exists (i.e. changed game files), choose a default cell
-            Log(Debug::Warning) << "Warning: Player character's cell no longer exists, changing to the default cell";
-            MWWorld::CellStore* cell = MWBase::Environment::get().getWorldModel()->getExterior(0, 0);
-            float x, y;
-            MWBase::Environment::get().getWorld()->indexToPosition(0, 0, x, y, false);
+            Log(Debug::Warning) << "Player character's cell no longer exists, changing to the default cell";
+            ESM::ExteriorCellLocation cellIndex(0, 0, ESM::Cell::sDefaultWorldspaceId);
+            MWWorld::CellStore& cell = MWBase::Environment::get().getWorldModel()->getExterior(cellIndex);
+            osg::Vec2 posFromIndex = ESM::indexToPosition(cellIndex, false);
             ESM::Position pos;
-            pos.pos[0] = x;
-            pos.pos[1] = y;
+            pos.pos[0] = posFromIndex.x();
+            pos.pos[1] = posFromIndex.y();
             pos.pos[2] = 0; // should be adjusted automatically (adjustPlayerPos=true)
             pos.rot[0] = 0;
             pos.rot[1] = 0;
             pos.rot[2] = 0;
-            MWBase::Environment::get().getWorld()->changeToCell(cell->getCell()->getId(), pos, true, false);
+            MWBase::Environment::get().getWorld()->changeToCell(cell.getCell()->getId(), pos, true, false);
         }
 
         MWBase::Environment::get().getWorld()->updateProjectilesCasters();

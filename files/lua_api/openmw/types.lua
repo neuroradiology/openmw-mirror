@@ -71,19 +71,19 @@
 
 ---
 -- Speed of running. For dead actors it still returns a positive value.
--- @function [parent=#Actor] runSpeed
+-- @function [parent=#Actor] getRunSpeed
 -- @param openmw.core#GameObject actor
 -- @return #number
 
 ---
 -- Speed of walking. For dead actors it still returns a positive value.
--- @function [parent=#Actor] walkSpeed
+-- @function [parent=#Actor] getWalkSpeed
 -- @param openmw.core#GameObject actor
 -- @return #number
 
 ---
 -- Current speed.
--- @function [parent=#Actor] currentSpeed
+-- @function [parent=#Actor] getCurrentSpeed
 -- @param openmw.core#GameObject actor
 -- @return #number
 
@@ -101,7 +101,7 @@
 
 ---
 -- Returns the current stance (whether a weapon/spell is readied), see the list of @{#STANCE} values.
--- @function [parent=#Actor] stance
+-- @function [parent=#Actor] getStance
 -- @param openmw.core#GameObject actor
 -- @return #number
 
@@ -114,7 +114,7 @@
 
 ---
 -- Returns `true` if the item is equipped on the actor.
--- @function [parent=#Actor] isEquipped
+-- @function [parent=#Actor] hasEquipped
 -- @param openmw.core#GameObject actor
 -- @param openmw.core#GameObject item
 -- @return #boolean
@@ -127,11 +127,11 @@
 ---
 -- Get equipment.
 -- Has two overloads:
--- 1) With a single argument: returns a table `slot` -> @{openmw.core#GameObject} of currently equipped items.
--- See @{#EQUIPMENT_SLOT}. Returns empty table if the actor doesn't have
--- equipment slots.
--- 2) With two arguments: returns an item equipped to the given slot.
--- @function [parent=#Actor] equipment
+--
+--   * With a single argument: returns a table `slot` -> @{openmw.core#GameObject} of currently equipped items.
+-- See @{#EQUIPMENT_SLOT}. Returns empty table if the actor doesn't have equipment slots.
+--   * With two arguments: returns an item equipped to the given slot.
+-- @function [parent=#Actor] getEquipment
 -- @param openmw.core#GameObject actor
 -- @param #number slot Optional number of the equipment slot
 -- @return #EquipmentTable, openmw.core#GameObject
@@ -148,6 +148,192 @@
 -- @usage local self = require('openmw.self')
 -- local Actor = require('openmw.types').Actor
 -- Actor.setEquipment(self, {}) -- unequip all
+
+---
+-- Get currently selected spell
+-- @function [parent=#Actor] getSelectedSpell
+-- @param openmw.core#GameObject actor
+-- @return openmw.core#Spell, nil
+
+---
+-- Set selected spell
+-- @function [parent=#Actor] setSelectedSpell
+-- @param openmw.core#GameObject actor
+-- @param openmw.core#Spell spell Spell (can be nil)
+
+---
+-- Clears the actor's selected castable(spell or enchanted item)
+-- @function [parent=#Actor] clearSelectedCastable
+-- @param openmw.core#GameObject actor
+
+---
+-- Get currently selected enchanted item
+-- @function [parent=#Actor] getSelectedEnchantedItem
+-- @param openmw.core#GameObject actor
+-- @return openmw.core#GameObject, nil enchanted item or nil
+
+---
+-- Set currently selected enchanted item, equipping it if applicable
+-- @function [parent=#Actor] setSelectedEnchantedItem
+-- @param openmw.core#GameObject actor
+-- @param openmw.core#GameObject item enchanted item
+
+---
+-- Return the active magic effects (@{#ActorActiveEffects}) currently affecting the given actor.
+-- @function [parent=#Actor] activeEffects
+-- @param openmw.core#GameObject actor
+-- @return #ActorActiveEffects
+
+--- Read-only list of effects currently affecting the actor.
+-- @type ActorActiveEffects
+-- @usage -- print active effects
+-- for _, effect in pairs(Actor.activeEffects(self)) do
+--     print('Active Effect: '..effect.id..', attribute='..tostring(effect.affectedAttribute)..', skill='..tostring(effect.affectedSkill)..', magnitude='..tostring(effect.magnitude))
+-- end
+-- @usage -- Check for a specific effect
+-- local effect = Actor.activeEffects(self):getEffect(core.magic.EFFECT_TYPE.Telekinesis)
+-- if effect then
+--     print(effect.id..', attribute='..tostring(effect.affectedAttribute)..', skill='..tostring(effect.affectedSkill)..', magnitude='..tostring(effect.magnitude))
+-- else
+--     print('No Telekinesis effect')
+-- end
+-- @usage -- Check for a specific effect targeting a specific attribute.
+-- local effect = Actor.activeEffects(self):getEffect(core.magic.EFFECT_TYPE.FortifyAttribute, core.ATTRIBUTE.Luck)
+-- if effect then
+--     print(effect.id..', attribute='..tostring(effect.affectedAttribute)..', skill='..tostring(effect.affectedSkill)..', magnitude='..tostring(effect.magnitude))
+-- else
+--     print('No Fortify Luck effect')
+-- end
+
+---
+-- Get a specific active effect on the actor.
+-- @function [parent=#ActorActiveEffects] getEffect
+-- @param self
+-- @param #string effectId effect ID
+-- @param #string extraParam Optional skill or attribute ID
+-- @return openmw.core#ActiveEffect if such an effect is active, nil otherwise
+
+---
+-- Completely removes the active effect from the actor.
+-- This removes both the effects incurred by active spells and effect added by console, mwscript, or luascript.
+-- @function [parent=#ActorActiveEffects] remove
+-- @param self
+-- @param #string effectId effect ID
+-- @param #string extraParam Optional skill or attribute ID
+
+---
+-- Permanently modifies the magnitude of an active effect to be exactly equal to the provided value. This adds the effect to the list of active effects if not already active.
+-- Note that although the modification is permanent, the magnitude will not stay equal to the value if any active spells with this effects are added/removed.
+-- @function [parent=#ActorActiveEffects] set
+-- @param self
+-- @param #number value
+-- @param #string effectId effect ID
+-- @param #string extraParam Optional skill or attribute ID
+
+---
+-- Permanently modifies the magnitude of an active effect by increasing it by the provided value. This adds the effect to the list of active effects if not already active.
+-- @function [parent=#ActorActiveEffects] modify
+-- @param self
+-- @param #number value
+-- @param #string effectId effect ID
+-- @param #string extraParam Optional skill or attribute ID
+
+---
+-- Return the active spells (@{#ActorActiveSpells}) currently affecting the given actor.
+-- @function [parent=#Actor] activeSpells
+-- @param openmw.core#GameObject actor
+-- @return #ActorActiveSpells
+
+--- Read-only list of spells currently affecting the actor. Can be iterated over for a list of @{openmw.core#ActiveSpell}
+-- @type ActorActiveSpells
+-- @usage -- print active spells
+-- for _, spell in pairs(Actor.activeSpells(self)) do
+--     print('Active Spell: '..tostring(spell))
+-- end
+-- @usage -- Check for a specific spell
+-- if Actor.activeSpells(self):isSpellActive('bound longbow') then
+--     print('Player has bound longbow')
+-- else
+--     print('Player does not have bound longbow')
+-- end
+-- @usage -- Print all information about active spells
+-- for id, params in pairs(Actor.activeSpells(self)) do
+--     print('active spell '..tostring(id)..':')
+--     print('  name: '..tostring(params.name))
+--     print('  id: '..tostring(params.id))
+--     print('  item: '..tostring(params.item))
+--     print('  caster: '..tostring(params.caster))
+--     print('  effects: '..tostring(params.effects))
+--     for _, effect in pairs(params.effects) do
+--         print('  -> effects['..tostring(effect)..']:')
+--         print('       id: '..tostring(effect.id))
+--         print('       name: '..tostring(effect.name))
+--         print('       affectedSkill: '..tostring(effect.affectedSkill))
+--         print('       affectedAttribute: '..tostring(effect.affectedAttribute))
+--         print('       magnitudeThisFrame: '..tostring(effect.magnitudeThisFrame))
+--         print('       minMagnitude: '..tostring(effect.minMagnitude))
+--         print('       maxMagnitude: '..tostring(effect.maxMagnitude))
+--         print('       duration: '..tostring(effect.duration))
+--         print('       durationLeft: '..tostring(effect.durationLeft))
+--     end
+-- end
+
+---
+-- Get whether a specific spell is active on the actor.
+-- @function [parent=#ActorActiveSpells] isSpellActive
+-- @param self
+-- @param #any recordOrId record or string record ID of the active spell's source. valid records are @{openmw.core#Spell}, @{openmw.core#Enchantment}, #IngredientRecord, or #PotionRecord
+-- @return true if spell is active, false otherwise
+
+---
+-- Remove the given spell and all its effects from the given actor's active spells.
+-- @function [parent=#ActorActiveSpells] remove
+-- @param self
+-- @param #any spellOrId @{openmw.core#Spell} or string spell id
+
+---
+-- Return the spells (@{#ActorSpells}) of the given actor.
+-- @function [parent=#Actor] spells
+-- @param openmw.core#GameObject actor
+-- @return #ActorSpells
+
+--- List of spells with additional functions add/remove/clear (modification are allowed only in global scripts or on self).
+-- @type ActorSpells
+-- @usage -- print available spells
+-- local mySpells = types.Actor.spells(self)
+-- for _, spell in pairs(mySpells) do print(spell.id) end
+-- @usage -- print available spells (equivalent)
+-- local mySpells = types.Actor.spells(self)
+-- for i = 1, #mySpells do print(mySpells[i].id) end
+-- @usage -- add ALL spells that exist in the world
+-- local mySpells = types.Actor.spells(self)
+-- for _, spell in pairs(core.magic.spells) do
+--     if spell.type == core.magic.SPELL_TYPE.Spell then
+--         mySpells:add(spell)
+--     end
+-- end
+-- @usage -- add specific spell
+-- types.Actor.spells(self):add('thunder fist')
+-- @usage -- check specific spell
+-- local mySpells = types.Actor.spells(self)
+-- if mySpells['thunder fist'] then print('I have thunder fist') end
+
+---
+-- Add spell (only in global scripts or on self).
+-- @function [parent=#ActorSpells] add
+-- @param self
+-- @param #any spellOrId @{openmw.core#Spell} or string spell id
+
+---
+-- Remove spell (only in global scripts or on self).
+-- @function [parent=#ActorSpells] remove
+-- @param self
+-- @param #any spellOrId @{openmw.core#Spell} or string spell id
+
+---
+-- Remove all spells (only in global scripts or on self).
+-- @function [parent=#ActorSpells] clear
+-- @param self
 
 ---
 -- @type LevelStat
@@ -432,10 +618,11 @@
 -- @field #SkillStats skills
 
 
---- @{#Item} functions (all pickable items that can be placed to an inventory or container)
+--------------------------------------------------------------------------------
+-- @{#Item} functions (all items that can be placed to an inventory or container)
 -- @field [parent=#types] #Item Item
 
---- Functions for pickable items that can be placed to an inventory or container
+--- Functions for items that can be placed to an inventory or container
 -- @type Item
 
 ---
@@ -444,9 +631,36 @@
 -- @param openmw.core#GameObject object
 -- @return #boolean
 
+---
+-- Get this item's current enchantment charge.
+-- @function [parent=#Item] getEnchantmentCharge
+-- @param openmw.core#GameObject item
+-- @return #number The charge remaining. -1 if the enchantment has never been used, implying the charge is full. Unenchanted items will always return a value of -1.
+
+---
+-- Checks if the item restocks.
+-- Returns true if the object restocks, and false otherwise.
+-- @function [parent=#Item] isRestocking
+-- @param openmw.core#GameObject item
+-- @return #boolean
+
+---
+-- Set this item's enchantment charge.
+-- @function [parent=#Item] setEnchantmentCharge
+-- @param openmw.core#GameObject item
+-- @param #number charge
+
+---
+-- Whether the object is supposed to be carriable. It is true for all items except
+-- lights without the Carry flag. Non-carriable lights can still be put into
+-- an inventory with an explicit `object:moveInto` call.
+-- @function [parent=#Item] isCarriable
+-- @param openmw.core#GameObject object
+-- @return #boolean
 
 
---- @{#Creature} functions
+--------------------------------------------------------------------------------
+-- @{#Creature} functions
 -- @field [parent=#types] #Creature Creature
 
 ---
@@ -461,6 +675,16 @@
 -- @param openmw.core#GameObject object
 -- @return #boolean
 
+--- Creature.TYPE
+-- @type CreatureTYPE
+-- @field #number Creatures
+-- @field #number Daedra
+-- @field #number Undead
+-- @field #number Humanoid
+
+--- @{#CreatureTYPE}
+-- @field [parent=#Creature] #CreatureTYPE TYPE
+
 ---
 -- Returns the read-only @{#CreatureRecord} of a creature
 -- @function [parent=#Creature] record
@@ -474,7 +698,10 @@
 -- @field #string baseCreature Record id of a base creature, which was modified to create this one
 -- @field #string model VFS path to the creature's model
 -- @field #string mwscript
-
+-- @field #number soulValue The soul value of the creature record
+-- @field #number type The @{#Creature.TYPE} of the creature
+-- @field #number baseGold The base barter gold of the creature
+-- @field #list<#string> servicesOffered The services of the creature, in a table. Value is if the service is provided or not, and they are indexed by: Spells, Spellmaking, Enchanting, Training, Repair, Barter, Weapon, Armor, Clothing, Books, Ingredients, Picks, Probes, Lights, Apparatus, RepairItems, Misc, Potions, MagicItems, Travel.
 
 
 --- @{#NPC} functions
@@ -492,6 +719,13 @@
 -- @function [parent=#NPC] objectIsInstance
 -- @param openmw.core#GameObject object
 -- @return #boolean
+
+---
+-- Returns the current disposition of the provided NPC. This is their derived disposition, after modifiers such as personality and faction relations are taken into account.
+-- @function [parent=#NPC] getDisposition
+-- @param openmw.core#GameObject object
+-- @param openmw.core#GameObject player The player that you want to check the disposition for.
+-- @return #number
 
 ---
 -- Whether the NPC or player is in the werewolf form at the moment.
@@ -514,8 +748,14 @@
 -- @field #string mwscript MWScript that is attached to this NPC
 -- @field #string hair Path to the hair body part model
 -- @field #string head Path to the head body part model
+-- @field #number baseGold The base barter gold of the NPC
+-- @field #number baseDisposition NPC's starting disposition
+-- @field #bool isMale The gender setting of the NPC
+-- @field #list<#string> servicesOffered The services of the NPC, in a table. Value is if the service is provided or not, and they are indexed by: Spells, Spellmaking, Enchanting, Training, Repair, Barter, Weapon, Armor, Clothing, Books, Ingredients, Picks, Probes, Lights, Apparatus, RepairItems, Misc, Potions, MagicItems, Travel.
 
---- @{#Player} functions
+
+--------------------------------------------------------------------------------
+-- @{#Player} functions
 -- @field [parent=#types] #Player Player
 
 ---
@@ -529,9 +769,45 @@
 -- @param openmw.core#GameObject object
 -- @return #boolean
 
+---
+-- Returns the bounty or crime level of the player
+-- @function [parent=#Player] getCrimeLevel
+-- @param openmw.core#GameObject player
+-- @return #number
+
+---
+-- Whether the character generation for this player is finished.
+-- @function [parent=#Player] isCharGenFinished
+-- @param openmw.core#GameObject player
+-- @return #boolean
+
+---
+-- Returns a list containing quests @{#PlayerQuest} for the specified player, indexed by quest ID.
+-- @function [parent=#Player] quests
+-- @param openmw.core#GameObject player
+-- @return #list<#PlayerQuest>
+-- @usage -- Get stage of a specific quest
+-- stage = types.Player.quests(player)["ms_fargothring"].stage
+-- @usage -- Start a new quest, add it to the player's quest list but don't add any journal entries
+-- types.Player.quests(player)["ms_fargothring"].stage = 0
+
+---
+-- @type PlayerQuest
+-- @field #string id The quest id.
+-- @field #number stage The quest stage (global and player scripts can change it). Changing the stage starts the quest if it wasn't started.
+-- @field #bool started Whether the quest is started.
+-- @field #bool finished Whether the quest is finished (global and player scripts can change it).
+
+---
+-- Sets the quest stage for the given quest, on the given player, and adds the entry to the journal, if there is an entry at the specified stage. Can only be used in global or player scripts.
+-- @function [parent=#PlayerQuest] addJournalEntry
+-- @param self
+-- @param #number stage Quest stage
+-- @param openmw.core#GameObject actor (optional) The actor who is the source of the journal entry, it may be used in journal entries with variables such as `%name(The speaker's name)` or `%race(The speaker's race)`.
 
 
---- @{#Armor} functions
+--------------------------------------------------------------------------------
+-- @{#Armor} functions
 -- @field [parent=#types] #Armor Armor
 
 ---
@@ -584,6 +860,18 @@
 -- @field #number baseArmor The base armor rating of this armor
 -- @field #number enchantCapacity
 
+---
+-- Creates a @{#ArmorRecord} without adding it to the world database, for the armor to appear correctly on the body, make sure to use a template as described below.
+-- Use @{openmw_world#(world).createRecord} to add the record to the world.
+-- @function [parent=#Armor] createRecordDraft
+-- @param #ArmorRecord armor A Lua table with the fields of a ArmorRecord, with an additional field `template` that accepts a @{#ArmorRecord} as a base.
+-- @return #ArmorRecord A strongly typed Armor record.
+-- @usage local armorTemplate = types.Armor.record('orcish_cuirass')
+-- local armorTable = {name = "Better Orcish Cuirass",template = armorTemplate,baseArmor = armorTemplate.baseArmor + 10} 
+--  --This is the new record we want to create, with a record provided as a template.
+-- local recordDraft = types.Armor.createRecordDraft(armorTable)--Need to convert the table into the record draft
+-- local newRecord = world.createRecord(recordDraft)--This creates the actual record
+-- world.createObject(newRecord):moveInto(playerActor)--Create an instance of this object, and move it into the player's inventory
 
 
 --- @{#Book} functions
@@ -631,7 +919,7 @@
 -- @field #string speechcraft "speechcraft"
 -- @field #string unarmored "unarmored"
 
---- @{#BookSKILL}
+--- DEPRECATED, use @{openmw.core#SKILL}
 -- @field [parent=#Book] #BookSKILL SKILL
 
 ---
@@ -651,11 +939,16 @@
 -- @field #string text The text content of the book
 -- @field #number weight
 -- @field #number value
--- @field #string skill The skill that this book teaches. See @{#Book.SKILL}
+-- @field #string skill The skill that this book teaches. See @{openmw.core#SKILL}
 -- @field #boolean isScroll
 -- @field #number enchantCapacity
 
-
+---
+-- Creates a @{#BookRecord} without adding it to the world database.
+-- Use @{openmw_world#(world).createRecord} to add the record to the world.
+-- @function [parent=#Book] createRecordDraft
+-- @param #BookRecord book A Lua table with the fields of a BookRecord, with an optional field `template` that accepts a @{#BookRecord} as a base.
+-- @return #BookRecord A strongly typed Book record.
 
 --- @{#Clothing} functions
 -- @field [parent=#types] #Clothing Clothing
@@ -693,6 +986,19 @@
 -- @function [parent=#Clothing] record
 -- @param #any objectOrRecordId
 -- @return #ClothingRecord
+
+---
+-- Creates a @{#ClothingRecord} without adding it to the world database, for the clothing to appear correctly on the body, make sure to use a template as described below.
+-- Use @{openmw_world#(world).createRecord} to add the record to the world.
+-- @function [parent=#Clothing] createRecordDraft
+-- @param #ClothingRecord clothing A Lua table with the fields of a ClothingRecord, with an additional field `template` that accepts a @{#ClothingRecord} as a base.
+-- @return #ClothingRecord A strongly typed clothing record.
+-- @usage local clothingTemplate = types.Clothing.record('exquisite_robe_01')
+-- local clothingTable = {name = "Better Exquisite Robe",template = clothingTemplate,enchantCapacity = clothingTemplate.enchantCapacity + 10} 
+--  --This is the new record we want to create, with a record provided as a template.
+-- local recordDraft = types.Clothing.createRecordDraft(clothingTable)--Need to convert the table into the record draft
+-- local newRecord = world.createRecord(recordDraft)--This creates the actual record
+-- world.createObject(newRecord):moveInto(playerActor)--Create an instance of this object, and move it into the player's inventory
 
 ---
 -- @type ClothingRecord
@@ -740,6 +1046,60 @@
 -- @field #string icon VFS path to the icon
 -- @field #number weight
 -- @field #number value
+-- @field #list<openmw.core#MagicEffectWithParams> effects The effects (@{#list<openmw.core#MagicEffectWithParams>}) of the ingredient
+
+
+--- @{#Lockable} functions
+-- @field [parent=#types] #Lockable Lockable
+
+---
+-- Returns the key record of a lockable object(door, container)
+-- @function [parent=#Lockable] getKeyRecord
+-- @param openmw.core#GameObject object
+-- @return #MiscellaneousRecord
+
+---
+-- Sets the key of a lockable object(door, container); removes it if empty string is provided. Must be used in a global script.
+-- @function [parent=#Lockable] setKeyRecord
+-- @param openmw.core#GameObject object
+-- @param #any miscOrId @{#MiscellaneousRecord} or string misc item id Record ID of the key to use.
+
+---
+-- Returns the trap spell of a lockable object(door, container)
+-- @function [parent=#Lockable] getTrapSpell
+-- @param openmw.core#GameObject object
+-- @return openmw.core#Spell
+
+---
+-- Sets the trap spell of a lockable object(door, container); removes it if empty string is provided. Must be used in a global script.
+-- @function [parent=#Lockable] setTrapSpell
+-- @param openmw.core#GameObject object
+-- @param #any spellOrId @{openmw.core#Spell} or string spell id Record ID for the trap to use
+
+---
+-- Returns the lock level of a lockable object(door, container). Does not determine if an object is locked or not, if an object is locked while this is set above 0, this value will be used if no other value is specified.
+-- @function [parent=#Lockable] getLockLevel
+-- @param openmw.core#GameObject object
+-- @return #number
+
+
+---
+-- Returns true if the lockable object is locked, and false if it is not.
+-- @function [parent=#Lockable] isLocked
+-- @param openmw.core#GameObject object
+-- @return #boolean
+
+
+---
+-- Sets the lock level level of a lockable object(door, container);Locks if not already locked; Must be used in a global script.
+-- @function [parent=#Lockable] lock
+-- @param openmw.core#GameObject object
+-- @param #number lockLevel Level to lock the object at. Optional, if not specified, then 1 will be used, or the previous level if it was locked before.
+
+---
+-- Unlocks the lockable object. Does not change the lock level, it can be kept for future use.
+-- @function [parent=#Lockable] unlock
+-- @param openmw.core#GameObject object
 
 
 
@@ -804,9 +1164,16 @@
 
 ---
 -- Returns the read-only soul of a miscellaneous item
--- @function [parent=#Miscellaneous] soul
+-- @function [parent=#Miscellaneous] getSoul
 -- @param openmw.core#GameObject object
 -- @return #string
+
+---
+-- Creates a @{#MiscellaneousRecord} without adding it to the world database.
+-- Use @{openmw_world#(world).createRecord} to add the record to the world.
+-- @function [parent=#Miscellaneous] createRecordDraft
+-- @param #MiscellaneousRecord miscellaneous A Lua table with the fields of a MiscellaneousRecord, with an optional field `template` that accepts a @{#MiscellaneousRecord} as a base.
+-- @return #MiscellaneousRecord A strongly typed Miscellaneous record.
 
 ---
 -- Sets the soul of a miscellaneous item, intended for soul gem objects; Must be used in a global script.
@@ -850,7 +1217,7 @@
 -- Creates a @{#PotionRecord} without adding it to the world database.
 -- Use @{openmw_world#(world).createRecord} to add the record to the world.
 -- @function [parent=#Potion] createRecordDraft
--- @param #PotionRecord potion A Lua table with the fields of a PotionRecord.
+-- @param #PotionRecord potion A Lua table with the fields of a PotionRecord, with an optional field `template` that accepts a @{#PotionRecord} as a base.
 -- @return #PotionRecord A strongly typed Potion record.
 
 ---
@@ -862,6 +1229,7 @@
 -- @field #string icon VFS path to the icon
 -- @field #number weight
 -- @field #number value
+-- @field #list<openmw.core#MagicEffectWithParams> effects The effects (@{#list<openmw.core#MagicEffectWithParams>}) of the potion
 
 
 
@@ -930,7 +1298,12 @@
 -- @field #number thrustMinDamage
 -- @field #number thrustMaxDamage
 
-
+---
+-- Creates a @{#WeaponRecord} without adding it to the world database.
+-- Use @{openmw_world#(world).createRecord} to add the record to the world.
+-- @function [parent=#Weapon] createRecordDraft
+-- @param #WeaponRecord weapon A Lua table with the fields of a WeaponRecord, with an optional field `template` that accepts a @{#WeaponRecord} as a base.
+-- @return #WeaponRecord A strongly typed Weapon record.
 
 --- @{#Apparatus} functions
 -- @field [parent=#types] #Apparatus Apparatus
@@ -1100,16 +1473,33 @@
 -- @field #string model VFS path to the model
 -- @field #string mwscript MWScript on this activator (can be empty)
 
---- @{#Container} functions
+---
+-- Creates a @{#ActivatorRecord} without adding it to the world database.
+-- Use @{openmw_world#(world).createRecord} to add the record to the world.
+-- @function [parent=#Activator] createRecordDraft
+-- @param #ActivatorRecord activator A Lua table with the fields of a ActivatorRecord, with an optional field `template` that accepts a @{#ActivatorRecord} as a base.
+-- @return #ActivatorRecord A strongly typed Activator record.
+
+
+--------------------------------------------------------------------------------
+-- @{#Container} functions
 -- @field [parent=#types] #Container Container
 
 ---
 -- @type Container
+-- @extends #Lockable
+-- @field #Lockable baseType @{#Lockable}
 -- @field #list<#ContainerRecord> records A read-only list of all @{#ContainerRecord}s in the world database.
 
 ---
 -- Container content.
 -- @function [parent=#Container] content
+-- @param openmw.core#GameObject object
+-- @return openmw.core#Inventory
+
+---
+-- Container content (same as `Container.content`, added for consistency with `Actor.inventory`).
+-- @function [parent=#Container] inventory
 -- @param openmw.core#GameObject object
 -- @return openmw.core#Inventory
 
@@ -1145,11 +1535,15 @@
 -- @field #string mwscript MWScript on this container (can be empty)
 -- @field #number weight capacity of this container
 
---- @{#Door} functions
+
+--------------------------------------------------------------------------------
+-- @{#Door} functions
 -- @field [parent=#types] #Door Door
 
 ---
 -- @type Door
+-- @extends #Lockable
+-- @field #Lockable baseType @{#Lockable}
 -- @field #list<#DoorRecord> records A read-only list of all @{#DoorRecord}s in the world database.
 
 ---
@@ -1174,7 +1568,7 @@
 -- Destination rotation (only if a teleport door).
 -- @function [parent=#Door] destRotation
 -- @param openmw.core#GameObject object
--- @return openmw.util#Vector3
+-- @return openmw.util#Transform
 
 ---
 -- Destination cell (only if a teleport door).
@@ -1221,6 +1615,162 @@
 ---
 -- @type StaticRecord
 -- @field #string id Record id
+-- @field #string model VFS path to the model
+
+
+--- @{#CreatureLevelledList} functions
+-- @field [parent=#types] #CreatureLevelledList LevelledCreature
+
+---
+-- @type CreatureLevelledList
+-- @field #list<#CreatureLevelledListRecord> records A read-only list of all @{#CreatureLevelledListRecord}s in the world database.
+
+---
+-- Whether the object is a CreatureLevelledList.
+-- @function [parent=#CreatureLevelledList] objectIsInstance
+-- @param openmw.core#GameObject object
+-- @return #boolean
+
+---
+-- Returns the read-only @{#CreatureLevelledListRecord} of a levelled creature
+-- @function [parent=#CreatureLevelledList] record
+-- @param #any objectOrRecordId
+-- @return #CreatureLevelledListRecord
+
+---
+-- @type CreatureLevelledListRecord
+-- @field #string id Record id
+-- @field #number chanceNone Chance this list won't spawn anything [0-1]
+-- @field #boolean calculateFromAllLevels Calculate from all levels <= player level, not just the closest below player
+-- @field #list<#LevelledListItem> creatures
+
+---
+-- Picks a random id from the levelled list.
+-- @function [parent=#CreatureLevelledListRecord] getRandomId
+-- @param openmw.core#CreatureLevelledListRecord listRecord The list
+-- @param #number MaxLvl The maximum level to select entries for
+-- @return #string An id
+
+---
+-- @type LevelledListItem
+-- @field #string id Item id
+-- @field #number level The minimum player level at which this item can occur
+
+
+--- Functions for @{#ESM4Activator} objects
+-- @field [parent=#types] #ESM4Activator ESM4Activator
+
+--- Functions for @{#ESM4Ammunition} objects
+-- @field [parent=#types] #ESM4Ammunition ESM4Ammunition
+
+--- Functions for @{#ESM4Armor} objects
+-- @field [parent=#types] #ESM4Armor ESM4Armor
+
+--- Functions for @{#ESM4Book} objects
+-- @field [parent=#types] #ESM4Book ESM4Book
+
+--- Functions for @{#ESM4Clothing} objects
+-- @field [parent=#types] #ESM4Clothing ESM4Clothing
+
+--- Functions for @{#ESM4Door} objects
+-- @field [parent=#types] #ESM4Door ESM4Door
+
+--- Functions for @{#ESM4Terminal} objects
+-- @field [parent=#types] #ESM4Terminal ESM4Terminal
+
+--- Functions for @{#ESM4Ingredient} objects
+-- @field [parent=#types] #ESM4Ingredient ESM4Ingredient
+
+--- Functions for @{#ESM4Light} objects
+-- @field [parent=#types] #ESM4Light ESM4Light
+
+--- Functions for @{#ESM4Miscellaneous} objects
+-- @field [parent=#types] #ESM4Miscellaneous ESM4Miscellaneous
+
+--- Functions for @{#ESM4Potion} objects
+-- @field [parent=#types] #ESM4Potion ESM4Potion
+
+--- Functions for @{#ESM4Static} objects
+-- @field [parent=#types] #ESM4Static ESM4Static
+
+--- Functions for @{#ESM4Weapon} objects
+-- @field [parent=#types] #ESM4Weapon ESM4Weapon
+
+---
+-- @type ESM4Terminal
+-- @field #list<#ESM4TerminalRecord> records A read-only list of all @{#ESM4TerminalRecord}s in the world database.
+
+---
+-- Whether the object is a ESM4Terminal.
+-- @function [parent=#ESM4Terminal] objectIsInstance
+-- @param openmw.core#GameObject object
+-- @return #boolean
+
+---
+-- Returns the read-only @{#ESM4TerminalRecord} of a terminal
+-- @function [parent=#ESM4Terminal] record
+-- @param #any objectOrRecordId
+-- @return #ESM4TerminalRecord
+
+---
+-- @type ESM4TerminalRecord
+-- @field #string id Record id (Form ID)
+-- @field #string editorId Human-readable ID
+-- @field #string name Human-readable name
+-- @field #string model VFS path to the model
+-- @field #string text Text body of the terminal record
+-- @field #string resultText Result text of the terminal record
+
+---
+-- @type ESM4Door
+-- @extends #Lockable
+-- @field #Lockable baseType @{#Lockable}
+
+---
+-- Whether the object is a ESM4Door.
+-- @function [parent=#ESM4Door] objectIsInstance
+-- @param openmw.core#GameObject object
+-- @return #boolean
+
+---
+-- Whether the door is a teleport.
+-- @function [parent=#ESM4Door] isTeleport
+-- @param openmw.core#GameObject object
+-- @return #boolean
+
+---
+-- Destination (only if a teleport door).
+-- @function [parent=#ESM4Door] destPosition
+-- @param openmw.core#GameObject object
+-- @return openmw.util#Vector3
+
+---
+-- Destination rotation (only if a teleport door).
+-- @function [parent=#ESM4Door] destRotation
+-- @param openmw.core#GameObject object
+-- @return openmw.util#Transform
+
+---
+-- Destination cell (only if a teleport door).
+-- @function [parent=#ESM4Door] destCell
+-- @param openmw.core#GameObject object
+-- @return openmw.core#Cell
+
+---
+-- Returns the read-only @{#ESM4DoorRecord} of a door
+-- @function [parent=#ESM4Door] record
+-- @param #any objectOrRecordId
+-- @return #ESM4DoorRecord
+
+---
+-- Returns a read-only list of all @{#ESM4DoorRecord}s in the world database.
+-- @function [parent=#ESM4Door] records
+-- @return #list<#ESM4DoorRecord>
+
+---
+-- @type ESM4DoorRecord
+-- @field #string id Record id
+-- @field #string name Human-readable name
 -- @field #string model VFS path to the model
 
 return nil

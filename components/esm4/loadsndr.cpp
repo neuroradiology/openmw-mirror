@@ -27,15 +27,13 @@
 #include "loadsndr.hpp"
 
 #include <stdexcept>
-//#include <iostream> // FIXME: for debugging only
 
 #include "reader.hpp"
 //#include "writer.hpp"
 
 void ESM4::SoundReference::load(ESM4::Reader& reader)
 {
-    mFormId = reader.hdr().record.getFormId();
-    reader.adjustFormId(mFormId);
+    mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
 
     while (reader.getSubRecordHeader())
@@ -47,16 +45,13 @@ void ESM4::SoundReference::load(ESM4::Reader& reader)
                 reader.getZString(mEditorId);
                 break;
             case ESM4::SUB_CTDA:
-            {
                 reader.get(&mTargetCondition, 20);
                 reader.get(mTargetCondition.runOn);
                 reader.get(mTargetCondition.reference);
                 if (mTargetCondition.reference)
                     reader.adjustFormId(mTargetCondition.reference);
                 reader.skipSubRecordData(4); // unknown
-
                 break;
-            }
             case ESM4::SUB_GNAM:
                 reader.getFormId(mSoundCategory);
                 break;
@@ -73,16 +68,27 @@ void ESM4::SoundReference::load(ESM4::Reader& reader)
                 reader.get(mLoopInfo);
                 break;
             case ESM4::SUB_BNAM:
-                reader.get(mData);
-                break;
-            case ESM4::SUB_CNAM: // CRC32 hash
-            case ESM4::SUB_FNAM: // unknown
             {
-                // std::cout << "SNDR " << ESM::printName(subHdr.typeId) << " skipping..."
-                //<< subHdr.dataSize << std::endl;
-                reader.skipSubRecordData();
+                if (subHdr.dataSize == 6)
+                    reader.get(mData);
+                else if (subHdr.dataSize == 4)
+                    reader.getFormId(mBaseDescriptor);
+                else
+                    reader.skipSubRecordData();
                 break;
             }
+            case ESM4::SUB_CIS1:
+            case ESM4::SUB_CIS2:
+            case ESM4::SUB_CNAM: // CRC32 hash
+            case ESM4::SUB_DNAM: // FO4
+            case ESM4::SUB_FNAM: // unknown
+            case ESM4::SUB_INTV: // FO4
+            case ESM4::SUB_ITMC: // FO4
+            case ESM4::SUB_ITME: // FO4
+            case ESM4::SUB_ITMS: // FO4
+            case ESM4::SUB_NNAM: // FO4
+                reader.skipSubRecordData();
+                break;
             default:
                 throw std::runtime_error("ESM4::SNDR::load - Unknown subrecord " + ESM::printName(subHdr.typeId));
         }

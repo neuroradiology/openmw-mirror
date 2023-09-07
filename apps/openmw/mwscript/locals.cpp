@@ -9,7 +9,6 @@
 
 #include "../mwbase/environment.hpp"
 #include "../mwbase/scriptmanager.hpp"
-#include "../mwbase/world.hpp"
 
 #include "../mwworld/esmstore.hpp"
 
@@ -19,8 +18,7 @@ namespace MWScript
     {
         if (!mInitialised)
         {
-            const ESM::Script* script
-                = MWBase::Environment::get().getWorld()->getStore().get<ESM::Script>().find(scriptName);
+            const ESM::Script* script = MWBase::Environment::get().getESMStore()->get<ESM::Script>().find(scriptName);
 
             configure(*script);
         }
@@ -36,13 +34,13 @@ namespace MWScript
         if (mInitialised)
             return false;
 
-        const Locals* global
-            = MWBase::Environment::get().getScriptManager()->getGlobalScripts().getLocalsIfPresent(script.mId);
+        const GlobalScriptDesc* global
+            = MWBase::Environment::get().getScriptManager()->getGlobalScripts().getScriptIfPresent(script.mId);
         if (global)
         {
-            mShorts = global->mShorts;
-            mLongs = global->mLongs;
-            mFloats = global->mFloats;
+            mShorts = global->mLocals.mShorts;
+            mLongs = global->mLocals.mLongs;
+            mFloats = global->mLocals.mFloats;
         }
         else
         {

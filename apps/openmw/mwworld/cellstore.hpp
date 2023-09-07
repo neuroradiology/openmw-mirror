@@ -58,6 +58,7 @@ namespace ESM4
     class Reader;
     struct Cell;
     struct Reference;
+    struct ActorCharacter;
     struct Static;
     struct Light;
     struct Activator;
@@ -68,9 +69,14 @@ namespace ESM4
     struct Clothing;
     struct Container;
     struct Door;
+    struct Furniture;
     struct Ingredient;
     struct MiscItem;
+    struct Terminal;
+    struct Tree;
     struct Weapon;
+    struct Creature;
+    struct Npc;
 }
 
 namespace MWWorld
@@ -88,7 +94,8 @@ namespace MWWorld
         CellRefList<ESM4::Static>, CellRefList<ESM4::Light>, CellRefList<ESM4::Activator>, CellRefList<ESM4::Potion>,
         CellRefList<ESM4::Ammunition>, CellRefList<ESM4::Armor>, CellRefList<ESM4::Book>, CellRefList<ESM4::Clothing>,
         CellRefList<ESM4::Container>, CellRefList<ESM4::Door>, CellRefList<ESM4::Ingredient>,
-        CellRefList<ESM4::MiscItem>, CellRefList<ESM4::Weapon>>;
+        CellRefList<ESM4::Terminal>, CellRefList<ESM4::Tree>, CellRefList<ESM4::MiscItem>, CellRefList<ESM4::Weapon>,
+        CellRefList<ESM4::Furniture>, CellRefList<ESM4::Creature>, CellRefList<ESM4::Npc>>;
 
     /// \brief Mutable state of a cell
     class CellStore
@@ -128,13 +135,21 @@ namespace MWWorld
             mHasState = true;
             CellRefList<T>& list = get<T>();
             LiveCellRefBase* ret = &list.insert(*ref);
-            updateMergedRefs();
+            requestMergedRefsUpdate();
             return ret;
         }
 
         /// @param readerList The readers to use for loading of the cell on-demand.
-        CellStore(MWWorld::Cell cell, const MWWorld::ESMStore& store, ESM::ReadersCache& readers);
-        CellStore(CellStore&&);
+        CellStore(MWWorld::Cell&& cell, const MWWorld::ESMStore& store, ESM::ReadersCache& readers);
+
+        CellStore(const CellStore&) = delete;
+
+        CellStore(CellStore&&) = delete;
+
+        CellStore& operator=(const CellStore&) = delete;
+
+        CellStore& operator=(CellStore&&) = delete;
+
         ~CellStore();
 
         const MWWorld::Cell* getCell() const;
@@ -165,11 +180,6 @@ namespace MWWorld
 
         Ptr searchViaActorId(int id);
         ///< Will return an empty Ptr if cell is not loaded.
-
-        Ptr searchViaRefNum(const ESM::RefNum& refNum);
-        ///< Will return an empty Ptr if cell is not loaded. Does not check references in
-        /// containers.
-        /// @note Triggers CellStore hasState flag.
 
         float getWaterLevel() const;
 
@@ -203,6 +213,8 @@ namespace MWWorld
             if (mState != State_Loaded)
                 return false;
 
+            if (mMergedRefsNeedsUpdate)
+                updateMergedRefs();
             if (mMergedRefs.empty())
                 return true;
 
@@ -230,6 +242,9 @@ namespace MWWorld
             if (mState != State_Loaded)
                 return false;
 
+            if (mMergedRefsNeedsUpdate)
+                updateMergedRefs();
+
             for (unsigned int i = 0; i < mMergedRefs.size(); ++i)
             {
                 if (!isAccessible(mMergedRefs[i]->mData, mMergedRefs[i]->mRef))
@@ -252,6 +267,8 @@ namespace MWWorld
             if (mState != State_Loaded)
                 return false;
 
+            if (mMergedRefsNeedsUpdate)
+                updateMergedRefs();
             if (mMergedRefs.empty())
                 return true;
 
@@ -283,6 +300,7 @@ namespace MWWorld
         // NOTE: does not account for moved references
         // Should be phased out when we have const version of forEach
         inline const CellRefList<ESM::Door>& getReadOnlyDoors() const { return get<ESM::Door>(); }
+        inline const CellRefList<ESM4::Door>& getReadOnlyEsm4Doors() const { return get<ESM4::Door>(); }
         inline const CellRefList<ESM::Static>& getReadOnlyStatics() const { return get<ESM::Static>(); }
         inline const CellRefList<ESM4::Static>& getReadOnlyEsm4Statics() const { return get<ESM4::Static>(); }
 
@@ -311,15 +329,14 @@ namespace MWWorld
 
         /// @param callback to use for retrieving of additional CellStore objects by ID (required for resolving moved
         /// references)
-        void readReferences(
-            ESM::ESMReader& reader, const std::map<int, int>& contentFileMap, GetCellStoreCallback* callback);
+        void readReferences(ESM::ESMReader& reader, GetCellStoreCallback* callback);
 
         void respawn();
         ///< Check mLastRespawn and respawn references if necessary. This is a no-op if the cell is not loaded.
 
         Ptr getMovedActor(int actorId) const;
 
-        bool operator==(const CellStore& right) const;
+        Ptr getPtr(ESM::RefId id);
 
     private:
         friend struct CellStoreImp;
@@ -373,7 +390,8 @@ namespace MWWorld
 
         // Merged list of ref's currently in this cell - i.e. with added refs from mMovedHere, removed refs from
         // mMovedToAnotherCell
-        std::vector<LiveCellRefBase*> mMergedRefs;
+        mutable std::vector<LiveCellRefBase*> mMergedRefs;
+        mutable bool mMergedRefsNeedsUpdate = false;
 
         // Get the Ptr for the given ref which originated from this cell (possibly moved to another cell at this point).
         Ptr getCurrentPtr(MWWorld::LiveCellRefBase* ref);
@@ -382,7 +400,8 @@ namespace MWWorld
         void moveFrom(const MWWorld::Ptr& object, MWWorld::CellStore* from);
 
         /// Repopulate mMergedRefs.
-        void updateMergedRefs();
+        void requestMergedRefsUpdate();
+        void updateMergedRefs() const;
 
         // (item, max charge)
         typedef std::vector<std::pair<LiveCellRefBase*, float>> TRechargingItems;
@@ -404,7 +423,8 @@ namespace MWWorld
 
         void loadRefs();
 
-        void loadRef(const ESM4::Reference& ref, bool deleted);
+        void loadRef(const ESM4::Reference& ref);
+        void loadRef(const ESM4::ActorCharacter& ref);
         void loadRef(ESM::CellRef& ref, bool deleted, std::map<ESM::RefNum, ESM::RefId>& refNumToID);
         ///< Make case-adjustments to \a ref and insert it into the respective container.
         ///

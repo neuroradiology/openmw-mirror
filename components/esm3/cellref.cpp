@@ -1,11 +1,17 @@
 #include "cellref.hpp"
 
 #include <algorithm>
+#include <limits>
 
 #include <components/debug/debuglog.hpp>
 
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
+
+namespace
+{
+    constexpr int ZeroLock = std::numeric_limits<int>::max();
+}
 
 namespace ESM
 {
@@ -104,9 +110,13 @@ namespace ESM
                         getHTOrSkip(cellRef.mGoldValue);
                         break;
                     case fourCC("DODT"):
-                        getHTOrSkip(cellRef.mDoorDest);
                         if constexpr (load)
+                        {
+                            esm.getHT(cellRef.mDoorDest.pos, cellRef.mDoorDest.rot);
                             cellRef.mTeleport = true;
+                        }
+                        else
+                            esm.skipHTSized<24, ESM::Position>();
                         break;
                     case fourCC("DNAM"):
                         getHStringOrSkip(cellRef.mDestCell);
@@ -122,7 +132,7 @@ namespace ESM
                         break;
                     case fourCC("DATA"):
                         if constexpr (load)
-                            esm.getHTSized<24>(cellRef.mPos);
+                            esm.getHT(cellRef.mPos.pos, cellRef.mPos.rot);
                         else
                             esm.skipHTSized<24, decltype(cellRef.mPos)>();
                         break;
@@ -145,11 +155,12 @@ namespace ESM
 
             if constexpr (load)
             {
-                if (cellRef.mLockLevel == 0 && !cellRef.mKey.empty())
-                {
-                    cellRef.mLockLevel = UnbreakableLock;
-                    cellRef.mTrap = ESM::RefId();
-                }
+                if (esm.getFormatVersion() == DefaultFormatVersion) // loading a content file
+                    cellRef.mIsLocked = !cellRef.mKey.empty() || cellRef.mLockLevel > 0;
+                else
+                    cellRef.mIsLocked = cellRef.mLockLevel > 0;
+                if (cellRef.mLockLevel == ZeroLock)
+                    cellRef.mLockLevel = 0;
             }
         }
     }
@@ -217,13 +228,13 @@ namespace ESM
             esm.writeHNOCString("DNAM", mDestCell);
         }
 
-        if (!inInventory && mLockLevel != 0)
-        {
-            esm.writeHNT("FLTV", mLockLevel);
-        }
-
         if (!inInventory)
         {
+            int lockLevel = mLockLevel;
+            if (lockLevel == 0 && mIsLocked)
+                lockLevel = ZeroLock;
+            if (lockLevel != 0)
+                esm.writeHNT("FLTV", lockLevel);
             esm.writeHNOCRefId("KNAM", mKey);
             esm.writeHNOCRefId("TNAM", mTrap);
         }
@@ -251,6 +262,7 @@ namespace ESM
         mGoldValue = 1;
         mDestCell.clear();
         mLockLevel = 0;
+        mIsLocked = false;
         mKey = ESM::RefId();
         mTrap = ESM::RefId();
         mReferenceBlocked = -1;

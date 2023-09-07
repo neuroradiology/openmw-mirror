@@ -35,16 +35,14 @@ namespace MWClass
         int getItemMaxHealth(const MWWorld::ConstPtr& ptr) const override;
         ///< Return item max health or throw an exception, if class does not have item health
 
-        const ESM::RefId& getScript(const MWWorld::ConstPtr& ptr) const override;
+        ESM::RefId getScript(const MWWorld::ConstPtr& ptr) const override;
         ///< Return name of the script attached to ptr
 
         std::pair<std::vector<int>, bool> getEquipmentSlots(const MWWorld::ConstPtr& ptr) const override;
         ///< \return first: Return IDs of the slot this object can be equipped in; second: can object
         /// stay stacked when equipped?
 
-        int getEquipmentSkill(const MWWorld::ConstPtr& ptr) const override;
-        /// Return the index of the skill this item corresponds to when equipped or -1, if there is
-        /// no such skill.
+        ESM::RefId getEquipmentSkill(const MWWorld::ConstPtr& ptr) const override;
 
         int getValue(const MWWorld::ConstPtr& ptr) const override;
         ///< Return trade value of the object. Throws an exception, if the object can't be traded.
@@ -58,7 +56,7 @@ namespace MWClass
         const std::string& getInventoryIcon(const MWWorld::ConstPtr& ptr) const override;
         ///< Return name of inventory icon.
 
-        const ESM::RefId& getEnchantment(const MWWorld::ConstPtr& ptr) const override;
+        ESM::RefId getEnchantment(const MWWorld::ConstPtr& ptr) const override;
         ///< @return the enchantment ID if the object is enchanted, otherwise an empty string
 
         const ESM::RefId& applyEnchantment(const MWWorld::ConstPtr& ptr, const ESM::RefId& enchId, int enchCharge,

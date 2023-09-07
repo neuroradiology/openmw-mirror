@@ -149,8 +149,8 @@ namespace MWGui
 
         void pushGuiMode(GuiMode mode, const MWWorld::Ptr& arg) override;
         void pushGuiMode(GuiMode mode) override;
-        void popGuiMode(bool noSound = false) override;
-        void removeGuiMode(GuiMode mode, bool noSound = false) override; ///< can be anywhere in the stack
+        void popGuiMode() override;
+        void removeGuiMode(GuiMode mode) override; ///< can be anywhere in the stack
 
         void goToJail(int days) override;
 
@@ -160,8 +160,8 @@ namespace MWGui
         bool isGuiMode() const override;
 
         bool isConsoleMode() const override;
-
         bool isPostProcessorHudVisible() const override;
+        bool isInteractiveMessageBoxActive() const override;
 
         void toggleVisible(GuiWindow wnd) override;
 
@@ -239,14 +239,12 @@ namespace MWGui
         const MWWorld::Ptr& getSelectedEnchantItem() const override;
         void setSelectedWeapon(const MWWorld::Ptr& item) override;
         const MWWorld::Ptr& getSelectedWeapon() const override;
-        int getFontHeight() const override;
         void unsetSelectedSpell() override;
         void unsetSelectedWeapon() override;
 
         void updateConsoleObjectPtr(const MWWorld::Ptr& currentPtr, const MWWorld::Ptr& newPtr) override;
 
         void showCrosshair(bool show) override;
-        bool getSubtitlesEnabled() override;
 
         /// Turn visibility of HUD on or off
         bool toggleHud() override;
@@ -296,7 +294,7 @@ namespace MWGui
         void watchActor(const MWWorld::Ptr& ptr) override;
         MWWorld::Ptr getWatchedActor() const override;
 
-        void executeInConsole(const std::string& path) override;
+        void executeInConsole(const std::filesystem::path& path) override;
 
         void enableRest() override { mRestAllowed = true; }
         bool getRestEnabled() override;
@@ -389,6 +387,12 @@ namespace MWGui
 
         void asyncPrepareSaveMap() override;
 
+        // Used in Lua bindings
+        const std::vector<GuiMode>& getGuiModeStack() const override { return mGuiModes; }
+        void setDisabledByLua(std::string_view windowId, bool disabled) override;
+        std::vector<std::string_view> getAllWindowIds() const override;
+        std::vector<std::string_view> getAllowedWindowIds(GuiMode mode) const override;
+
     private:
         unsigned int mOldUpdateMask;
         unsigned int mOldCullMask;
@@ -453,16 +457,15 @@ namespace MWGui
 
         std::vector<std::unique_ptr<WindowBase>> mWindows;
 
+        // Mapping windowId -> Window; used by Lua bindings.
+        std::map<std::string_view, WindowBase*> mLuaIdToWindow;
+
         Translation::Storage& mTranslationDataStorage;
 
         std::unique_ptr<CharacterCreation> mCharGen;
 
         MyGUI::Widget* mInputBlocker;
 
-        bool mCrosshairEnabled;
-        bool mSubtitlesEnabled;
-        bool mHitFaderEnabled;
-        bool mWerewolfOverlayEnabled;
         bool mHudEnabled;
         bool mCursorVisible;
         bool mCursorActive;
@@ -485,9 +488,6 @@ namespace MWGui
             void update(bool visible);
 
             std::vector<WindowBase*> mWindows;
-
-            ESM::RefId mCloseSound;
-            ESM::RefId mOpenSound;
         };
         // Defines the windows that should be shown in a particular GUI mode.
         std::map<GuiMode, GuiModeState> mGuiModeStates;
@@ -514,8 +514,6 @@ namespace MWGui
         void updateVisible(); // Update visibility of all windows based on mode, shown and allowed settings
 
         void updateMap();
-
-        int mShowOwned;
 
         ToUTF8::FromType mEncoding;
 

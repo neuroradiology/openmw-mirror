@@ -75,13 +75,6 @@ namespace
         return sqrDistance(osg::Vec2f(lhs.x(), lhs.y()), osg::Vec2f(rhs.x(), rhs.y()));
     }
 
-    float getPathStepSize(const MWWorld::ConstPtr& actor)
-    {
-        const auto world = MWBase::Environment::get().getWorld();
-        const auto realHalfExtents = world->getHalfExtents(actor);
-        return 2 * std::max(realHalfExtents.x(), realHalfExtents.y());
-    }
-
     float getHeight(const MWWorld::ConstPtr& actor)
     {
         const auto world = MWBase::Environment::get().getWorld();
@@ -189,14 +182,14 @@ namespace MWMechanics
     {
         const auto pathgrid = pathgridGraph.getPathgrid();
 
-        // Refer to AiWander reseach topic on openmw forums for some background.
+        // Refer to AiWander research topic on openmw forums for some background.
         // Maybe there is no pathgrid for this cell.  Just go to destination and let
         // physics take care of any blockages.
         if (!pathgrid || pathgrid->mPoints.empty())
             return;
 
         // NOTE: getClosestPoint expects local coordinates
-        Misc::CoordinateConverter converter(*mCell->getCell());
+        const Misc::CoordinateConverter converter = Misc::makeCoordinateConverter(*mCell->getCell());
 
         // NOTE: It is possible that getClosestPoint returns a pathgrind point index
         //       that is unreachable in some situations. e.g. actor is standing
@@ -439,10 +432,9 @@ namespace MWMechanics
         PathType pathType, std::back_insert_iterator<std::deque<osg::Vec3f>> out)
     {
         const auto world = MWBase::Environment::get().getWorld();
-        const auto stepSize = getPathStepSize(actor);
         const auto navigator = world->getNavigator();
         const auto status = DetourNavigator::findPath(
-            *navigator, agentBounds, stepSize, startPoint, endPoint, flags, areaCosts, endTolerance, out);
+            *navigator, agentBounds, startPoint, endPoint, flags, areaCosts, endTolerance, out);
 
         if (pathType == PathType::Partial && status == DetourNavigator::Status::PartialPath)
             return DetourNavigator::Status::Success;
@@ -456,47 +448,6 @@ namespace MWMechanics
         }
 
         return status;
-    }
-
-    void PathFinder::buildPathByNavMeshToNextPoint(const MWWorld::ConstPtr& actor,
-        const DetourNavigator::AgentBounds& agentBounds, const DetourNavigator::Flags flags,
-        const DetourNavigator::AreaCosts& areaCosts)
-    {
-        if (mPath.empty())
-            return;
-
-        const auto stepSize = getPathStepSize(actor);
-        const auto startPoint = actor.getRefData().getPosition().asVec3();
-
-        if (sqrDistanceIgnoreZ(mPath.front(), startPoint) <= 4 * stepSize * stepSize)
-            return;
-
-        const auto navigator = MWBase::Environment::get().getWorld()->getNavigator();
-        std::deque<osg::Vec3f> prePath;
-        auto prePathInserter = std::back_inserter(prePath);
-        const float endTolerance = 0;
-        const auto status = DetourNavigator::findPath(*navigator, agentBounds, stepSize, startPoint, mPath.front(),
-            flags, areaCosts, endTolerance, prePathInserter);
-
-        if (status == DetourNavigator::Status::NavMeshNotFound)
-            return;
-
-        if (status != DetourNavigator::Status::Success)
-        {
-            Log(Debug::Debug) << "Build path by navigator error: \"" << DetourNavigator::getMessage(status)
-                              << "\" for \"" << actor.getClass().getName(actor) << "\" (" << actor.getBase()
-                              << ") from " << startPoint << " to " << mPath.front() << " with flags ("
-                              << DetourNavigator::WriteFlags{ flags } << ")";
-            return;
-        }
-
-        while (!prePath.empty() && sqrDistanceIgnoreZ(prePath.front(), startPoint) < stepSize * stepSize)
-            prePath.pop_front();
-
-        while (!prePath.empty() && sqrDistanceIgnoreZ(prePath.back(), mPath.front()) < stepSize * stepSize)
-            prePath.pop_back();
-
-        std::copy(prePath.rbegin(), prePath.rend(), std::front_inserter(mPath));
     }
 
     void PathFinder::buildLimitedPath(const MWWorld::ConstPtr& actor, const osg::Vec3f& startPoint,

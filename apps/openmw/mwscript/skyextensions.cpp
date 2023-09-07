@@ -5,6 +5,7 @@
 #include <components/compiler/opcodes.hpp>
 
 #include <components/esm3/loadregn.hpp>
+#include <components/interpreter/context.hpp>
 #include <components/interpreter/interpreter.hpp>
 #include <components/interpreter/opcodes.hpp>
 #include <components/interpreter/runtime.hpp>
@@ -13,8 +14,6 @@
 #include "../mwbase/world.hpp"
 
 #include "../mwworld/esmstore.hpp"
-
-#include "interpretercontext.hpp"
 
 namespace MWScript
 {
@@ -87,8 +86,7 @@ namespace MWScript
                 Interpreter::Type_Integer id = runtime[0].mInteger;
                 runtime.pop();
 
-                const ESM::Region* reg
-                    = MWBase::Environment::get().getWorld()->getStore().get<ESM::Region>().search(region);
+                const ESM::Region* reg = MWBase::Environment::get().getESMStore()->get<ESM::Region>().search(region);
                 if (reg)
                     MWBase::Environment::get().getWorld()->changeWeather(region, id);
                 else

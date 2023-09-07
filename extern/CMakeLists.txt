@@ -18,7 +18,6 @@ macro(FetchContent_MakeAvailableExcludeFromAll)
 endmacro()
 
 if(NOT OPENMW_USE_SYSTEM_BULLET)
-    cmake_minimum_required(VERSION 3.11) # for FetchContent
 
     set(BUILD_BULLET3 OFF CACHE BOOL "")
     set(BUILD_EXTRAS OFF CACHE BOOL "")
@@ -63,7 +62,6 @@ if(NOT OPENMW_USE_SYSTEM_BULLET)
 endif()
 
 if(NOT OPENMW_USE_SYSTEM_MYGUI)
-    cmake_minimum_required(VERSION 3.11) # for FetchContent
 
     set(MYGUI_RENDERSYSTEM 4 CACHE STRING "")
     set(MYGUI_DISABLE_PLUGINS TRUE CACHE BOOL "")
@@ -71,21 +69,16 @@ if(NOT OPENMW_USE_SYSTEM_MYGUI)
     set(MYGUI_BUILD_PLUGINS OFF CACHE BOOL "")
     set(MYGUI_BUILD_TOOLS OFF CACHE BOOL "")
 
-    # We appear to be using some obsolete properties in the XML.
-    # See https://gitlab.com/OpenMW/openmw/-/issues/5896
-    set(MYGUI_DONT_USE_OBSOLETE OFF CACHE BOOL "")
-
     if(MYGUI_STATIC)
         set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
     else()
         set(BUILD_SHARED_LIBS ON CACHE BOOL "" FORCE)
     endif()
 
-    # master on 13 Mar 2021
     include(FetchContent)
     FetchContent_Declare(mygui
-        URL https://github.com/MyGUI/mygui/archive/59c1388b942721887d18743ada15f1906ff11a1f.zip
-        URL_HASH SHA512=56b112b261fdc4c9b782de8ef8a9d239af3a75b8cfaa617daecc77c38ecd6521624cf5c17e6ac839b0870be5c31608d4f2a1574165d9d049f14f9e6ae03a8f98
+        URL https://github.com/MyGUI/mygui/archive/refs/tags/MyGUI3.4.2.zip
+        URL_HASH SHA512=d15de716102237ca55b952c2ab52f84b91766332a0357a50b17c20cf2f168666ddaab52d088d7bb8f713ad0fc27e19d74e6ae2673f310a8f60a3b5754f0a0ba7
         SOURCE_DIR fetched/mygui
     )
     FetchContent_MakeAvailableExcludeFromAll(mygui)
@@ -95,7 +88,6 @@ if(NOT OPENMW_USE_SYSTEM_MYGUI)
 endif()
 
 if(NOT OPENMW_USE_SYSTEM_OSG)
-    cmake_minimum_required(VERSION 3.11) # for FetchContent
 
     set(BUILD_OSG_APPLICATIONS OFF CACHE BOOL "")
     set(BUILD_OSG_DEPRECATED_SERIALIZERS OFF CACHE BOOL "")
@@ -112,9 +104,9 @@ if(NOT OPENMW_USE_SYSTEM_OSG)
     set(BUILD_OSG_PLUGIN_PNG ON CACHE BOOL "")
     set(BUILD_OSG_PLUGIN_TGA ON CACHE BOOL "")
 
-    set(OSG_USE_FLOAT_MATRIX ON CACHE BOOL "")
-    set(OSG_USE_FLOAT_PLANE ON CACHE BOOL "")
-    set(OSG_USE_FLOAT_QUAT ON CACHE BOOL "")
+    set(OSG_USE_FLOAT_MATRIX OFF CACHE BOOL "")
+    set(OSG_USE_FLOAT_PLANE OFF CACHE BOOL "")
+    set(OSG_USE_FLOAT_QUAT OFF CACHE BOOL "")
 
     set(OPENGL_PROFILE "GL2" CACHE STRING "")
 
@@ -213,7 +205,6 @@ endif()
 add_subdirectory(smhasher)
 
 if (BUILD_BENCHMARKS AND NOT OPENMW_USE_SYSTEM_BENCHMARK)
-    cmake_minimum_required(VERSION 3.11)
 
     set(BENCHMARK_ENABLE_TESTING OFF)
     set(BENCHMARK_ENABLE_INSTALL OFF)
@@ -243,7 +234,7 @@ if (NOT OPENMW_USE_SYSTEM_YAML_CPP)
     )
     FetchContent_MakeAvailableExcludeFromAll(yaml-cpp)
 
-    if (CMAKE_VERSION VERSION_GREATER_EQUAL 3.16 AND MSVC)
+    if (MSVC)
         target_precompile_headers(yaml-cpp PRIVATE <algorithm>)
     endif()
 endif()
@@ -304,7 +295,6 @@ if (NOT OPENMW_USE_SYSTEM_ICU)
 endif()
 
 if ((BUILD_UNITTESTS OR BUILD_OPENCS_TESTS) AND NOT OPENMW_USE_SYSTEM_GOOGLETEST)
-    cmake_minimum_required(VERSION 3.11)
 
     include(FetchContent)
     FetchContent_Declare(googletest

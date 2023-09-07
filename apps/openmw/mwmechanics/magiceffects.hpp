@@ -2,14 +2,19 @@
 #define GAME_MWMECHANICS_MAGICEFFECTS_H
 
 #include <map>
+#include <optional>
 #include <string>
+
+#include <components/esm/refid.hpp>
 
 namespace ESM
 {
+    struct Attribute;
     struct ENAMstruct;
     struct EffectList;
     struct MagicEffect;
     struct MagicEffects;
+    struct Skill;
 }
 
 namespace MWMechanics
@@ -17,11 +22,11 @@ namespace MWMechanics
     struct EffectKey
     {
         int mId;
-        int mArg; // skill or ability
+        ESM::RefId mArg; // skill or ability
 
         EffectKey();
 
-        EffectKey(int id, int arg = -1)
+        EffectKey(int id, ESM::RefId arg = {})
             : mId(id)
             , mArg(arg)
         {
@@ -104,14 +109,16 @@ namespace MWMechanics
         /// Copy Modifier values from \a effects, but keep original mBase values.
         void setModifiers(const MagicEffects& effects);
 
-        EffectParam get(const EffectKey& key) const;
+        EffectParam getOrDefault(const EffectKey& key) const;
+        std::optional<EffectParam> get(const EffectKey& key) const;
         ///< This function can safely be used for keys that are not present.
 
         static MagicEffects diff(const MagicEffects& prev, const MagicEffects& now);
         ///< Return changes from \a prev to \a now.
     };
 
-    std::string getMagicEffectString(const ESM::MagicEffect& effect, int attributeArg, int skillArg);
+    std::string getMagicEffectString(
+        const ESM::MagicEffect& effect, const ESM::Attribute* attribute, const ESM::Skill* skill);
 }
 
 #endif

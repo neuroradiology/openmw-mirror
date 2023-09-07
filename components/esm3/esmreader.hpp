@@ -1,10 +1,13 @@
 #ifndef OPENMW_ESM_READER_H
 #define OPENMW_ESM_READER_H
 
+#include <array>
 #include <cstdint>
 #include <filesystem>
 #include <istream>
+#include <map>
 #include <memory>
+#include <type_traits>
 #include <vector>
 
 #include <components/to_utf8/to_utf8.hpp>
@@ -15,6 +18,27 @@
 
 namespace ESM
 {
+    template <class T>
+    struct GetArray
+    {
+        using type = void;
+    };
+    template <class T, size_t N>
+    struct GetArray<std::array<T, N>>
+    {
+        using type = T;
+    };
+    template <class T, size_t N>
+    struct GetArray<T[N]>
+    {
+        using type = T;
+    };
+
+    template <class T>
+    inline constexpr bool IsReadable
+        = std::is_arithmetic_v<T> || std::is_enum_v<T> || IsReadable<typename GetArray<T>::type>;
+    template <>
+    inline constexpr bool IsReadable<void> = false;
 
     class ReadersCache;
 
@@ -90,6 +114,13 @@ namespace ESM
         void resolveParentFileIndices(ReadersCache& readers);
         const std::vector<int>& getParentFileIndices() const { return mCtx.parentFileIndices; }
 
+        // Used only when loading saves to adjust FormIds if load order was changes.
+        void setContentFileMapping(const std::map<int, int>* mapping) { mContentFileMapping = mapping; }
+        const std::map<int, int>* getContentFileMapping();
+
+        // Returns false if content file not found.
+        bool applyContentFileMapping(FormId& id);
+
         /*************************************************************************
          *
          *  Medium-level reading shortcuts
@@ -100,19 +131,28 @@ namespace ESM
         ESM::RefId getCellId();
 
         // Read data of a given type, stored in a subrecord of a given name
-        template <typename X>
+        template <typename X, typename = std::enable_if_t<IsReadable<X>>>
         void getHNT(X& x, NAME name)
         {
+            getHNTSized<sizeof(X)>(x, name);
+        }
+
+        template <class... Args>
+        void getHNT(NAME name, Args&... args)
+        {
+            constexpr size_t size = (0 + ... + sizeof(Args));
             getSubNameIs(name);
-            getHT(x);
+            getSubHeader();
+            if (mCtx.leftSub != size)
+                reportSubSizeMismatch(size, mCtx.leftSub);
+            (getT(args), ...);
         }
 
         // Optional version of getHNT
-        template <typename X>
+        template <typename X, typename = std::enable_if_t<IsReadable<X>>>
         void getHNOT(X& x, NAME name)
         {
-            if (isNextSub(name))
-                getHT(x);
+            getHNOTSized<sizeof(X)>(x, name);
         }
 
         // Version with extra size checking, to make sure the compiler
@@ -120,34 +160,32 @@ namespace ESM
         template <std::size_t size, typename X>
         void getHNTSized(X& x, NAME name)
         {
-            static_assert(sizeof(X) == size);
-            getHNT(x, name);
+            getSubNameIs(name);
+            getHTSized<size>(x);
         }
 
         template <std::size_t size, typename X>
         void getHNOTSized(X& x, NAME name)
         {
-            static_assert(sizeof(X) == size);
-            getHNOT(x, name);
+            if (isNextSub(name))
+                getHTSized<size>(x);
         }
 
         // Get data of a given type/size, including subrecord header
-        template <typename X>
-        void getHT(X& x)
+        template <class... Args>
+        void getHT(Args&... args)
         {
+            constexpr size_t size = (0 + ... + sizeof(Args));
             getSubHeader();
-            if (mCtx.leftSub != sizeof(X))
-                reportSubSizeMismatch(sizeof(X), mCtx.leftSub);
-            getT(x);
+            if (mCtx.leftSub != size)
+                reportSubSizeMismatch(size, mCtx.leftSub);
+            (getT(args), ...);
         }
 
-        template <typename T>
+        template <typename T, typename = std::enable_if_t<IsReadable<T>>>
         void skipHT()
         {
-            getSubHeader();
-            if (mCtx.leftSub != sizeof(T))
-                reportSubSizeMismatch(sizeof(T), mCtx.leftSub);
-            skipT<T>();
+            skipHTSized<sizeof(T), T>();
         }
 
         // Version with extra size checking, to make sure the compiler
@@ -155,15 +193,27 @@ namespace ESM
         template <std::size_t size, typename X>
         void getHTSized(X& x)
         {
-            static_assert(sizeof(X) == size);
-            getHT(x);
+            getSubHeader();
+            if (mCtx.leftSub != size)
+                reportSubSizeMismatch(size, mCtx.leftSub);
+            getTSized<size>(x);
         }
 
         template <std::size_t size, typename T>
         void skipHTSized()
         {
             static_assert(sizeof(T) == size);
-            skipHT<T>();
+            getSubHeader();
+            if (mCtx.leftSub != size)
+                reportSubSizeMismatch(size, mCtx.leftSub);
+            skip(size);
+        }
+
+        template <std::size_t size, typename X>
+        void getTSized(X& x)
+        {
+            static_assert(sizeof(X) == size);
+            getExact(&x, size);
         }
 
         // Read a string by the given name if it is the next record.
@@ -266,13 +316,13 @@ namespace ESM
          *
          *************************************************************************/
 
-        template <typename X>
+        template <typename X, typename = std::enable_if_t<IsReadable<X>>>
         void getT(X& x)
         {
             getExact(&x, sizeof(X));
         }
 
-        template <typename T>
+        template <typename T, typename = std::enable_if_t<IsReadable<T>>>
         void skipT()
         {
             skip(sizeof(T));
@@ -283,7 +333,7 @@ namespace ESM
             mEsm->read(static_cast<char*>(x), static_cast<std::streamsize>(size));
         }
 
-        void getName(NAME& name) { getT(name); }
+        void getName(NAME& name) { getTSized<4>(name); }
         void getUint(uint32_t& u) { getT(u); }
 
         std::string getMaybeFixedStringSize(std::size_t size);
@@ -312,7 +362,7 @@ namespace ESM
         void setEncoder(ToUTF8::Utf8Encoder* encoder) { mEncoder = encoder; }
 
         /// Get record flags of last record
-        unsigned int getRecordFlags() { return mRecordFlags; }
+        uint32_t getRecordFlags() { return mRecordFlags; }
 
         size_t getFileSize() const { return mFileSize; }
 
@@ -330,7 +380,7 @@ namespace ESM
 
         ESM_Context mCtx;
 
-        unsigned int mRecordFlags;
+        uint32_t mRecordFlags;
 
         // Special file signifier (see SpecialFile enum above)
 
@@ -342,6 +392,8 @@ namespace ESM
         ToUTF8::Utf8Encoder* mEncoder;
 
         size_t mFileSize;
+
+        const std::map<int, int>* mContentFileMapping = nullptr;
     };
 }
 #endif

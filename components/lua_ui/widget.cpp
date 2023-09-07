@@ -73,7 +73,11 @@ namespace LuaUi
         w->eventMouseButtonPressed.clear();
         w->eventMouseButtonReleased.clear();
         w->eventMouseMove.clear();
+#if MYGUI_VERSION <= MYGUI_DEFINE_VERSION(3, 4, 2)
         w->eventMouseDrag.m_event.clear();
+#else
+        w->eventMouseDrag.clear();
+#endif
 
         w->eventMouseSetFocus.clear();
         w->eventMouseLostFocus.clear();
@@ -262,7 +266,7 @@ namespace LuaUi
             mOnCoordChange.value()(this, newCoord);
     }
 
-    void WidgetExtension::setProperties(sol::object props)
+    void WidgetExtension::setProperties(const sol::object& props)
     {
         mProperties = props;
         updateProperties();

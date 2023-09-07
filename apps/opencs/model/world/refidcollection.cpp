@@ -658,7 +658,7 @@ int CSMWorld::RefIdCollection::getIndex(const ESM::RefId& id) const
     int index = searchId(id);
 
     if (index == -1)
-        throw std::runtime_error("invalid ID: " + id.toDebugString());
+        throw std::runtime_error("ID is not found in RefId collection: " + id.toDebugString());
 
     return index;
 }
@@ -744,7 +744,9 @@ void CSMWorld::RefIdCollection::cloneRecord(
     const ESM::RefId& origin, const ESM::RefId& destination, const CSMWorld::UniversalId::Type type)
 {
     std::unique_ptr<RecordBase> newRecord = mData.getRecord(mData.searchId(origin)).modifiedCopy();
-    mAdapters.find(type)->second->setId(*newRecord, destination.getRefIdString());
+    auto adapter = mAdapters.find(type);
+    assert(adapter != mAdapters.end());
+    adapter->second->setId(*newRecord, destination.getRefIdString());
     mData.insertRecord(std::move(newRecord), type, destination);
 }
 

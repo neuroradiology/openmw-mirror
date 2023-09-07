@@ -27,15 +27,13 @@
 #include "loadlvln.hpp"
 
 #include <stdexcept>
-//#include <iostream> // FIXME: testing only
 
 #include "reader.hpp"
 //#include "writer.hpp"
 
 void ESM4::LevelledNpc::load(ESM4::Reader& reader)
 {
-    mFormId = reader.hdr().record.getFormId();
-    reader.adjustFormId(mFormId);
+    mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
     // std::uint32_t esmVer = reader.esmVersion(); // currently unused
 
@@ -93,12 +91,15 @@ void ESM4::LevelledNpc::load(ESM4::Reader& reader)
             }
             case ESM4::SUB_COED: // owner
             case ESM4::SUB_OBND: // object bounds
-            case ESM4::SUB_MODT: // model texture data
-            {
-                // std::cout << "LVLN " << ESM::printName(subHdr.typeId) << " skipping..." << std::endl;
+            case ESM4::SUB_MODT: // Model data
+            case ESM4::SUB_MODC:
+            case ESM4::SUB_MODS:
+            case ESM4::SUB_MODF: // Model data end
+            case ESM4::SUB_LLKC: // FO4
+            case ESM4::SUB_LVLG: // FO4
+            case ESM4::SUB_LVLM: // FO4
                 reader.skipSubRecordData();
                 break;
-            }
             default:
                 throw std::runtime_error("ESM4::LVLN::load - Unknown subrecord " + ESM::printName(subHdr.typeId));
         }

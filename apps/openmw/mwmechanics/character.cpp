@@ -19,6 +19,8 @@
 
 #include "character.hpp"
 
+#include <array>
+
 #include <components/esm/records.hpp>
 #include <components/misc/mathutil.hpp>
 #include <components/misc/resourcehelpers.hpp>
@@ -26,7 +28,7 @@
 #include <components/misc/strings/algorithm.hpp>
 #include <components/misc/strings/conversion.hpp>
 
-#include <components/settings/settings.hpp>
+#include <components/settings/values.hpp>
 
 #include <components/sceneutil/positionattitudetransform.hpp>
 
@@ -284,8 +286,11 @@ namespace
         if (fallHeight >= fallDistanceMin)
         {
             const float acrobaticsSkill = static_cast<float>(ptr.getClass().getSkill(ptr, ESM::Skill::Acrobatics));
-            const float jumpSpellBonus
-                = ptr.getClass().getCreatureStats(ptr).getMagicEffects().get(ESM::MagicEffect::Jump).getMagnitude();
+            const float jumpSpellBonus = ptr.getClass()
+                                             .getCreatureStats(ptr)
+                                             .getMagicEffects()
+                                             .getOrDefault(ESM::MagicEffect::Jump)
+                                             .getMagnitude();
             const float fallAcroBase = store.find("fFallAcroBase")->mValue.getFloat();
             const float fallAcroMult = store.find("fFallAcroMult")->mValue.getFloat();
             const float fallDistanceBase = store.find("fFallDistanceBase")->mValue.getFloat();
@@ -610,7 +615,7 @@ namespace MWMechanics
         else
             groupName += oneHandFallback;
 
-        // Special case for crossbows - we shouls apply 1h animations a fallback only for lower body
+        // Special case for crossbows - we should apply 1h animations a fallback only for lower body
         if (mWeaponType == ESM::Weapon::MarksmanCrossbow && blendMask != nullptr)
             *blendMask = MWRender::Animation::BlendMask_LowerBody;
 
@@ -1025,7 +1030,7 @@ namespace MWMechanics
                 }
             }
 
-            const auto& sound = charClass.getSoundIdFromSndGen(mPtr, soundgen);
+            const ESM::RefId sound = charClass.getSoundIdFromSndGen(mPtr, soundgen);
             if (!sound.empty())
             {
                 MWBase::SoundManager* sndMgr = MWBase::Environment::get().getSoundManager();
@@ -1110,8 +1115,12 @@ namespace MWMechanics
                 }
                 ++hitKey;
             }
-            if (!hasHitKey && mAttackStrength != -1.f)
+            if (!hasHitKey)
             {
+                // State update doesn't expect the start key to be the hit key,
+                // so we have to do this early.
+                prepareHit();
+
                 if (groupname == "attack1" || groupname == "swimattack1")
                     charClass.hit(
                         mPtr, mAttackStrength, ESM::Weapon::AT_Chop, mAttackVictim, mAttackHitPos, mAttackSuccess);
@@ -1121,7 +1130,6 @@ namespace MWMechanics
                 else if (groupname == "attack3" || groupname == "swimattack3")
                     charClass.hit(
                         mPtr, mAttackStrength, ESM::Weapon::AT_Thrust, mAttackVictim, mAttackHitPos, mAttackSuccess);
-                mAttackStrength = -1.f;
             }
         }
         else if (action == "shoot attach")
@@ -1212,6 +1220,25 @@ namespace MWMechanics
 
         return std::clamp(
             (mAnimation->getCurrentTime(mCurrentWeapon) - minAttackTime) / (maxAttackTime - minAttackTime), 0.f, 1.f);
+    }
+
+    void CharacterController::prepareHit()
+    {
+        if (mAttackStrength != -1.f)
+            return;
+
+        auto& prng = MWBase::Environment::get().getWorld()->getPrng();
+        mAttackStrength = calculateWindUp();
+        if (mAttackStrength == -1.f)
+            mAttackStrength = std::min(1.f, 0.1f + Misc::Rng::rollClosedProbability(prng));
+        ESM::WeaponType::Class weapclass = getWeaponType(mWeaponType)->mWeaponClass;
+        if (weapclass != ESM::WeaponType::Ranged && weapclass != ESM::WeaponType::Thrown)
+        {
+            mAttackSuccess = mPtr.getClass().evaluateHit(mPtr, mAttackVictim, mAttackHitPos);
+            if (!mAttackSuccess)
+                mAttackStrength = 0.f;
+            playSwishSound();
+        }
     }
 
     bool CharacterController::updateWeaponState()
@@ -1485,7 +1512,7 @@ namespace MWMechanics
                             = MWBase::Environment::get().getWindowManager()->getSelectedSpell();
                         stats.getSpells().setSelectedSpell(selectedSpell);
                     }
-                    const ESM::RefId* spellid = &stats.getSpells().getSelectedSpell();
+                    ESM::RefId spellid = stats.getSpells().getSelectedSpell();
                     bool isMagicItem = false;
 
                     // Play hand VFX and allow castSpell use (assuming an animation is going to be played) if
@@ -1495,20 +1522,18 @@ namespace MWMechanics
                         spellCastResult = world->startSpellCast(mPtr);
                     mCanCast = spellCastResult == MWWorld::SpellCastState::Success;
 
-                    if (spellid->empty() && cls.hasInventoryStore(mPtr))
+                    if (spellid.empty() && cls.hasInventoryStore(mPtr))
                     {
                         MWWorld::InventoryStore& inv = cls.getInventoryStore(mPtr);
                         if (inv.getSelectedEnchantItem() != inv.end())
                         {
                             const MWWorld::Ptr& enchantItem = *inv.getSelectedEnchantItem();
-                            spellid = &enchantItem.getClass().getEnchantment(enchantItem);
+                            spellid = enchantItem.getClass().getEnchantment(enchantItem);
                             isMagicItem = true;
                         }
                     }
 
-                    static const bool useCastingAnimations
-                        = Settings::Manager::getBool("use magic item animations", "Game");
-                    if (isMagicItem && !useCastingAnimations)
+                    if (isMagicItem && !Settings::game().mUseMagicItemAnimations)
                     {
                         world->breakInvisibility(mPtr);
                         // Enchanted items by default do not use casting animations
@@ -1520,7 +1545,7 @@ namespace MWMechanics
                     }
                     // Play the spellcasting animation/VFX if the spellcasting was successful or failed due to
                     // insufficient magicka. Used up powers are exempt from this from some reason.
-                    else if (!spellid->empty() && spellCastResult != MWWorld::SpellCastState::PowerAlreadyUsed)
+                    else if (!spellid.empty() && spellCastResult != MWWorld::SpellCastState::PowerAlreadyUsed)
                     {
                         world->breakInvisibility(mPtr);
                         MWMechanics::CastSpell cast(mPtr, {}, false, mCastingManualSpell);
@@ -1529,13 +1554,13 @@ namespace MWMechanics
                         const MWWorld::ESMStore& store = world->getStore();
                         if (isMagicItem)
                         {
-                            const ESM::Enchantment* enchantment = store.get<ESM::Enchantment>().find(*spellid);
+                            const ESM::Enchantment* enchantment = store.get<ESM::Enchantment>().find(spellid);
                             effects = &enchantment->mEffects.mList;
                             cast.playSpellCastingEffects(enchantment);
                         }
                         else
                         {
-                            const ESM::Spell* spell = store.get<ESM::Spell>().find(*spellid);
+                            const ESM::Spell* spell = store.get<ESM::Spell>().find(spellid);
                             effects = &spell->mEffects.mList;
                             cast.playSpellCastingEffects(spell);
                         }
@@ -1616,7 +1641,7 @@ namespace MWMechanics
                             mAttackType = "shoot";
                         else if (mPtr == getPlayer())
                         {
-                            if (Settings::Manager::getBool("best attack", "Game"))
+                            if (Settings::game().mBestAttack)
                             {
                                 if (!mWeapon.isEmpty() && mWeapon.getType() == ESM::Weapon::sRecordId)
                                 {
@@ -1638,8 +1663,6 @@ namespace MWMechanics
                         stopKey = mAttackType + " max attack";
                     }
 
-                    mAnimation->play(mCurrentWeapon, priorityWeapon, MWRender::Animation::BlendMask_All, false,
-                        weapSpeed, startKey, stopKey, 0.0f, 0);
                     mUpperBodyState = UpperBodyState::AttackWindUp;
 
                     // Reset the attack results when the attack starts.
@@ -1648,6 +1671,9 @@ namespace MWMechanics
                     mAttackSuccess = false;
                     mAttackVictim = MWWorld::Ptr();
                     mAttackHitPos = osg::Vec3f();
+
+                    mAnimation->play(mCurrentWeapon, priorityWeapon, MWRender::Animation::BlendMask_All, false,
+                        weapSpeed, startKey, stopKey, 0.0f, 0);
                 }
             }
 
@@ -1685,18 +1711,11 @@ namespace MWMechanics
                         sndMgr->playSound3D(target, ESM::RefId::stringRefId(resultSound), 1.0f, 1.0f);
                 }
             }
+            // Evaluate the attack results and play the swish sound.
+            // Attack animations with no hit key do this earlier.
             else
             {
-                mAttackStrength = calculateWindUp();
-                if (mAttackStrength == -1.f)
-                    mAttackStrength = std::min(1.f, 0.1f + Misc::Rng::rollClosedProbability(prng));
-                if (weapclass != ESM::WeaponType::Ranged && weapclass != ESM::WeaponType::Thrown)
-                {
-                    mAttackSuccess = cls.evaluateHit(mPtr, mAttackVictim, mAttackHitPos);
-                    if (!mAttackSuccess)
-                        mAttackStrength = 0.f;
-                    playSwishSound();
-                }
+                prepareHit();
             }
 
             if (mWeaponType == ESM::Weapon::PickProbe || isRandomAttackAnimation(mCurrentWeapon))
@@ -1835,7 +1854,7 @@ namespace MWMechanics
                 mAnimation->disable(mAnimQueue.front().mGroup);
                 mAnimQueue.pop_front();
 
-                bool loopfallback = (mAnimQueue.front().mGroup.compare(0, 4, "idle") == 0);
+                bool loopfallback = mAnimQueue.front().mGroup.starts_with("idle");
                 mAnimation->play(mAnimQueue.front().mGroup, Priority_Default, MWRender::Animation::BlendMask_All, false,
                     1.0f, "start", "stop", 0.0f, mAnimQueue.front().mLoopCount, loopfallback);
             }
@@ -1861,13 +1880,18 @@ namespace MWMechanics
 
         float scale = mPtr.getCellRef().getScale();
 
-        static const bool normalizeSpeed = Settings::Manager::getBool("normalise race speed", "Game");
-        if (!normalizeSpeed && mPtr.getClass().isNpc())
+        if (!Settings::game().mNormaliseRaceSpeed && cls.isNpc())
         {
             const ESM::NPC* npc = mPtr.get<ESM::NPC>()->mBase;
             const ESM::Race* race = world->getStore().get<ESM::Race>().find(npc->mRace);
             float weight = npc->isMale() ? race->mData.mWeight.mMale : race->mData.mWeight.mFemale;
             scale *= weight;
+        }
+
+        if (cls.isActor() && cls.getCreatureStats(mPtr).wasTeleported())
+        {
+            mSmoothedSpeed = osg::Vec2f();
+            cls.getCreatureStats(mPtr).setTeleported(false);
         }
 
         if (!cls.isActor())
@@ -1904,11 +1928,9 @@ namespace MWMechanics
             movementSettings.mSpeedFactor = std::min(vec.length(), 1.f);
             vec.normalize();
 
-            static const bool smoothMovement = Settings::Manager::getBool("smooth movement", "Game");
+            const bool smoothMovement = Settings::game().mSmoothMovement;
             if (smoothMovement)
             {
-                static const float playerTurningCoef = 1.0
-                    / std::max(0.01f, Settings::Manager::getFloat("smooth movement player turning delay", "Game"));
                 float angle = mPtr.getRefData().getPosition().rot[2];
                 osg::Vec2f targetSpeed
                     = Misc::rotateVec2f(osg::Vec2f(vec.x(), vec.y()), -angle) * movementSettings.mSpeedFactor;
@@ -1921,7 +1943,7 @@ namespace MWMechanics
                     maxDelta = 1;
                 else if (std::abs(speedDelta) < deltaLen / 2)
                     // Turning is smooth for player and less smooth for NPCs (otherwise NPC can miss a path point).
-                    maxDelta = duration * (isPlayer ? playerTurningCoef : 6.f);
+                    maxDelta = duration * (isPlayer ? 1.0 / Settings::game().mSmoothMovementPlayerTurningDelay : 6.f);
                 else if (isPlayer && speedDelta < -deltaLen / 2)
                     // As soon as controls are released, mwinput switches player from running to walking.
                     // So stopping should be instant for player, otherwise it causes a small twitch.
@@ -1955,8 +1977,7 @@ namespace MWMechanics
 
             float effectiveRotation = rot.z();
             bool canMove = cls.getMaxSpeed(mPtr) > 0;
-            static const bool turnToMovementDirection
-                = Settings::Manager::getBool("turn to movement direction", "Game");
+            const bool turnToMovementDirection = Settings::game().mTurnToMovementDirection;
             if (!turnToMovementDirection || isFirstPersonPlayer)
             {
                 movementSettings.mIsStrafing = std::abs(vec.x()) > std::abs(vec.y()) * 2;
@@ -2221,13 +2242,11 @@ namespace MWMechanics
             else
                 mAnimation->setBodyPitchRadians(0);
 
-            static const bool swimUpwardCorrection = Settings::Manager::getBool("swim upward correction", "Game");
-            if (inwater && isPlayer && !isFirstPersonPlayer && swimUpwardCorrection)
+            if (inwater && isPlayer && !isFirstPersonPlayer && Settings::game().mSwimUpwardCorrection)
             {
-                static const float swimUpwardCoef = Settings::Manager::getFloat("swim upward coef", "Game");
-                static const float swimForwardCoef = sqrtf(1.0f - swimUpwardCoef * swimUpwardCoef);
+                const float swimUpwardCoef = Settings::game().mSwimUpwardCoef;
                 vec.z() = std::abs(vec.y()) * swimUpwardCoef;
-                vec.y() *= swimForwardCoef;
+                vec.y() *= std::sqrt(1.0f - swimUpwardCoef * swimUpwardCoef);
             }
 
             // Player can not use smooth turning as NPCs, so we play turning animation a bit to avoid jittering
@@ -2381,7 +2400,11 @@ namespace MWMechanics
         {
             if (cls.getCreatureStats(mPtr).isDead()
                 || (!godmode
-                    && cls.getCreatureStats(mPtr).getMagicEffects().get(ESM::MagicEffect::Paralyze).getModifier() > 0))
+                    && cls.getCreatureStats(mPtr)
+                            .getMagicEffects()
+                            .getOrDefault(ESM::MagicEffect::Paralyze)
+                            .getModifier()
+                        > 0))
             {
                 moved.z() = 1.0;
             }
@@ -2457,7 +2480,7 @@ namespace MWMechanics
             clearStateAnimation(mCurrentIdle);
             mIdleState = CharState_SpecialIdle;
 
-            bool loopfallback = (mAnimQueue.front().mGroup.compare(0, 4, "idle") == 0);
+            bool loopfallback = mAnimQueue.front().mGroup.starts_with("idle");
             mAnimation->play(anim.mGroup, Priority_Persistent, MWRender::Animation::BlendMask_All, false, 1.0f, "start",
                 "stop", complete, anim.mLoopCount, loopfallback);
         }
@@ -2507,7 +2530,7 @@ namespace MWMechanics
             clearStateAnimation(mCurrentIdle);
 
             mIdleState = CharState_SpecialIdle;
-            bool loopfallback = (entry.mGroup.compare(0, 4, "idle") == 0);
+            bool loopfallback = entry.mGroup.starts_with("idle");
             mAnimation->play(groupname, persist && groupname != "idle" ? Priority_Persistent : Priority_Default,
                 MWRender::Animation::BlendMask_All, false, 1.0f, ((mode == 2) ? "loop start" : "start"), "stop", 0.0f,
                 count - 1, loopfallback);
@@ -2638,7 +2661,7 @@ namespace MWMechanics
                 || mPtr.getClass()
                         .getCreatureStats(mPtr)
                         .getMagicEffects()
-                        .get(MWMechanics::EffectKey(effectId))
+                        .getOrDefault(MWMechanics::EffectKey(effectId))
                         .getMagnitude()
                     <= 0)
                 mAnimation->removeEffect(effectId);
@@ -2650,16 +2673,22 @@ namespace MWMechanics
         if (!mPtr.getClass().isActor())
             return;
 
-        float light
-            = mPtr.getClass().getCreatureStats(mPtr).getMagicEffects().get(ESM::MagicEffect::Light).getMagnitude();
+        float light = mPtr.getClass()
+                          .getCreatureStats(mPtr)
+                          .getMagicEffects()
+                          .getOrDefault(ESM::MagicEffect::Light)
+                          .getMagnitude();
         mAnimation->setLightEffect(light);
 
         // If you're dead you don't care about whether you've started/stopped being a vampire or not
         if (mPtr.getClass().getCreatureStats(mPtr).isDead())
             return;
 
-        bool vampire
-            = mPtr.getClass().getCreatureStats(mPtr).getMagicEffects().get(ESM::MagicEffect::Vampirism).getMagnitude()
+        bool vampire = mPtr.getClass()
+                           .getCreatureStats(mPtr)
+                           .getMagicEffects()
+                           .getOrDefault(ESM::MagicEffect::Vampirism)
+                           .getMagnitude()
             > 0.0f;
         mAnimation->setVampire(vampire);
     }
@@ -2673,7 +2702,7 @@ namespace MWMechanics
             if (mPtr.getClass()
                     .getCreatureStats(mPtr)
                     .getMagicEffects()
-                    .get(ESM::MagicEffect::Invisibility)
+                    .getOrDefault(ESM::MagicEffect::Invisibility)
                     .getModifier()) // Ignore base magnitude (see bug #3555).
             {
                 if (mPtr == getPlayer())
@@ -2684,7 +2713,7 @@ namespace MWMechanics
             float chameleon = mPtr.getClass()
                                   .getCreatureStats(mPtr)
                                   .getMagicEffects()
-                                  .get(ESM::MagicEffect::Chameleon)
+                                  .getOrDefault(ESM::MagicEffect::Chameleon)
                                   .getMagnitude();
             if (chameleon)
             {
@@ -2913,6 +2942,79 @@ namespace MWMechanics
 
         mAnimation->setHeadPitch(xAngleRadians);
         mAnimation->setHeadYaw(zAngleRadians);
+    }
+
+    MWWorld::MovementDirectionFlags CharacterController::getSupportedMovementDirections() const
+    {
+        using namespace std::string_view_literals;
+        // There are fallbacks in the CharacterController::refreshMovementAnims for certain animations. Arrays below
+        // represent them.
+        constexpr std::array all = { ""sv };
+        constexpr std::array walk = { "walk"sv };
+        constexpr std::array swimWalk = { "swimwalk"sv, "walk"sv };
+        constexpr std::array sneak = { "sneak"sv };
+        constexpr std::array run = { "run"sv, "walk"sv };
+        constexpr std::array swimRun = { "swimrun"sv, "run"sv, "walk"sv };
+        constexpr std::array swim = { "swim"sv };
+        switch (mMovementState)
+        {
+            case CharState_None:
+            case CharState_SpecialIdle:
+            case CharState_Idle:
+            case CharState_IdleSwim:
+            case CharState_IdleSneak:
+                return mAnimation->getSupportedMovementDirections(all);
+            case CharState_WalkForward:
+            case CharState_WalkBack:
+            case CharState_WalkLeft:
+            case CharState_WalkRight:
+                return mAnimation->getSupportedMovementDirections(walk);
+            case CharState_SwimWalkForward:
+            case CharState_SwimWalkBack:
+            case CharState_SwimWalkLeft:
+            case CharState_SwimWalkRight:
+                return mAnimation->getSupportedMovementDirections(swimWalk);
+            case CharState_RunForward:
+            case CharState_RunBack:
+            case CharState_RunLeft:
+            case CharState_RunRight:
+                return mAnimation->getSupportedMovementDirections(run);
+            case CharState_SwimRunForward:
+            case CharState_SwimRunBack:
+            case CharState_SwimRunLeft:
+            case CharState_SwimRunRight:
+                return mAnimation->getSupportedMovementDirections(swimRun);
+            case CharState_SneakForward:
+            case CharState_SneakBack:
+            case CharState_SneakLeft:
+            case CharState_SneakRight:
+                return mAnimation->getSupportedMovementDirections(sneak);
+            case CharState_TurnLeft:
+            case CharState_TurnRight:
+                return mAnimation->getSupportedMovementDirections(all);
+            case CharState_SwimTurnLeft:
+            case CharState_SwimTurnRight:
+                return mAnimation->getSupportedMovementDirections(swim);
+            case CharState_Death1:
+            case CharState_Death2:
+            case CharState_Death3:
+            case CharState_Death4:
+            case CharState_Death5:
+            case CharState_SwimDeath:
+            case CharState_SwimDeathKnockDown:
+            case CharState_SwimDeathKnockOut:
+            case CharState_DeathKnockDown:
+            case CharState_DeathKnockOut:
+            case CharState_Hit:
+            case CharState_SwimHit:
+            case CharState_KnockDown:
+            case CharState_KnockOut:
+            case CharState_SwimKnockDown:
+            case CharState_SwimKnockOut:
+            case CharState_Block:
+                return mAnimation->getSupportedMovementDirections(all);
+        }
+        return 0;
     }
 
 }

@@ -12,7 +12,7 @@
 #include <components/esm3/loadmgef.hpp>
 #include <components/esm3/loadstat.hpp>
 
-#include <components/settings/settings.hpp>
+#include <components/settings/values.hpp>
 
 #include "actorutil.hpp"
 #include "creaturestats.hpp"
@@ -28,6 +28,7 @@
 #include "../mwworld/class.hpp"
 #include "../mwworld/esmstore.hpp"
 #include "../mwworld/inventorystore.hpp"
+#include "../mwworld/manualref.hpp"
 
 namespace
 {
@@ -85,7 +86,7 @@ namespace MWMechanics
         : mId(cast.mId)
         , mDisplayName(cast.mSourceName)
         , mCasterActorId(-1)
-        , mSlot(cast.mSlot)
+        , mItem(cast.mItem)
         , mType(cast.mType)
         , mWorsenings(-1)
     {
@@ -98,7 +99,6 @@ namespace MWMechanics
         : mId(spell->mId)
         , mDisplayName(spell->mName)
         , mCasterActorId(actor.getClass().getCreatureStats(actor).getActorId())
-        , mSlot(0)
         , mType(spell->mData.mType == ESM::Spell::ST_Ability ? ESM::ActiveSpells::Type_Ability
                                                              : ESM::ActiveSpells::Type_Permanent)
         , mWorsenings(-1)
@@ -108,11 +108,11 @@ namespace MWMechanics
     }
 
     ActiveSpells::ActiveSpellParams::ActiveSpellParams(
-        const MWWorld::ConstPtr& item, const ESM::Enchantment* enchantment, int slotIndex, const MWWorld::Ptr& actor)
+        const MWWorld::ConstPtr& item, const ESM::Enchantment* enchantment, const MWWorld::Ptr& actor)
         : mId(item.getCellRef().getRefId())
         , mDisplayName(item.getClass().getName(item))
         , mCasterActorId(actor.getClass().getCreatureStats(actor).getActorId())
-        , mSlot(slotIndex)
+        , mItem(item.getCellRef().getRefNum())
         , mType(ESM::ActiveSpells::Type_Enchantment)
         , mWorsenings(-1)
     {
@@ -125,7 +125,7 @@ namespace MWMechanics
         , mEffects(params.mEffects)
         , mDisplayName(params.mDisplayName)
         , mCasterActorId(params.mCasterActorId)
-        , mSlot(params.mItem.isSet() ? params.mItem.mIndex : 0)
+        , mItem(params.mItem)
         , mType(params.mType)
         , mWorsenings(params.mWorsenings)
         , mNextWorsening({ params.mNextWorsening })
@@ -136,7 +136,7 @@ namespace MWMechanics
         : mId(params.mId)
         , mDisplayName(params.mDisplayName)
         , mCasterActorId(actor.getClass().getCreatureStats(actor).getActorId())
-        , mSlot(params.mSlot)
+        , mItem(params.mItem)
         , mType(params.mType)
         , mWorsenings(-1)
     {
@@ -149,12 +149,7 @@ namespace MWMechanics
         params.mEffects = mEffects;
         params.mDisplayName = mDisplayName;
         params.mCasterActorId = mCasterActorId;
-        if (mSlot)
-        {
-            // Note that we're storing the inventory slot as a RefNum instead of an int as a matter of future proofing
-            // mSlot needs to be replaced with a RefNum once inventory items get persistent RefNum (#4508 #6148)
-            params.mItem = { static_cast<unsigned int>(mSlot), 0 };
-        }
+        params.mItem = mItem;
         params.mType = mType;
         params.mWorsenings = mWorsenings;
         params.mNextWorsening = mNextWorsening.toEsm();
@@ -254,7 +249,8 @@ namespace MWMechanics
                         continue;
                     if (std::find_if(mSpells.begin(), mSpells.end(),
                             [&](const ActiveSpellParams& params) {
-                                return params.mSlot == slotIndex && params.mType == ESM::ActiveSpells::Type_Enchantment
+                                return params.mItem == slot->getCellRef().getRefNum()
+                                    && params.mType == ESM::ActiveSpells::Type_Enchantment
                                     && params.mId == slot->getCellRef().getRefId();
                             })
                         != mSpells.end())
@@ -264,7 +260,7 @@ namespace MWMechanics
                     purgeEffect(ptr, ESM::MagicEffect::Invisibility);
                     applyPurges(ptr);
                     const ActiveSpellParams& params
-                        = mSpells.emplace_back(ActiveSpellParams{ *slot, enchantment, slotIndex, ptr });
+                        = mSpells.emplace_back(ActiveSpellParams{ *slot, enchantment, ptr });
                     for (const auto& effect : params.mEffects)
                         MWMechanics::playEffects(
                             ptr, *world->getStore().get<ESM::MagicEffect>().find(effect.mEffectId), playNonLooping);
@@ -289,9 +285,7 @@ namespace MWMechanics
                 {
                     if (!reflected)
                     {
-                        static const bool keepOriginalCaster
-                            = Settings::Manager::getBool("classic reflected absorb spells behavior", "Game");
-                        if (keepOriginalCaster)
+                        if (Settings::game().mClassicReflectedAbsorbSpellsBehavior)
                             reflected = { *spellIt, caster };
                         else
                             reflected = { *spellIt, ptr };
@@ -323,9 +317,8 @@ namespace MWMechanics
             }
             if (reflected)
             {
-                const ESM::Static* reflectStatic
-                    = MWBase::Environment::get().getWorld()->getStore().get<ESM::Static>().find(
-                        ESM::RefId::stringRefId("VFX_Reflect"));
+                const ESM::Static* reflectStatic = MWBase::Environment::get().getESMStore()->get<ESM::Static>().find(
+                    ESM::RefId::stringRefId("VFX_Reflect"));
                 MWRender::Animation* animation = MWBase::Environment::get().getWorld()->getAnimation(ptr);
                 if (animation && !reflectStatic->mModel.empty())
                 {
@@ -354,9 +347,19 @@ namespace MWMechanics
             }
             else if (spellIt->mType == ESM::ActiveSpells::Type_Enchantment)
             {
+                // Remove constant effect enchantments that have been unequipped
                 const auto& store = ptr.getClass().getInventoryStore(ptr);
-                auto slot = store.getSlot(spellIt->mSlot);
-                remove = slot == store.end() || slot->getCellRef().getRefId() != spellIt->mId;
+                remove = true;
+                for (int slotIndex = 0; slotIndex < MWWorld::InventoryStore::Slots; slotIndex++)
+                {
+                    auto slot = store.getSlot(slotIndex);
+                    if (slot != store.end() && slot->getCellRef().getRefNum().isSet()
+                        && slot->getCellRef().getRefNum() == spellIt->mItem)
+                    {
+                        remove = false;
+                        break;
+                    }
+                }
             }
             if (remove)
             {
@@ -370,12 +373,11 @@ namespace MWMechanics
             ++spellIt;
         }
 
-        static const bool keepCalm = Settings::Manager::getBool("classic calm spells behavior", "Game");
-        if (keepCalm)
+        if (Settings::game().mClassicCalmSpellsBehavior)
         {
             ESM::MagicEffect::Effects effect
                 = ptr.getClass().isNpc() ? ESM::MagicEffect::CalmHumanoid : ESM::MagicEffect::CalmCreature;
-            if (creatureStats.getMagicEffects().get(effect).getMagnitude() > 0.f)
+            if (creatureStats.getMagicEffects().getOrDefault(effect).getMagnitude() > 0.f)
                 creatureStats.getAiSequence().stopCombat();
         }
     }
@@ -386,7 +388,7 @@ namespace MWMechanics
         {
             auto found = std::find_if(mSpells.begin(), mSpells.end(), [&](const auto& existing) {
                 return spell.mId == existing.mId && spell.mCasterActorId == existing.mCasterActorId
-                    && spell.mSlot == existing.mSlot;
+                    && spell.mItem == existing.mItem;
             });
             if (found != mSpells.end())
             {
@@ -420,6 +422,30 @@ namespace MWMechanics
     {
         return std::find_if(mSpells.begin(), mSpells.end(), [&](const auto& spell) { return spell.mId == id; })
             != mSpells.end();
+    }
+
+    bool ActiveSpells::isEnchantmentActive(const ESM::RefId& id) const
+    {
+        const auto& store = MWBase::Environment::get().getESMStore();
+        if (store->get<ESM::Enchantment>().search(id) == nullptr)
+            return false;
+
+        // Enchantment id is not stored directly. Instead the enchanted item is stored.
+        return std::find_if(mSpells.begin(), mSpells.end(), [&](const auto& spell) {
+            switch (store->find(spell.mId))
+            {
+                case ESM::REC_ARMO:
+                    return store->get<ESM::Armor>().find(spell.mId)->mEnchant == id;
+                case ESM::REC_BOOK:
+                    return store->get<ESM::Book>().find(spell.mId)->mEnchant == id;
+                case ESM::REC_CLOT:
+                    return store->get<ESM::Clothing>().find(spell.mId)->mEnchant == id;
+                case ESM::REC_WEAP:
+                    return store->get<ESM::Weapon>().find(spell.mId)->mEnchant == id;
+                default:
+                    return false;
+            }
+        }) != mSpells.end();
     }
 
     void ActiveSpells::addSpell(const ActiveSpellParams& params)
@@ -522,9 +548,14 @@ namespace MWMechanics
         purge([=](const ActiveSpellParams& params) { return params.mId == id; }, ptr);
     }
 
-    void ActiveSpells::purgeEffect(const MWWorld::Ptr& ptr, short effectId)
+    void ActiveSpells::purgeEffect(const MWWorld::Ptr& ptr, int effectId, ESM::RefId effectArg)
     {
-        purge([=](const ActiveSpellParams&, const ESM::ActiveEffect& effect) { return effect.mEffectId == effectId; },
+        purge(
+            [=](const ActiveSpellParams&, const ESM::ActiveEffect& effect) {
+                if (effectArg.empty())
+                    return effect.mEffectId == effectId;
+                return effect.mEffectId == effectId && effect.getSkillOrAttribute() == effectArg;
+            },
             ptr);
     }
 

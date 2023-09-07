@@ -76,7 +76,7 @@ preferred locales
 :Default:	en
 
 List of the preferred locales separated by comma.
-For example "de,en" means German as the first prority and English as a fallback.
+For example "de,en" means German as the first priority and English as a fallback.
 
 Each locale must consist of a two-letter language code (e.g. "de" or "en") and
 can also optionally include a two-letter country code (e.g. "en_US", "fr_CA").
@@ -86,6 +86,19 @@ since if the country code isn't specified the generic language-code only locale 
 refer to any of the country-specific variants.
 
 Two highest priority locales may be assigned via the Localization tab of the in-game options.
+
+gmst overrides l10n
+-------------------
+
+:Type:		boolean
+:Range:		True/False
+:Default:	True
+
+If true, localization GMSTs in content have priority over l10n files.
+Setting to false can be useful if selected preferred locale doesn't
+match the language of content files.
+
+Can be changed via the Localization tab of the in-game options.
 
 log buffer size
 ---------------

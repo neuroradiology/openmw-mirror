@@ -28,14 +28,13 @@
 
 #include <cstring>
 #include <stdexcept>
-//#include <iostream> // FIXME
 
 #include "reader.hpp"
 //#include "writer.hpp"
 
 void ESM4::Potion::load(ESM4::Reader& reader)
 {
-    mId = reader.getRefIdFromHeader();
+    mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
 
     while (reader.getSubRecordHeader())
@@ -68,13 +67,10 @@ void ESM4::Potion::load(ESM4::Reader& reader)
                 reader.get(mBoundRadius);
                 break;
             case ESM4::SUB_SCIT:
-            {
                 reader.get(mEffect);
                 reader.adjustFormId(mEffect.formId);
                 break;
-            }
             case ESM4::SUB_ENIT:
-            {
                 if (subHdr.dataSize == 8) // TES4
                 {
                     reader.get(&mItem, 8);
@@ -82,32 +78,42 @@ void ESM4::Potion::load(ESM4::Reader& reader)
                     mItem.sound = 0;
                     break;
                 }
-
                 reader.get(mItem);
                 reader.adjustFormId(mItem.withdrawl);
                 reader.adjustFormId(mItem.sound);
                 break;
-            }
             case ESM4::SUB_YNAM:
                 reader.getFormId(mPickUpSound);
                 break;
             case ESM4::SUB_ZNAM:
                 reader.getFormId(mDropSound);
                 break;
-            case ESM4::SUB_MODT:
+            case ESM4::SUB_MODT: // Model data
+            case ESM4::SUB_MODC:
+            case ESM4::SUB_MODS:
+            case ESM4::SUB_MODF: // Model data end
             case ESM4::SUB_EFID:
             case ESM4::SUB_EFIT:
             case ESM4::SUB_CTDA:
             case ESM4::SUB_KSIZ:
             case ESM4::SUB_KWDA:
-            case ESM4::SUB_MODS:
             case ESM4::SUB_OBND:
             case ESM4::SUB_ETYP: // FO3
-            {
-                // std::cout << "ALCH " << ESM::printName(subHdr.typeId) << " skipping..." << std::endl;
+            case ESM4::SUB_DESC:
+            case ESM4::SUB_DAMC: // Destructible
+            case ESM4::SUB_DEST:
+            case ESM4::SUB_DMDC:
+            case ESM4::SUB_DMDL:
+            case ESM4::SUB_DMDT:
+            case ESM4::SUB_DMDS:
+            case ESM4::SUB_DSTA:
+            case ESM4::SUB_DSTD:
+            case ESM4::SUB_DSTF: // Destructible end
+            case ESM4::SUB_DNAM: // FO4
+            case ESM4::SUB_PTRN: // FO4
+            case ESM4::SUB_CUSD: // FO4
                 reader.skipSubRecordData();
                 break;
-            }
             default:
                 throw std::runtime_error("ESM4::ALCH::load - Unknown subrecord " + ESM::printName(subHdr.typeId));
         }

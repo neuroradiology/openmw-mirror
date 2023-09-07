@@ -5,6 +5,8 @@
 
 #include <components/esm3/cellref.hpp> // defines RefNum that is used as a unique id
 
+#include "../mwworld/cellstore.hpp"
+
 namespace MWLua
 {
     class GlobalScripts;
@@ -17,9 +19,6 @@ namespace MWLua
         {
         }
 
-        struct OnNewGame
-        {
-        };
         struct OnActive
         {
             ESM::RefNum mObject;
@@ -28,7 +27,16 @@ namespace MWLua
         {
             ESM::RefNum mObject;
         };
+        struct OnTeleported
+        {
+            ESM::RefNum mObject;
+        };
         struct OnActivate
+        {
+            ESM::RefNum mActor;
+            ESM::RefNum mObject;
+        };
+        struct OnUseItem
         {
             ESM::RefNum mActor;
             ESM::RefNum mObject;
@@ -38,7 +46,11 @@ namespace MWLua
             ESM::RefNum mActor;
             ESM::RefNum mConsumable;
         };
-        using Event = std::variant<OnNewGame, OnActive, OnInactive, OnConsume, OnActivate>;
+        struct OnNewExterior
+        {
+            MWWorld::CellStore& mCell;
+        };
+        using Event = std::variant<OnActive, OnInactive, OnConsume, OnActivate, OnUseItem, OnNewExterior, OnTeleported>;
 
         void clear() { mQueue.clear(); }
         void addToQueue(Event e) { mQueue.push_back(std::move(e)); }

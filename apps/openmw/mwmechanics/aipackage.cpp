@@ -5,16 +5,16 @@
 #include <components/esm3/loadcell.hpp>
 #include <components/esm3/loadland.hpp>
 #include <components/misc/coordinateconverter.hpp>
-#include <components/settings/settings.hpp>
+#include <components/settings/values.hpp>
 
 #include "../mwbase/environment.hpp"
+#include "../mwbase/luamanager.hpp"
 #include "../mwbase/world.hpp"
 
-#include "../mwworld/action.hpp"
 #include "../mwworld/cellstore.hpp"
 #include "../mwworld/class.hpp"
+#include "../mwworld/containerstore.hpp"
 #include "../mwworld/esmstore.hpp"
-#include "../mwworld/inventorystore.hpp"
 
 #include "../mwphysics/raycasting.hpp"
 
@@ -111,7 +111,8 @@ void MWMechanics::AiPackage::reset()
 }
 
 bool MWMechanics::AiPackage::pathTo(const MWWorld::Ptr& actor, const osg::Vec3f& dest, float duration,
-    float destTolerance, float endTolerance, PathType pathType)
+    MWWorld::MovementDirectionFlags supportedMovementDirections, float destTolerance, float endTolerance,
+    PathType pathType)
 {
     const Misc::TimerStatus timerStatus = mReaction.update(duration);
 
@@ -190,7 +191,7 @@ bool MWMechanics::AiPackage::pathTo(const MWWorld::Ptr& actor, const osg::Vec3f&
     const float pointTolerance
         = getPointTolerance(actor.getClass().getMaxSpeed(actor), duration, world->getHalfExtents(actor));
 
-    static const bool smoothMovement = Settings::Manager::getBool("smooth movement", "Game");
+    const bool smoothMovement = Settings::game().mSmoothMovement;
 
     PathFinder::UpdateFlags updateFlags{};
 
@@ -231,7 +232,7 @@ bool MWMechanics::AiPackage::pathTo(const MWWorld::Ptr& actor, const osg::Vec3f&
     smoothTurn(actor, mPathFinder.getXAngleToNext(position.x(), position.y(), position.z()), 0);
 
     const auto destination = getNextPathPoint(dest);
-    mObstacleCheck.update(actor, destination, duration);
+    mObstacleCheck.update(actor, destination, duration, supportedMovementDirections);
 
     if (smoothMovement)
     {
@@ -266,8 +267,7 @@ void MWMechanics::AiPackage::evadeObstacles(const MWWorld::Ptr& actor)
         return;
 
     // first check if obstacle is a door
-    static float distance = MWBase::Environment::get().getWorld()->getMaxActivationDistance();
-
+    float distance = MWBase::Environment::get().getWorld()->getMaxActivationDistance();
     const MWWorld::Ptr door = getNearbyDoor(actor, distance);
     if (!door.isEmpty() && canOpenDoors(actor))
     {
@@ -301,9 +301,7 @@ void MWMechanics::AiPackage::openDoors(const MWWorld::Ptr& actor)
     if (mPathFinder.getPathSize() == 0)
         return;
 
-    MWBase::World* world = MWBase::Environment::get().getWorld();
-    static float distance = world->getMaxActivationDistance();
-
+    float distance = MWBase::Environment::get().getWorld()->getMaxActivationDistance();
     const MWWorld::Ptr door = getNearbyDoor(actor, distance);
     if (door == MWWorld::Ptr())
         return;
@@ -313,9 +311,9 @@ void MWMechanics::AiPackage::openDoors(const MWWorld::Ptr& actor)
         if (!isDoorOnTheWay(actor, door, mPathFinder.getPath().front()))
             return;
 
-        if ((door.getCellRef().getTrap().empty() && door.getCellRef().getLockLevel() <= 0))
+        if (door.getCellRef().getTrap().empty() && !door.getCellRef().isLocked())
         {
-            world->activate(door, actor);
+            MWBase::Environment::get().getLuaManager()->objectActivated(door, actor);
             return;
         }
 
@@ -327,7 +325,7 @@ void MWMechanics::AiPackage::openDoors(const MWWorld::Ptr& actor)
         MWWorld::Ptr keyPtr = invStore.search(keyId);
 
         if (!keyPtr.isEmpty())
-            world->activate(door, actor);
+            MWBase::Environment::get().getLuaManager()->objectActivated(door, actor);
     }
 }
 
@@ -423,7 +421,7 @@ bool MWMechanics::AiPackage::isNearInactiveCell(osg::Vec3f position)
     if (playerCell->isExterior())
     {
         // get actor's distance from origin of center cell
-        Misc::CoordinateConverter(*playerCell).toLocal(position);
+        Misc::makeCoordinateConverter(*playerCell).toLocal(position);
 
         // currently assumes 3 x 3 grid for exterior cells, with player at center cell.
         // AI shuts down actors before they reach edges of 3 x 3 grid.
@@ -469,25 +467,18 @@ bool MWMechanics::AiPackage::isReachableRotatingOnTheRun(const MWWorld::Ptr& act
 
 DetourNavigator::Flags MWMechanics::AiPackage::getNavigatorFlags(const MWWorld::Ptr& actor) const
 {
-    static const bool allowToFollowOverWaterSurface
-        = Settings::Manager::getBool("allow actors to follow over water surface", "Game");
-
     const MWWorld::Class& actorClass = actor.getClass();
     DetourNavigator::Flags result = DetourNavigator::Flag_none;
 
     if ((actorClass.isPureWaterCreature(actor)
             || (getTypeId() != AiPackageTypeId::Wander
-                && ((allowToFollowOverWaterSurface && getTypeId() == AiPackageTypeId::Follow)
+                && ((Settings::game().mAllowActorsToFollowOverWaterSurface && getTypeId() == AiPackageTypeId::Follow)
                     || actorClass.canSwim(actor) || hasWaterWalking(actor))))
         && actorClass.getSwimSpeed(actor) > 0)
         result |= DetourNavigator::Flag_swim;
 
     if (actorClass.canWalk(actor) && actor.getClass().getWalkSpeed(actor) > 0)
-    {
-        result |= DetourNavigator::Flag_walk;
-        if (getTypeId() == AiPackageTypeId::Travel)
-            result |= DetourNavigator::Flag_usePathgrid;
-    }
+        result |= DetourNavigator::Flag_walk | DetourNavigator::Flag_usePathgrid;
 
     if (canOpenDoors(actor) && getTypeId() != AiPackageTypeId::Wander)
         result |= DetourNavigator::Flag_openDoor;

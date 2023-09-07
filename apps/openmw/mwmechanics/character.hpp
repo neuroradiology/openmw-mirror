@@ -242,6 +242,8 @@ namespace MWMechanics
         bool getAttackingOrSpell() const;
         void setAttackingOrSpell(bool attackingOrSpell) const;
 
+        void prepareHit();
+
     public:
         CharacterController(const MWWorld::Ptr& ptr, MWRender::Animation* anim);
         virtual ~CharacterController();
@@ -315,6 +317,8 @@ namespace MWMechanics
         void setHeadTrackTarget(const MWWorld::ConstPtr& target);
 
         void playSwishSound() const;
+
+        MWWorld::MovementDirectionFlags getSupportedMovementDirections() const;
     };
 }
 

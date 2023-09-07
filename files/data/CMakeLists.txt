@@ -63,7 +63,9 @@ set(BUILTIN_DATA_FILES
 
     builtin.omwscripts
 
+    scripts/omw/activationhandlers.lua
     scripts/omw/ai.lua
+    scripts/omw/cellhandlers.lua
     scripts/omw/camera/camera.lua
     scripts/omw/camera/head_bobbing.lua
     scripts/omw/camera/third_person.lua
@@ -73,6 +75,7 @@ set(BUILTIN_DATA_FILES
     scripts/omw/console/player.lua
     scripts/omw/console/global.lua
     scripts/omw/console/local.lua
+    scripts/omw/mechanics/playercontroller.lua
     scripts/omw/playercontrols.lua
     scripts/omw/settings/player.lua
     scripts/omw/settings/global.lua
@@ -86,6 +89,9 @@ set(BUILTIN_DATA_FILES
     scripts/omw/mwui/textEdit.lua
     scripts/omw/mwui/space.lua
     scripts/omw/mwui/init.lua
+    scripts/omw/ui.lua
+    scripts/omw/usehandlers.lua
+    scripts/omw/worldeventhandlers.lua
 
     shaders/adjustments.omwfx
     shaders/bloomlinear.omwfx

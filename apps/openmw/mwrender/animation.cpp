@@ -1,5 +1,6 @@
 #include "animation.hpp"
 
+#include <algorithm>
 #include <iomanip>
 #include <limits>
 
@@ -42,7 +43,7 @@
 #include <components/sceneutil/util.hpp>
 #include <components/sceneutil/visitor.hpp>
 
-#include <components/settings/settings.hpp>
+#include <components/settings/values.hpp>
 
 #include "../mwbase/environment.hpp"
 #include "../mwbase/world.hpp"
@@ -514,7 +515,7 @@ namespace MWRender
 
     Animation::Animation(
         const MWWorld::Ptr& ptr, osg::ref_ptr<osg::Group> parentNode, Resource::ResourceSystem* resourceSystem)
-        : mInsert(parentNode)
+        : mInsert(std::move(parentNode))
         , mSkeleton(nullptr)
         , mNodeMapCreated(false)
         , mPtr(ptr)
@@ -616,8 +617,7 @@ namespace MWRender
 
         addSingleAnimSource(kfname, baseModel);
 
-        static const bool useAdditionalSources = Settings::Manager::getBool("use additional anim sources", "Game");
-        if (useAdditionalSources)
+        if (Settings::game().mUseAdditionalAnimSources)
             loadAllAnimationsInFolder(kfname, baseModel);
     }
 
@@ -661,6 +661,9 @@ namespace MWRender
 
         mAnimSources.push_back(std::move(animsrc));
 
+        for (const std::string& group : mAnimSources.back()->getTextKeys().getGroups())
+            mSupportedAnimations.insert(group);
+
         SceneUtil::AssignControllerSourcesVisitor assignVisitor(mAnimationTimePtr[0]);
         mObjectRoot->accept(assignVisitor);
 
@@ -699,6 +702,7 @@ namespace MWRender
 
         mAccumCtrl = nullptr;
 
+        mSupportedAnimations.clear();
         mAnimSources.clear();
 
         mAnimVelocities.clear();
@@ -706,15 +710,7 @@ namespace MWRender
 
     bool Animation::hasAnimation(std::string_view anim) const
     {
-        AnimSourceList::const_iterator iter(mAnimSources.begin());
-        for (; iter != mAnimSources.end(); ++iter)
-        {
-            const SceneUtil::TextKeyMap& keys = (*iter)->getTextKeys();
-            if (keys.hasGroupStart(anim))
-                return true;
-        }
-
-        return false;
+        return mSupportedAnimations.find(anim) != mSupportedAnimations.end();
     }
 
     float Animation::getStartTime(const std::string& groupname) const
@@ -1388,11 +1384,10 @@ namespace MWRender
         mAccumRoot = nullptr;
         mAccumCtrl = nullptr;
 
-        static const bool useAdditionalSources = Settings::Manager::getBool("use additional anim sources", "Game");
         std::string defaultSkeleton;
         bool inject = false;
 
-        if (useAdditionalSources && mPtr.getClass().isActor())
+        if (Settings::game().mUseAdditionalAnimSources && mPtr.getClass().isActor())
         {
             if (isCreature)
             {
@@ -1413,7 +1408,7 @@ namespace MWRender
                     // given race and gender as well Since it is a quite rare case, there should not be a noticable
                     // performance loss Note: consider that player and werewolves have no custom animation files
                     // attached for now
-                    const MWWorld::ESMStore& store = MWBase::Environment::get().getWorld()->getStore();
+                    const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
                     const ESM::Race* race = store.get<ESM::Race>().find(ref->mBase->mRace);
 
                     bool isBeast = (race->mData.mFlags & ESM::Race::Beast) != 0;
@@ -1492,11 +1487,6 @@ namespace MWRender
 
     void Animation::addSpellCastGlow(const ESM::MagicEffect* effect, float glowDuration)
     {
-        osg::Vec4f glowColor(1, 1, 1, 1);
-        glowColor.x() = effect->mData.mRed / 255.f;
-        glowColor.y() = effect->mData.mGreen / 255.f;
-        glowColor.z() = effect->mData.mBlue / 255.f;
-
         if (!mGlowUpdater || (mGlowUpdater->isDone() || (mGlowUpdater->isPermanentGlowUpdater() == true)))
         {
             if (mGlowUpdater && mGlowUpdater->isDone())
@@ -1504,11 +1494,12 @@ namespace MWRender
 
             if (mGlowUpdater && mGlowUpdater->isPermanentGlowUpdater())
             {
-                mGlowUpdater->setColor(glowColor);
+                mGlowUpdater->setColor(effect->getColor());
                 mGlowUpdater->setDuration(glowDuration);
             }
             else
-                mGlowUpdater = SceneUtil::addEnchantedGlow(mObjectRoot, mResourceSystem, glowColor, glowDuration);
+                mGlowUpdater
+                    = SceneUtil::addEnchantedGlow(mObjectRoot, mResourceSystem, effect->getColor(), glowDuration);
         }
     }
 
@@ -1810,6 +1801,28 @@ namespace MWRender
             mInsert->removeChild(mObjectRoot);
     }
 
+    MWWorld::MovementDirectionFlags Animation::getSupportedMovementDirections(
+        std::span<const std::string_view> prefixes) const
+    {
+        MWWorld::MovementDirectionFlags result = 0;
+        for (const std::string_view animation : mSupportedAnimations)
+        {
+            if (std::find_if(
+                    prefixes.begin(), prefixes.end(), [&](std::string_view v) { return animation.starts_with(v); })
+                == prefixes.end())
+                continue;
+            if (animation.ends_with("forward"))
+                result |= MWWorld::MovementDirectionFlag_Forward;
+            else if (animation.ends_with("back"))
+                result |= MWWorld::MovementDirectionFlag_Back;
+            else if (animation.ends_with("left"))
+                result |= MWWorld::MovementDirectionFlag_Left;
+            else if (animation.ends_with("right"))
+                result |= MWWorld::MovementDirectionFlag_Right;
+        }
+        return result;
+    }
+
     // ------------------------------------------------------
 
     float Animation::AnimationTime::getValue(osg::NodeVisitor*)
@@ -1867,8 +1880,7 @@ namespace MWRender
             visitor.remove();
         }
 
-        if (Settings::Manager::getBool("day night switches", "Game")
-            && SceneUtil::hasUserDescription(mObjectRoot, Constants::NightDayLabel))
+        if (Settings::game().mDayNightSwitches && SceneUtil::hasUserDescription(mObjectRoot, Constants::NightDayLabel))
         {
             AddSwitchCallbacksVisitor visitor;
             mObjectRoot->accept(visitor);
@@ -1900,7 +1912,7 @@ namespace MWRender
     // ------------------------------
 
     PartHolder::PartHolder(osg::ref_ptr<osg::Node> node)
-        : mNode(node)
+        : mNode(std::move(node))
     {
     }
 

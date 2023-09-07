@@ -1,9 +1,9 @@
 #ifndef GAME_MWWORLD_WORLDIMP_H
 #define GAME_MWWORLD_WORLDIMP_H
 
+#include <osg/Timer>
 #include <osg/ref_ptr>
 
-#include <components/detournavigator/collisionshapetype.hpp>
 #include <components/esm3/readerscache.hpp>
 #include <components/misc/rng.hpp>
 #include <components/settings/settings.hpp>
@@ -102,7 +102,7 @@ namespace MWWorld
         std::unique_ptr<MWRender::RenderingManager> mRendering;
         std::unique_ptr<MWWorld::Scene> mWorldScene;
         std::unique_ptr<MWWorld::WeatherManager> mWeatherManager;
-        std::unique_ptr<MWWorld::DateTimeManager> mCurrentDate;
+        std::unique_ptr<MWWorld::DateTimeManager> mTimeManager;
         std::unique_ptr<ProjectileManager> mProjectileManager;
 
         bool mSky;
@@ -112,9 +112,6 @@ namespace MWWorld
         std::vector<std::string> mContentFiles;
 
         std::filesystem::path mUserDataPath;
-
-        osg::Vec3f mDefaultHalfExtents;
-        DetourNavigator::CollisionShapeType mDefaultActorCollisionShapeType;
 
         int mActivationDistanceOverride;
 
@@ -138,14 +135,14 @@ namespace MWWorld
 
         uint32_t mRandomSeed{};
 
-        float mSimulationTimeScale = 1.0;
-
         // not implemented
         World(const World&);
         World& operator=(const World&);
 
         void updateWeather(float duration, bool paused = false);
 
+        void initObjectInCell(const Ptr& ptr, CellStore& cell, bool adjustPos);
+        Ptr moveObjectToCell(const Ptr& ptr, CellStore* cell, ESM::Position pos, bool adjustPos);
         Ptr copyObjectToCell(const ConstPtr& ptr, CellStore* cell, ESM::Position pos, int count, bool adjustPos);
 
         void updateSoundListener();
@@ -196,11 +193,16 @@ namespace MWWorld
         void addContainerScripts(const Ptr& reference, CellStore* cell) override;
         void removeContainerScripts(const Ptr& reference) override;
 
-        World(osgViewer::Viewer* viewer, osg::ref_ptr<osg::Group> rootNode, Resource::ResourceSystem* resourceSystem,
-            SceneUtil::WorkQueue* workQueue, SceneUtil::UnrefQueue& unrefQueue,
-            const Files::Collections& fileCollections, const std::vector<std::string>& contentFiles,
+        World(Resource::ResourceSystem* resourceSystem, int activationDistanceOverride, const std::string& startCell,
+            const std::filesystem::path& userDataPath);
+
+        void loadData(const Files::Collections& fileCollections, const std::vector<std::string>& contentFiles,
             const std::vector<std::string>& groundcoverFiles, ToUTF8::Utf8Encoder* encoder,
-            int activationDistanceOverride, const std::string& startCell, const std::filesystem::path& userDataPath);
+            Loading::Listener* listener);
+
+        // Must be called after `loadData`.
+        void init(osgViewer::Viewer* viewer, osg::ref_ptr<osg::Group> rootNode, SceneUtil::WorkQueue* workQueue,
+            SceneUtil::UnrefQueue& unrefQueue);
 
         virtual ~World();
 
@@ -216,7 +218,7 @@ namespace MWWorld
 
         void write(ESM::ESMWriter& writer, Loading::Listener& progress) const override;
 
-        void readRecord(ESM::ESMReader& reader, uint32_t type, const std::map<int, int>& contentFileMap) override;
+        void readRecord(ESM::ESMReader& reader, uint32_t type) override;
 
         // switch to POV before showing player's death animation
         void useDeathCamera() override;
@@ -235,7 +237,7 @@ namespace MWWorld
         MWWorld::Ptr getPlayerPtr() override;
         MWWorld::ConstPtr getPlayerConstPtr() const override;
 
-        const MWWorld::ESMStore& getStore() const override;
+        MWWorld::ESMStore& getStore() override { return mStore; }
 
         const std::vector<int>& getESMVersions() const override;
 
@@ -245,7 +247,9 @@ namespace MWWorld
 
         bool isCellQuasiExterior() const override;
 
-        void getDoorMarkers(MWWorld::CellStore* cell, std::vector<DoorMarker>& out) override;
+        ESM::RefId getCurrentWorldspace() const;
+
+        void getDoorMarkers(MWWorld::CellStore& cell, std::vector<DoorMarker>& out) override;
         ///< get a list of teleport door markers for a given cell, to be displayed on the local map
 
         void setGlobalInt(GlobalVariableName name, int value) override;
@@ -303,14 +307,8 @@ namespace MWWorld
         void advanceTime(double hours, bool incremental = false) override;
         ///< Advance in-game time.
 
-        std::string_view getMonthName(int month = -1) const override;
-        ///< Return name of month (-1: current month)
-
         TimeStamp getTimeStamp() const override;
         ///< Return current in-game time and number of day since new game start.
-
-        ESM::EpochTimeStamp getEpochTimeStamp() const override;
-        ///< Return current in-game date and time.
 
         bool toggleSky() override;
         ///< \return Resulting mode
@@ -333,20 +331,9 @@ namespace MWWorld
 
         void modRegion(const ESM::RefId& regionid, const std::vector<char>& chances) override;
 
-        float getTimeScaleFactor() const override;
-
-        float getSimulationTimeScale() const override { return mSimulationTimeScale; }
-
-        void setSimulationTimeScale(float scale) override;
-
         void changeToInteriorCell(const std::string_view cellName, const ESM::Position& position, bool adjustPlayerPos,
             bool changeEvent = true) override;
         ///< Move to interior cell.
-        ///< @param changeEvent If false, do not trigger cell change flag or detect worldspace changes
-
-        void changeToExteriorCell(
-            const ESM::Position& position, bool adjustPlayerPos, bool changeEvent = true) override;
-        ///< Move to exterior cell.
         ///< @param changeEvent If false, do not trigger cell change flag or detect worldspace changes
 
         void changeToCell(const ESM::RefId& cellId, const ESM::Position& position, bool adjustPlayerPos,
@@ -402,9 +389,6 @@ namespace MWWorld
 
         float getMaxActivationDistance() const override;
 
-        void indexToPosition(int cellX, int cellY, float& x, float& y, bool centre = false) const override;
-        ///< Convert cell numbers to position.
-
         void queueMovement(const Ptr& ptr, const osg::Vec3f& velocity) override;
         ///< Queues movement for \a ptr (in local space), to be applied in the next call to
         /// doPhysics.
@@ -428,73 +412,14 @@ namespace MWWorld
         ///< Toggle a render mode.
         ///< \return Resulting mode
 
-        const ESM::Potion* createRecord(const ESM::Potion& record) override;
-        ///< Create a new record (of type potion) in the ESM store.
-        /// \return pointer to created record
-
-        const ESM::Spell* createRecord(const ESM::Spell& record) override;
-        ///< Create a new record (of type spell) in the ESM store.
-        /// \return pointer to created record
-
-        const ESM::Class* createRecord(const ESM::Class& record) override;
-        ///< Create a new record (of type class) in the ESM store.
-        /// \return pointer to created record
-
-        const ESM::Cell* createRecord(const ESM::Cell& record) override;
-        ///< Create a new record (of type cell) in the ESM store.
-        /// \return pointer to created record
-
-        const ESM::NPC* createRecord(const ESM::NPC& record) override;
-        ///< Create a new record (of type npc) in the ESM store.
-        /// \return pointer to created record
-
-        const ESM::Armor* createRecord(const ESM::Armor& record) override;
-        ///< Create a new record (of type armor) in the ESM store.
-        /// \return pointer to created record
-
-        const ESM::Weapon* createRecord(const ESM::Weapon& record) override;
-        ///< Create a new record (of type weapon) in the ESM store.
-        /// \return pointer to created record
-
-        const ESM::Clothing* createRecord(const ESM::Clothing& record) override;
-        ///< Create a new record (of type clothing) in the ESM store.
-        /// \return pointer to created record
-
-        const ESM::Enchantment* createRecord(const ESM::Enchantment& record) override;
-        ///< Create a new record (of type enchantment) in the ESM store.
-        /// \return pointer to created record
-
-        const ESM::Book* createRecord(const ESM::Book& record) override;
-        ///< Create a new record (of type book) in the ESM store.
-        /// \return pointer to created record
-
-        const ESM::CreatureLevList* createOverrideRecord(const ESM::CreatureLevList& record) override;
-        ///< Write this record to the ESM store, allowing it to override a pre-existing record with the same ID.
-        /// \return pointer to created record
-
-        const ESM::ItemLevList* createOverrideRecord(const ESM::ItemLevList& record) override;
-        ///< Write this record to the ESM store, allowing it to override a pre-existing record with the same ID.
-        /// \return pointer to created record
-
-        const ESM::Creature* createOverrideRecord(const ESM::Creature& record) override;
-        ///< Write this record to the ESM store, allowing it to override a pre-existing record with the same ID.
-        /// \return pointer to created record
-
-        const ESM::NPC* createOverrideRecord(const ESM::NPC& record) override;
-        ///< Write this record to the ESM store, allowing it to override a pre-existing record with the same ID.
-        /// \return pointer to created record
-
-        const ESM::Container* createOverrideRecord(const ESM::Container& record) override;
-        ///< Write this record to the ESM store, allowing it to override a pre-existing record with the same ID.
-        /// \return pointer to created record
-
         void update(float duration, bool paused);
         void updatePhysics(
             float duration, bool paused, osg::Timer_t frameStart, unsigned int frameNumber, osg::Stats& stats);
 
         void updateWindowManager();
 
-        MWWorld::Ptr placeObject(const MWWorld::ConstPtr& object, float cursorX, float cursorY, int amount) override;
+        MWWorld::Ptr placeObject(
+            const MWWorld::Ptr& object, float cursorX, float cursorY, int amount, bool copy = true) override;
         ///< copy and place an object into the gameworld at the specified cursor position
         /// @param object
         /// @param cursor X (relative 0-1)
@@ -502,7 +427,7 @@ namespace MWWorld
         /// @param number of objects to place
 
         MWWorld::Ptr dropObjectOnGround(
-            const MWWorld::Ptr& actor, const MWWorld::ConstPtr& object, int amount) override;
+            const MWWorld::Ptr& actor, const MWWorld::Ptr& object, int amount, bool copy = true) override;
         ///< copy and place an object into the gameworld at the given actor's position
         /// @param actor giving the dropped object position
         /// @param object
@@ -534,7 +459,7 @@ namespace MWWorld
         bool toggleVanityMode(bool enable) override;
 
         MWRender::Camera* getCamera() override;
-        bool vanityRotateCamera(float* rot) override;
+        bool vanityRotateCamera(const float* rot) override;
 
         void applyDeferredPreviewRotationToPlayer(float dt) override;
         void disableDeferredPreviewRotation() override;
@@ -640,7 +565,7 @@ namespace MWWorld
         void castSpell(const MWWorld::Ptr& actor, bool manualSpell = false) override;
 
         void launchMagicBolt(const ESM::RefId& spellId, const MWWorld::Ptr& caster, const osg::Vec3f& fallbackDirection,
-            int slot) override;
+            ESM::RefNum item) override;
         void launchProjectile(MWWorld::Ptr& actor, MWWorld::Ptr& projectile, const osg::Vec3f& worldPos,
             const osg::Quat& orient, MWWorld::Ptr& bow, float speed, float attackStrength) override;
         void updateProjectilesCasters() override;
@@ -686,8 +611,6 @@ namespace MWWorld
         void spawnEffect(const std::string& model, const std::string& textureOverride, const osg::Vec3f& worldPos,
             float scale = 1.f, bool isMagicVFX = true) override;
 
-        void activate(const MWWorld::Ptr& object, const MWWorld::Ptr& actor) override;
-
         /// @see MWWorld::WeatherManager::isInStorm
         bool isInStorm() const override;
 
@@ -713,7 +636,7 @@ namespace MWWorld
         bool isPlayerTraveling() const override;
 
         /// Return terrain height at \a worldPos position.
-        float getTerrainHeightAt(const osg::Vec3f& worldPos) const override;
+        float getTerrainHeightAt(const osg::Vec3f& worldPos, ESM::RefId worldspace) const override;
 
         /// Return physical or rendering half extents of the given actor.
         osg::Vec3f getHalfExtents(const MWWorld::ConstPtr& actor, bool rendering = false) const override;
@@ -752,6 +675,8 @@ namespace MWWorld
         MWRender::RenderingManager* getRenderingManager() override { return mRendering.get(); }
 
         MWRender::PostProcessor* getPostProcessor() override;
+
+        DateTimeManager* getTimeManager() override { return mTimeManager.get(); }
 
         void setActorActive(const MWWorld::Ptr& ptr, bool value) override;
     };

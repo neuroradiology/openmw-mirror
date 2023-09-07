@@ -1,6 +1,7 @@
 #ifndef OPENMW_ESM_CREATURESTATS_H
 #define OPENMW_ESM_CREATURESTATS_H
 
+#include <array>
 #include <map>
 #include <string>
 #include <vector>
@@ -15,6 +16,7 @@
 #include "components/esm/refid.hpp"
 #include "magiceffects.hpp"
 #include "spellstate.hpp"
+#include "timestamp.hpp"
 
 namespace ESM
 {
@@ -26,19 +28,19 @@ namespace ESM
     {
         struct CorprusStats
         {
-            int mWorsenings[Attribute::Length];
+            std::array<int32_t, Attribute::Length> mWorsenings;
             TimeStamp mNextWorsening;
         };
 
-        StatState<float> mAttributes[Attribute::Length];
-        StatState<float> mDynamic[3];
+        std::array<StatState<float>, Attribute::Length> mAttributes;
+        std::array<StatState<float>, 3> mDynamic;
 
         MagicEffects mMagicEffects;
 
         AiSequence::AiSequence mAiSequence;
 
         bool mHasAiSettings;
-        StatState<int> mAiSettings[4];
+        std::array<StatState<int>, 4> mAiSettings;
 
         std::map<SummonKey, int> mSummonedCreatureMap;
         std::multimap<int, int> mSummonedCreatures;
@@ -77,15 +79,15 @@ namespace ESM
         bool mKnockdownOverOneFrame;
         bool mHitRecovery;
         bool mBlock;
-        unsigned int mMovementFlags;
+        uint32_t mMovementFlags;
         float mFallHeight;
         ESM::RefId mLastHitObject;
         ESM::RefId mLastHitAttemptObject;
         bool mRecalcDynamicStats;
-        int mDrawState;
-        signed char mDeathAnimation;
+        int32_t mDrawState;
+        int8_t mDeathAnimation;
         TimeStamp mTimeOfDeath;
-        int mLevel;
+        int32_t mLevel;
         bool mMissingACDT;
 
         std::map<ESM::RefId, CorprusStats> mCorprusSpells;

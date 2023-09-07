@@ -43,10 +43,10 @@ namespace ESM
                 mWriter.write(v.getValue().data(), v.getValue().size());
             }
 
-            void operator()(FormIdRefId v) const
+            void operator()(FormId v) const
             {
                 mWriter.writeT(RefIdType::FormId);
-                mWriter.writeT(v.getValue());
+                mWriter.writeT(v);
             }
 
             void operator()(GeneratedRefId v) const
@@ -57,7 +57,7 @@ namespace ESM
 
             void operator()(IndexRefId v) const
             {
-                mWriter.writeT(RefIdType::Generated);
+                mWriter.writeT(RefIdType::Index);
                 mWriter.writeT(v.getRecordType());
                 mWriter.writeT(v.getValue());
             }

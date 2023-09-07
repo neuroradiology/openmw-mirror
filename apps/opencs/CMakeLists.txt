@@ -9,7 +9,7 @@ opencs_units (model/doc
     )
 
 opencs_units (model/doc
-    stage savingstate savingstages blacklist messages
+    savingstate savingstages blacklist messages
     )
 
 opencs_hdrs (model/doc
@@ -25,7 +25,7 @@ opencs_units (model/world
 
 opencs_units (model/world
     universalid record commands columnbase columnimp scriptcontext cell refidcollection
-    refidadapter refiddata refidadapterimp ref collectionbase refcollection columns infocollection tablemimedata cellcoordinates cellselection resources resourcesmanager scope
+    refiddata refidadapterimp ref collectionbase refcollection columns infocollection tablemimedata cellcoordinates cellselection resources resourcesmanager scope
     pathgrid landtexture land nestedtablewrapper nestedcollection nestedcoladapterimp nestedinfocollection
     idcompletionmanager metadata defaultgmsts infoselectwrapper commandmacro
     )
@@ -124,7 +124,7 @@ opencs_units (model/prefs
     )
 
 opencs_units (model/filter
-    node unarynode narynode leafnode booleannode parser andnode ornode notnode textnode valuenode
+    unarynode narynode leafnode booleannode parser andnode ornode notnode textnode valuenode
     )
 
 opencs_units (view/filter
@@ -149,7 +149,11 @@ if(WIN32)
     set(QT_USE_QTMAIN TRUE)
 endif(WIN32)
 
-qt_wrap_ui(OPENCS_UI_HDR ${OPENCS_UI})
+if (QT_VERSION_MAJOR VERSION_EQUAL 5)
+    qt5_wrap_ui(OPENCS_UI_HDR ${OPENCS_UI})
+else ()
+    qt6_wrap_ui(OPENCS_UI_HDR ${OPENCS_UI})
+endif()
 qt_add_resources(OPENCS_RES_SRC ${OPENCS_RES})
 
 # for compiled .ui files
@@ -286,9 +290,8 @@ if (BUILD_WITH_CODE_COVERAGE)
     target_link_libraries(openmw-cs-lib gcov)
 endif()
 
-if (CMAKE_VERSION VERSION_GREATER_EQUAL 3.16 AND MSVC)
+if (MSVC)
     target_precompile_headers(openmw-cs-lib PRIVATE
-        <boost/filesystem.hpp>
         <boost/program_options/options_description.hpp>
 
         <algorithm>

@@ -27,15 +27,13 @@
 #include "loadwrld.hpp"
 
 #include <stdexcept>
-//#include <iostream> // FIXME: debug only
 
 #include "reader.hpp"
-//#include "writer.hpp"
+// #include "writer.hpp"
 
 void ESM4::World::load(ESM4::Reader& reader)
 {
-    mFormId = reader.hdr().record.getFormId();
-    reader.adjustFormId(mFormId);
+    mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
 
     // It should be possible to save the current world formId automatically while reading in
@@ -45,9 +43,7 @@ void ESM4::World::load(ESM4::Reader& reader)
     // Alternatively it may be possible to figure it out by examining the group headers, but
     // apparently the label field is not reliable so the parent world formid may have been
     // corrupted by the use of ignore flag (TODO: should check to verify).
-    reader.setCurrWorld(mFormId); // save for CELL later
-
-    std::uint32_t subSize = 0; // for XXXX sub record
+    reader.setCurrWorld(mId); // save for CELL later
 
     std::uint32_t esmVer = reader.esmVersion();
     // bool isTES4 = (esmVer == ESM::VER_080 || esmVer == ESM::VER_100);
@@ -66,9 +62,9 @@ void ESM4::World::load(ESM4::Reader& reader)
             case ESM4::SUB_FULL:
                 reader.getLocalizedString(mFullName);
                 break;
-            case ESM4::SUB_WCTR:
+            case ESM4::SUB_WCTR: // TES5+
                 reader.get(mCenterCell);
-                break; // Center cell, TES5 only
+                break;
             case ESM4::SUB_WNAM:
                 reader.getFormId(mParent);
                 break;
@@ -77,9 +73,9 @@ void ESM4::World::load(ESM4::Reader& reader)
                 break; // sound, Oblivion only?
             case ESM4::SUB_ICON:
                 reader.getZString(mMapFile);
-                break; // map filename, Oblivion only?
+                break;
             case ESM4::SUB_CNAM:
-                reader.get(mClimate);
+                reader.getFormId(mClimate);
                 break;
             case ESM4::SUB_NAM2:
                 reader.getFormId(mWater);
@@ -145,6 +141,7 @@ void ESM4::World::load(ESM4::Reader& reader)
             case ESM4::SUB_PNAM:
                 reader.get(mParentUseFlags);
                 break;
+            case ESM4::SUB_OFST:
             case ESM4::SUB_RNAM: // multiple
             case ESM4::SUB_MHDT:
             case ESM4::SUB_LTMP:
@@ -152,49 +149,41 @@ void ESM4::World::load(ESM4::Reader& reader)
             case ESM4::SUB_XLCN:
             case ESM4::SUB_NAM3:
             case ESM4::SUB_NAM4:
-            case ESM4::SUB_MODL:
             case ESM4::SUB_NAMA:
             case ESM4::SUB_ONAM:
             case ESM4::SUB_TNAM:
             case ESM4::SUB_UNAM:
             case ESM4::SUB_XWEM:
-            case ESM4::SUB_MODT: // from Dragonborn onwards?
+            case ESM4::SUB_MODL: // Model data start
+            case ESM4::SUB_MODT:
+            case ESM4::SUB_MODC:
+            case ESM4::SUB_MODS:
+            case ESM4::SUB_MODF: // Model data end
             case ESM4::SUB_INAM: // FO3
             case ESM4::SUB_NNAM: // FO3
             case ESM4::SUB_XNAM: // FO3
             case ESM4::SUB_IMPS: // FO3 Anchorage
             case ESM4::SUB_IMPF: // FO3 Anchorage
-            {
-                // std::cout << "WRLD " << ESM::printName(subHdr.typeId) << " skipping..." << std::endl;
-                reader.skipSubRecordData(); // FIXME: process the subrecord rather than skip
+            case ESM4::SUB_CLSZ: // FO4
+            case ESM4::SUB_WLEV: // FO4
+                reader.skipSubRecordData();
                 break;
-            }
-            case ESM4::SUB_OFST:
-            {
-                if (subSize)
-                {
-                    reader.skipSubRecordData(subSize); // special post XXXX
-                    reader.updateRecordRead(subSize); // WARNING: manually update
-                    subSize = 0;
-                }
-                else
-                    reader.skipSubRecordData(); // FIXME: process the subrecord rather than skip
-
-                break;
-            }
-            case ESM4::SUB_XXXX:
-            {
-                reader.get(subSize);
-                break;
-            }
             default:
                 throw std::runtime_error("ESM4::WRLD::load - Unknown subrecord " + ESM::printName(subHdr.typeId));
         }
 
-        if (isTES5 && usingDefaultLevels)
+        if (usingDefaultLevels)
         {
-            mLandLevel = -2700.f;
-            mWaterLevel = -14000.f;
+            if (isTES5)
+            {
+                mLandLevel = -2700.f;
+                mWaterLevel = -14000.f;
+            }
+            else
+            {
+                mLandLevel = 0.f; // FIXME: not sure that this value is correct
+                mWaterLevel = 0.f;
+            }
         }
     }
 }

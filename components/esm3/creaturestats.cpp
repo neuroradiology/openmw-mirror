@@ -10,20 +10,21 @@ namespace ESM
     void CreatureStats::load(ESMReader& esm)
     {
         const bool intFallback = esm.getFormatVersion() <= MaxIntFallbackFormatVersion;
-        for (int i = 0; i < 8; ++i)
-            mAttributes[i].load(esm, intFallback);
+        for (auto& attribute : mAttributes)
+            attribute.load(esm, intFallback);
 
-        for (int i = 0; i < 3; ++i)
-            mDynamic[i].load(esm);
+        for (auto& dynamic : mDynamic)
+            dynamic.load(esm);
 
         mGoldPool = 0;
         esm.getHNOT(mGoldPool, "GOLD");
 
         mTradeTime.mDay = 0;
         mTradeTime.mHour = 0;
-        esm.getHNOT(mTradeTime, "TIME");
+        if (esm.peekNextSub("TIME"))
+            mTradeTime.load(esm);
 
-        int flags = 0;
+        int32_t flags = 0;
         mDead = false;
         mDeathAnimationFinished = false;
         mDied = false;
@@ -108,7 +109,8 @@ namespace ESM
 
         mTimeOfDeath.mDay = 0;
         mTimeOfDeath.mHour = 0;
-        esm.getHNOT(mTimeOfDeath, "DTIM");
+        if (esm.peekNextSub("DTIM"))
+            mTimeOfDeath.load(esm, "DTIM");
 
         mSpells.load(esm);
         mActiveSpells.load(esm);
@@ -119,12 +121,12 @@ namespace ESM
         {
             while (esm.isNextSub("SUMM"))
             {
-                int magicEffect;
+                int32_t magicEffect;
                 esm.getHT(magicEffect);
                 ESM::RefId source = esm.getHNORefId("SOUR");
-                int effectIndex = -1;
+                int32_t effectIndex = -1;
                 esm.getHNOT(effectIndex, "EIND");
-                int actorId;
+                int32_t actorId;
                 esm.getHNT(actorId, "ACID");
                 mSummonedCreatureMap[SummonKey(magicEffect, source, effectIndex)] = actorId;
                 mSummonedCreatures.emplace(magicEffect, actorId);
@@ -134,9 +136,9 @@ namespace ESM
         {
             while (esm.isNextSub("SUMM"))
             {
-                int magicEffect;
+                int32_t magicEffect;
                 esm.getHT(magicEffect);
-                int actorId;
+                int32_t actorId;
                 esm.getHNT(actorId, "ACID");
                 mSummonedCreatures.emplace(magicEffect, actorId);
             }
@@ -144,7 +146,7 @@ namespace ESM
 
         while (esm.isNextSub("GRAV"))
         {
-            int actorId;
+            int32_t actorId;
             esm.getHT(actorId);
             mSummonGraveyard.push_back(actorId);
         }
@@ -154,8 +156,8 @@ namespace ESM
 
         if (mHasAiSettings)
         {
-            for (int i = 0; i < 4; ++i)
-                mAiSettings[i].load(esm);
+            for (auto& setting : mAiSettings)
+                setting.load(esm);
         }
 
         while (esm.isNextSub("CORP"))
@@ -164,7 +166,7 @@ namespace ESM
 
             CorprusStats stats;
             esm.getHNT(stats.mWorsenings, "WORS");
-            esm.getHNT(stats.mNextWorsening, "TIME");
+            stats.mNextWorsening.load(esm);
 
             mCorprusSpells[id] = stats;
         }
@@ -179,11 +181,11 @@ namespace ESM
 
     void CreatureStats::save(ESMWriter& esm) const
     {
-        for (int i = 0; i < 8; ++i)
-            mAttributes[i].save(esm);
+        for (const auto& attribute : mAttributes)
+            attribute.save(esm);
 
-        for (int i = 0; i < 3; ++i)
-            mDynamic[i].save(esm);
+        for (const auto& dynamic : mDynamic)
+            dynamic.save(esm);
 
         if (mGoldPool)
             esm.writeHNT("GOLD", mGoldPool);
@@ -191,7 +193,7 @@ namespace ESM
         if (mTradeTime.mDay != 0 || mTradeTime.mHour != 0)
             esm.writeHNT("TIME", mTradeTime);
 
-        int flags = 0;
+        int32_t flags = 0;
         if (mDead)
             flags |= Dead;
         if (mDeathAnimationFinished)
@@ -260,7 +262,7 @@ namespace ESM
             esm.writeHNT("ACID", actorId);
         }
 
-        for (int key : mSummonGraveyard)
+        for (int32_t key : mSummonGraveyard)
         {
             esm.writeHNT("GRAV", key);
         }
@@ -268,8 +270,8 @@ namespace ESM
         esm.writeHNT("AISE", mHasAiSettings);
         if (mHasAiSettings)
         {
-            for (int i = 0; i < 4; ++i)
-                mAiSettings[i].save(esm);
+            for (const auto& setting : mAiSettings)
+                setting.save(esm);
         }
         if (mMissingACDT)
             esm.writeHNT("NOAC", mMissingACDT);

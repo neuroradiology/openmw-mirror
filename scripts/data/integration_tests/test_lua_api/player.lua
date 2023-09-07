@@ -21,10 +21,10 @@ testing.registerLocalTest('playerRotation',
             self.controls.run = true
             self.controls.movement = 0
             self.controls.sideMovement = 0
-            self.controls.yawChange = util.normalizeAngle(math.rad(90) - self.rotation.z) * 0.5
+            self.controls.yawChange = util.normalizeAngle(math.rad(90) - self.rotation:getYaw()) * 0.5
             coroutine.yield()
         end
-        testing.expectEqualWithDelta(self.rotation.z, math.rad(90), 0.05, 'Incorrect rotation')
+        testing.expectEqualWithDelta(self.rotation:getYaw(), math.rad(90), 0.05, 'Incorrect rotation')
     end)
 
 testing.registerLocalTest('playerForwardRunning',
@@ -71,7 +71,6 @@ testing.registerLocalTest('findPath',
         local dst = util.vector3(4500, 4500, 700.216)
         local options = {
             agentBounds = types.Actor.getPathfindingAgentBounds(self),
-            stepSize = 50,
             includeFlags = nearby.NAVIGATOR_FLAGS.Walk + nearby.NAVIGATOR_FLAGS.Swim,
             areaCosts = {
                 water = 1,
@@ -81,7 +80,7 @@ testing.registerLocalTest('findPath',
             },
             destinationTolerance = 1,
         }
-        local status, path = nearby.findPath(src, dst)
+        local status, path = nearby.findPath(src, dst, options)
         testing.expectEqual(status, nearby.FIND_PATH_STATUS.Success, 'Status')
         testing.expectLessOrEqual((path[path:size()] - dst):length(), 1, 'Last path point')
     end)

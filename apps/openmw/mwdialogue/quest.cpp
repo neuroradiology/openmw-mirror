@@ -4,10 +4,10 @@
 
 #include <components/esm3/queststate.hpp>
 
+#include "../mwbase/luamanager.hpp"
 #include "../mwworld/esmstore.hpp"
 
 #include "../mwbase/environment.hpp"
-#include "../mwbase/world.hpp"
 
 namespace MWDialogue
 {
@@ -34,8 +34,7 @@ namespace MWDialogue
 
     std::string_view Quest::getName() const
     {
-        const ESM::Dialogue* dialogue
-            = MWBase::Environment::get().getWorld()->getStore().get<ESM::Dialogue>().find(mTopic);
+        const ESM::Dialogue* dialogue = MWBase::Environment::get().getESMStore()->get<ESM::Dialogue>().find(mTopic);
 
         for (ESM::Dialogue::InfoContainer::const_iterator iter(dialogue->mInfo.begin()); iter != dialogue->mInfo.end();
              ++iter)
@@ -53,6 +52,7 @@ namespace MWDialogue
     void Quest::setIndex(int index)
     {
         // The index must be set even if no related journal entry was found
+        MWBase::Environment::get().getLuaManager()->questUpdated(mTopic, index);
         mIndex = index;
     }
 
@@ -69,7 +69,7 @@ namespace MWDialogue
     bool Quest::addEntry(const JournalEntry& entry)
     {
         const ESM::Dialogue* dialogue
-            = MWBase::Environment::get().getWorld()->getStore().get<ESM::Dialogue>().find(entry.mTopic);
+            = MWBase::Environment::get().getESMStore()->get<ESM::Dialogue>().find(entry.mTopic);
 
         auto info = std::find_if(dialogue->mInfo.begin(), dialogue->mInfo.end(),
             [&](const auto& info) { return info.mId == entry.mInfoId; });
@@ -81,7 +81,10 @@ namespace MWDialogue
             mFinished = info->mQuestStatus == ESM::DialInfo::QS_Finished;
 
         if (info->mData.mJournalIndex > mIndex)
+        {
             mIndex = info->mData.mJournalIndex;
+            MWBase::Environment::get().getLuaManager()->questUpdated(mTopic, mIndex);
+        }
 
         for (TEntryIter iter(mEntries.begin()); iter != mEntries.end(); ++iter)
             if (iter->mInfoId == entry.mInfoId)

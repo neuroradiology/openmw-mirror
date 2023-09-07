@@ -711,7 +711,7 @@ namespace Shader
 
         defineMap["softParticles"] = reqs.mSoftParticles ? "1" : "0";
 
-        Stereo::Manager::instance().shaderStereoDefines(defineMap);
+        Stereo::shaderStereoDefines(defineMap);
 
         std::string shaderPrefix;
         if (!node.getUserValue("shaderPrefix", shaderPrefix))
@@ -892,6 +892,11 @@ namespace Shader
     void ShaderVisitor::apply(osg::Drawable& drawable)
     {
         bool needPop = drawable.getStateSet() || mRequirements.empty();
+
+        // We need to push and pop a requirements object because particle systems can have
+        // different shader requirements to other drawables, so might need a different shader variant.
+        if (!needPop && dynamic_cast<osgParticle::ParticleSystem*>(&drawable))
+            needPop = true;
 
         if (needPop)
         {

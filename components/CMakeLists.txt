@@ -6,21 +6,26 @@ if(APPLE)
 endif(APPLE)
 
 # Version file
-set (VERSION_IN_FILE "${OpenMW_SOURCE_DIR}/files/version.in")
-set (VERSION_FILE_PATH_BASE "${OpenMW_BINARY_DIR}")
-set (VERSION_FILE_PATH_RELATIVE resources/version)
+set (VERSION_RESOURCE_FILE_IN "${OpenMW_SOURCE_DIR}/files/version.in")
+set (VERSION_RESOURCE_FILE_RELATIVE "resources/version")
+set (VERSION_CPP_FILE "components/version/version.cpp")
+
 if (GIT_CHECKOUT)
     get_generator_is_multi_config(multi_config)
-    add_custom_target (git-version
+    add_custom_command (
+       OUTPUT "${OpenMW_BINARY_DIR}/${VERSION_CPP_FILE}"
+       DEPENDS "${OpenMW_SOURCE_DIR}/${VERSION_CPP_FILE}.in"
        COMMAND ${CMAKE_COMMAND}
             -DGIT_EXECUTABLE=${GIT_EXECUTABLE}
-            -DPROJECT_SOURCE_DIR=${PROJECT_SOURCE_DIR}
-            -DVERSION_IN_FILE=${VERSION_IN_FILE}
-            -DVERSION_FILE_PATH_BASE=${VERSION_FILE_PATH_BASE}
-            -DVERSION_FILE_PATH_RELATIVE=${VERSION_FILE_PATH_RELATIVE}
+            -DOpenMW_SOURCE_DIR=${OpenMW_SOURCE_DIR}
+            -DOpenMW_BINARY_DIR=${OpenMW_BINARY_DIR}
+            -DVERSION_RESOURCE_FILE_IN=${VERSION_RESOURCE_FILE_IN}
+            -DVERSION_RESOURCE_FILE_RELATIVE=${VERSION_RESOURCE_FILE_RELATIVE}
+            -DVERSION_CPP_FILE=${VERSION_CPP_FILE}
             -DOPENMW_VERSION_MAJOR=${OPENMW_VERSION_MAJOR}
             -DOPENMW_VERSION_MINOR=${OPENMW_VERSION_MINOR}
             -DOPENMW_VERSION_RELEASE=${OPENMW_VERSION_RELEASE}
+            -DOPENMW_LUA_API_REVISION=${OPENMW_LUA_API_REVISION}
             -DOPENMW_VERSION=${OPENMW_VERSION}
             -DMACROSFILE=${CMAKE_SOURCE_DIR}/cmake/OpenMWMacros.cmake
             "-DCMAKE_CONFIGURATION_TYPES=${CMAKE_CONFIGURATION_TYPES}"
@@ -28,13 +33,17 @@ if (GIT_CHECKOUT)
             -P ${CMAKE_CURRENT_SOURCE_DIR}/../cmake/GitVersion.cmake
             VERBATIM)
 else (GIT_CHECKOUT)
-    configure_resource_file(${VERSION_IN_FILE} ${VERSION_FILE_PATH_BASE} ${VERSION_FILE_PATH_RELATIVE})
+    configure_resource_file(${VERSION_RESOURCE_FILE_IN} ${OpenMW_BINARY_DIR} ${VERSION_RESOURCE_FILE_RELATIVE})
+    configure_file("${OpenMW_SOURCE_DIR}/${VERSION_CPP_FILE}.in" "${OpenMW_BINARY_DIR}/${VERSION_CPP_FILE}")
 endif (GIT_CHECKOUT)
+
+list (APPEND COMPONENT_FILES "${OpenMW_BINARY_DIR}/${VERSION_CPP_FILE}")
 
 # source files
 
 add_component_dir (lua
-    luastate scriptscontainer asyncpackage utilpackage serialization configuration l10n storage
+    luastate scriptscontainer asyncpackage utilpackage serialization configuration l10n storage utf8
+    shapes/box
     )
 
 add_component_dir (l10n
@@ -102,7 +111,7 @@ add_component_dir (sceneutil
     )
 
 add_component_dir (nif
-    controlled effect niftypes record controller extra node record_ptr data niffile property nifkey base nifstream physics
+    base controller data effect extra niffile nifkey nifstream niftypes node particle physics property record record_ptr texture
     )
 
 add_component_dir (nifosg
@@ -117,9 +126,8 @@ add_component_dir (to_utf8
     to_utf8
     )
 
-add_component_dir(esm attr common defs esmcommon records util luascripts format refid esmbridge
+add_component_dir(esm attr common defs esmcommon records util luascripts format refid esmbridge esmterrain
     formid
-    formidrefid
     stringrefid
     generatedrefid
     indexrefid
@@ -141,10 +149,10 @@ add_component_dir (esm3
     inventorystate containerstate npcstate creaturestate dialoguestate statstate npcstats creaturestats
     weatherstate quickkeys fogstate spellstate activespells creaturelevliststate doorstate projectilestate debugprofile
     aisequence magiceffects custommarkerstate stolenitems transport animationstate controlsstate mappings readerscache
-    infoorder
+    infoorder timestamp
     )
 
-add_component_dir (esm3terrain
+add_component_dir (esmterrain
     storage
     )
 
@@ -154,13 +162,11 @@ add_component_dir (esm4
     common
     dialogue
     effect
-    formid
     grid
     grouptype
     inventory
     lighting
     loadachr
-    loadacre
     loadacti
     loadalch
     loadaloc
@@ -292,7 +298,7 @@ add_component_dir (terrain
     )
 
 add_component_dir (loadinglistener
-    loadinglistener
+    loadinglistener asynclistener
     )
 
 add_component_dir (myguiplatform
@@ -332,6 +338,7 @@ if(WIN32)
         windows_crashcatcher
         windows_crashmonitor
         windows_crashshm
+        windowscrashdumppathhelpers
     )
 elseif(NOT ANDROID)
     add_component_dir (crashcatcher
@@ -340,36 +347,67 @@ elseif(NOT ANDROID)
 endif()
 
 add_component_dir(detournavigator
-    debug
-    makenavmesh
-    findsmoothpath
-    recastmeshbuilder
-    navmeshmanager
-    navigatorimpl
+    agentbounds
+    areatype
     asyncnavmeshupdater
-    recastmesh
-    tilecachedrecastmeshmanager
-    recastmeshobject
-    navmeshtilescache
-    settings
-    navigator
+    bounds
+    changetype
+    collisionshapetype
+    commulativeaabb
+    dbrefgeometryobject
+    debug
+    exceptions
     findrandompointaroundcircle
-    raycast
+    findsmoothpath
+    flags
+    generatenavmeshtile
+    gettilespositions
+    guardednavmeshcacheitem
+    heightfieldshape
+    makenavmesh
+    navigator
+    navigatorimpl
+    navigatorstub
+    navigatorutils
+    navmeshcacheitem
+    navmeshdata
+    navmeshdb
+    navmeshdbutils
+    navmeshmanager
+    navmeshtilescache
     navmeshtileview
+    objectid
+    objecttransform
+    offmeshconnection
     offmeshconnectionsmanager
     preparednavmeshdata
-    navmeshcacheitem
-    navigatorutils
-    generatenavmeshtile
-    navmeshdb
-    serialization
-    navmeshdbutils
+    preparednavmeshdatatuple
+    raycast
     recast
-    gettilespositions
-    collisionshapetype
-    stats
-    commulativeaabb
+    recastallocutils
     recastcontext
+    recastglobalallocator
+    recastmesh
+    recastmeshbuilder
+    recastmeshobject
+    recastmeshprovider
+    recastmeshtiles
+    recastparams
+    recasttempallocator
+    ref
+    serialization
+    settings
+    settingsutils
+    sharednavmeshcacheitem
+    stats
+    status
+    tilebounds
+    tilecachedrecastmeshmanager
+    tileposition
+    tilespositionsrange
+    updateguard
+    version
+    waitconditiontype
     )
 
 add_component_dir(loadinglistener
@@ -489,8 +527,14 @@ target_link_libraries(components
     SQLite::SQLite3
     smhasher
     ${ICU_LIBRARIES}
-    yaml-cpp
+    ZLIB::ZLIB
     )
+
+if(yaml-cpp_VERSION VERSION_GREATER_EQUAL 0.8.0)
+    target_link_libraries(components yaml-cpp::yaml-cpp)
+else()
+    target_link_libraries(components yaml-cpp)
+endif()
 
 if(Boost_VERSION_STRING VERSION_GREATER_EQUAL 1.77.0)
     target_link_libraries(components ${Boost_ATOMIC_LIBRARY})
@@ -514,10 +558,6 @@ if (USE_QT)
         target_link_libraries(components_qt gcov)
     endif()
 endif()
-
-if (GIT_CHECKOUT)
-    add_dependencies (components git-version)
-endif (GIT_CHECKOUT)
 
 if (OSG_STATIC AND CMAKE_SYSTEM_NAME MATCHES "Linux")
     find_package(X11 REQUIRED COMPONENTS Xinerama Xrandr)
@@ -580,7 +620,7 @@ if(USE_QT)
     set_property(TARGET components_qt PROPERTY AUTOMOC ON)
 endif(USE_QT)
 
-if (CMAKE_VERSION VERSION_GREATER_EQUAL 3.16 AND MSVC)
+if (MSVC)
     target_precompile_headers(components PUBLIC
         <sol/sol.hpp>
 
@@ -591,8 +631,6 @@ if (CMAKE_VERSION VERSION_GREATER_EQUAL 3.16 AND MSVC)
         <osg/Camera>
 
         <MyGUI_Widget.h>
-
-        <boost/filesystem.hpp>
 
         <algorithm>
         <filesystem>

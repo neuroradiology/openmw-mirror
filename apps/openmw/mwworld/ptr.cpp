@@ -24,7 +24,7 @@ namespace MWWorld
     SafePtr::SafePtr(const Ptr& ptr)
         : mId(ptr.getCellRef().getRefNum())
         , mPtr(ptr)
-        , mLastUpdate(MWBase::Environment::get().getWorldModel()->getPtrIndexUpdateCounter())
+        , mLastUpdate(MWBase::Environment::get().getWorldModel()->getPtrRegistryRevision())
     {
     }
 
@@ -39,11 +39,11 @@ namespace MWWorld
 
     void SafePtr::update() const
     {
-        WorldModel& w = *MWBase::Environment::get().getWorldModel();
-        if (mLastUpdate < w.getPtrIndexUpdateCounter())
+        const WorldModel& worldModel = *MWBase::Environment::get().getWorldModel();
+        if (mLastUpdate != worldModel.getPtrRegistryRevision())
         {
-            mPtr = w.getPtr(mId);
-            mLastUpdate = w.getPtrIndexUpdateCounter();
+            mPtr = worldModel.getPtr(mId);
+            mLastUpdate = worldModel.getPtrRegistryRevision();
         }
     }
 }

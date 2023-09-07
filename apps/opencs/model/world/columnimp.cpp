@@ -7,6 +7,7 @@
 #include <apps/opencs/model/world/record.hpp>
 
 #include <components/esm3/loadland.hpp>
+#include <components/esm3/loadmgef.hpp>
 
 #include <algorithm>
 #include <stdexcept>
@@ -21,12 +22,14 @@ namespace CSMWorld
 
             std::string operator()(ESM::StringRefId value) const { return value.getValue(); }
 
+            std::string operator()(ESM::FormId value) const { return value.toString("FormId:"); }
+
             std::string operator()(ESM::IndexRefId value) const
             {
                 switch (value.getRecordType())
                 {
-                    case ESM::REC_SKIL:
-                        return ESM::Skill::sSkillNames[value.getValue()];
+                    case ESM::REC_MGEF:
+                        return std::string(ESM::MagicEffect::sIndexNames[value.getValue()]);
                     default:
                         break;
                 }
@@ -332,10 +335,10 @@ namespace CSMWorld
 
     std::optional<std::uint32_t> getSkillIndex(std::string_view value)
     {
-        const auto it = std::find(std::begin(ESM::Skill::sSkillNames), std::end(ESM::Skill::sSkillNames), value);
-        if (it == std::end(ESM::Skill::sSkillNames))
+        int index = ESM::Skill::refIdToIndex(ESM::RefId::stringRefId(value));
+        if (index < 0)
             return std::nullopt;
-        return static_cast<std::uint32_t>(it - std::begin(ESM::Skill::sSkillNames));
+        return static_cast<std::uint32_t>(index);
     }
 
     std::string getStringId(ESM::RefId value)

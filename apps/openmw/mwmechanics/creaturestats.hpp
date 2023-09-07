@@ -40,7 +40,7 @@ namespace MWMechanics
     {
         static int sActorId;
         DrawState mDrawState;
-        AttributeValue mAttributes[ESM::Attribute::Length];
+        std::map<ESM::RefId, AttributeValue> mAttributes;
         DynamicStat<float> mDynamic[3]; // health, magicka, fatigue
         Spells mSpells;
         ActiveSpells mActiveSpells;
@@ -85,6 +85,8 @@ namespace MWMechanics
         // The difference between view direction and lower body direction.
         float mSideMovementAngle;
 
+        bool mTeleported = false;
+
     private:
         std::multimap<int, int> mSummonedCreatures; // <Effect, ActorId>
 
@@ -111,7 +113,7 @@ namespace MWMechanics
         /// @return total fall height
         float land(bool isPlayer = false);
 
-        const AttributeValue& getAttribute(int index) const;
+        const AttributeValue& getAttribute(ESM::RefId id) const;
 
         const DynamicStat<float>& getHealth() const;
 
@@ -137,9 +139,9 @@ namespace MWMechanics
 
         MagicEffects& getMagicEffects();
 
-        void setAttribute(int index, const AttributeValue& value);
+        void setAttribute(ESM::RefId id, const AttributeValue& value);
         // Shortcut to set only the base
-        void setAttribute(int index, float base);
+        void setAttribute(ESM::RefId id, float base);
 
         void setHealth(const DynamicStat<float>& value);
 
@@ -288,6 +290,11 @@ namespace MWMechanics
 
         float getSideMovementAngle() const { return mSideMovementAngle; }
         void setSideMovementAngle(float angle) { mSideMovementAngle = angle; }
+
+        bool wasTeleported() const { return mTeleported; }
+        void setTeleported(bool v) { mTeleported = v; }
+
+        const std::map<ESM::RefId, AttributeValue> getAttributes() const { return mAttributes; }
     };
 }
 

@@ -4,6 +4,7 @@
 #include <components/esm3/loadmgef.hpp>
 
 #include "../mwbase/environment.hpp"
+#include "../mwbase/luamanager.hpp"
 #include "../mwbase/mechanicsmanager.hpp"
 #include "../mwbase/world.hpp"
 
@@ -11,7 +12,6 @@
 #include "../mwmechanics/creaturestats.hpp"
 
 #include "../mwworld/cellstore.hpp"
-#include "../mwworld/cellutils.hpp"
 #include "../mwworld/class.hpp"
 #include "../mwworld/worldmodel.hpp"
 
@@ -34,7 +34,7 @@ namespace MWWorld
             // Find any NPCs that are following the actor and teleport them with him
             std::set<MWWorld::Ptr> followers;
 
-            bool toExterior = MWBase::Environment::get().getWorldModel()->getCell(mCellId)->isExterior();
+            bool toExterior = MWBase::Environment::get().getWorldModel()->getCell(mCellId).isExterior();
             getFollowers(actor, followers, toExterior, true);
 
             for (std::set<MWWorld::Ptr>::iterator it = followers.begin(); it != followers.end(); ++it)
@@ -48,7 +48,9 @@ namespace MWWorld
     {
         MWBase::World* world = MWBase::Environment::get().getWorld();
         MWWorld::WorldModel* worldModel = MWBase::Environment::get().getWorldModel();
-        actor.getClass().getCreatureStats(actor).land(actor == world->getPlayerPtr());
+        auto& stats = actor.getClass().getCreatureStats(actor);
+        stats.land(actor == world->getPlayerPtr());
+        stats.setTeleported(true);
 
         Ptr teleported;
         if (actor == world->getPlayerPtr())
@@ -64,9 +66,8 @@ namespace MWWorld
                 actor.getClass().getCreatureStats(actor).getAiSequence().stopCombat();
                 return;
             }
-
             else
-                teleported = world->moveObject(actor, worldModel->getCell(mCellId), mPosition.asVec3(), true, true);
+                teleported = world->moveObject(actor, &worldModel->getCell(mCellId), mPosition.asVec3(), true, true);
         }
 
         if (!world->isWaterWalkingCastableOnTarget(teleported) && MWMechanics::hasWaterWalking(teleported))
@@ -74,6 +75,8 @@ namespace MWWorld
                 .getCreatureStats(teleported)
                 .getActiveSpells()
                 .purgeEffect(actor, ESM::MagicEffect::WaterWalking);
+
+        MWBase::Environment::get().getLuaManager()->objectTeleported(teleported);
     }
 
     void ActionTeleport::getFollowers(

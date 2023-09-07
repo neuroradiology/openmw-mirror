@@ -9,6 +9,7 @@
 
 namespace ESM
 {
+    struct Enchantment;
     struct ObjectState;
 }
 
@@ -23,6 +24,7 @@ namespace MWWorld
         explicit CellRef(const ESM::CellRef& ref);
 
         explicit CellRef(const ESM4::Reference& ref);
+        explicit CellRef(const ESM4::ActorCharacter& ref);
 
         // Note: Currently unused for items in containers
         const ESM::RefNum& getRefNum() const;
@@ -31,19 +33,22 @@ namespace MWWorld
         // If RefNum is not set, assigns a generated one and changes the "lastAssignedRefNum" counter.
         const ESM::RefNum& getOrAssignRefNum(ESM::RefNum& lastAssignedRefNum);
 
+        void setRefNum(ESM::RefNum refNum);
+
         // Set RefNum to its default state.
-        void unsetRefNum();
+        void unsetRefNum() { setRefNum({}); }
 
         /// Does the RefNum have a content file?
         bool hasContentFile() const { return getRefNum().hasContentFile(); }
 
         // Id of object being referenced
-        const ESM::RefId& getRefId() const
+        ESM::RefId getRefId() const
         {
             struct Visitor
             {
-                const ESM::RefId& operator()(const ESM::CellRef& ref) { return ref.mRefID; }
-                const ESM::RefId& operator()(const ESM4::Reference& ref) { return ref.mBaseObj; }
+                ESM::RefId operator()(const ESM::CellRef& ref) { return ref.mRefID; }
+                ESM::RefId operator()(const ESM4::Reference& ref) { return ref.mBaseObj; }
+                ESM::RefId operator()(const ESM4::ActorCharacter& ref) { return ref.mBaseObj; }
             };
             return std::visit(Visitor(), mCellRef.mVariant);
         }
@@ -55,7 +60,8 @@ namespace MWWorld
             struct Visitor
             {
                 bool operator()(const ESM::CellRef& ref) { return ref.mTeleport; }
-                bool operator()(const ESM4::Reference& ref) { return 0; }
+                bool operator()(const ESM4::Reference& ref) { return !ref.mDoor.destDoor.isZeroOrUnset(); }
+                bool operator()(const ESM4::ActorCharacter&) { throw std::logic_error("Not applicable"); }
             };
             return std::visit(Visitor(), mCellRef.mVariant);
         }
@@ -85,7 +91,7 @@ namespace MWWorld
         float getEnchantmentCharge() const;
 
         // Remaining enchantment charge rescaled to the supplied maximum charge (such as one of the enchantment).
-        float getNormalizedEnchantmentCharge(int maxCharge) const;
+        float getNormalizedEnchantmentCharge(const ESM::Enchantment& enchantment) const;
 
         void setEnchantmentCharge(float charge);
 
@@ -98,6 +104,7 @@ namespace MWWorld
             {
                 int operator()(const ESM::CellRef& ref) { return ref.mChargeInt; }
                 int operator()(const ESM4::Reference& /*ref*/) { return 0; }
+                int operator()(const ESM4::ActorCharacter&) { throw std::logic_error("Not applicable"); }
             };
             return std::visit(Visitor(), mCellRef.mVariant);
         }
@@ -107,6 +114,7 @@ namespace MWWorld
             {
                 float operator()(const ESM::CellRef& ref) { return ref.mChargeFloat; }
                 float operator()(const ESM4::Reference& /*ref*/) { return 0; }
+                float operator()(const ESM4::ActorCharacter&) { throw std::logic_error("Not applicable"); }
             };
             return std::visit(Visitor(), mCellRef.mVariant);
         } // Implemented as union with int charge
@@ -115,14 +123,9 @@ namespace MWWorld
         void applyChargeRemainderToBeSubtracted(float chargeRemainder); // Stores remainders and applies if > 1
 
         // The NPC that owns this object (and will get angry if you steal it)
-        const ESM::RefId& getOwner() const
+        ESM::RefId getOwner() const
         {
-            struct Visitor
-            {
-                const ESM::RefId& operator()(const ESM::CellRef& ref) { return ref.mOwner; }
-                const ESM::RefId& operator()(const ESM4::Reference& /*ref*/) { return ESM::RefId::sEmpty; }
-            };
-            return std::visit(Visitor(), mCellRef.mVariant);
+            return std::visit([](auto&& ref) -> ESM::RefId { return ref.mOwner; }, mCellRef.mVariant);
         }
         void setOwner(const ESM::RefId& owner);
 
@@ -134,12 +137,13 @@ namespace MWWorld
         void resetGlobalVariable();
 
         // ID of creature trapped in this soul gem
-        const ESM::RefId& getSoul() const
+        ESM::RefId getSoul() const
         {
             struct Visitor
             {
-                const ESM::RefId& operator()(const ESM::CellRef& ref) { return ref.mSoul; }
-                const ESM::RefId& operator()(const ESM4::Reference& /*ref*/) { return ESM::RefId::sEmpty; }
+                ESM::RefId operator()(const ESM::CellRef& ref) { return ref.mSoul; }
+                ESM::RefId operator()(const ESM4::Reference& /*ref*/) { return ESM::RefId(); }
+                ESM::RefId operator()(const ESM4::ActorCharacter&) { throw std::logic_error("Not applicable"); }
             };
             return std::visit(Visitor(), mCellRef.mVariant);
         }
@@ -147,12 +151,13 @@ namespace MWWorld
 
         // The faction that owns this object (and will get angry if
         // you take it and are not a faction member)
-        const ESM::RefId& getFaction() const
+        ESM::RefId getFaction() const
         {
             struct Visitor
             {
-                const ESM::RefId& operator()(const ESM::CellRef& ref) { return ref.mFaction; }
-                const ESM::RefId& operator()(const ESM4::Reference& /*ref*/) { return ESM::RefId::sEmpty; }
+                ESM::RefId operator()(const ESM::CellRef& ref) { return ref.mFaction; }
+                ESM::RefId operator()(const ESM4::Reference& /*ref*/) { return ESM::RefId(); }
+                ESM::RefId operator()(const ESM4::ActorCharacter& /*ref*/) { return ESM::RefId(); }
             };
             return std::visit(Visitor(), mCellRef.mVariant);
         }
@@ -162,7 +167,13 @@ namespace MWWorld
         void setFactionRank(int factionRank);
         int getFactionRank() const
         {
-            return std::visit([&](auto&& ref) { return ref.mFactionRank; }, mCellRef.mVariant);
+            struct Visitor
+            {
+                int operator()(const ESM::CellRef& ref) { return ref.mFactionRank; }
+                int operator()(const ESM4::Reference& ref) { return ref.mFactionRank; }
+                int operator()(const ESM4::ActorCharacter&) { throw std::logic_error("Not applicable"); }
+            };
+            return std::visit(Visitor(), mCellRef.mVariant);
         }
 
         // Lock level for doors and containers
@@ -170,22 +181,38 @@ namespace MWWorld
         // For an unlocked door, it is set to -(previous locklevel)
         int getLockLevel() const
         {
-            return std::visit([](auto&& ref) { return static_cast<int>(ref.mLockLevel); }, mCellRef.mVariant);
+            struct Visitor
+            {
+                int operator()(const ESM::CellRef& ref) { return ref.mLockLevel; }
+                int operator()(const ESM4::Reference& ref) { return ref.mLockLevel; }
+                int operator()(const ESM4::ActorCharacter&) { throw std::logic_error("Not applicable"); }
+            };
+            return std::visit(Visitor(), mCellRef.mVariant);
         }
         void setLockLevel(int lockLevel);
         void lock(int lockLevel);
         void unlock();
+        bool isLocked() const;
+        void setLocked(bool locked);
         // Key and trap ID names, if any
-        const ESM::RefId& getKey() const
-        {
-            return std::visit([](auto&& ref) -> const ESM::RefId& { return ref.mKey; }, mCellRef.mVariant);
-        }
-        const ESM::RefId& getTrap() const
+        ESM::RefId getKey() const
         {
             struct Visitor
             {
-                const ESM::RefId& operator()(const ESM::CellRef& ref) { return ref.mTrap; }
-                const ESM::RefId& operator()(const ESM4::Reference& /*ref*/) { return ESM::RefId::sEmpty; }
+                ESM::RefId operator()(const ESM::CellRef& ref) { return ref.mKey; }
+                ESM::RefId operator()(const ESM4::Reference& ref) { return ref.mKey; }
+                ESM::RefId operator()(const ESM4::ActorCharacter&) { throw std::logic_error("Not applicable"); }
+            };
+            return std::visit(Visitor(), mCellRef.mVariant);
+        }
+        void setKey(const ESM::RefId& key);
+        ESM::RefId getTrap() const
+        {
+            struct Visitor
+            {
+                ESM::RefId operator()(const ESM::CellRef& ref) { return ref.mTrap; }
+                ESM::RefId operator()(const ESM4::Reference& /*ref*/) { return ESM::RefId(); }
+                ESM::RefId operator()(const ESM4::ActorCharacter&) { throw std::logic_error("Not applicable"); }
             };
             return std::visit(Visitor(), mCellRef.mVariant);
         }
@@ -198,6 +225,7 @@ namespace MWWorld
             {
                 int operator()(const ESM::CellRef& ref) { return ref.mGoldValue; }
                 int operator()(const ESM4::Reference& /*ref*/) { return 0; }
+                int operator()(const ESM4::ActorCharacter&) { throw std::logic_error("Not applicable"); }
             };
             return std::visit(Visitor(), mCellRef.mVariant);
         }

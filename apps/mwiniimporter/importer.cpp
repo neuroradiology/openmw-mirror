@@ -434,15 +434,12 @@ void MwIniImporter::insertMultistrmap(multistrmap& cfg, const std::string& key, 
 void MwIniImporter::importArchives(multistrmap& cfg, const multistrmap& ini) const
 {
     std::vector<std::string> archives;
-    std::string baseArchive("Archives:Archive ");
-    std::string archive;
 
     // Search archives listed in ini file
     auto it = ini.begin();
     for (int i = 0; it != ini.end(); i++)
     {
-        archive = baseArchive;
-        archive.append(std::to_string(i));
+        std::string archive("Archives:Archive " + std::to_string(i));
 
         it = ini.find(archive);
         if (it == ini.end())
@@ -522,7 +519,6 @@ void MwIniImporter::importGameFiles(
     multistrmap& cfg, const multistrmap& ini, const std::filesystem::path& iniFilename) const
 {
     std::vector<std::pair<std::time_t, std::filesystem::path>> contentFiles;
-    std::string baseGameFile("Game Files:GameFile");
     std::time_t defaultTime = 0;
     ToUTF8::Utf8Encoder encoder(mEncoding);
 
@@ -538,24 +534,20 @@ void MwIniImporter::importGameFiles(
     auto it = ini.begin();
     for (int i = 0; it != ini.end(); i++)
     {
-        std::string gameFile = baseGameFile;
-        gameFile.append(std::to_string(i));
+        std::string gameFile("Game Files:GameFile" + std::to_string(i));
 
         it = ini.find(gameFile);
         if (it == ini.end())
             break;
 
-        for (std::vector<std::string>::const_iterator entry = it->second.begin(); entry != it->second.end(); ++entry)
+        for (const std::string& file : it->second)
         {
-            std::string filetype(entry->substr(entry->length() - 3));
-            Misc::StringUtils::lowerCaseInPlace(filetype);
-
-            if (filetype.compare("esm") == 0 || filetype.compare("esp") == 0)
+            if (Misc::StringUtils::ciEndsWith(file, "esm") || Misc::StringUtils::ciEndsWith(file, "esp"))
             {
                 bool found = false;
                 for (auto& dataPath : dataPaths)
                 {
-                    std::filesystem::path path = dataPath / *entry;
+                    std::filesystem::path path = dataPath / file;
                     std::time_t time = lastWriteTime(path, defaultTime);
                     if (time != defaultTime)
                     {
@@ -565,7 +557,7 @@ void MwIniImporter::importGameFiles(
                     }
                 }
                 if (!found)
-                    std::cout << "Warning: " << *entry << " not found, ignoring" << std::endl;
+                    std::cout << "Warning: " << file << " not found, ignoring" << std::endl;
             }
         }
     }

@@ -26,17 +26,13 @@
 */
 #include "loadland.hpp"
 
-#ifdef NDEBUG // FIXME: debuggigng only
-#undef NDEBUG
-#endif
-
-#include <cassert>
+#include <cstdint>
 #include <stdexcept>
 
-#include <iostream> // FIXME: debug only
+#include <components/debug/debuglog.hpp>
 
 #include "reader.hpp"
-//#include "writer.hpp"
+// #include "writer.hpp"
 
 //             overlap north
 //
@@ -55,11 +51,10 @@
 //
 void ESM4::Land::load(ESM4::Reader& reader)
 {
-    mFormId = reader.hdr().record.getFormId();
-    reader.adjustFormId(mFormId);
+    mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
     mDataTypes = 0;
-
+    mCell = reader.currCell();
     TxtLayer layer;
     std::int8_t currentAddQuad = -1; // for VTXT following ATXT
 
@@ -99,12 +94,13 @@ void ESM4::Land::load(ESM4::Reader& reader)
                 mDataTypes |= LAND_VCLR;
                 break;
             }
-            case ESM4::SUA_BTXT:
+            case ESM4::SUB_BTXT:
             {
                 BTXT base;
                 if (reader.getExact(base))
                 {
-                    assert(base.quadrant < 4 && "base texture quadrant index error");
+                    if (base.quadrant >= 4)
+                        throw std::runtime_error("base texture quadrant index error");
 
                     reader.adjustFormId(base.formId);
                     mTextures[base.quadrant].base = std::move(base);
@@ -121,12 +117,13 @@ void ESM4::Land::load(ESM4::Reader& reader)
                 if (currentAddQuad != -1)
                 {
                     // FIXME: sometimes there are no VTXT following an ATXT?  Just add a dummy one for now
-                    std::cout << "ESM4::Land VTXT empty layer " << (int)layer.texture.layerIndex << std::endl;
+                    Log(Debug::Verbose) << "ESM4::Land VTXT empty layer " << layer.texture.layerIndex;
                     mTextures[currentAddQuad].layers.push_back(layer);
                 }
                 reader.get(layer.texture);
                 reader.adjustFormId(layer.texture.formId);
-                assert(layer.texture.quadrant < 4 && "additional texture quadrant index error");
+                if (layer.texture.quadrant >= 4)
+                    throw std::runtime_error("additional texture quadrant index error");
 #if 0
                 FormId txt = layer.texture.formId;
                 std::map<FormId, int>::iterator lb = uniqueTextures.lower_bound(txt);
@@ -149,11 +146,12 @@ void ESM4::Land::load(ESM4::Reader& reader)
             }
             case ESM4::SUB_VTXT:
             {
-                assert(currentAddQuad != -1 && "VTXT without ATXT found");
+                if (currentAddQuad == -1)
+                    throw std::runtime_error("VTXT without ATXT found");
 
-                int count = (int)reader.subRecordHeader().dataSize / sizeof(ESM4::Land::VTXT);
-                assert((reader.subRecordHeader().dataSize % sizeof(ESM4::Land::VTXT)) == 0
-                    && "ESM4::LAND VTXT data size error");
+                const std::uint16_t count = reader.subRecordHeader().dataSize / sizeof(ESM4::Land::VTXT);
+                if ((reader.subRecordHeader().dataSize % sizeof(ESM4::Land::VTXT)) != 0)
+                    throw std::runtime_error("ESM4::LAND VTXT data size error");
 
                 if (count)
                 {
@@ -181,22 +179,21 @@ void ESM4::Land::load(ESM4::Reader& reader)
             }
             case ESM4::SUB_VTEX: // only in Oblivion?
             {
-                int count = (int)reader.subRecordHeader().dataSize / sizeof(FormId32);
-                assert(
-                    (reader.subRecordHeader().dataSize % sizeof(FormId32)) == 0 && "ESM4::LAND VTEX data size error");
+                const std::uint16_t count = reader.subRecordHeader().dataSize / sizeof(ESM::FormId32);
+                if ((reader.subRecordHeader().dataSize % sizeof(ESM::FormId32)) != 0)
+                    throw std::runtime_error("ESM4::LAND VTEX data size error");
 
                 if (count)
                 {
                     mIds.resize(count);
-                    for (std::vector<FormId>::iterator it = mIds.begin(); it != mIds.end(); ++it)
-                    {
-                        reader.getFormId(*it);
-                        // FIXME: debug only
-                        // std::cout << "VTEX: " << std::hex << *it << std::endl;
-                    }
+                    for (ESM::FormId& id : mIds)
+                        reader.getFormId(id);
                 }
                 break;
             }
+            case ESM4::SUB_MPCD: // FO4
+                reader.skipSubRecordData();
+                break;
             default:
                 throw std::runtime_error("ESM4::LAND::load - Unknown subrecord " + ESM::printName(subHdr.typeId));
         }
@@ -205,15 +202,15 @@ void ESM4::Land::load(ESM4::Reader& reader)
     if (currentAddQuad != -1)
     {
         // FIXME: not sure if it happens here as well
-        std::cout << "ESM4::Land VTXT empty layer " << (int)layer.texture.layerIndex << " quad "
-                  << (int)layer.texture.quadrant << std::endl;
+        Log(Debug::Verbose) << "ESM4::Land VTXT empty layer " << layer.texture.layerIndex << " quad "
+                            << static_cast<unsigned>(layer.texture.quadrant);
         mTextures[currentAddQuad].layers.push_back(layer);
     }
 
     bool missing = false;
     for (int i = 0; i < 4; ++i)
     {
-        if (mTextures[i].base.formId.isZero())
+        if (mTextures[i].base.formId == 0)
         {
             // std::cout << "ESM4::LAND " << ESM4::formIdToString(mFormId) << " missing base, quad " << i << std::endl;
             // std::cout << "layers " << mTextures[i].layers.size() << std::endl;

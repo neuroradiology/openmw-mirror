@@ -1,7 +1,5 @@
 #include "sortfilteritemmodel.hpp"
 
-#include "../mwbase/environment.hpp"
-#include "../mwbase/world.hpp"
 #include <components/debug/debuglog.hpp>
 #include <components/esm3/loadalch.hpp>
 #include <components/esm3/loadappa.hpp>
@@ -19,11 +17,15 @@
 #include <components/esm3/loadweap.hpp>
 #include <components/misc/utf8stream.hpp>
 
+#include "../mwbase/environment.hpp"
+#include "../mwbase/world.hpp"
+
+#include "../mwworld/action.hpp"
 #include "../mwworld/class.hpp"
 #include "../mwworld/esmstore.hpp"
-#include "../mwworld/nullaction.hpp"
 
 #include "../mwmechanics/alchemy.hpp"
+#include "../mwmechanics/spellutil.hpp"
 
 namespace
 {
@@ -106,28 +108,28 @@ namespace
             if (!leftNameEnch.empty())
             {
                 const ESM::Enchantment* ench
-                    = MWBase::Environment::get().getWorld()->getStore().get<ESM::Enchantment>().search(leftNameEnch);
+                    = MWBase::Environment::get().getESMStore()->get<ESM::Enchantment>().search(leftNameEnch);
                 if (ench)
                 {
                     if (ench->mData.mType == ESM::Enchantment::ConstantEffect)
                         leftChargePercent = 101;
                     else
-                        leftChargePercent = static_cast<int>(
-                            left.mBase.getCellRef().getNormalizedEnchantmentCharge(ench->mData.mCharge) * 100);
+                        leftChargePercent
+                            = static_cast<int>(left.mBase.getCellRef().getNormalizedEnchantmentCharge(*ench) * 100);
                 }
             }
 
             if (!rightNameEnch.empty())
             {
                 const ESM::Enchantment* ench
-                    = MWBase::Environment::get().getWorld()->getStore().get<ESM::Enchantment>().search(rightNameEnch);
+                    = MWBase::Environment::get().getESMStore()->get<ESM::Enchantment>().search(rightNameEnch);
                 if (ench)
                 {
                     if (ench->mData.mType == ESM::Enchantment::ConstantEffect)
                         rightChargePercent = 101;
                     else
-                        rightChargePercent = static_cast<int>(
-                            right.mBase.getCellRef().getNormalizedEnchantmentCharge(ench->mData.mCharge) * 100);
+                        rightChargePercent
+                            = static_cast<int>(right.mBase.getCellRef().getNormalizedEnchantmentCharge(*ench) * 100);
                 }
             }
 
@@ -263,8 +265,7 @@ namespace MWGui
             return false;
         if ((mFilter & Filter_OnlyChargedSoulstones)
             && (base.getType() != ESM::Miscellaneous::sRecordId || base.getCellRef().getSoul().empty()
-                || !MWBase::Environment::get().getWorld()->getStore().get<ESM::Creature>().search(
-                    base.getCellRef().getSoul())))
+                || !MWBase::Environment::get().getESMStore()->get<ESM::Creature>().search(base.getCellRef().getSoul())))
             return false;
         if ((mFilter & Filter_OnlyRepairTools) && (base.getType() != ESM::Repair::sRecordId))
             return false;
@@ -297,7 +298,7 @@ namespace MWGui
 
             const ESM::RefId& enchId = base.getClass().getEnchantment(base);
             const ESM::Enchantment* ench
-                = MWBase::Environment::get().getWorld()->getStore().get<ESM::Enchantment>().search(enchId);
+                = MWBase::Environment::get().getESMStore()->get<ESM::Enchantment>().search(enchId);
             if (!ench)
             {
                 Log(Debug::Warning) << "Warning: Can't find enchantment '" << enchId << "' on item "
@@ -305,8 +306,8 @@ namespace MWGui
                 return false;
             }
 
-            if (base.getCellRef().getEnchantmentCharge() >= ench->mData.mCharge
-                || base.getCellRef().getEnchantmentCharge() == -1)
+            if (base.getCellRef().getEnchantmentCharge() == -1
+                || base.getCellRef().getEnchantmentCharge() >= MWMechanics::getEnchantmentCharge(*ench))
                 return false;
         }
 

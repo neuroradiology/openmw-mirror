@@ -54,6 +54,7 @@
 
 #include <components/settings/values.hpp>
 
+#include "../mwbase/environment.hpp"
 #include "../mwbase/inputmanager.hpp"
 #include "../mwbase/luamanager.hpp"
 #include "../mwbase/soundmanager.hpp"
@@ -182,10 +183,6 @@ namespace MWGui
         , mContainerWindow(nullptr)
         , mTranslationDataStorage(translationDataStorage)
         , mInputBlocker(nullptr)
-        , mCrosshairEnabled(Settings::Manager::getBool("crosshair", "HUD"))
-        , mSubtitlesEnabled(Settings::Manager::getBool("subtitles", "GUI"))
-        , mHitFaderEnabled(Settings::Manager::getBool("hit fader", "GUI"))
-        , mWerewolfOverlayEnabled(Settings::Manager::getBool("werewolf overlay", "GUI"))
         , mHudEnabled(true)
         , mCursorVisible(true)
         , mCursorActive(true)
@@ -196,7 +193,6 @@ namespace MWGui
         , mForceHidden(GW_None)
         , mAllowed(GW_ALL)
         , mRestAllowed(true)
-        , mShowOwned(0)
         , mEncoding(encoding)
         , mVersionDescription(versionDescription)
         , mWindowVisible(true)
@@ -207,12 +203,12 @@ namespace MWGui
         int dw, dh;
         SDL_GL_GetDrawableSize(window, &dw, &dh);
 
-        mScalingFactor = std::clamp(Settings::Manager::getFloat("scaling factor", "GUI"), 0.5f, 8.f) * (dw / w);
+        mScalingFactor = Settings::gui().mScalingFactor * (dw / w);
         mGuiPlatform = std::make_unique<osgMyGUI::Platform>(viewer, guiRoot, resourceSystem->getImageManager(),
             resourceSystem->getVFS(), mScalingFactor, "mygui", logpath / "MyGUI.log");
 
         mGui = std::make_unique<MyGUI::Gui>();
-        mGui->initialise("");
+        mGui->initialise({});
 
         createTextures();
 
@@ -250,7 +246,7 @@ namespace MWGui
             "Resource", "AutoSizedResourceSkin");
         MyGUI::ResourceManager::getInstance().load("core.xml");
 
-        bool keyboardNav = Settings::Manager::getBool("keyboard navigation", "GUI");
+        const bool keyboardNav = Settings::gui().mKeyboardNavigation;
         mKeyboardNavigation = std::make_unique<KeyboardNavigation>();
         mKeyboardNavigation->setEnabled(keyboardNav);
         Gui::ImageButton::setDefaultNeedKeyFocus(keyboardNav);
@@ -296,8 +292,6 @@ namespace MWGui
             += MyGUI::newDelegate(this, &WindowManager::onClipboardChanged);
         MyGUI::ClipboardManager::getInstance().eventClipboardRequested
             += MyGUI::newDelegate(this, &WindowManager::onClipboardRequested);
-
-        mShowOwned = Settings::Manager::getInt("show owned", "Game");
 
         mVideoWrapper = std::make_unique<SDLUtil::VideoWrapper>(window, viewer);
         mVideoWrapper->setGammaContrast(
@@ -366,8 +360,6 @@ namespace MWGui
         bool questList = mResourceSystem->getVFS()->exists("textures/tx_menubook_options_over.dds");
         auto journal = JournalWindow::create(JournalViewModel::create(), questList, mEncoding);
         mGuiModeStates[GM_Journal] = GuiModeState(journal.get());
-        mGuiModeStates[GM_Journal].mCloseSound = ESM::RefId::stringRefId("book close");
-        mGuiModeStates[GM_Journal].mOpenSound = ESM::RefId::stringRefId("book open");
         mWindows.push_back(std::move(journal));
 
         mMessageBoxManager = std::make_unique<MessageBoxManager>(
@@ -404,15 +396,11 @@ namespace MWGui
         mScrollWindow = scrollWindow.get();
         mWindows.push_back(std::move(scrollWindow));
         mGuiModeStates[GM_Scroll] = GuiModeState(mScrollWindow);
-        mGuiModeStates[GM_Scroll].mOpenSound = ESM::RefId::stringRefId("scroll");
-        mGuiModeStates[GM_Scroll].mCloseSound = ESM::RefId::stringRefId("scroll");
 
         auto bookWindow = std::make_unique<BookWindow>();
         mBookWindow = bookWindow.get();
         mWindows.push_back(std::move(bookWindow));
         mGuiModeStates[GM_Book] = GuiModeState(mBookWindow);
-        mGuiModeStates[GM_Book].mOpenSound = ESM::RefId::stringRefId("book open");
-        mGuiModeStates[GM_Book].mCloseSound = ESM::RefId::stringRefId("book close");
 
         auto countDialog = std::make_unique<CountDialog>();
         mCountDialog = countDialog.get();
@@ -517,7 +505,7 @@ namespace MWGui
         trackWindow(mPostProcessorHud, makePostprocessorWindowSettingValues());
 
         mInputBlocker = MyGUI::Gui::getInstance().createWidget<MyGUI::Widget>(
-            "", 0, 0, w, h, MyGUI::Align::Stretch, "InputBlocker");
+            {}, 0, 0, w, h, MyGUI::Align::Stretch, "InputBlocker");
 
         mHud->setVisible(true);
 
@@ -531,11 +519,13 @@ namespace MWGui
         mStatsWatcher->addListener(mHud);
         mStatsWatcher->addListener(mStatsWindow);
         mStatsWatcher->addListener(mCharGen.get());
-    }
 
-    int WindowManager::getFontHeight() const
-    {
-        return mFontLoader->getFontHeight();
+        for (auto& window : mWindows)
+        {
+            std::string_view id = window->getWindowIdForLua();
+            if (!id.empty())
+                mLuaIdToWindow.emplace(id, window.get());
+        }
     }
 
     void WindowManager::setNewGame(bool newgame)
@@ -796,7 +786,8 @@ namespace MWGui
     {
         if (getMode() == GM_Dialogue && showInDialogueMode != MWGui::ShowInDialogueMode_Never)
         {
-            mDialogueWindow->addMessageBox(MyGUI::LanguageManager::getInstance().replaceTags(toUString(message)));
+            MyGUI::UString text = MyGUI::LanguageManager::getInstance().replaceTags(toUString(message));
+            mDialogueWindow->addMessageBox(text.asUTF8());
         }
         else if (showInDialogueMode != MWGui::ShowInDialogueMode_Only)
         {
@@ -941,7 +932,7 @@ namespace MWGui
             = MWBase::Environment::get().getLuaManager()->getActorControls(player);
         bool triedToMove = playerControls
             && (playerControls->mMovement != 0 || playerControls->mSideMovement != 0 || playerControls->mJump);
-        if (triedToMove && playerCls.getEncumbrance(player) > playerCls.getCapacity(player))
+        if (mMessageBoxManager && triedToMove && playerCls.getEncumbrance(player) > playerCls.getCapacity(player))
         {
             const auto& msgboxs = mMessageBoxManager->getActiveMessageBoxes();
             auto it
@@ -1039,7 +1030,8 @@ namespace MWGui
     {
         mToolTips->setFocusObject(focus);
 
-        if (mHud && (mShowOwned == 2 || mShowOwned == 3))
+        const int showOwned = Settings::game().mShowOwned;
+        if (mHud && (showOwned == 2 || showOwned == 3))
         {
             bool owned = mToolTips->checkOwned();
             mHud->setCrosshairOwned(owned);
@@ -1095,26 +1087,25 @@ namespace MWGui
 
     void WindowManager::onRetrieveTag(const MyGUI::UString& _tag, MyGUI::UString& _result)
     {
-        std::string tag(_tag);
+        std::string_view tag = _tag.asUTF8();
 
-        std::string MyGuiPrefix = "setting=";
-        size_t MyGuiPrefixLength = MyGuiPrefix.length();
+        std::string_view MyGuiPrefix = "setting=";
 
-        std::string tokenToFind = "sCell=";
-        size_t tokenLength = tokenToFind.length();
+        std::string_view tokenToFind = "sCell=";
 
-        if (tag.compare(0, MyGuiPrefixLength, MyGuiPrefix) == 0)
+        if (tag.starts_with(MyGuiPrefix))
         {
-            tag = tag.substr(MyGuiPrefixLength, tag.length());
+            tag = tag.substr(MyGuiPrefix.length());
             size_t comma_pos = tag.find(',');
-            std::string settingSection = tag.substr(0, comma_pos);
-            std::string settingTag = tag.substr(comma_pos + 1, tag.length());
+            std::string_view settingSection = tag.substr(0, comma_pos);
+            std::string_view settingTag = tag.substr(comma_pos + 1, tag.length());
 
             _result = Settings::Manager::getString(settingTag, settingSection);
         }
-        else if (tag.compare(0, tokenLength, tokenToFind) == 0)
+        else if (tag.starts_with(tokenToFind))
         {
-            _result = mTranslationDataStorage.translateCellName(tag.substr(tokenLength));
+            std::string_view cellName = mTranslationDataStorage.translateCellName(tag.substr(tokenToFind.length()));
+            _result.assign(cellName.data(), cellName.size());
             _result = MyGUI::TextIterator::toTagsString(_result);
         }
         else if (Gui::replaceTag(tag, _result))
@@ -1124,7 +1115,7 @@ namespace MWGui
         else
         {
             std::vector<std::string> split;
-            Misc::StringUtils::split(tag, split, ":");
+            Misc::StringUtils::split(std::string{ tag }, split, ":");
 
             l10n::Manager& l10nManager = *MWBase::Environment::get().getL10nManager();
 
@@ -1140,7 +1131,7 @@ namespace MWGui
             {
                 Log(Debug::Error) << "Error: WindowManager::onRetrieveTag: no Store set up yet, can not replace '"
                                   << tag << "'";
-                _result = tag;
+                _result.assign(tag.data(), tag.size());
                 return;
             }
             const ESM::GameSetting* setting = mStore->get<ESM::GameSetting>().search(tag);
@@ -1148,23 +1139,17 @@ namespace MWGui
             if (setting && setting->mValue.getType() == ESM::VT_String)
                 _result = setting->mValue.getString();
             else
-                _result = tag;
+                _result.assign(tag.data(), tag.size());
         }
     }
 
     void WindowManager::processChangedSettings(const Settings::CategorySettingVector& changed)
     {
-        mToolTips->setDelay(Settings::Manager::getFloat("tooltip delay", "GUI"));
-
         bool changeRes = false;
         for (const auto& setting : changed)
         {
-            if (setting.first == "HUD" && setting.second == "crosshair")
-                mCrosshairEnabled = Settings::Manager::getBool("crosshair", "HUD");
-            else if (setting.first == "GUI" && setting.second == "subtitles")
-                mSubtitlesEnabled = Settings::Manager::getBool("subtitles", "GUI");
-            else if (setting.first == "GUI" && setting.second == "menu transparency")
-                setMenuTransparency(Settings::Manager::getFloat("menu transparency", "GUI"));
+            if (setting.first == "GUI" && setting.second == "menu transparency")
+                setMenuTransparency(Settings::gui().mMenuTransparency);
             else if (setting.first == "Video"
                 && (setting.second == "resolution x" || setting.second == "resolution y"
                     || setting.second == "window mode" || setting.second == "window border"))
@@ -1283,16 +1268,25 @@ namespace MWGui
             mGuiModes.push_back(mode);
 
             mGuiModeStates[mode].update(true);
-            playSound(mGuiModeStates[mode].mOpenSound);
         }
         if (force)
             mContainerWindow->treatNextOpenAsLoot();
-        for (WindowBase* window : mGuiModeStates[mode].mWindows)
-            window->setPtr(arg);
+
+        try
+        {
+            for (WindowBase* window : mGuiModeStates[mode].mWindows)
+                window->setPtr(arg);
+        }
+        catch (...)
+        {
+            popGuiMode();
+            throw;
+        }
 
         mKeyboardNavigation->restoreFocus(mode);
 
         updateVisible();
+        MWBase::Environment::get().getLuaManager()->uiModeChanged(arg);
     }
 
     void WindowManager::setCullMask(uint32_t mask)
@@ -1310,7 +1304,7 @@ namespace MWGui
         return mViewer->getCamera()->getCullMask();
     }
 
-    void WindowManager::popGuiMode(bool noSound)
+    void WindowManager::popGuiMode()
     {
         if (mDragAndDrop && mDragAndDrop->mIsOnDragAndDrop)
         {
@@ -1323,8 +1317,7 @@ namespace MWGui
             mKeyboardNavigation->saveFocus(mode);
             mGuiModes.pop_back();
             mGuiModeStates[mode].update(false);
-            if (!noSound)
-                playSound(mGuiModeStates[mode].mCloseSound);
+            MWBase::Environment::get().getLuaManager()->uiModeChanged(MWWorld::Ptr());
         }
 
         if (!mGuiModes.empty())
@@ -1341,11 +1334,11 @@ namespace MWGui
             mConsole->onOpen();
     }
 
-    void WindowManager::removeGuiMode(GuiMode mode, bool noSound)
+    void WindowManager::removeGuiMode(GuiMode mode)
     {
         if (!mGuiModes.empty() && mGuiModes.back() == mode)
         {
-            popGuiMode(noSound);
+            popGuiMode();
             return;
         }
 
@@ -1359,6 +1352,7 @@ namespace MWGui
         }
 
         updateVisible();
+        MWBase::Environment::get().getLuaManager()->uiModeChanged(MWWorld::Ptr());
     }
 
     void WindowManager::goToJail(int days)
@@ -1384,8 +1378,7 @@ namespace MWGui
         mSelectedSpell = ESM::RefId();
         const ESM::Enchantment* ench = mStore->get<ESM::Enchantment>().find(item.getClass().getEnchantment(item));
 
-        int chargePercent
-            = static_cast<int>(item.getCellRef().getNormalizedEnchantmentCharge(ench->mData.mCharge) * 100);
+        int chargePercent = static_cast<int>(item.getCellRef().getNormalizedEnchantmentCharge(*ench) * 100);
         mHud->setSelectedEnchantItem(item, chargePercent);
         mSpellWindow->setTitle(item.getClass().getName(item));
     }
@@ -1459,7 +1452,7 @@ namespace MWGui
         return mScalingFactor;
     }
 
-    void WindowManager::executeInConsole(const std::string& path)
+    void WindowManager::executeInConsole(const std::filesystem::path& path)
     {
         mConsole->executeFile(path);
     }
@@ -1546,8 +1539,7 @@ namespace MWGui
 
     bool WindowManager::isGuiMode() const
     {
-        return !mGuiModes.empty() || isConsoleMode() || (mPostProcessorHud && mPostProcessorHud->isVisible())
-            || (mMessageBoxManager && mMessageBoxManager->isInteractiveMessageBox());
+        return !mGuiModes.empty() || isConsoleMode() || isPostProcessorHudVisible() || isInteractiveMessageBoxActive();
     }
 
     bool WindowManager::isConsoleMode() const
@@ -1557,7 +1549,12 @@ namespace MWGui
 
     bool WindowManager::isPostProcessorHudVisible() const
     {
-        return mPostProcessorHud->isVisible();
+        return mPostProcessorHud && mPostProcessorHud->isVisible();
+    }
+
+    bool WindowManager::isInteractiveMessageBoxActive() const
+    {
+        return mMessageBoxManager && mMessageBoxManager->isInteractiveMessageBox();
     }
 
     MWGui::GuiMode WindowManager::getMode() const
@@ -1594,7 +1591,7 @@ namespace MWGui
     void WindowManager::showCrosshair(bool show)
     {
         if (mHud)
-            mHud->setCrosshairVisible(show && mCrosshairEnabled);
+            mHud->setCrosshairVisible(show && Settings::hud().mCrosshair);
     }
 
     void WindowManager::updateActivatedQuickKey()
@@ -1605,11 +1602,6 @@ namespace MWGui
     void WindowManager::activateQuickKey(int index)
     {
         mQuickKeysMenu->activateQuickKey(index);
-    }
-
-    bool WindowManager::getSubtitlesEnabled()
-    {
-        return mSubtitlesEnabled;
     }
 
     bool WindowManager::toggleHud()
@@ -1770,7 +1762,10 @@ namespace MWGui
         mPlayerBounty = -1;
 
         for (const auto& window : mWindows)
+        {
             window->clear();
+            window->setDisabledByLua(false);
+        }
 
         if (mLocalMapRender)
             mLocalMapRender->clear();
@@ -1926,9 +1921,8 @@ namespace MWGui
     void WindowManager::sizeVideo(int screenWidth, int screenHeight)
     {
         // Use black bars to correct aspect ratio
-        bool stretch = Settings::Manager::getBool("stretch menu background", "GUI");
         mVideoBackground->setSize(screenWidth, screenHeight);
-        mVideoWidget->autoResize(stretch);
+        mVideoWidget->autoResize(Settings::gui().mStretchMenuBackground);
     }
 
     void WindowManager::exitCurrentModal()
@@ -2057,7 +2051,7 @@ namespace MWGui
 
     void WindowManager::activateHitOverlay(bool interrupt)
     {
-        if (!mHitFaderEnabled)
+        if (!Settings::gui().mHitFader)
             return;
 
         if (!interrupt && !mHitFader->isEmpty())
@@ -2070,7 +2064,7 @@ namespace MWGui
 
     void WindowManager::setWerewolfOverlay(bool set)
     {
-        if (!mWerewolfOverlayEnabled)
+        if (!Settings::gui().mWerewolfOverlay)
             return;
 
         if (mWerewolfFader)
@@ -2243,7 +2237,7 @@ namespace MWGui
         {
             MyGUI::ITexture* tex = MyGUI::RenderManager::getInstance().createTexture("transparent");
             tex->createManual(8, 8, MyGUI::TextureUsage::Write, MyGUI::PixelFormat::R8G8B8A8);
-            setMenuTransparency(Settings::Manager::getFloat("menu transparency", "GUI"));
+            setMenuTransparency(Settings::gui().mMenuTransparency);
         }
     }
 
@@ -2356,5 +2350,46 @@ namespace MWGui
     void WindowManager::asyncPrepareSaveMap()
     {
         mMap->asyncPrepareSaveMap();
+    }
+
+    void WindowManager::setDisabledByLua(std::string_view windowId, bool disabled)
+    {
+        mLuaIdToWindow.at(windowId)->setDisabledByLua(disabled);
+        updateVisible();
+    }
+
+    std::vector<std::string_view> WindowManager::getAllWindowIds() const
+    {
+        std::vector<std::string_view> res;
+        for (const auto& [id, _] : mLuaIdToWindow)
+            res.push_back(id);
+        return res;
+    }
+
+    std::vector<std::string_view> WindowManager::getAllowedWindowIds(GuiMode mode) const
+    {
+        std::vector<std::string_view> res;
+        if (mode == GM_Inventory)
+        {
+            if (mAllowed & GW_Map)
+                res.push_back(mMap->getWindowIdForLua());
+            if (mAllowed & GW_Inventory)
+                res.push_back(mInventoryWindow->getWindowIdForLua());
+            if (mAllowed & GW_Magic)
+                res.push_back(mSpellWindow->getWindowIdForLua());
+            if (mAllowed & GW_Stats)
+                res.push_back(mStatsWindow->getWindowIdForLua());
+        }
+        else
+        {
+            auto it = mGuiModeStates.find(mode);
+            if (it != mGuiModeStates.end())
+            {
+                for (const auto* w : it->second.mWindows)
+                    if (!w->getWindowIdForLua().empty())
+                        res.push_back(w->getWindowIdForLua());
+            }
+        }
+        return res;
     }
 }

@@ -16,10 +16,6 @@
 #include <components/esm3/esmwriter.hpp>
 #include <components/esm3/typetraits.hpp>
 #include <components/esm4/common.hpp>
-#include <components/esm4/loadcell.hpp>
-#include <components/esm4/loadligh.hpp>
-#include <components/esm4/loadrefr.hpp>
-#include <components/esm4/loadstat.hpp>
 #include <components/esm4/reader.hpp>
 #include <components/esm4/readerutils.hpp>
 #include <components/files/configurationmanager.hpp>
@@ -112,7 +108,7 @@ protected:
         if (!dataLocal.empty())
             dataDirs.insert(dataDirs.end(), dataLocal.begin(), dataLocal.end());
 
-        Files::Collections collections(dataDirs, true);
+        Files::Collections collections(dataDirs);
 
         std::vector<std::string> contentFiles = variables["content"].as<std::vector<std::string>>();
         for (auto& contentFile : contentFiles)
@@ -323,29 +319,39 @@ TYPED_TEST_P(StoreTest, delete_test)
 
         ESM::ESMReader reader;
         ESM::Dialogue* dialogue = nullptr;
-        MWWorld::ESMStore esmStore;
 
-        // master file inserts a record
-        reader.open(getEsmFile(record, false, formatVersion), "filename");
-        esmStore.load(reader, &dummyListener, dialogue);
-        esmStore.setUp();
+        {
+            MWWorld::ESMStore esmStore;
+            reader.open(getEsmFile(record, false, formatVersion), "filename");
+            esmStore.load(reader, &dummyListener, dialogue); // master file inserts a record
+            esmStore.setUp();
 
-        EXPECT_EQ(esmStore.get<RecordType>().getSize(), 1);
+            EXPECT_EQ(esmStore.get<RecordType>().getSize(), 1);
+        }
+        {
+            MWWorld::ESMStore esmStore;
+            reader.open(getEsmFile(record, false, formatVersion), "filename");
+            esmStore.load(reader, &dummyListener, dialogue); // master file inserts a record
+            reader.open(getEsmFile(record, true, formatVersion), "filename");
+            esmStore.load(reader, &dummyListener, dialogue); // now a plugin deletes it
+            esmStore.setUp();
 
-        // now a plugin deletes it
-        reader.open(getEsmFile(record, true, formatVersion), "filename");
-        esmStore.load(reader, &dummyListener, dialogue);
-        esmStore.setUp();
+            EXPECT_EQ(esmStore.get<RecordType>().getSize(), 0);
+        }
+        {
+            MWWorld::ESMStore esmStore;
+            reader.open(getEsmFile(record, false, formatVersion), "filename");
+            esmStore.load(reader, &dummyListener, dialogue); // master file inserts a record
+            reader.open(getEsmFile(record, true, formatVersion), "filename");
+            esmStore.load(reader, &dummyListener, dialogue); // now a plugin deletes it
+            // now another plugin inserts it again
+            // expected behaviour is the record to reappear rather than staying deleted
+            reader.open(getEsmFile(record, false, formatVersion), "filename");
+            esmStore.load(reader, &dummyListener, dialogue);
+            esmStore.setUp();
 
-        EXPECT_EQ(esmStore.get<RecordType>().getSize(), 0);
-
-        // now another plugin inserts it again
-        // expected behaviour is the record to reappear rather than staying deleted
-        reader.open(getEsmFile(record, false, formatVersion), "filename");
-        esmStore.load(reader, &dummyListener, dialogue);
-        esmStore.setUp();
-
-        EXPECT_EQ(esmStore.get<RecordType>().getSize(), 1);
+            EXPECT_EQ(esmStore.get<RecordType>().getSize(), 1);
+        }
     }
 }
 
@@ -408,13 +414,13 @@ TYPED_TEST_P(StoreTest, overwrite_test)
         // master file inserts a record
         reader.open(getEsmFile(record, false, formatVersion), "filename");
         esmStore.load(reader, &dummyListener, dialogue);
-        esmStore.setUp();
 
         // now a plugin overwrites it with changed data
         record.mId = recordIdUpper; // change id to uppercase, to test case smashing while we're at it
         record.mModel = "the_new_model";
         reader.open(getEsmFile(record, false, formatVersion), "filename");
         esmStore.load(reader, &dummyListener, dialogue);
+
         esmStore.setUp();
 
         // verify that changes were actually applied
@@ -450,6 +456,10 @@ namespace
         {
             refId = ESM::RefId::esm3ExteriorCell(0, 0);
         }
+        else if constexpr (std::is_same_v<RecordType, ESM::Attribute>)
+            refId = ESM::Attribute::Strength;
+        else if constexpr (std::is_same_v<RecordType, ESM::Skill>)
+            refId = ESM::Skill::Block;
         else
             refId = ESM::StringRefId(stringId);
 
@@ -476,6 +486,12 @@ namespace
             ESM::ESMReader reader;
             ESM::Dialogue* dialogue = nullptr;
             MWWorld::ESMStore esmStore;
+
+            if constexpr (std::is_same_v<RecordType, ESM::Attribute>)
+            {
+                ASSERT_ANY_THROW(getEsmFile(record, false, formatVersion));
+                continue;
+            }
 
             reader.open(getEsmFile(record, false, formatVersion), "filename");
             ASSERT_NO_THROW(esmStore.load(reader, &dummyListener, dialogue));
@@ -567,7 +583,7 @@ namespace
 
     REGISTER_TYPED_TEST_SUITE_P(StoreSaveLoadTest, shouldNotChangeRefId);
 
-    static_assert(std::tuple_size_v<RecordTypesWithSave> == 39);
+    static_assert(std::tuple_size_v<RecordTypesWithSave> == 40);
 
     INSTANTIATE_TYPED_TEST_SUITE_P(
         RecordTypesTest, StoreSaveLoadTest, typename AsTestingTypes<RecordTypesWithSave>::Type);
@@ -628,7 +644,7 @@ namespace
     }
 
     std::unique_ptr<std::stringstream> saveDialogueWithInfos(
-        const ESM::Dialogue& dialogue, std::span<const ESM::DialInfo> infos)
+        const ESM::Dialogue& dialogue, std::span<const ESM::DialInfo> infos, std::span<const std::size_t> deleted = {})
     {
         auto stream = std::make_unique<std::stringstream>();
 
@@ -640,10 +656,10 @@ namespace
         dialogue.save(writer);
         writer.endRecord(ESM::REC_DIAL);
 
-        for (const ESM::DialInfo& info : infos)
+        for (std::size_t i = 0; i < infos.size(); ++i)
         {
             writer.startRecord(ESM::REC_INFO);
-            info.save(writer);
+            infos[i].save(writer, std::find(deleted.begin(), deleted.end(), i) != deleted.end());
             writer.endRecord(ESM::REC_INFO);
         }
 
@@ -678,7 +694,7 @@ namespace
         EXPECT_THAT(dialogue->mInfo, ElementsAre(HasIdEqualTo("info0"), HasIdEqualTo("info1"), HasIdEqualTo("info2")));
     }
 
-    TEST(MWWorldStoreTest, shouldLoadDialogueWithInfosAndOrderWhenReversed)
+    TEST(MWWorldStoreTest, shouldIgnoreNextWhenLoadingDialogueInfos)
     {
         DialogueData data = generateDialogueWithInfos(3);
 
@@ -690,7 +706,7 @@ namespace
 
         const ESM::Dialogue* dialogue = esmStore.get<ESM::Dialogue>().search(ESM::RefId::stringRefId("dialogue"));
         ASSERT_NE(dialogue, nullptr);
-        EXPECT_THAT(dialogue->mInfo, ElementsAre(HasIdEqualTo("info0"), HasIdEqualTo("info1"), HasIdEqualTo("info2")));
+        EXPECT_THAT(dialogue->mInfo, ElementsAre(HasIdEqualTo("info0"), HasIdEqualTo("info2"), HasIdEqualTo("info1")));
     }
 
     TEST(MWWorldStoreTest, shouldLoadDialogueWithInfosInsertingNewRecordBasedOnPrev)
@@ -789,6 +805,7 @@ namespace
 
         ESM::DialInfo updatedInfo = data.mInfos[0];
         updatedInfo.mPrev = data.mInfos[2].mId;
+        updatedInfo.mActor = ESM::RefId::stringRefId("newActor");
 
         loadEsmStore(1, saveDialogueWithInfos(data.mDialogue, std::array{ updatedInfo }), esmStore);
 
@@ -797,6 +814,7 @@ namespace
         const ESM::Dialogue* dialogue = esmStore.get<ESM::Dialogue>().search(ESM::RefId::stringRefId("dialogue"));
         ASSERT_NE(dialogue, nullptr);
         EXPECT_THAT(dialogue->mInfo, ElementsAre(HasIdEqualTo("info1"), HasIdEqualTo("info2"), HasIdEqualTo("info0")));
+        EXPECT_EQ(std::prev(dialogue->mInfo.end())->mActor, "newActor");
     }
 
     TEST(MWWorldStoreTest, shouldLoadDialogueWithInfosMovingBackwardExistingRecordBasedOnPrev)
@@ -808,6 +826,7 @@ namespace
 
         ESM::DialInfo updatedInfo = data.mInfos[2];
         updatedInfo.mPrev = data.mInfos[0].mId;
+        updatedInfo.mActor = ESM::RefId::stringRefId("newActor");
 
         loadEsmStore(1, saveDialogueWithInfos(data.mDialogue, std::array{ updatedInfo }), esmStore);
 
@@ -816,5 +835,46 @@ namespace
         const ESM::Dialogue* dialogue = esmStore.get<ESM::Dialogue>().search(ESM::RefId::stringRefId("dialogue"));
         ASSERT_NE(dialogue, nullptr);
         EXPECT_THAT(dialogue->mInfo, ElementsAre(HasIdEqualTo("info0"), HasIdEqualTo("info2"), HasIdEqualTo("info1")));
+        EXPECT_EQ(std::next(dialogue->mInfo.begin())->mActor, "newActor");
+    }
+
+    TEST(MWWorldStoreTest, shouldPreservePositionWhenPrevIsTheSame)
+    {
+        const DialogueData data = generateDialogueWithInfos(3);
+
+        MWWorld::ESMStore esmStore;
+        loadEsmStore(0, saveDialogueWithInfos(data.mDialogue, data.mInfos), esmStore);
+
+        ESM::DialInfo newInfo = data.mInfos[0];
+        newInfo.mPrev = data.mInfos[2].mId;
+        newInfo.mNext = {};
+
+        loadEsmStore(1, saveDialogueWithInfos(data.mDialogue, std::array{ newInfo }), esmStore);
+
+        newInfo = data.mInfos[1];
+        newInfo.mResponse = "test";
+
+        loadEsmStore(2, saveDialogueWithInfos(data.mDialogue, std::array{ newInfo }), esmStore);
+
+        esmStore.setUp();
+
+        const ESM::Dialogue* dialogue = esmStore.get<ESM::Dialogue>().search(ESM::RefId::stringRefId("dialogue"));
+        ASSERT_NE(dialogue, nullptr);
+        EXPECT_THAT(dialogue->mInfo, ElementsAre(HasIdEqualTo("info1"), HasIdEqualTo("info2"), HasIdEqualTo("info0")));
+        EXPECT_EQ(dialogue->mInfo.begin()->mResponse, "test");
+    }
+
+    TEST(MWWorldStoreTest, setUpShouldRemoveDeletedDialogueInfos)
+    {
+        const DialogueData data = generateDialogueWithInfos(3);
+
+        MWWorld::ESMStore esmStore;
+        const std::array<std::size_t, 1> deleted = { 1 };
+        loadEsmStore(0, saveDialogueWithInfos(data.mDialogue, data.mInfos, deleted), esmStore);
+        esmStore.setUp();
+
+        const ESM::Dialogue* dialogue = esmStore.get<ESM::Dialogue>().search(ESM::RefId::stringRefId("dialogue"));
+        ASSERT_NE(dialogue, nullptr);
+        EXPECT_THAT(dialogue->mInfo, ElementsAre(HasIdEqualTo("info0"), HasIdEqualTo("info2")));
     }
 }

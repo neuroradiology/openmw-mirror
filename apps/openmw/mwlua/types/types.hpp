@@ -47,9 +47,11 @@ namespace MWLua
     void addBookBindings(sol::table book, const Context& context);
     void addContainerBindings(sol::table container, const Context& context);
     void addDoorBindings(sol::table door, const Context& context);
+    void addItemBindings(sol::table item);
     void addActorBindings(sol::table actor, const Context& context);
     void addWeaponBindings(sol::table weapon, const Context& context);
     void addNpcBindings(sol::table npc, const Context& context);
+    void addPlayerBindings(sol::table player, const Context& context);
     void addCreatureBindings(sol::table creature, const Context& context);
     void addLockpickBindings(sol::table lockpick, const Context& context);
     void addProbeBindings(sol::table probe, const Context& context);
@@ -59,14 +61,20 @@ namespace MWLua
     void addPotionBindings(sol::table potion, const Context& context);
     void addIngredientBindings(sol::table Ingredient, const Context& context);
     void addArmorBindings(sol::table armor, const Context& context);
+    void addLockableBindings(sol::table lockable);
     void addClothingBindings(sol::table clothing, const Context& context);
     void addStaticBindings(sol::table stat, const Context& context);
     void addLightBindings(sol::table light, const Context& context);
+    void addLevelledCreatureBindings(sol::table list, const Context& context);
+
+    void addESM4DoorBindings(sol::table door, const Context& context);
+    void addESM4TerminalBindings(sol::table term, const Context& context);
 
     template <class T>
-    void addRecordFunctionBinding(sol::table table, const Context& context)
+    void addRecordFunctionBinding(
+        sol::table& table, const Context& context, const std::string& recordName = std::string(T::getRecordType()))
     {
-        const MWWorld::Store<T>& store = MWBase::Environment::get().getWorld()->getStore().get<T>();
+        const MWWorld::Store<T>& store = MWBase::Environment::get().getESMStore()->get<T>();
 
         table["record"] = sol::overload([](const Object& obj) -> const T* { return obj.ptr().get<T>()->mBase; },
             [&store](std::string_view id) -> const T* { return store.find(ESM::RefId::deserializeText(id)); });
@@ -75,9 +83,9 @@ namespace MWLua
         // Provide the interface of a read-only array.
         using StoreT = MWWorld::Store<T>;
         sol::state_view& lua = context.mLua->sol();
-        sol::usertype<StoreT> storeT = lua.new_usertype<StoreT>(std::string(T::getRecordType()) + "WorldStore");
-        storeT[sol::meta_function::to_string] = [](const StoreT& store) {
-            return "{" + std::to_string(store.getSize()) + " " + std::string(T::getRecordType()) + " records}";
+        sol::usertype<StoreT> storeT = lua.new_usertype<StoreT>(recordName + "WorldStore");
+        storeT[sol::meta_function::to_string] = [recordName](const StoreT& store) {
+            return "{" + std::to_string(store.getSize()) + " " + recordName + " records}";
         };
         storeT[sol::meta_function::length] = [](const StoreT& store) { return store.getSize(); };
         storeT[sol::meta_function::index] = [](const StoreT& store, size_t index) -> const T* {

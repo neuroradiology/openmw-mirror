@@ -3,7 +3,7 @@
 #include <components/esm3/loadcrea.hpp>
 #include <components/esm3/loadmgef.hpp>
 #include <components/misc/rng.hpp>
-#include <components/settings/settings.hpp>
+#include <components/settings/values.hpp>
 
 #include "../mwworld/class.hpp"
 #include "../mwworld/containerstore.hpp"
@@ -69,6 +69,7 @@ namespace MWMechanics
         enchantment.mData.mFlags = 0;
         enchantment.mData.mType = mCastStyle;
         enchantment.mData.mCost = getBaseCastCost();
+        enchantment.mRecordFlags = 0;
 
         store.remove(mSoulGemPtr, 1);
 
@@ -98,18 +99,18 @@ namespace MWMechanics
         // Try to find a dynamic enchantment with the same stats, create a new one if not found.
         const ESM::Enchantment* enchantmentPtr = getRecord(enchantment);
         if (enchantmentPtr == nullptr)
-            enchantmentPtr = MWBase::Environment::get().getWorld()->createRecord(enchantment);
+            enchantmentPtr = MWBase::Environment::get().getESMStore()->insert(enchantment);
 
         // Apply the enchantment
         const ESM::RefId& newItemId
             = mOldItemPtr.getClass().applyEnchantment(mOldItemPtr, enchantmentPtr->mId, getGemCharge(), mNewItemName);
 
+        if (!mSelfEnchanting)
+            payForEnchantment(count);
+
         // Add the new item to player inventory and remove the old one
         store.remove(mOldItemPtr, count);
         store.add(newItemId, count);
-
-        if (!mSelfEnchanting)
-            payForEnchantment();
 
         return true;
     }
@@ -120,9 +121,8 @@ namespace MWMechanics
             return;
 
         const bool powerfulSoul = getGemCharge() >= MWBase::Environment::get()
-                                                        .getWorld()
-                                                        ->getStore()
-                                                        .get<ESM::GameSetting>()
+                                                        .getESMStore()
+                                                        ->get<ESM::GameSetting>()
                                                         .find("iSoulAmountForConstantEffect")
                                                         ->mValue.getInteger();
         if ((mObjectType == ESM::Armor::sRecordId) || (mObjectType == ESM::Clothing::sRecordId))
@@ -190,7 +190,7 @@ namespace MWMechanics
             // No effects added, cost = 0
             return 0;
 
-        const MWWorld::ESMStore& store = MWBase::Environment::get().getWorld()->getStore();
+        const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
         const float fEffectCostMult = store.get<ESM::GameSetting>().find("fEffectCostMult")->mValue.getFloat();
         const float fEnchantmentConstantDurationMult
             = store.get<ESM::GameSetting>().find("fEnchantmentConstantDurationMult")->mValue.getFloat();
@@ -223,7 +223,7 @@ namespace MWMechanics
     const ESM::Enchantment* Enchanting::getRecord(const ESM::Enchantment& toFind) const
     {
         const MWWorld::Store<ESM::Enchantment>& enchantments
-            = MWBase::Environment::get().getWorld()->getStore().get<ESM::Enchantment>();
+            = MWBase::Environment::get().getESMStore()->get<ESM::Enchantment>();
         MWWorld::Store<ESM::Enchantment>::iterator iter(enchantments.begin());
         iter += (enchantments.getSize() - enchantments.getDynamicSize());
         for (; iter != enchantments.end(); ++iter)
@@ -278,26 +278,25 @@ namespace MWMechanics
         return getEffectiveEnchantmentCastCost(static_cast<float>(baseCost), player);
     }
 
-    int Enchanting::getEnchantPrice() const
+    int Enchanting::getEnchantPrice(int count) const
     {
         if (mEnchanter.isEmpty())
             return 0;
 
         float priceMultipler = MWBase::Environment::get()
-                                   .getWorld()
-                                   ->getStore()
-                                   .get<ESM::GameSetting>()
+                                   .getESMStore()
+                                   ->get<ESM::GameSetting>()
                                    .find("fEnchantmentValueMult")
                                    ->mValue.getFloat();
         int price = MWBase::Environment::get().getMechanicsManager()->getBarterOffer(
             mEnchanter, static_cast<int>(getEnchantPoints() * priceMultipler), true);
-        price *= getEnchantItemsCount() * getTypeMultiplier();
+        price *= count * getTypeMultiplier();
         return std::max(1, price);
     }
 
     int Enchanting::getGemCharge() const
     {
-        const MWWorld::ESMStore& store = MWBase::Environment::get().getWorld()->getStore();
+        const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
         if (soulEmpty())
             return 0;
         if (mSoulGemPtr.getCellRef().getSoul().empty())
@@ -314,7 +313,7 @@ namespace MWMechanics
         if (itemEmpty())
             return 0;
 
-        const MWWorld::ESMStore& store = MWBase::Environment::get().getWorld()->getStore();
+        const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
 
         return static_cast<int>(mOldItemPtr.getClass().getEnchantmentPoints(mOldItemPtr)
             * store.get<ESM::GameSetting>().find("fEnchantmentMult")->mValue.getFloat());
@@ -345,7 +344,7 @@ namespace MWMechanics
     {
         const CreatureStats& stats = mEnchanter.getClass().getCreatureStats(mEnchanter);
         const MWWorld::Store<ESM::GameSetting>& gmst
-            = MWBase::Environment::get().getWorld()->getStore().get<ESM::GameSetting>();
+            = MWBase::Environment::get().getESMStore()->get<ESM::GameSetting>();
         const float a = static_cast<float>(mEnchanter.getClass().getSkill(mEnchanter, ESM::Skill::Enchant));
         const float b = static_cast<float>(stats.getAttribute(ESM::Attribute::Intelligence).getModified());
         const float c = static_cast<float>(stats.getAttribute(ESM::Attribute::Luck).getModified());
@@ -370,11 +369,10 @@ namespace MWMechanics
             ESM::WeaponType::Class weapclass = MWMechanics::getWeaponType(mWeaponType)->mWeaponClass;
             if (weapclass == ESM::WeaponType::Thrown || weapclass == ESM::WeaponType::Ammo)
             {
-                static const float multiplier
-                    = std::clamp(Settings::Manager::getFloat("projectiles enchant multiplier", "Game"), 0.f, 1.f);
                 MWWorld::Ptr player = getPlayer();
                 count = player.getClass().getContainerStore(player).count(mOldItemPtr.getCellRef().getRefId());
-                count = std::clamp<int>(getGemCharge() * multiplier / enchantPoints, 1, count);
+                count = std::clamp<int>(
+                    getGemCharge() * Settings::game().mProjectilesEnchantMultiplier / enchantPoints, 1, count);
             }
         }
 
@@ -383,8 +381,7 @@ namespace MWMechanics
 
     float Enchanting::getTypeMultiplier() const
     {
-        static const bool useMultiplier = Settings::Manager::getFloat("projectiles enchant multiplier", "Game") > 0;
-        if (useMultiplier && mWeaponType != -1 && getEnchantPoints() > 0)
+        if (Settings::game().mProjectilesEnchantMultiplier > 0 && mWeaponType != -1 && getEnchantPoints() > 0)
         {
             ESM::WeaponType::Class weapclass = MWMechanics::getWeaponType(mWeaponType)->mWeaponClass;
             if (weapclass == ESM::WeaponType::Thrown || weapclass == ESM::WeaponType::Ammo)
@@ -394,15 +391,16 @@ namespace MWMechanics
         return 1.f;
     }
 
-    void Enchanting::payForEnchantment() const
+    void Enchanting::payForEnchantment(int count) const
     {
         const MWWorld::Ptr& player = getPlayer();
         MWWorld::ContainerStore& store = player.getClass().getContainerStore(player);
 
-        store.remove(MWWorld::ContainerStore::sGoldId, getEnchantPrice());
+        int price = getEnchantPrice(count);
+        store.remove(MWWorld::ContainerStore::sGoldId, price);
 
         // add gold to NPC trading gold pool
         CreatureStats& enchanterStats = mEnchanter.getClass().getCreatureStats(mEnchanter);
-        enchanterStats.setGoldPool(enchanterStats.getGoldPool() + getEnchantPrice());
+        enchanterStats.setGoldPool(enchanterStats.getGoldPool() + price);
     }
 }

@@ -20,7 +20,7 @@ namespace
     {
     public:
         PrecipitationOcclusionUpdater(osg::ref_ptr<osg::Texture2D> depthTexture)
-            : mDepthTexture(depthTexture)
+            : mDepthTexture(std::move(depthTexture))
         {
         }
 
@@ -48,6 +48,8 @@ namespace
             : mDummyTexture(new osg::Texture2D)
         {
             mDummyTexture->setInternalFormat(GL_RGB);
+            mDummyTexture->setWrap(osg::Texture::WRAP_S, osg::Texture::CLAMP_TO_EDGE);
+            mDummyTexture->setWrap(osg::Texture::WRAP_T, osg::Texture::CLAMP_TO_EDGE);
             mDummyTexture->setTextureSize(1, 1);
 
             Shader::ShaderManager& shaderMgr
@@ -145,7 +147,8 @@ namespace MWRender
 
     void PrecipitationOccluder::enable()
     {
-        mSkyNode->setCullCallback(new PrecipitationOcclusionUpdater(mDepthTexture));
+        mSkyCullCallback = new PrecipitationOcclusionUpdater(mDepthTexture);
+        mSkyNode->addCullCallback(mSkyCullCallback);
         mCamera->setCullCallback(new DepthCameraUpdater);
 
         mRootNode->removeChild(mCamera);
@@ -154,8 +157,9 @@ namespace MWRender
 
     void PrecipitationOccluder::disable()
     {
-        mSkyNode->setCullCallback(nullptr);
+        mSkyNode->removeCullCallback(mSkyCullCallback);
         mCamera->setCullCallback(nullptr);
+        mSkyCullCallback = nullptr;
 
         mRootNode->removeChild(mCamera);
     }

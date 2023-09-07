@@ -56,7 +56,7 @@ namespace ESSImport
         /// @return the order for writing this converter's records to the output file, in relation to other converters
         virtual int getStage() { return 1; }
 
-        virtual ~Converter() {}
+        virtual ~Converter() = default;
 
         void setContext(Context& context) { mContext = &context; }
 
@@ -249,7 +249,7 @@ namespace ESSImport
             {
                 ESM::InventoryState& invState = mContext->mPlayer.mObject.mInventory;
 
-                for (unsigned int i = 0; i < invState.mItems.size(); ++i)
+                for (size_t i = 0; i < invState.mItems.size(); ++i)
                 {
                     // FIXME: in case of conflict (multiple items with this refID) use the already equipped one?
                     if (invState.mItems[i].mRef.mRefID == ESM::RefId::stringRefId(refr.mActorData.mSelectedEnchantItem))

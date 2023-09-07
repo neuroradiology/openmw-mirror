@@ -153,8 +153,9 @@ namespace MWWorld
     class SafePtr
     {
     public:
-        using Id = ESM::RefNum;
+        using Id = ESM::FormId;
 
+        SafePtr() = default;
         explicit SafePtr(Id id)
             : mId(id)
         {
@@ -165,14 +166,14 @@ namespace MWWorld
 
         std::string toString() const;
 
-        const Ptr& ptrOrNull() const
+        const Ptr& ptrOrEmpty() const
         {
             update();
             return mPtr;
         }
 
     private:
-        const Id mId;
+        Id mId;
 
         mutable Ptr mPtr;
         mutable size_t mLastUpdate = 0;

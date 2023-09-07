@@ -27,19 +27,19 @@
 #include "loadinfo.hpp"
 
 #include <cstring>
-#include <iostream> // FIXME: for debugging only
 #include <stdexcept>
+
+#include <components/esm/refid.hpp>
 
 #include "reader.hpp"
 //#include "writer.hpp"
 
 void ESM4::DialogInfo::load(ESM4::Reader& reader)
 {
-    mFormId = reader.hdr().record.getFormId();
-    reader.adjustFormId(mFormId);
+    mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
 
-    mEditorId = formIdToString(mFormId); // FIXME: quick workaround to use existing code
+    mEditorId = ESM::RefId(mId).serializeText(); // FIXME: quick workaround to use existing code
 
     static ScriptLocalVariableData localVar;
     bool ignore = false;
@@ -71,7 +71,7 @@ void ESM4::DialogInfo::load(ESM4::Reader& reader)
                 break;
             }
             case ESM4::SUB_NAM1:
-                reader.getZString(mResponse);
+                reader.getLocalizedString(mResponse);
                 break; // response text
             case ESM4::SUB_NAM2:
                 reader.getZString(mNotes);
@@ -185,6 +185,7 @@ void ESM4::DialogInfo::load(ESM4::Reader& reader)
             case ESM4::SUB_TCFU: // FONV
             case ESM4::SUB_TIFC: // TES5
             case ESM4::SUB_TWAT: // TES5
+            case ESM4::SUB_CIS1: // TES5
             case ESM4::SUB_CIS2: // TES5
             case ESM4::SUB_CNAM: // TES5
             case ESM4::SUB_ENAM: // TES5
@@ -195,16 +196,27 @@ void ESM4::DialogInfo::load(ESM4::Reader& reader)
             case ESM4::SUB_ONAM: // TES5
             case ESM4::SUB_QNAM: // TES5 for mScript
             case ESM4::SUB_RNAM: // TES5
-            {
-                // std::cout << "INFO " << ESM::printName(subHdr.typeId) << " skipping..."
-                //<< subHdr.dataSize << std::endl;
+            case ESM4::SUB_ALFA: // FO4
+            case ESM4::SUB_GNAM: // FO4
+            case ESM4::SUB_GREE: // FO4
+            case ESM4::SUB_INAM: // FO4
+            case ESM4::SUB_INCC: // FO4
+            case ESM4::SUB_INTV: // FO4
+            case ESM4::SUB_IOVR: // FO4
+            case ESM4::SUB_MODQ: // FO4
+            case ESM4::SUB_NAM0: // FO4
+            case ESM4::SUB_NAM4: // FO4
+            case ESM4::SUB_NAM9: // FO4
+            case ESM4::SUB_SRAF: // FO4
+            case ESM4::SUB_TIQS: // FO4
+            case ESM4::SUB_TNAM: // FO4
+            case ESM4::SUB_TRDA: // FO4
+            case ESM4::SUB_TSCE: // FO4
+            case ESM4::SUB_WZMD: // FO4
                 reader.skipSubRecordData();
                 break;
-            }
             default:
-                std::cout << "INFO " << ESM::printName(subHdr.typeId) << " skipping..." << subHdr.dataSize << std::endl;
-                reader.skipSubRecordData();
-                // throw std::runtime_error("ESM4::INFO::load - Unknown subrecord " + ESM::printName(subHdr.typeId));
+                throw std::runtime_error("ESM4::INFO::load - Unknown subrecord " + ESM::printName(subHdr.typeId));
         }
     }
 }

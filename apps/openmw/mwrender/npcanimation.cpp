@@ -23,7 +23,7 @@
 #include <components/sceneutil/keyframe.hpp>
 #include <components/sceneutil/lightcommon.hpp>
 #include <components/sceneutil/visitor.hpp>
-#include <components/settings/settings.hpp>
+#include <components/settings/values.hpp>
 
 #include <components/vfs/manager.hpp>
 
@@ -56,7 +56,7 @@ namespace
 
         if (sVampireMapping.find(thisCombination) == sVampireMapping.end())
         {
-            const MWWorld::ESMStore& store = MWBase::Environment::get().getWorld()->getStore();
+            const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
             for (const ESM::BodyPart& bodypart : store.get<ESM::BodyPart>())
             {
                 if (!bodypart.mData.mVampire)
@@ -222,7 +222,7 @@ namespace MWRender
     {
         const MWWorld::Class& cls = ptr.getClass();
         NpcAnimation::NpcType curType = Type_Normal;
-        if (cls.getCreatureStats(ptr).getMagicEffects().get(ESM::MagicEffect::Vampirism).getMagnitude() > 0)
+        if (cls.getCreatureStats(ptr).getMagicEffects().getOrDefault(ESM::MagicEffect::Vampirism).getMagnitude() > 0)
             curType = Type_Vampire;
         if (cls.getNpcStats(ptr).isWerewolf())
             curType = Type_Werewolf;
@@ -255,7 +255,7 @@ namespace MWRender
 
     NpcAnimation::NpcAnimation(const MWWorld::Ptr& ptr, osg::ref_ptr<osg::Group> parentNode,
         Resource::ResourceSystem* resourceSystem, bool disableSounds, ViewMode viewMode, float firstPersonFieldOfView)
-        : ActorAnimation(ptr, parentNode, resourceSystem)
+        : ActorAnimation(ptr, std::move(parentNode), resourceSystem)
         , mViewMode(viewMode)
         , mShowWeapons(false)
         , mShowCarriedLeft(true)
@@ -297,8 +297,7 @@ namespace MWRender
         rebuild();
         setRenderBin();
 
-        static const bool shieldSheathing = Settings::Manager::getBool("shield sheathing", "Game");
-        if (viewChange && shieldSheathing)
+        if (viewChange && Settings::game().mShieldSheathing)
         {
             int weaptype = ESM::Weapon::None;
             MWMechanics::getActiveWeapon(mPtr, &weaptype);
@@ -463,7 +462,7 @@ namespace MWRender
         for (size_t i = 0; i < ESM::PRT_Count; i++)
             removeIndividualPart((ESM::PartReferenceType)i);
 
-        const MWWorld::ESMStore& store = MWBase::Environment::get().getWorld()->getStore();
+        const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
         const ESM::Race* race = store.get<ESM::Race>().find(mNpc->mRace);
         NpcType curType = getNpcType();
         bool isWerewolf = (curType == Type_Werewolf);
@@ -873,7 +872,7 @@ namespace MWRender
     void NpcAnimation::addPartGroup(int group, int priority, const std::vector<ESM::PartReference>& parts,
         bool enchantedGlow, osg::Vec4f* glowColor)
     {
-        const MWWorld::ESMStore& store = MWBase::Environment::get().getWorld()->getStore();
+        const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
         const MWWorld::Store<ESM::BodyPart>& partStore = store.get<ESM::BodyPart>();
 
         const char* ext = (mViewMode == VM_FirstPerson) ? ".1st" : "";
@@ -988,8 +987,7 @@ namespace MWRender
 
     bool NpcAnimation::updateCarriedLeftVisible(const int weaptype) const
     {
-        static const bool shieldSheathing = Settings::Manager::getBool("shield sheathing", "Game");
-        if (shieldSheathing)
+        if (Settings::game().mShieldSheathing)
         {
             const MWWorld::Class& cls = mPtr.getClass();
             MWMechanics::CreatureStats& stats = cls.getCreatureStats(mPtr);
@@ -1125,8 +1123,7 @@ namespace MWRender
 
     void NpcAnimation::equipmentChanged()
     {
-        static const bool shieldSheathing = Settings::Manager::getBool("shield sheathing", "Game");
-        if (shieldSheathing)
+        if (Settings::game().mShieldSheathing)
         {
             int weaptype = ESM::Weapon::None;
             MWMechanics::getActiveWeapon(mPtr, &weaptype);
@@ -1201,7 +1198,7 @@ namespace MWRender
             if (werewolf)
                 return parts;
 
-            const MWWorld::ESMStore& store = MWBase::Environment::get().getWorld()->getStore();
+            const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
 
             for (const ESM::BodyPart& bodypart : store.get<ESM::BodyPart>())
             {

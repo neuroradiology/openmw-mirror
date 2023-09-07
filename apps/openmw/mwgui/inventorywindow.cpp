@@ -19,11 +19,12 @@
 #include <components/settings/values.hpp>
 
 #include "../mwbase/environment.hpp"
+#include "../mwbase/luamanager.hpp"
 #include "../mwbase/mechanicsmanager.hpp"
 #include "../mwbase/windowmanager.hpp"
 #include "../mwbase/world.hpp"
 
-#include "../mwworld/actionequip.hpp"
+#include "../mwworld/action.hpp"
 #include "../mwworld/class.hpp"
 #include "../mwworld/inventorystore.hpp"
 
@@ -579,7 +580,28 @@ namespace MWGui
                     mDragAndDrop->mItem, mDragAndDrop->mDraggedCount, mTradeModel);
             }
 
-            useItem(ptr);
+            // Handles partial equipping
+            const std::pair<std::vector<int>, bool> slots = ptr.getClass().getEquipmentSlots(ptr);
+            if (!slots.first.empty() && slots.second)
+            {
+                int equippedStackableCount = 0;
+                MWWorld::InventoryStore& invStore = mPtr.getClass().getInventoryStore(mPtr);
+                MWWorld::ConstContainerStoreIterator slotIt = invStore.getSlot(slots.first.front());
+
+                // Get the count before useItem()
+                if (slotIt != invStore.end() && slotIt->getCellRef().getRefId() == ptr.getCellRef().getRefId())
+                    equippedStackableCount = slotIt->getRefData().getCount();
+
+                useItem(ptr);
+                int unequipCount = ptr.getRefData().getCount() - mDragAndDrop->mDraggedCount - equippedStackableCount;
+                if (unequipCount > 0)
+                {
+                    invStore.unequipItemQuantity(ptr, unequipCount);
+                    updateItemView();
+                }
+            }
+            else
+                MWBase::Environment::get().getLuaManager()->useItem(ptr, MWMechanics::getPlayer());
 
             // If item is ingredient or potion don't stop drag and drop to simplify action of taking more than one 1
             // item
@@ -741,6 +763,10 @@ namespace MWGui
         }
         if (i == mTradeModel->getItemCount())
             throw std::runtime_error("Added item not found");
+
+        if (mDragAndDrop->mIsOnDragAndDrop)
+            mDragAndDrop->finish();
+
         mDragAndDrop->startDrag(i, mSortModel, mTradeModel, mItemView, count);
 
         MWBase::Environment::get().getWindowManager()->updateSpellWindow();
@@ -775,11 +801,11 @@ namespace MWGui
 
         int incr = next ? 1 : -1;
         bool found = false;
-        const ESM::RefId* lastId = &ESM::RefId::sEmpty;
+        ESM::RefId lastId;
         if (selected != -1)
-            lastId = &model.getItem(selected).mBase.getCellRef().getRefId();
+            lastId = model.getItem(selected).mBase.getCellRef().getRefId();
         ItemModel::ModelIndex cycled = selected;
-        for (unsigned int i = 0; i < model.getItemCount(); ++i)
+        for (size_t i = 0; i < model.getItemCount(); ++i)
         {
             cycled += incr;
             cycled = (cycled + model.getItemCount()) % model.getItemCount();
@@ -788,10 +814,10 @@ namespace MWGui
 
             // skip different stacks of the same item, or we will get stuck as stacking/unstacking them may change their
             // relative ordering
-            if (*lastId == item.getCellRef().getRefId())
+            if (lastId == item.getCellRef().getRefId())
                 continue;
 
-            lastId = &item.getCellRef().getRefId();
+            lastId = item.getCellRef().getRefId();
 
             if (item.getClass().getType() == ESM::Weapon::sRecordId && isRightHandWeapon(item)
                 && item.getClass().canBeEquipped(item, player).first)
