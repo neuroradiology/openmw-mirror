@@ -162,6 +162,11 @@
 -- @param openmw.core#Spell spell Spell (can be nil)
 
 ---
+-- Clears the actor's selected castable(spell or enchanted item)
+-- @function [parent=#Actor] clearSelectedCastable
+-- @param openmw.core#GameObject actor
+
+---
 -- Get currently selected enchanted item
 -- @function [parent=#Actor] getSelectedEnchantedItem
 -- @param openmw.core#GameObject actor
@@ -696,6 +701,7 @@
 -- @field #number soulValue The soul value of the creature record
 -- @field #number type The @{#Creature.TYPE} of the creature
 -- @field #number baseGold The base barter gold of the creature
+-- @field #list<#string> servicesOffered The services of the creature, in a table. Value is if the service is provided or not, and they are indexed by: Spells, Spellmaking, Enchanting, Training, Repair, Barter, Weapon, Armor, Clothing, Books, Ingredients, Picks, Probes, Lights, Apparatus, RepairItems, Misc, Potions, MagicItems, Travel.
 
 
 --- @{#NPC} functions
@@ -713,6 +719,13 @@
 -- @function [parent=#NPC] objectIsInstance
 -- @param openmw.core#GameObject object
 -- @return #boolean
+
+---
+-- Returns the current disposition of the provided NPC. This is their derived disposition, after modifiers such as personality and faction relations are taken into account.
+-- @function [parent=#NPC] getDisposition
+-- @param openmw.core#GameObject object
+-- @param openmw.core#GameObject player The player that you want to check the disposition for.
+-- @return #number
 
 ---
 -- Whether the NPC or player is in the werewolf form at the moment.
@@ -736,7 +749,9 @@
 -- @field #string hair Path to the hair body part model
 -- @field #string head Path to the head body part model
 -- @field #number baseGold The base barter gold of the NPC
+-- @field #number baseDisposition NPC's starting disposition
 -- @field #bool isMale The gender setting of the NPC
+-- @field #list<#string> servicesOffered The services of the NPC, in a table. Value is if the service is provided or not, and they are indexed by: Spells, Spellmaking, Enchanting, Training, Repair, Barter, Weapon, Armor, Clothing, Books, Ingredients, Picks, Probes, Lights, Apparatus, RepairItems, Misc, Potions, MagicItems, Travel.
 
 
 --------------------------------------------------------------------------------
@@ -846,11 +861,17 @@
 -- @field #number enchantCapacity
 
 ---
--- Creates a @{#ArmorRecord} without adding it to the world database.
+-- Creates a @{#ArmorRecord} without adding it to the world database, for the armor to appear correctly on the body, make sure to use a template as described below.
 -- Use @{openmw_world#(world).createRecord} to add the record to the world.
 -- @function [parent=#Armor] createRecordDraft
--- @param #ArmorRecord armor A Lua table with the fields of a ArmorRecord.
+-- @param #ArmorRecord armor A Lua table with the fields of a ArmorRecord, with an additional field `template` that accepts a @{#ArmorRecord} as a base.
 -- @return #ArmorRecord A strongly typed Armor record.
+-- @usage local armorTemplate = types.Armor.record('orcish_cuirass')
+-- local armorTable = {name = "Better Orcish Cuirass",template = armorTemplate,baseArmor = armorTemplate.baseArmor + 10} 
+--  --This is the new record we want to create, with a record provided as a template.
+-- local recordDraft = types.Armor.createRecordDraft(armorTable)--Need to convert the table into the record draft
+-- local newRecord = world.createRecord(recordDraft)--This creates the actual record
+-- world.createObject(newRecord):moveInto(playerActor)--Create an instance of this object, and move it into the player's inventory
 
 
 --- @{#Book} functions
@@ -898,7 +919,7 @@
 -- @field #string speechcraft "speechcraft"
 -- @field #string unarmored "unarmored"
 
---- DEPRECATED, use @{openmw.core#SKILL}
+--- DEPRECATED, use @{openmw.core#Skill}
 -- @field [parent=#Book] #BookSKILL SKILL
 
 ---
@@ -926,7 +947,7 @@
 -- Creates a @{#BookRecord} without adding it to the world database.
 -- Use @{openmw_world#(world).createRecord} to add the record to the world.
 -- @function [parent=#Book] createRecordDraft
--- @param #BookRecord book A Lua table with the fields of a BookRecord.
+-- @param #BookRecord book A Lua table with the fields of a BookRecord, with an optional field `template` that accepts a @{#BookRecord} as a base.
 -- @return #BookRecord A strongly typed Book record.
 
 --- @{#Clothing} functions
@@ -967,11 +988,17 @@
 -- @return #ClothingRecord
 
 ---
--- Creates a @{#ClothingRecord} without adding it to the world database.
+-- Creates a @{#ClothingRecord} without adding it to the world database, for the clothing to appear correctly on the body, make sure to use a template as described below.
 -- Use @{openmw_world#(world).createRecord} to add the record to the world.
 -- @function [parent=#Clothing] createRecordDraft
--- @param #ClothingRecord clothing A Lua table with the fields of a ClothingRecord.
+-- @param #ClothingRecord clothing A Lua table with the fields of a ClothingRecord, with an additional field `template` that accepts a @{#ClothingRecord} as a base.
 -- @return #ClothingRecord A strongly typed clothing record.
+-- @usage local clothingTemplate = types.Clothing.record('exquisite_robe_01')
+-- local clothingTable = {name = "Better Exquisite Robe",template = clothingTemplate,enchantCapacity = clothingTemplate.enchantCapacity + 10} 
+--  --This is the new record we want to create, with a record provided as a template.
+-- local recordDraft = types.Clothing.createRecordDraft(clothingTable)--Need to convert the table into the record draft
+-- local newRecord = world.createRecord(recordDraft)--This creates the actual record
+-- world.createObject(newRecord):moveInto(playerActor)--Create an instance of this object, and move it into the player's inventory
 
 ---
 -- @type ClothingRecord
@@ -1145,7 +1172,7 @@
 -- Creates a @{#MiscellaneousRecord} without adding it to the world database.
 -- Use @{openmw_world#(world).createRecord} to add the record to the world.
 -- @function [parent=#Miscellaneous] createRecordDraft
--- @param #MiscellaneousRecord miscellaneous A Lua table with the fields of a MiscellaneousRecord.
+-- @param #MiscellaneousRecord miscellaneous A Lua table with the fields of a MiscellaneousRecord, with an optional field `template` that accepts a @{#MiscellaneousRecord} as a base.
 -- @return #MiscellaneousRecord A strongly typed Miscellaneous record.
 
 ---
@@ -1190,7 +1217,7 @@
 -- Creates a @{#PotionRecord} without adding it to the world database.
 -- Use @{openmw_world#(world).createRecord} to add the record to the world.
 -- @function [parent=#Potion] createRecordDraft
--- @param #PotionRecord potion A Lua table with the fields of a PotionRecord.
+-- @param #PotionRecord potion A Lua table with the fields of a PotionRecord, with an optional field `template` that accepts a @{#PotionRecord} as a base.
 -- @return #PotionRecord A strongly typed Potion record.
 
 ---
@@ -1275,7 +1302,7 @@
 -- Creates a @{#WeaponRecord} without adding it to the world database.
 -- Use @{openmw_world#(world).createRecord} to add the record to the world.
 -- @function [parent=#Weapon] createRecordDraft
--- @param #WeaponRecord weapon A Lua table with the fields of a WeaponRecord.
+-- @param #WeaponRecord weapon A Lua table with the fields of a WeaponRecord, with an optional field `template` that accepts a @{#WeaponRecord} as a base.
 -- @return #WeaponRecord A strongly typed Weapon record.
 
 --- @{#Apparatus} functions
@@ -1450,7 +1477,7 @@
 -- Creates a @{#ActivatorRecord} without adding it to the world database.
 -- Use @{openmw_world#(world).createRecord} to add the record to the world.
 -- @function [parent=#Activator] createRecordDraft
--- @param #ActivatorRecord activator A Lua table with the fields of a ActivatorRecord.
+-- @param #ActivatorRecord activator A Lua table with the fields of a ActivatorRecord, with an optional field `template` that accepts a @{#ActivatorRecord} as a base.
 -- @return #ActivatorRecord A strongly typed Activator record.
 
 

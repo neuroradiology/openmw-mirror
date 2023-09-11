@@ -7,7 +7,7 @@
 
 
 ---
--- The revision of OpenMW Lua API. It is an integer that is incremented every time the API is changed.
+-- The revision of OpenMW Lua API. It is an integer that is incremented every time the API is changed. See the actual value at the top of the page.
 -- @field [parent=#core] #number API_REVISION
 
 ---
@@ -159,6 +159,7 @@
 -- @field #string ownerFactionId Faction who owns the object (nil if missing). Global and self scripts can set the value.
 -- @field #number ownerFactionRank Rank required to be allowed to pick up the object. Global and self scripts can set the value.
 -- @field #Cell cell The cell where the object currently is. During loading a game and for objects in an inventory or a container `cell` is nil.
+-- @field #GameObject parentContainer Container or actor that contains (or has in inventory) this object. It is nil if the object is in a cell.
 -- @field #any type Type of the object (one of the tables from the package @{openmw.types#types}).
 -- @field #number count Count (>1 means a stack of objects).
 -- @field #string recordId Returns record ID of the object in lowercase.
@@ -428,9 +429,10 @@
 -- @usage for _, item in ipairs(inventory:findAll('common_shirt_01')) do ... end
 
 
---- Possible @{#ATTRIBUTE} values
+--- Possible @{#ATTRIBUTE} values (DEPRECATED use @{#Attribute})
 -- @field [parent=#core] #ATTRIBUTE ATTRIBUTE
 
+--- DEPRECATED, use @{#Attribute}
 --- `core.ATTRIBUTE`
 -- @type ATTRIBUTE
 -- @field #string Strength "strength"
@@ -443,9 +445,10 @@
 -- @field #string Luck "luck"
 
 
---- Possible @{#SKILL} values
+--- Possible @{#SKILL} values (DEPRECATED use @{#Skill})
 -- @field [parent=#core] #SKILL SKILL
 
+--- DEPRECATED, use @{#Skill}
 --- `core.SKILL`
 -- @type SKILL
 -- @field #string Acrobatics "acrobatics"
@@ -864,5 +867,57 @@
 -- for _, sound in pairs(core.sound.sounds) do
 --     print(sound.fileName)
 -- end
+
+
+--- @{#Stats}: stats
+-- @field [parent=#core] #Stats stats
+
+
+--- @{#Attribute} functions
+-- @field [parent=#Stats] #Attribute Attribute
+
+--- `core.stats.Attribute`
+-- @type Attribute
+-- @field #list<#AttributeRecord> records A read-only list of all @{#AttributeRecord}s in the world database.
+
+---
+-- Returns a read-only @{#AttributeRecord}
+-- @function [parent=#Attribute] record
+-- @param #string recordId
+-- @return #AttributeRecord
+
+--- @{#Skill} functions
+-- @field [parent=#Stats] #Skill Skill
+
+--- `core.stats.Skill`
+-- @type Skill
+-- @field #list<#SkillRecord> records A read-only list of all @{#SkillRecord}s in the world database.
+
+---
+-- Returns a read-only @{#SkillRecord}
+-- @function [parent=#Skill] record
+-- @param #string recordId
+-- @return #SkillRecord
+
+-- @type AttributeRecord
+-- @field #string id Record id
+-- @field #string name Human-readable name
+-- @field #string description Human-readable description
+-- @field #string icon VFS path to the icon
+
+-- @type SkillRecord
+-- @field #string id Record id
+-- @field #string name Human-readable name
+-- @field #string description Human-readable description
+-- @field #string icon VFS path to the icon
+-- @field #MagicSchoolData school Optional magic school
+
+-- @type MagicSchoolData
+-- @field #string name Human-readable name
+-- @field #string areaSound VFS path to the area sound
+-- @field #string boltSound VFS path to the bolt sound
+-- @field #string castSound VFS path to the cast sound
+-- @field #string failureSound VFS path to the failure sound
+-- @field #string hitSound VFS path to the hit sound
 
 return nil

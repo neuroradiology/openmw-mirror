@@ -146,8 +146,7 @@ namespace
         config.filterOutNonExistingPaths(dataDirs);
 
         const auto resDir = variables["resources"].as<Files::MaybeQuotedPath>();
-        const auto v = Version::getOpenmwVersion(resDir);
-        Log(Debug::Info) << v.describe();
+        Log(Debug::Info) << Version::getOpenmwVersionDescription();
         dataDirs.insert(dataDirs.begin(), resDir / "vfs");
         const auto fileCollections = Files::Collections(dataDirs);
         const auto archives = variables["fallback-archive"].as<StringsVector>();
@@ -173,10 +172,11 @@ namespace
         const EsmLoader::EsmData esmData
             = EsmLoader::loadEsmData(query, contentFiles, fileCollections, readers, &encoder);
 
-        Resource::ImageManager imageManager(&vfs);
+        constexpr double expiryDelay = 0;
+        Resource::ImageManager imageManager(&vfs, expiryDelay);
         Resource::NifFileManager nifFileManager(&vfs);
-        Resource::SceneManager sceneManager(&vfs, &imageManager, &nifFileManager);
-        Resource::BulletShapeManager bulletShapeManager(&vfs, &sceneManager, &nifFileManager);
+        Resource::SceneManager sceneManager(&vfs, &imageManager, &nifFileManager, expiryDelay);
+        Resource::BulletShapeManager bulletShapeManager(&vfs, &sceneManager, &nifFileManager, expiryDelay);
 
         Resource::forEachBulletObject(
             readers, vfs, bulletShapeManager, esmData, [](const ESM::Cell& cell, const Resource::BulletObject& object) {

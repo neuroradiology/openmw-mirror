@@ -2,6 +2,8 @@
 Lua API reference
 #################
 
+.. include:: version.rst
+
 .. toctree::
     :hidden:
 
@@ -15,6 +17,7 @@ Lua API reference
     openmw_core
     openmw_types
     openmw_async
+    openmw_vfs
     openmw_world
     openmw_self
     openmw_nearby
@@ -33,6 +36,7 @@ Lua API reference
     interface_ai
     interface_camera
     interface_controls
+    interface_item_usage
     interface_mwui
     interface_settings
     interface_ui
@@ -63,36 +67,6 @@ Sources can be found in ``resources/vfs/openmw_aux``. In theory mods can overrid
 
 .. include:: tables/aux_packages.rst
 
-Interfaces of built-in scripts
-------------------------------
+**Interfaces of built-in scripts**
 
-.. list-table::
-  :widths: 20 20 60
-
-  * - Interface
-    - Can be used
-    - Description
-  * - :ref:`Activation <Interface Activation>`
-    - by global scripts
-    - Allows to extend or override built-in activation mechanics.
-  * - :ref:`AI <Interface AI>`
-    - by local scripts
-    - Control basic AI of NPCs and creatures.
-  * - :ref:`Camera <Interface Camera>`
-    - by player scripts
-    - | Allows to alter behavior of the built-in camera script
-      | without overriding the script completely.
-  * - :ref:`Controls <Interface Controls>`
-    - by player scripts
-    - | Allows to alter behavior of the built-in script
-      | that handles player controls.
-  * - :ref:`Settings <Interface Settings>`
-    - by player and global scripts
-    - Save, display and track changes of setting values.
-  * - :ref:`MWUI <Interface MWUI>`
-    - by player scripts
-    - Morrowind-style UI templates.
-  * - :ref:`UI <Interface UI>`
-    - by player scripts
-    - | High-level UI modes interface. Allows to override parts
-      | of the interface.
+.. include:: tables/interfaces.rst
