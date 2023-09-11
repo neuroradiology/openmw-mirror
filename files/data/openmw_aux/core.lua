@@ -7,11 +7,14 @@ local core = require('openmw.core')
 -- @usage local auxCore = require('openmw_aux.core')
 local aux_core = {}
 
+local SKILL = core.SKILL
+
+local armorSkillString = {[SKILL.Heavyarmor] = "Heavy",[SKILL.Mediumarmor] = "Medium", [SKILL.Lightarmor] = "Light"}
 ---
 -- Checks if the provided armor is Heavy, Medium, or Light. Errors if invaid object supplied.
 -- @function [parent=#core] getArmorType
 -- @param openmw.core#GameObject armor Either a gameObject or a armor record.
--- @return #string  Heavy, Medium, or Light
+-- @return openmw.core#SKILL  The skill for this armor
 function aux_core.getArmorType(armor)
 
     if armor.type ~= types.Armor and not armor.baseArmor then
@@ -44,11 +47,11 @@ function aux_core.getArmorType(armor)
     local armorTypeWeight = math.floor(core.getGMST(armorGMSTs[armorType]))
 
     if weight <= armorTypeWeight * lightMultiplier then
-        return "Light"
+        return SKILL.Lightarmor
     elseif weight <= armorTypeWeight * medMultiplier then
-        return "Medium"
+        return SKILL.Mediumarmor
     else
-        return "Heavy"
+        return SKILL.Heavyarmor
     end
 end
 
@@ -78,7 +81,7 @@ local function getItemSound(object)
     local record = object.type.record(object)
     local soundName = tostring(type) -- .. " Up"
     if type == types.Armor then
-        soundName = "Armor " .. aux_core.getArmorType(object)
+        soundName = "Armor " .. armorSkillString[aux_core.getArmorType(object)]
     elseif type == types.Clothing then
         soundName = "Clothes"
         if record.type == types.Clothing.TYPE.Ring then
