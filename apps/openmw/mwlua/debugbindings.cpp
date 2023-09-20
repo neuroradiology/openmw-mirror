@@ -3,7 +3,9 @@
 #include "luamanagerimp.hpp"
 
 #include "../mwbase/environment.hpp"
+#include "../mwbase/mechanicsmanager.hpp"
 #include "../mwbase/world.hpp"
+
 #include "../mwrender/postprocessor.hpp"
 #include "../mwrender/renderingmanager.hpp"
 
@@ -38,11 +40,19 @@ namespace MWLua
         api["toggleGodMode"] = []() { MWBase::Environment::get().getWorld()->toggleGodMode(); };
         api["isGodMode"] = []() { return MWBase::Environment::get().getWorld()->getGodModeState(); };
 
+        api["toggleAI"] = []() { MWBase::Environment::get().getMechanicsManager()->toggleAI(); };
+        api["isAIEnabled"] = []() { return MWBase::Environment::get().getMechanicsManager()->isAIActive(); };
+
         api["toggleCollision"] = []() { MWBase::Environment::get().getWorld()->toggleCollisionMode(); };
         api["isCollisionEnabled"] = []() {
             auto world = MWBase::Environment::get().getWorld();
             return world->isActorCollisionEnabled(world->getPlayerPtr());
         };
+
+        api["toggleMWScript"] = []() { MWBase::Environment::get().getWorld()->toggleScripts(); };
+        api["isMWScriptEnabled"] = []() { return MWBase::Environment::get().getWorld()->getScriptsEnabled(); };
+
+        api["reloadLua"] = []() { MWBase::Environment::get().getLuaManager()->reloadAllScripts(); };
 
         api["NAV_MESH_RENDER_MODE"]
             = LuaUtil::makeStrictReadOnly(context.mLua->tableFromPairs<std::string_view, MWRender::NavMeshMode>({

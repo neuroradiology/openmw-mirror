@@ -130,11 +130,27 @@ namespace Nif
     }
 
     template <>
-    void NIFStream::read<Transformation>(Transformation& t)
+    void NIFStream::read<NiTransform>(NiTransform& transform)
     {
-        read(t.pos);
-        read(t.rotation);
-        read(t.scale);
+        read(transform.mRotation);
+        read(transform.mTranslation);
+        read(transform.mScale);
+    }
+
+    template <>
+    void NIFStream::read<NiQuatTransform>(NiQuatTransform& transform)
+    {
+        read(transform.mTranslation);
+        read(transform.mRotation);
+        read(transform.mScale);
+        if (getVersion() >= generateVersion(10, 1, 0, 110))
+            return;
+        if (!get<bool>())
+            transform.mTranslation = osg::Vec3f();
+        if (!get<bool>())
+            transform.mRotation = osg::Quat();
+        if (!get<bool>())
+            transform.mScale = 1.f;
     }
 
     template <>
@@ -192,7 +208,13 @@ namespace Nif
     }
 
     template <>
-    void NIFStream::read<Transformation>(Transformation* dest, size_t size)
+    void NIFStream::read<NiTransform>(NiTransform* dest, size_t size)
+    {
+        readRange(*this, dest, size);
+    }
+
+    template <>
+    void NIFStream::read<NiQuatTransform>(NiQuatTransform* dest, size_t size)
     {
         readRange(*this, dest, size);
     }

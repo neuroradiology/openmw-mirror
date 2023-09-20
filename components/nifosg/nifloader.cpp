@@ -76,12 +76,12 @@ namespace
         void apply(osg::Drawable& node) override { traverse(node); }
     };
 
-    void getAllNiNodes(const Nif::Node* node, std::vector<int>& outIndices)
+    void getAllNiNodes(const Nif::NiAVObject* node, std::vector<int>& outIndices)
     {
         if (const Nif::NiNode* ninode = dynamic_cast<const Nif::NiNode*>(node))
         {
             outIndices.push_back(ninode->recIndex);
-            for (const auto& child : ninode->children)
+            for (const auto& child : ninode->mChildren)
                 if (!child.empty())
                     getAllNiNodes(child.getPtr(), outIndices);
         }
@@ -103,11 +103,11 @@ namespace
     // Collect all properties affecting the given drawable that should be handled on drawable basis rather than on the
     // node hierarchy above it.
     void collectDrawableProperties(
-        const Nif::Node* nifNode, const Nif::Parent* parent, std::vector<const Nif::Property*>& out)
+        const Nif::NiAVObject* nifNode, const Nif::Parent* parent, std::vector<const Nif::NiProperty*>& out)
     {
         if (parent != nullptr)
             collectDrawableProperties(&parent->mNiNode, parent->mParent, out);
-        for (const auto& property : nifNode->props)
+        for (const auto& property : nifNode->mProperties)
         {
             if (!property.empty())
             {
@@ -128,10 +128,10 @@ namespace
         auto geometry = dynamic_cast<const Nif::NiGeometry*>(nifNode);
         if (geometry)
         {
-            if (!geometry->shaderprop.empty())
-                out.emplace_back(geometry->shaderprop.getPtr());
-            if (!geometry->alphaprop.empty())
-                out.emplace_back(geometry->alphaprop.getPtr());
+            if (!geometry->mShaderProperty.empty())
+                out.emplace_back(geometry->mShaderProperty.getPtr());
+            if (!geometry->mAlphaProperty.empty())
+                out.emplace_back(geometry->mAlphaProperty.getPtr());
         }
     }
 
@@ -275,21 +275,28 @@ namespace NifOsg
                 return;
             }
 
-            Nif::ExtraPtr extra = seq->extra;
-            if (extra.empty() || extra->recType != Nif::RC_NiTextKeyExtraData)
+            Nif::ExtraList extraList = seq->getExtraList();
+            if (extraList.empty())
             {
-                Log(Debug::Warning) << "NIFFile Warning: First extra data was not a NiTextKeyExtraData, but a "
-                                    << (extra.empty() ? std::string_view("nil") : std::string_view(extra->recName))
-                                    << ". File: " << nif.getFilename();
+                Log(Debug::Warning) << "NIFFile Warning: NiSequenceStreamHelper has no text keys. File: "
+                                    << nif.getFilename();
                 return;
             }
 
-            extractTextKeys(static_cast<const Nif::NiTextKeyExtraData*>(extra.getPtr()), target.mTextKeys);
-
-            extra = extra->mNext;
-            Nif::ControllerPtr ctrl = seq->controller;
-            for (; !extra.empty() && !ctrl.empty(); (extra = extra->mNext), (ctrl = ctrl->next))
+            if (extraList[0]->recType != Nif::RC_NiTextKeyExtraData)
             {
+                Log(Debug::Warning) << "NIFFile Warning: First extra data was not a NiTextKeyExtraData, but a "
+                                    << std::string_view(extraList[0]->recName) << ". File: " << nif.getFilename();
+                return;
+            }
+
+            auto textKeyExtraData = static_cast<const Nif::NiTextKeyExtraData*>(extraList[0].getPtr());
+            extractTextKeys(textKeyExtraData, target.mTextKeys);
+
+            Nif::NiTimeControllerPtr ctrl = seq->mController;
+            for (size_t i = 1; i < extraList.size() && !ctrl.empty(); i++, (ctrl = ctrl->mNext))
+            {
+                Nif::ExtraPtr extra = extraList[i];
                 if (extra->recType != Nif::RC_NiStringExtraData || ctrl->recType != Nif::RC_NiKeyframeController)
                 {
                     Log(Debug::Warning) << "NIFFile Warning: Unexpected extra data " << extra->recName
@@ -338,13 +345,13 @@ namespace NifOsg
         osg::ref_ptr<osg::Node> load(Nif::FileView nif, Resource::ImageManager* imageManager)
         {
             const size_t numRoots = nif.numRoots();
-            std::vector<const Nif::Node*> roots;
+            std::vector<const Nif::NiAVObject*> roots;
             for (size_t i = 0; i < numRoots; ++i)
             {
                 const Nif::Record* r = nif.getRoot(i);
                 if (!r)
                     continue;
-                const Nif::Node* nifNode = dynamic_cast<const Nif::Node*>(r);
+                const Nif::NiAVObject* nifNode = dynamic_cast<const Nif::NiAVObject*>(r);
                 if (nifNode)
                     roots.emplace_back(nifNode);
             }
@@ -355,7 +362,7 @@ namespace NifOsg
 
             osg::ref_ptr<osg::Group> created(new osg::Group);
             created->setDataVariance(osg::Object::STATIC);
-            for (const Nif::Node* root : roots)
+            for (const Nif::NiAVObject* root : roots)
             {
                 auto node = handleNode(root, nullptr, nullptr,
                     { .mNifVersion = nif.getVersion(),
@@ -390,13 +397,13 @@ namespace NifOsg
             return created;
         }
 
-        void applyNodeProperties(const Nif::Node* nifNode, osg::Node* applyTo,
+        void applyNodeProperties(const Nif::NiAVObject* nifNode, osg::Node* applyTo,
             SceneUtil::CompositeStateSetUpdater* composite, Resource::ImageManager* imageManager,
             std::vector<unsigned int>& boundTextures, int animflags)
         {
             bool hasStencilProperty = false;
 
-            for (const auto& property : nifNode->props)
+            for (const auto& property : nifNode->mProperties)
             {
                 if (property.empty())
                     continue;
@@ -405,7 +412,7 @@ namespace NifOsg
                 {
                     const Nif::NiStencilProperty* stencilprop
                         = static_cast<const Nif::NiStencilProperty*>(property.getPtr());
-                    if (stencilprop->data.enabled != 0)
+                    if (stencilprop->mEnabled)
                     {
                         hasStencilProperty = true;
                         break;
@@ -413,13 +420,13 @@ namespace NifOsg
                 }
             }
 
-            for (const auto& property : nifNode->props)
+            for (const auto& property : nifNode->mProperties)
             {
                 if (!property.empty())
                 {
                     // Get the lowest numbered recIndex of the NiTexturingProperty root node.
                     // This is what is overridden when a spell effect "particle texture" is used.
-                    if (nifNode->parents.empty() && !mFoundFirstRootTexturingProperty
+                    if (nifNode->mParents.empty() && !mFoundFirstRootTexturingProperty
                         && property.getPtr()->recType == Nif::RC_NiTexturingProperty)
                     {
                         mFirstRootTextureIndex = property.getPtr()->recIndex;
@@ -437,12 +444,12 @@ namespace NifOsg
 
             auto geometry = dynamic_cast<const Nif::NiGeometry*>(nifNode);
             // NiGeometry's NiAlphaProperty doesn't get handled here because it's a drawable property
-            if (geometry && !geometry->shaderprop.empty())
-                handleProperty(geometry->shaderprop.getPtr(), applyTo, composite, imageManager, boundTextures,
+            if (geometry && !geometry->mShaderProperty.empty())
+                handleProperty(geometry->mShaderProperty.getPtr(), applyTo, composite, imageManager, boundTextures,
                     animflags, hasStencilProperty);
         }
 
-        static void setupController(const Nif::Controller* ctrl, SceneUtil::Controller* toSetup, int animflags)
+        static void setupController(const Nif::NiTimeController* ctrl, SceneUtil::Controller* toSetup, int animflags)
         {
             bool autoPlay = animflags & Nif::NiNode::AnimFlag_AutoPlay;
             if (autoPlay)
@@ -454,13 +461,13 @@ namespace NifOsg
         static osg::ref_ptr<osg::LOD> handleLodNode(const Nif::NiLODNode* niLodNode)
         {
             osg::ref_ptr<osg::LOD> lod(new osg::LOD);
-            lod->setName(niLodNode->name);
+            lod->setName(niLodNode->mName);
             lod->setCenterMode(osg::LOD::USER_DEFINED_CENTER);
-            lod->setCenter(niLodNode->lodCenter);
-            for (unsigned int i = 0; i < niLodNode->lodLevels.size(); ++i)
+            lod->setCenter(niLodNode->mLODCenter);
+            for (unsigned int i = 0; i < niLodNode->mLODLevels.size(); ++i)
             {
-                const Nif::NiLODNode::LODRange& range = niLodNode->lodLevels[i];
-                lod->setRange(i, range.minRange, range.maxRange);
+                const Nif::NiLODNode::LODRange& range = niLodNode->mLODLevels[i];
+                lod->setRange(i, range.mMinRange, range.mMaxRange);
             }
             lod->setRangeMode(osg::LOD::DISTANCE_FROM_EYE_POINT);
             return lod;
@@ -469,29 +476,29 @@ namespace NifOsg
         static osg::ref_ptr<osg::Switch> handleSwitchNode(const Nif::NiSwitchNode* niSwitchNode)
         {
             osg::ref_ptr<osg::Switch> switchNode(new osg::Switch);
-            switchNode->setName(niSwitchNode->name);
+            switchNode->setName(niSwitchNode->mName);
             switchNode->setNewChildDefaultValue(false);
-            switchNode->setSingleChildOn(niSwitchNode->initialIndex);
+            switchNode->setSingleChildOn(niSwitchNode->mInitialIndex);
             return switchNode;
         }
 
-        static osg::ref_ptr<osg::Sequence> prepareSequenceNode(const Nif::Node* nifNode)
+        static osg::ref_ptr<osg::Sequence> prepareSequenceNode(const Nif::NiAVObject* nifNode)
         {
             const Nif::NiFltAnimationNode* niFltAnimationNode = static_cast<const Nif::NiFltAnimationNode*>(nifNode);
             osg::ref_ptr<osg::Sequence> sequenceNode(new osg::Sequence);
-            sequenceNode->setName(niFltAnimationNode->name);
-            if (!niFltAnimationNode->children.empty())
+            sequenceNode->setName(niFltAnimationNode->mName);
+            if (!niFltAnimationNode->mChildren.empty())
             {
                 if (niFltAnimationNode->swing())
                     sequenceNode->setDefaultTime(
-                        niFltAnimationNode->mDuration / (niFltAnimationNode->children.size() * 2));
+                        niFltAnimationNode->mDuration / (niFltAnimationNode->mChildren.size() * 2));
                 else
-                    sequenceNode->setDefaultTime(niFltAnimationNode->mDuration / niFltAnimationNode->children.size());
+                    sequenceNode->setDefaultTime(niFltAnimationNode->mDuration / niFltAnimationNode->mChildren.size());
             }
             return sequenceNode;
         }
 
-        static void activateSequenceNode(osg::Group* osgNode, const Nif::Node* nifNode)
+        static void activateSequenceNode(osg::Group* osgNode, const Nif::NiAVObject* nifNode)
         {
             const Nif::NiFltAnimationNode* niFltAnimationNode = static_cast<const Nif::NiFltAnimationNode*>(nifNode);
             osg::Sequence* sequenceNode = static_cast<osg::Sequence*>(osgNode);
@@ -528,7 +535,7 @@ namespace NifOsg
             texture->setWrap(osg::Texture::WRAP_T, wrapT ? osg::Texture::REPEAT : osg::Texture::CLAMP_TO_EDGE);
         }
 
-        bool handleEffect(const Nif::Node* nifNode, osg::StateSet* stateset, Resource::ImageManager* imageManager)
+        bool handleEffect(const Nif::NiAVObject* nifNode, osg::StateSet* stateset, Resource::ImageManager* imageManager)
         {
             if (nifNode->recType != Nif::RC_NiTextureEffect)
             {
@@ -589,7 +596,7 @@ namespace NifOsg
         }
 
         // Get a default dataVariance for this node to be used as a hint by optimization (post)routines
-        osg::ref_ptr<osg::Group> createNode(const Nif::Node* nifNode)
+        osg::ref_ptr<osg::Group> createNode(const Nif::NiAVObject* nifNode)
         {
             osg::ref_ptr<osg::Group> node;
             osg::Object::DataVariance dataVariance = osg::Object::UNSPECIFIED;
@@ -604,15 +611,15 @@ namespace NifOsg
                     // This takes advantage of the fact root nodes can't have additional controllers
                     // loaded from an external .kf file (original engine just throws "can't find node" errors if you
                     // try).
-                    if (nifNode->parents.empty() && nifNode->controller.empty() && nifNode->trafo.isIdentity())
+                    if (nifNode->mParents.empty() && nifNode->mController.empty() && nifNode->mTransform.isIdentity())
                         node = new osg::Group;
 
-                    dataVariance = nifNode->isBone ? osg::Object::DYNAMIC : osg::Object::STATIC;
+                    dataVariance = nifNode->mIsBone ? osg::Object::DYNAMIC : osg::Object::STATIC;
 
                     break;
             }
             if (!node)
-                node = new NifOsg::MatrixTransform(nifNode->trafo);
+                node = new NifOsg::MatrixTransform(nifNode->mTransform);
 
             node->setDataVariance(dataVariance);
 
@@ -620,9 +627,9 @@ namespace NifOsg
         }
 
         osg::ref_ptr<osg::Node> handleNode(
-            const Nif::Node* nifNode, const Nif::Parent* parent, osg::Group* parentNode, HandleNodeArgs args)
+            const Nif::NiAVObject* nifNode, const Nif::Parent* parent, osg::Group* parentNode, HandleNodeArgs args)
         {
-            if (args.mRootNode && Misc::StringUtils::ciEqual(nifNode->name, "Bounding Box"))
+            if (args.mRootNode && Misc::StringUtils::ciEqual(nifNode->mName, "Bounding Box"))
                 return nullptr;
 
             osg::ref_ptr<osg::Group> node = createNode(nifNode);
@@ -632,7 +639,7 @@ namespace NifOsg
                 node->addCullCallback(new BillboardCallback);
             }
 
-            node->setName(nifNode->name);
+            node->setName(nifNode->mName);
 
             if (parentNode)
                 parentNode->addChild(node);
@@ -646,16 +653,7 @@ namespace NifOsg
             // - finding a random child NiNode in NiBspArrayController
             node->setUserValue("recIndex", nifNode->recIndex);
 
-            std::vector<Nif::ExtraPtr> extraCollection;
-
-            for (Nif::ExtraPtr e = nifNode->extra; !e.empty(); e = e->mNext)
-                extraCollection.emplace_back(e);
-
-            for (const auto& extraNode : nifNode->extralist)
-                if (!extraNode.empty())
-                    extraCollection.emplace_back(extraNode);
-
-            for (const auto& e : extraCollection)
+            for (const auto& e : nifNode->getExtraList())
             {
                 if (e->recType == Nif::RC_NiTextKeyExtraData && args.mTextKeys)
                 {
@@ -694,7 +692,7 @@ namespace NifOsg
             }
 
             if (nifNode->recType == Nif::RC_NiBSAnimationNode || nifNode->recType == Nif::RC_NiBSParticleNode)
-                args.mAnimFlags = nifNode->flags;
+                args.mAnimFlags = nifNode->mFlags;
 
             if (nifNode->recType == Nif::RC_NiSortAdjustNode)
             {
@@ -708,7 +706,7 @@ namespace NifOsg
                 else
                 {
                     if (mPushedSorter && !mPushedSorter->mSubSorter.empty()
-                        && mPushedSorter->mMode != Nif::NiSortAdjustNode::SortingMode_Inherit)
+                        && mPushedSorter->mMode != Nif::NiSortAdjustNode::SortingMode::Inherit)
                         mLastAppliedNoInheritSorter = mPushedSorter;
                     mPushedSorter = sortNode;
                 }
@@ -727,7 +725,7 @@ namespace NifOsg
             if (nifNode->isHidden())
             {
                 bool hasVisController = false;
-                for (Nif::ControllerPtr ctrl = nifNode->controller; !ctrl.empty(); ctrl = ctrl->next)
+                for (Nif::NiTimeControllerPtr ctrl = nifNode->mController; !ctrl.empty(); ctrl = ctrl->mNext)
                 {
                     hasVisController |= (ctrl->recType == Nif::RC_NiVisController);
                     if (hasVisController)
@@ -755,22 +753,22 @@ namespace NifOsg
                 bool skip;
                 if (args.mNifVersion <= Nif::NIFFile::NIFVersion::VER_MW)
                 {
-                    skip = (args.mHasMarkers && Misc::StringUtils::ciStartsWith(nifNode->name, "tri editormarker"))
-                        || Misc::StringUtils::ciStartsWith(nifNode->name, "shadow")
-                        || Misc::StringUtils::ciStartsWith(nifNode->name, "tri shadow");
+                    skip = (args.mHasMarkers && Misc::StringUtils::ciStartsWith(nifNode->mName, "tri editormarker"))
+                        || Misc::StringUtils::ciStartsWith(nifNode->mName, "shadow")
+                        || Misc::StringUtils::ciStartsWith(nifNode->mName, "tri shadow");
                 }
                 else
-                    skip = args.mHasMarkers && Misc::StringUtils::ciStartsWith(nifNode->name, "EditorMarker");
+                    skip = args.mHasMarkers && Misc::StringUtils::ciStartsWith(nifNode->mName, "EditorMarker");
                 if (!skip)
                 {
-                    Nif::NiSkinInstancePtr skin = static_cast<const Nif::NiGeometry*>(nifNode)->skin;
+                    Nif::NiSkinInstancePtr skin = static_cast<const Nif::NiGeometry*>(nifNode)->mSkin;
 
                     if (skin.empty())
                         handleGeometry(nifNode, parent, node, composite, args.mBoundTextures, args.mAnimFlags);
                     else
                         handleSkinnedGeometry(nifNode, parent, node, composite, args.mBoundTextures, args.mAnimFlags);
 
-                    if (!nifNode->controller.empty())
+                    if (!nifNode->mController.empty())
                         handleMeshControllers(nifNode, node, composite, args.mBoundTextures, args.mAnimFlags);
                 }
             }
@@ -807,9 +805,9 @@ namespace NifOsg
                 const Nif::NiSwitchNode* niSwitchNode = static_cast<const Nif::NiSwitchNode*>(nifNode);
                 osg::ref_ptr<osg::Switch> switchNode = handleSwitchNode(niSwitchNode);
                 node->addChild(switchNode);
-                if (niSwitchNode->name == Constants::NightDayLabel)
+                if (niSwitchNode->mName == Constants::NightDayLabel)
                     mHasNightDayLabel = true;
-                else if (niSwitchNode->name == Constants::HerbalismLabel)
+                else if (niSwitchNode->mName == Constants::HerbalismLabel)
                     mHasHerbalismLabel = true;
 
                 currentNode = switchNode;
@@ -831,7 +829,7 @@ namespace NifOsg
             const Nif::NiNode* ninode = dynamic_cast<const Nif::NiNode*>(nifNode);
             if (ninode)
             {
-                const Nif::NodeList& children = ninode->children;
+                const Nif::NiAVObjectList& children = ninode->mChildren;
                 const Nif::Parent currentParent{ *ninode, parent };
                 for (const auto& child : children)
                     if (!child.empty())
@@ -840,7 +838,7 @@ namespace NifOsg
                 // Propagate effects to the the direct subgraph instead of the node itself
                 // This simulates their "affected node list" which Morrowind appears to replace with the subgraph (?)
                 // Note that the serialized affected node list is actually unused
-                for (const auto& effect : ninode->effects)
+                for (const auto& effect : ninode->mEffects)
                     if (!effect.empty())
                     {
                         osg::ref_ptr<osg::StateSet> effectStateSet = new osg::StateSet;
@@ -856,38 +854,37 @@ namespace NifOsg
             return node;
         }
 
-        void handleMeshControllers(const Nif::Node* nifNode, osg::Node* node,
+        void handleMeshControllers(const Nif::NiAVObject* nifNode, osg::Node* node,
             SceneUtil::CompositeStateSetUpdater* composite, const std::vector<unsigned int>& boundTextures,
             int animflags)
         {
-            for (Nif::ControllerPtr ctrl = nifNode->controller; !ctrl.empty(); ctrl = ctrl->next)
+            for (Nif::NiTimeControllerPtr ctrl = nifNode->mController; !ctrl.empty(); ctrl = ctrl->mNext)
             {
                 if (!ctrl->isActive())
                     continue;
                 if (ctrl->recType == Nif::RC_NiUVController)
                 {
                     const Nif::NiUVController* niuvctrl = static_cast<const Nif::NiUVController*>(ctrl.getPtr());
-                    if (niuvctrl->data.empty())
+                    if (niuvctrl->mData.empty())
                         continue;
-                    const unsigned int uvSet = niuvctrl->uvSet;
-                    std::set<int> texUnits;
-                    // UVController should work only for textures which use a given UV Set, usually 0.
+                    std::set<unsigned int> texUnits;
+                    // UVController should only work for textures which use the given UV Set.
                     for (unsigned int i = 0; i < boundTextures.size(); ++i)
                     {
-                        if (boundTextures[i] == uvSet)
+                        if (boundTextures[i] == niuvctrl->mUvSet)
                             texUnits.insert(i);
                     }
 
-                    osg::ref_ptr<UVController> uvctrl = new UVController(niuvctrl->data.getPtr(), texUnits);
+                    osg::ref_ptr<UVController> uvctrl = new UVController(niuvctrl->mData.getPtr(), texUnits);
                     setupController(niuvctrl, uvctrl, animflags);
                     composite->addController(uvctrl);
                 }
             }
         }
 
-        void handleNodeControllers(const Nif::Node* nifNode, osg::Node* node, int animflags, bool& isAnimated)
+        void handleNodeControllers(const Nif::NiAVObject* nifNode, osg::Node* node, int animflags, bool& isAnimated)
         {
-            for (Nif::ControllerPtr ctrl = nifNode->controller; !ctrl.empty(); ctrl = ctrl->next)
+            for (Nif::NiTimeControllerPtr ctrl = nifNode->mController; !ctrl.empty(); ctrl = ctrl->mNext)
             {
                 if (!ctrl->isActive())
                     continue;
@@ -910,7 +907,7 @@ namespace NifOsg
                 else if (ctrl->recType == Nif::RC_NiPathController)
                 {
                     const Nif::NiPathController* path = static_cast<const Nif::NiPathController*>(ctrl.getPtr());
-                    if (path->posData.empty() || path->floatData.empty())
+                    if (path->mPathData.empty() || path->mPercentData.empty())
                         continue;
                     osg::ref_ptr<PathController> callback(new PathController(path));
                     setupController(path, callback, animflags);
@@ -962,10 +959,10 @@ namespace NifOsg
             }
         }
 
-        void handleMaterialControllers(const Nif::Property* materialProperty,
+        void handleMaterialControllers(const Nif::NiProperty* materialProperty,
             SceneUtil::CompositeStateSetUpdater* composite, int animflags, const osg::Material* baseMaterial)
         {
-            for (Nif::ControllerPtr ctrl = materialProperty->controller; !ctrl.empty(); ctrl = ctrl->next)
+            for (Nif::NiTimeControllerPtr ctrl = materialProperty->mController; !ctrl.empty(); ctrl = ctrl->mNext)
             {
                 if (!ctrl->isActive())
                     continue;
@@ -990,18 +987,16 @@ namespace NifOsg
                 {
                     const Nif::NiMaterialColorController* matctrl
                         = static_cast<const Nif::NiMaterialColorController*>(ctrl.getPtr());
-                    if (matctrl->mData.empty() && matctrl->mInterpolator.empty())
+                    Nif::NiInterpolatorPtr interp = matctrl->mInterpolator;
+                    if (matctrl->mData.empty() && interp.empty())
                         continue;
-                    auto targetColor = static_cast<MaterialColorController::TargetColor>(matctrl->mTargetColor);
                     if (mVersion <= Nif::NIFFile::VER_MW
-                        && targetColor == MaterialColorController::TargetColor::Specular)
+                        && matctrl->mTargetColor == Nif::NiMaterialColorController::TargetColor::Specular)
                         continue;
-                    if (!matctrl->mInterpolator.empty()
-                        && matctrl->mInterpolator->recType != Nif::RC_NiPoint3Interpolator)
+                    if (!interp.empty() && interp->recType != Nif::RC_NiPoint3Interpolator)
                     {
-                        Log(Debug::Error)
-                            << "Unsupported interpolator type for NiMaterialColorController " << matctrl->recIndex
-                            << " in " << mFilename << ": " << matctrl->mInterpolator->recName;
+                        Log(Debug::Error) << "Unsupported interpolator type for NiMaterialColorController "
+                                          << matctrl->recIndex << " in " << mFilename << ": " << interp->recName;
                         continue;
                     }
                     osg::ref_ptr<MaterialColorController> osgctrl = new MaterialColorController(matctrl, baseMaterial);
@@ -1013,10 +1008,11 @@ namespace NifOsg
             }
         }
 
-        void handleTextureControllers(const Nif::Property* texProperty, SceneUtil::CompositeStateSetUpdater* composite,
-            Resource::ImageManager* imageManager, osg::StateSet* stateset, int animflags)
+        void handleTextureControllers(const Nif::NiProperty* texProperty,
+            SceneUtil::CompositeStateSetUpdater* composite, Resource::ImageManager* imageManager,
+            osg::StateSet* stateset, int animflags)
         {
-            for (Nif::ControllerPtr ctrl = texProperty->controller; !ctrl.empty(); ctrl = ctrl->next)
+            for (Nif::NiTimeControllerPtr ctrl = texProperty->mController; !ctrl.empty(); ctrl = ctrl->mNext)
             {
                 if (!ctrl->isActive())
                     continue;
@@ -1065,7 +1061,7 @@ namespace NifOsg
             }
         }
 
-        void handleParticlePrograms(Nif::NiParticleModifierPtr affectors, Nif::NiParticleModifierPtr colliders,
+        void handleParticlePrograms(Nif::NiParticleModifierPtr modifier, Nif::NiParticleModifierPtr collider,
             osg::Group* attachTo, osgParticle::ParticleSystem* partsys,
             osgParticle::ParticleProcessor::ReferenceFrame rf)
         {
@@ -1073,100 +1069,100 @@ namespace NifOsg
             attachTo->addChild(program);
             program->setParticleSystem(partsys);
             program->setReferenceFrame(rf);
-            for (; !affectors.empty(); affectors = affectors->mNext)
+            for (; !modifier.empty(); modifier = modifier->mNext)
             {
-                if (affectors->recType == Nif::RC_NiParticleGrowFade)
+                if (modifier->recType == Nif::RC_NiParticleGrowFade)
                 {
-                    const Nif::NiParticleGrowFade* gf = static_cast<const Nif::NiParticleGrowFade*>(affectors.getPtr());
+                    const Nif::NiParticleGrowFade* gf = static_cast<const Nif::NiParticleGrowFade*>(modifier.getPtr());
                     program->addOperator(new GrowFadeAffector(gf->mGrowTime, gf->mFadeTime));
                 }
-                else if (affectors->recType == Nif::RC_NiGravity)
+                else if (modifier->recType == Nif::RC_NiGravity)
                 {
-                    const Nif::NiGravity* gr = static_cast<const Nif::NiGravity*>(affectors.getPtr());
+                    const Nif::NiGravity* gr = static_cast<const Nif::NiGravity*>(modifier.getPtr());
                     program->addOperator(new GravityAffector(gr));
                 }
-                else if (affectors->recType == Nif::RC_NiParticleColorModifier)
+                else if (modifier->recType == Nif::RC_NiParticleColorModifier)
                 {
                     const Nif::NiParticleColorModifier* cl
-                        = static_cast<const Nif::NiParticleColorModifier*>(affectors.getPtr());
+                        = static_cast<const Nif::NiParticleColorModifier*>(modifier.getPtr());
                     if (cl->mData.empty())
                         continue;
                     const Nif::NiColorData* clrdata = cl->mData.getPtr();
                     program->addOperator(new ParticleColorAffector(clrdata));
                 }
-                else if (affectors->recType == Nif::RC_NiParticleRotation)
+                else if (modifier->recType == Nif::RC_NiParticleRotation)
                 {
                     // unused
                 }
                 else
-                    Log(Debug::Info) << "Unhandled particle modifier " << affectors->recName << " in " << mFilename;
+                    Log(Debug::Info) << "Unhandled particle modifier " << modifier->recName << " in " << mFilename;
             }
-            for (; !colliders.empty(); colliders = colliders->mNext)
+            for (; !collider.empty(); collider = collider->mNext)
             {
-                if (colliders->recType == Nif::RC_NiPlanarCollider)
+                if (collider->recType == Nif::RC_NiPlanarCollider)
                 {
                     const Nif::NiPlanarCollider* planarcollider
-                        = static_cast<const Nif::NiPlanarCollider*>(colliders.getPtr());
+                        = static_cast<const Nif::NiPlanarCollider*>(collider.getPtr());
                     program->addOperator(new PlanarCollider(planarcollider));
                 }
-                else if (colliders->recType == Nif::RC_NiSphericalCollider)
+                else if (collider->recType == Nif::RC_NiSphericalCollider)
                 {
                     const Nif::NiSphericalCollider* sphericalcollider
-                        = static_cast<const Nif::NiSphericalCollider*>(colliders.getPtr());
+                        = static_cast<const Nif::NiSphericalCollider*>(collider.getPtr());
                     program->addOperator(new SphericalCollider(sphericalcollider));
                 }
                 else
-                    Log(Debug::Info) << "Unhandled particle collider " << colliders->recName << " in " << mFilename;
+                    Log(Debug::Info) << "Unhandled particle collider " << collider->recName << " in " << mFilename;
             }
         }
 
         // Load the initial state of the particle system, i.e. the initial particles and their positions, velocity and
         // colors.
         void handleParticleInitialState(
-            const Nif::Node* nifNode, ParticleSystem* partsys, const Nif::NiParticleSystemController* partctrl)
+            const Nif::NiAVObject* nifNode, ParticleSystem* partsys, const Nif::NiParticleSystemController* partctrl)
         {
             auto particleNode = static_cast<const Nif::NiParticles*>(nifNode);
-            if (particleNode->data.empty() || particleNode->data->recType != Nif::RC_NiParticlesData)
+            if (particleNode->mData.empty())
             {
-                partsys->setQuota(partctrl->numParticles);
+                partsys->setQuota(partctrl->mParticles.size());
                 return;
             }
 
-            auto particledata = static_cast<const Nif::NiParticlesData*>(particleNode->data.getPtr());
+            auto particledata = static_cast<const Nif::NiParticlesData*>(particleNode->mData.getPtr());
             partsys->setQuota(particledata->mNumParticles);
 
             osg::BoundingBox box;
 
             int i = 0;
-            for (const auto& particle : partctrl->particles)
+            for (const auto& particle : partctrl->mParticles)
             {
                 if (i++ >= particledata->mActiveCount)
                     break;
 
-                if (particle.lifespan <= 0)
+                if (particle.mLifespan <= 0)
                     continue;
 
-                if (particle.vertex >= particledata->mVertices.size())
+                if (particle.mCode >= particledata->mVertices.size())
                     continue;
 
-                ParticleAgeSetter particletemplate(std::max(0.f, particle.lifetime));
+                ParticleAgeSetter particletemplate(std::max(0.f, particle.mAge));
 
                 osgParticle::Particle* created = partsys->createParticle(&particletemplate);
-                created->setLifeTime(particle.lifespan);
+                created->setLifeTime(particle.mLifespan);
 
                 // Note this position and velocity is not correct for a particle system with absolute reference frame,
                 // which can not be done in this loader since we are not attached to the scene yet. Will be fixed up
                 // post-load in the SceneManager.
-                created->setVelocity(particle.velocity);
-                const osg::Vec3f& position = particledata->mVertices[particle.vertex];
+                created->setVelocity(particle.mVelocity);
+                const osg::Vec3f& position = particledata->mVertices[particle.mCode];
                 created->setPosition(position);
 
-                created->setColorRange(osgParticle::rangev4(partctrl->color, partctrl->color));
+                created->setColorRange(osgParticle::rangev4(partctrl->mInitialColor, partctrl->mInitialColor));
                 created->setAlphaRange(osgParticle::rangef(1.f, 1.f));
 
-                float size = partctrl->size;
-                if (particle.vertex < particledata->mSizes.size())
-                    size *= particledata->mSizes[particle.vertex];
+                float size = partctrl->mInitialSize;
+                if (particle.mCode < particledata->mSizes.size())
+                    size *= particledata->mSizes[particle.mCode];
 
                 created->setSizeRange(osgParticle::rangef(size, size));
                 box.expandBy(osg::BoundingSphere(position, size));
@@ -1183,39 +1179,39 @@ namespace NifOsg
             std::vector<int> targets;
             if (partctrl->recType == Nif::RC_NiBSPArrayController && !partctrl->emitAtVertex())
             {
-                getAllNiNodes(partctrl->emitter.getPtr(), targets);
+                getAllNiNodes(partctrl->mEmitter.getPtr(), targets);
             }
 
             osg::ref_ptr<Emitter> emitter = new Emitter(targets);
 
             osgParticle::ConstantRateCounter* counter = new osgParticle::ConstantRateCounter;
             if (partctrl->noAutoAdjust())
-                counter->setNumberOfParticlesPerSecondToCreate(partctrl->emitRate);
-            else if (partctrl->lifetime == 0 && partctrl->lifetimeRandom == 0)
+                counter->setNumberOfParticlesPerSecondToCreate(partctrl->mBirthRate);
+            else if (partctrl->mLifetime == 0 && partctrl->mLifetimeVariation == 0)
                 counter->setNumberOfParticlesPerSecondToCreate(0);
             else
                 counter->setNumberOfParticlesPerSecondToCreate(
-                    partctrl->numParticles / (partctrl->lifetime + partctrl->lifetimeRandom / 2));
+                    partctrl->mParticles.size() / (partctrl->mLifetime + partctrl->mLifetimeVariation / 2));
 
             emitter->setCounter(counter);
 
-            ParticleShooter* shooter = new ParticleShooter(partctrl->velocity - partctrl->velocityRandom * 0.5f,
-                partctrl->velocity + partctrl->velocityRandom * 0.5f, partctrl->horizontalDir,
-                partctrl->horizontalAngle, partctrl->verticalDir, partctrl->verticalAngle, partctrl->lifetime,
-                partctrl->lifetimeRandom);
+            ParticleShooter* shooter = new ParticleShooter(partctrl->mSpeed - partctrl->mSpeedVariation * 0.5f,
+                partctrl->mSpeed + partctrl->mSpeedVariation * 0.5f, partctrl->mPlanarAngle,
+                partctrl->mPlanarAngleVariation, partctrl->mDeclination, partctrl->mDeclinationVariation,
+                partctrl->mLifetime, partctrl->mLifetimeVariation);
             emitter->setShooter(shooter);
-            emitter->setFlags(partctrl->flags);
+            emitter->setFlags(partctrl->mFlags);
 
             if (partctrl->recType == Nif::RC_NiBSPArrayController && partctrl->emitAtVertex())
             {
-                emitter->setGeometryEmitterTarget(partctrl->emitter->recIndex);
+                emitter->setGeometryEmitterTarget(partctrl->mEmitter->recIndex);
             }
             else
             {
                 osgParticle::BoxPlacer* placer = new osgParticle::BoxPlacer;
-                placer->setXRange(-partctrl->offsetRandom.x() / 2.f, partctrl->offsetRandom.x() / 2.f);
-                placer->setYRange(-partctrl->offsetRandom.y() / 2.f, partctrl->offsetRandom.y() / 2.f);
-                placer->setZRange(-partctrl->offsetRandom.z() / 2.f, partctrl->offsetRandom.z() / 2.f);
+                placer->setXRange(-partctrl->mEmitterDimensions.x() / 2.f, partctrl->mEmitterDimensions.x() / 2.f);
+                placer->setYRange(-partctrl->mEmitterDimensions.y() / 2.f, partctrl->mEmitterDimensions.y() / 2.f);
+                placer->setZRange(-partctrl->mEmitterDimensions.z() / 2.f, partctrl->mEmitterDimensions.z() / 2.f);
                 emitter->setPlacer(placer);
             }
 
@@ -1249,14 +1245,14 @@ namespace NifOsg
             mEmitterQueue.clear();
         }
 
-        void handleParticleSystem(const Nif::Node* nifNode, const Nif::Parent* parent, osg::Group* parentNode,
+        void handleParticleSystem(const Nif::NiAVObject* nifNode, const Nif::Parent* parent, osg::Group* parentNode,
             SceneUtil::CompositeStateSetUpdater* composite, int animflags)
         {
             osg::ref_ptr<ParticleSystem> partsys(new ParticleSystem);
             partsys->setSortMode(osgParticle::ParticleSystem::SORT_BACK_TO_FRONT);
 
             const Nif::NiParticleSystemController* partctrl = nullptr;
-            for (Nif::ControllerPtr ctrl = nifNode->controller; !ctrl.empty(); ctrl = ctrl->next)
+            for (Nif::NiTimeControllerPtr ctrl = nifNode->mController; !ctrl.empty(); ctrl = ctrl->mNext)
             {
                 if (!ctrl->isActive())
                     continue;
@@ -1284,11 +1280,13 @@ namespace NifOsg
 
             handleParticleInitialState(nifNode, partsys, partctrl);
 
-            partsys->getDefaultParticleTemplate().setSizeRange(osgParticle::rangef(partctrl->size, partctrl->size));
-            partsys->getDefaultParticleTemplate().setColorRange(osgParticle::rangev4(partctrl->color, partctrl->color));
+            partsys->getDefaultParticleTemplate().setSizeRange(
+                osgParticle::rangef(partctrl->mInitialSize, partctrl->mInitialSize));
+            partsys->getDefaultParticleTemplate().setColorRange(
+                osgParticle::rangev4(partctrl->mInitialColor, partctrl->mInitialColor));
             partsys->getDefaultParticleTemplate().setAlphaRange(osgParticle::rangef(1.f, 1.f));
 
-            if (!partctrl->emitter.empty())
+            if (!partctrl->mEmitter.empty())
             {
                 osg::ref_ptr<Emitter> emitter = handleParticleEmitter(partctrl);
                 emitter->setParticleSystem(partsys);
@@ -1297,7 +1295,7 @@ namespace NifOsg
                 // The emitter node may not actually be handled yet, so let's delay attaching the emitter to a later
                 // moment. If the emitter node is placed later than the particle node, it'll have a single frame delay
                 // in particle processing. But that shouldn't be a game-breaking issue.
-                mEmitterQueue.emplace_back(partctrl->emitter->recIndex, emitter);
+                mEmitterQueue.emplace_back(partctrl->mEmitter->recIndex, emitter);
 
                 osg::ref_ptr<ParticleSystemController> callback(new ParticleSystemController(partctrl));
                 setupController(partctrl, callback, animflags);
@@ -1314,16 +1312,16 @@ namespace NifOsg
                 partsys->update(0.0, nv);
             }
 
-            // affectors should be attached *after* the emitter in the scene graph for correct update order
+            // modifiers should be attached *after* the emitter in the scene graph for correct update order
             // attach to same node as the ParticleSystem, we need osgParticle Operators to get the correct
             // localToWorldMatrix for transforming to particle space
-            handleParticlePrograms(partctrl->affectors, partctrl->colliders, parentNode, partsys.get(), rf);
+            handleParticlePrograms(partctrl->mModifier, partctrl->mCollider, parentNode, partsys.get(), rf);
 
-            std::vector<const Nif::Property*> drawableProps;
+            std::vector<const Nif::NiProperty*> drawableProps;
             collectDrawableProperties(nifNode, parent, drawableProps);
             applyDrawableProperties(parentNode, drawableProps, composite, true, animflags);
 
-            // particle system updater (after the emitters and affectors in the scene graph)
+            // particle system updater (after the emitters and modifiers in the scene graph)
             // I think for correct culling needs to be *before* the ParticleSystem, though osg examples do it the other
             // way
             osg::ref_ptr<osgParticle::ParticleSystemUpdater> updater = new osgParticle::ParticleSystemUpdater;
@@ -1377,18 +1375,18 @@ namespace NifOsg
             }
         }
 
-        void handleNiGeometry(const Nif::Node* nifNode, const Nif::Parent* parent, osg::Geometry* geometry,
+        void handleNiGeometry(const Nif::NiAVObject* nifNode, const Nif::Parent* parent, osg::Geometry* geometry,
             osg::Node* parentNode, SceneUtil::CompositeStateSetUpdater* composite,
             const std::vector<unsigned int>& boundTextures, int animflags)
         {
             const Nif::NiGeometry* niGeometry = static_cast<const Nif::NiGeometry*>(nifNode);
-            if (niGeometry->data.empty())
+            if (niGeometry->mData.empty())
                 return;
 
             bool hasPartitions = false;
-            if (!niGeometry->skin.empty())
+            if (!niGeometry->mSkin.empty())
             {
-                const Nif::NiSkinInstance* skin = niGeometry->skin.getPtr();
+                const Nif::NiSkinInstance* skin = niGeometry->mSkin.getPtr();
                 const Nif::NiSkinData* data = nullptr;
                 const Nif::NiSkinPartition* partitions = nullptr;
                 if (!skin->mData.empty())
@@ -1422,13 +1420,11 @@ namespace NifOsg
                 }
             }
 
-            const Nif::NiGeometryData* niGeometryData = niGeometry->data.getPtr();
+            const Nif::NiGeometryData* niGeometryData = niGeometry->mData.getPtr();
             if (!hasPartitions)
             {
                 if (niGeometry->recType == Nif::RC_NiTriShape || nifNode->recType == Nif::RC_BSLODTriShape)
                 {
-                    if (niGeometryData->recType != Nif::RC_NiTriShapeData)
-                        return;
                     auto data = static_cast<const Nif::NiTriShapeData*>(niGeometryData);
                     const std::vector<unsigned short>& triangles = data->mTriangles;
                     if (triangles.empty())
@@ -1438,8 +1434,6 @@ namespace NifOsg
                 }
                 else if (niGeometry->recType == Nif::RC_NiTriStrips)
                 {
-                    if (niGeometryData->recType != Nif::RC_NiTriStripsData)
-                        return;
                     auto data = static_cast<const Nif::NiTriStripsData*>(niGeometryData);
                     bool hasGeometry = false;
                     for (const std::vector<unsigned short>& strip : data->mStrips)
@@ -1455,8 +1449,6 @@ namespace NifOsg
                 }
                 else if (niGeometry->recType == Nif::RC_NiLines)
                 {
-                    if (niGeometryData->recType != Nif::RC_NiLinesData)
-                        return;
                     auto data = static_cast<const Nif::NiLinesData*>(niGeometryData);
                     const auto& line = data->mLines;
                     if (line.empty())
@@ -1465,18 +1457,18 @@ namespace NifOsg
                         new osg::DrawElementsUShort(osg::PrimitiveSet::LINES, line.size(), line.data()));
                 }
             }
-            handleNiGeometryData(geometry, niGeometryData, boundTextures, nifNode->name);
+            handleNiGeometryData(geometry, niGeometryData, boundTextures, nifNode->mName);
 
             // osg::Material properties are handled here for two reasons:
             // - if there are no vertex colors, we need to disable colorMode.
             // - there are 3 "overlapping" nif properties that all affect the osg::Material, handling them
             //   above the actual renderable would be tedious.
-            std::vector<const Nif::Property*> drawableProps;
+            std::vector<const Nif::NiProperty*> drawableProps;
             collectDrawableProperties(nifNode, parent, drawableProps);
             applyDrawableProperties(parentNode, drawableProps, composite, !niGeometryData->mColors.empty(), animflags);
         }
 
-        void handleGeometry(const Nif::Node* nifNode, const Nif::Parent* parent, osg::Group* parentNode,
+        void handleGeometry(const Nif::NiAVObject* nifNode, const Nif::Parent* parent, osg::Group* parentNode,
             SceneUtil::CompositeStateSetUpdater* composite, const std::vector<unsigned int>& boundTextures,
             int animflags)
         {
@@ -1487,7 +1479,7 @@ namespace NifOsg
             if (geom->empty())
                 return;
             osg::ref_ptr<osg::Drawable> drawable;
-            for (Nif::ControllerPtr ctrl = nifNode->controller; !ctrl.empty(); ctrl = ctrl->next)
+            for (Nif::NiTimeControllerPtr ctrl = nifNode->mController; !ctrl.empty(); ctrl = ctrl->mNext)
             {
                 if (!ctrl->isActive())
                     continue;
@@ -1507,7 +1499,7 @@ namespace NifOsg
             }
             if (!drawable.get())
                 drawable = geom;
-            drawable->setName(nifNode->name);
+            drawable->setName(nifNode->mName);
             parentNode->addChild(drawable);
         }
 
@@ -1532,7 +1524,7 @@ namespace NifOsg
             return morphGeom;
         }
 
-        void handleSkinnedGeometry(const Nif::Node* nifNode, const Nif::Parent* parent, osg::Group* parentNode,
+        void handleSkinnedGeometry(const Nif::NiAVObject* nifNode, const Nif::Parent* parent, osg::Group* parentNode,
             SceneUtil::CompositeStateSetUpdater* composite, const std::vector<unsigned int>& boundTextures,
             int animflags)
         {
@@ -1543,17 +1535,17 @@ namespace NifOsg
                 return;
             osg::ref_ptr<SceneUtil::RigGeometry> rig(new SceneUtil::RigGeometry);
             rig->setSourceGeometry(geometry);
-            rig->setName(nifNode->name);
+            rig->setName(nifNode->mName);
 
             // Assign bone weights
             osg::ref_ptr<SceneUtil::RigGeometry::InfluenceMap> map(new SceneUtil::RigGeometry::InfluenceMap);
 
-            const Nif::NiSkinInstance* skin = static_cast<const Nif::NiGeometry*>(nifNode)->skin.getPtr();
+            const Nif::NiSkinInstance* skin = static_cast<const Nif::NiGeometry*>(nifNode)->mSkin.getPtr();
             const Nif::NiSkinData* data = skin->mData.getPtr();
-            const Nif::NodeList& bones = skin->mBones;
+            const Nif::NiAVObjectList& bones = skin->mBones;
             for (std::size_t i = 0; i < bones.size(); ++i)
             {
-                std::string boneName = Misc::StringUtils::lowerCase(bones[i].getPtr()->name);
+                std::string boneName = Misc::StringUtils::lowerCase(bones[i].getPtr()->mName);
 
                 SceneUtil::RigGeometry::BoneInfluence influence;
                 influence.mWeights = data->mBones[i].mWeights;
@@ -1625,50 +1617,54 @@ namespace NifOsg
             }
         }
 
-        osg::Stencil::Function getStencilFunction(int func)
+        osg::Stencil::Function getStencilFunction(Nif::NiStencilProperty::TestFunc func)
         {
+            using TestFunc = Nif::NiStencilProperty::TestFunc;
             switch (func)
             {
-                case 0:
+                case TestFunc::Never:
                     return osg::Stencil::NEVER;
-                case 1:
+                case TestFunc::Less:
                     return osg::Stencil::LESS;
-                case 2:
+                case TestFunc::Equal:
                     return osg::Stencil::EQUAL;
-                case 3:
+                case TestFunc::LessEqual:
                     return osg::Stencil::LEQUAL;
-                case 4:
+                case TestFunc::Greater:
                     return osg::Stencil::GREATER;
-                case 5:
+                case TestFunc::NotEqual:
                     return osg::Stencil::NOTEQUAL;
-                case 6:
+                case TestFunc::GreaterEqual:
                     return osg::Stencil::GEQUAL;
-                case 7:
+                case TestFunc::Always:
                     return osg::Stencil::ALWAYS;
                 default:
-                    Log(Debug::Info) << "Unexpected stencil function: " << func << " in " << mFilename;
+                    Log(Debug::Info) << "Unexpected stencil function: " << static_cast<uint32_t>(func) << " in "
+                                     << mFilename;
                     return osg::Stencil::NEVER;
             }
         }
 
-        osg::Stencil::Operation getStencilOperation(int op)
+        osg::Stencil::Operation getStencilOperation(Nif::NiStencilProperty::Action op)
         {
+            using Action = Nif::NiStencilProperty::Action;
             switch (op)
             {
-                case 0:
+                case Action::Keep:
                     return osg::Stencil::KEEP;
-                case 1:
+                case Action::Zero:
                     return osg::Stencil::ZERO;
-                case 2:
+                case Action::Replace:
                     return osg::Stencil::REPLACE;
-                case 3:
+                case Action::Increment:
                     return osg::Stencil::INCR;
-                case 4:
+                case Action::Decrement:
                     return osg::Stencil::DECR;
-                case 5:
+                case Action::Invert:
                     return osg::Stencil::INVERT;
                 default:
-                    Log(Debug::Info) << "Unexpected stencil operation: " << op << " in " << mFilename;
+                    Log(Debug::Info) << "Unexpected stencil operation: " << static_cast<uint32_t>(op) << " in "
+                                     << mFilename;
                     return osg::Stencil::KEEP;
             }
         }
@@ -1836,10 +1832,10 @@ namespace NifOsg
 
             // If this loop is changed such that the base texture isn't guaranteed to end up in texture unit 0, the
             // shadow casting shader will need to be updated accordingly.
-            for (size_t i = 0; i < texprop->textures.size(); ++i)
+            for (size_t i = 0; i < texprop->mTextures.size(); ++i)
             {
-                if (texprop->textures[i].inUse
-                    || (i == Nif::NiTexturingProperty::BaseTexture && !texprop->controller.empty()))
+                if (texprop->mTextures[i].mEnabled
+                    || (i == Nif::NiTexturingProperty::BaseTexture && !texprop->mController.empty()))
                 {
                     switch (i)
                     {
@@ -1863,10 +1859,10 @@ namespace NifOsg
                     unsigned int uvSet = 0;
                     // create a new texture, will later attempt to share using the SharedStateManager
                     osg::ref_ptr<osg::Texture2D> texture2d;
-                    if (texprop->textures[i].inUse)
+                    if (texprop->mTextures[i].mEnabled)
                     {
-                        const Nif::NiTexturingProperty::Texture& tex = texprop->textures[i];
-                        if (tex.texture.empty() && texprop->controller.empty())
+                        const Nif::NiTexturingProperty::Texture& tex = texprop->mTextures[i];
+                        if (tex.mSourceTexture.empty() && texprop->mController.empty())
                         {
                             if (i == 0)
                                 Log(Debug::Warning) << "Base texture is in use but empty on shape \"" << nodeName
@@ -1874,9 +1870,9 @@ namespace NifOsg
                             continue;
                         }
 
-                        if (!tex.texture.empty())
+                        if (!tex.mSourceTexture.empty())
                         {
-                            const Nif::NiSourceTexture* st = tex.texture.getPtr();
+                            const Nif::NiSourceTexture* st = tex.mSourceTexture.getPtr();
                             osg::ref_ptr<osg::Image> image = handleSourceTexture(st, imageManager);
                             texture2d = new osg::Texture2D(image);
                             if (image)
@@ -1887,7 +1883,7 @@ namespace NifOsg
 
                         handleTextureWrapping(texture2d, tex.wrapS(), tex.wrapT());
 
-                        uvSet = tex.uvSet;
+                        uvSet = tex.mUVSet;
                     }
                     else
                     {
@@ -1935,10 +1931,10 @@ namespace NifOsg
                         // Bump maps offset the environment map.
                         // Set this texture to Off by default since we can't render it with the fixed-function pipeline
                         stateset->setTextureMode(texUnit, GL_TEXTURE_2D, osg::StateAttribute::OFF);
-                        osg::Matrix2 bumpMapMatrix(texprop->bumpMapMatrix.x(), texprop->bumpMapMatrix.y(),
-                            texprop->bumpMapMatrix.z(), texprop->bumpMapMatrix.w());
+                        osg::Matrix2 bumpMapMatrix(texprop->mBumpMapMatrix.x(), texprop->mBumpMapMatrix.y(),
+                            texprop->mBumpMapMatrix.z(), texprop->mBumpMapMatrix.w());
                         stateset->addUniform(new osg::Uniform("bumpMapMatrix", bumpMapMatrix));
-                        stateset->addUniform(new osg::Uniform("envMapLumaBias", texprop->envMapLumaBias));
+                        stateset->addUniform(new osg::Uniform("envMapLumaBias", texprop->mEnvMapLumaBias));
                     }
                     else if (i == Nif::NiTexturingProperty::GlossTexture)
                     {
@@ -2107,6 +2103,7 @@ namespace NifOsg
                 case Nif::BSLightingShaderType::ShaderType_LODNoise:
                 case Nif::BSLightingShaderType::ShaderType_MultitexLandLODBlend:
                 case Nif::BSLightingShaderType::ShaderType_Dismemberment:
+                case Nif::BSLightingShaderType::ShaderType_Terrain:
                     Log(Debug::Warning) << "Unhandled BSLightingShaderType " << type << " in " << mFilename;
                     return "bs/default";
             }
@@ -2114,7 +2111,7 @@ namespace NifOsg
             return "bs/default";
         }
 
-        void handleProperty(const Nif::Property* property, osg::Node* node,
+        void handleProperty(const Nif::NiProperty* property, osg::Node* node,
             SceneUtil::CompositeStateSetUpdater* composite, Resource::ImageManager* imageManager,
             std::vector<unsigned int>& boundTextures, int animflags, bool hasStencilProperty)
         {
@@ -2123,14 +2120,17 @@ namespace NifOsg
                 case Nif::RC_NiStencilProperty:
                 {
                     const Nif::NiStencilProperty* stencilprop = static_cast<const Nif::NiStencilProperty*>(property);
+
                     osg::ref_ptr<osg::FrontFace> frontFace = new osg::FrontFace;
-                    switch (stencilprop->data.drawMode)
+                    using DrawMode = Nif::NiStencilProperty::DrawMode;
+                    switch (stencilprop->mDrawMode)
                     {
-                        case 2:
+                        case DrawMode::Clockwise:
                             frontFace->setMode(osg::FrontFace::CLOCKWISE);
                             break;
-                        case 0:
-                        case 1:
+                        case DrawMode::Default:
+                        case DrawMode::CounterClockwise:
+                        case DrawMode::Both:
                         default:
                             frontFace->setMode(osg::FrontFace::COUNTER_CLOCKWISE);
                             break;
@@ -2139,20 +2139,20 @@ namespace NifOsg
 
                     osg::StateSet* stateset = node->getOrCreateStateSet();
                     stateset->setAttribute(frontFace, osg::StateAttribute::ON);
-                    stateset->setMode(GL_CULL_FACE,
-                        stencilprop->data.drawMode == 3 ? osg::StateAttribute::OFF : osg::StateAttribute::ON);
+                    if (stencilprop->mDrawMode == DrawMode::Both)
+                        stateset->setMode(GL_CULL_FACE, osg::StateAttribute::OFF);
+                    else
+                        stateset->setMode(GL_CULL_FACE, osg::StateAttribute::ON);
 
-                    if (stencilprop->data.enabled != 0)
+                    if (stencilprop->mEnabled)
                     {
                         mHasStencilProperty = true;
                         osg::ref_ptr<osg::Stencil> stencil = new osg::Stencil;
-                        stencil->setFunction(getStencilFunction(stencilprop->data.compareFunc),
-                            stencilprop->data.stencilRef, stencilprop->data.stencilMask);
-                        stencil->setStencilFailOperation(getStencilOperation(stencilprop->data.failAction));
-                        stencil->setStencilPassAndDepthFailOperation(
-                            getStencilOperation(stencilprop->data.zFailAction));
-                        stencil->setStencilPassAndDepthPassOperation(
-                            getStencilOperation(stencilprop->data.zPassAction));
+                        stencil->setFunction(getStencilFunction(stencilprop->mTestFunction), stencilprop->mStencilRef,
+                            stencilprop->mStencilMask);
+                        stencil->setStencilFailOperation(getStencilOperation(stencilprop->mFailAction));
+                        stencil->setStencilPassAndDepthFailOperation(getStencilOperation(stencilprop->mZFailAction));
+                        stencil->setStencilPassAndDepthPassOperation(getStencilOperation(stencilprop->mPassAction));
                         stencil = shareAttribute(stencil);
 
                         stateset->setAttributeAndModes(stencil, osg::StateAttribute::ON);
@@ -2164,7 +2164,7 @@ namespace NifOsg
                     const Nif::NiWireframeProperty* wireprop = static_cast<const Nif::NiWireframeProperty*>(property);
                     osg::ref_ptr<osg::PolygonMode> mode = new osg::PolygonMode;
                     mode->setMode(osg::PolygonMode::FRONT_AND_BACK,
-                        wireprop->isEnabled() ? osg::PolygonMode::LINE : osg::PolygonMode::FILL);
+                        wireprop->mEnable ? osg::PolygonMode::LINE : osg::PolygonMode::FILL);
                     mode = shareAttribute(mode);
                     node->getOrCreateStateSet()->setAttributeAndModes(mode, osg::StateAttribute::ON);
                     break;
@@ -2211,18 +2211,16 @@ namespace NifOsg
                 {
                     auto texprop = static_cast<const Nif::BSShaderPPLightingProperty*>(property);
                     bool shaderRequired = true;
-                    node->setUserValue("shaderPrefix", std::string(getBSShaderPrefix(texprop->type)));
+                    node->setUserValue("shaderPrefix", std::string(getBSShaderPrefix(texprop->mType)));
                     node->setUserValue("shaderRequired", shaderRequired);
                     osg::StateSet* stateset = node->getOrCreateStateSet();
-                    if (!texprop->textureSet.empty())
+                    if (!texprop->mTextureSet.empty())
                     {
-                        auto textureSet = texprop->textureSet.getPtr();
+                        auto textureSet = texprop->mTextureSet.getPtr();
                         handleTextureSet(
-                            textureSet, texprop->clamp, node->getName(), stateset, imageManager, boundTextures);
+                            textureSet, texprop->mClamp, node->getName(), stateset, imageManager, boundTextures);
                     }
                     handleTextureControllers(texprop, composite, imageManager, stateset, animflags);
-                    if (texprop->doubleSided())
-                        stateset->setMode(GL_CULL_FACE, osg::StateAttribute::OFF);
                     break;
                 }
                 case Nif::RC_BSShaderNoLightingProperty:
@@ -2230,10 +2228,10 @@ namespace NifOsg
                     auto texprop = static_cast<const Nif::BSShaderNoLightingProperty*>(property);
                     bool shaderRequired = true;
                     bool useFalloff = false;
-                    node->setUserValue("shaderPrefix", std::string(getBSShaderPrefix(texprop->type)));
+                    node->setUserValue("shaderPrefix", std::string(getBSShaderPrefix(texprop->mType)));
                     node->setUserValue("shaderRequired", shaderRequired);
                     osg::StateSet* stateset = node->getOrCreateStateSet();
-                    if (!texprop->filename.empty())
+                    if (!texprop->mFilename.empty())
                     {
                         if (!boundTextures.empty())
                         {
@@ -2242,7 +2240,7 @@ namespace NifOsg
                             boundTextures.clear();
                         }
                         std::string filename
-                            = Misc::ResourceHelpers::correctTexturePath(texprop->filename, imageManager->getVFS());
+                            = Misc::ResourceHelpers::correctTexturePath(texprop->mFilename, imageManager->getVFS());
                         osg::ref_ptr<osg::Image> image = imageManager->getImage(filename);
                         osg::ref_ptr<osg::Texture2D> texture2d = new osg::Texture2D(image);
                         texture2d->setName("diffuseMap");
@@ -2256,20 +2254,18 @@ namespace NifOsg
                         if (mBethVersion >= 27)
                         {
                             useFalloff = true;
-                            stateset->addUniform(new osg::Uniform("falloffParams", texprop->falloffParams));
+                            stateset->addUniform(new osg::Uniform("falloffParams", texprop->mFalloffParams));
                         }
                     }
                     stateset->addUniform(new osg::Uniform("useFalloff", useFalloff));
                     handleTextureControllers(texprop, composite, imageManager, stateset, animflags);
-                    if (texprop->doubleSided())
-                        stateset->setMode(GL_CULL_FACE, osg::StateAttribute::OFF);
                     break;
                 }
                 case Nif::RC_BSLightingShaderProperty:
                 {
                     auto texprop = static_cast<const Nif::BSLightingShaderProperty*>(property);
                     bool shaderRequired = true;
-                    node->setUserValue("shaderPrefix", std::string(getBSLightingShaderPrefix(texprop->type)));
+                    node->setUserValue("shaderPrefix", std::string(getBSLightingShaderPrefix(texprop->mType)));
                     node->setUserValue("shaderRequired", shaderRequired);
                     osg::StateSet* stateset = node->getOrCreateStateSet();
                     if (!texprop->mTextureSet.empty())
@@ -2374,7 +2370,7 @@ namespace NifOsg
             return *found;
         }
 
-        void applyDrawableProperties(osg::Node* node, const std::vector<const Nif::Property*>& properties,
+        void applyDrawableProperties(osg::Node* node, const std::vector<const Nif::NiProperty*>& properties,
             SceneUtil::CompositeStateSetUpdater* composite, bool hasVertexColors, int animflags)
         {
             // Specular lighting is enabled by default, but there's a quirk...
@@ -2399,7 +2395,7 @@ namespace NifOsg
             float emissiveMult = 1.f;
             float specStrength = 1.f;
 
-            for (const Nif::Property* property : properties)
+            for (const Nif::NiProperty* property : properties)
             {
                 switch (property->recType)
                 {
@@ -2408,23 +2404,22 @@ namespace NifOsg
                         // Specular property can turn specular lighting off.
                         // FIXME: NiMaterialColorController doesn't care about this.
                         auto specprop = static_cast<const Nif::NiSpecularProperty*>(property);
-                        specEnabled = specprop->isEnabled();
+                        specEnabled = specprop->mEnable;
                         break;
                     }
                     case Nif::RC_NiMaterialProperty:
                     {
                         const Nif::NiMaterialProperty* matprop = static_cast<const Nif::NiMaterialProperty*>(property);
 
-                        mat->setDiffuse(
-                            osg::Material::FRONT_AND_BACK, osg::Vec4f(matprop->data.diffuse, matprop->data.alpha));
-                        mat->setAmbient(osg::Material::FRONT_AND_BACK, osg::Vec4f(matprop->data.ambient, 1.f));
-                        mat->setEmission(osg::Material::FRONT_AND_BACK, osg::Vec4f(matprop->data.emissive, 1.f));
-                        emissiveMult = matprop->data.emissiveMult;
+                        mat->setDiffuse(osg::Material::FRONT_AND_BACK, osg::Vec4f(matprop->mDiffuse, matprop->mAlpha));
+                        mat->setAmbient(osg::Material::FRONT_AND_BACK, osg::Vec4f(matprop->mAmbient, 1.f));
+                        mat->setEmission(osg::Material::FRONT_AND_BACK, osg::Vec4f(matprop->mEmissive, 1.f));
+                        emissiveMult = matprop->mEmissiveMult;
 
-                        mat->setSpecular(osg::Material::FRONT_AND_BACK, osg::Vec4f(matprop->data.specular, 1.f));
-                        mat->setShininess(osg::Material::FRONT_AND_BACK, matprop->data.glossiness);
+                        mat->setSpecular(osg::Material::FRONT_AND_BACK, osg::Vec4f(matprop->mSpecular, 1.f));
+                        mat->setShininess(osg::Material::FRONT_AND_BACK, matprop->mGlossiness);
 
-                        if (!matprop->controller.empty())
+                        if (!matprop->mController.empty())
                         {
                             hasMatCtrl = true;
                             handleMaterialControllers(matprop, composite, animflags, mat);
@@ -2437,29 +2432,31 @@ namespace NifOsg
                         const Nif::NiVertexColorProperty* vertprop
                             = static_cast<const Nif::NiVertexColorProperty*>(property);
 
+                        using VertexMode = Nif::NiVertexColorProperty::VertexMode;
                         switch (vertprop->mVertexMode)
                         {
-                            case Nif::NiVertexColorProperty::VertexMode::VertMode_SrcIgnore:
+                            case VertexMode::VertMode_SrcIgnore:
                             {
                                 mat->setColorMode(osg::Material::OFF);
                                 break;
                             }
-                            case Nif::NiVertexColorProperty::VertexMode::VertMode_SrcEmissive:
+                            case VertexMode::VertMode_SrcEmissive:
                             {
                                 mat->setColorMode(osg::Material::EMISSION);
                                 break;
                             }
-                            case Nif::NiVertexColorProperty::VertexMode::VertMode_SrcAmbDif:
+                            case VertexMode::VertMode_SrcAmbDif:
                             {
                                 lightmode = vertprop->mLightingMode;
+                                using LightMode = Nif::NiVertexColorProperty::LightMode;
                                 switch (lightmode)
                                 {
-                                    case Nif::NiVertexColorProperty::LightMode::LightMode_Emissive:
+                                    case LightMode::LightMode_Emissive:
                                     {
                                         mat->setColorMode(osg::Material::OFF);
                                         break;
                                     }
-                                    case Nif::NiVertexColorProperty::LightMode::LightMode_EmiAmbDif:
+                                    case LightMode::LightMode_EmiAmbDif:
                                     default:
                                     {
                                         mat->setColorMode(osg::Material::AMBIENT_AND_DIFFUSE);
@@ -2512,7 +2509,7 @@ namespace NifOsg
                         if (alphaprop->useAlphaTesting())
                         {
                             osg::ref_ptr<osg::AlphaFunc> alphaFunc(new osg::AlphaFunc(
-                                getTestMode(alphaprop->alphaTestMode()), alphaprop->data.threshold / 255.f));
+                                getTestMode(alphaprop->alphaTestMode()), alphaprop->mThreshold / 255.f));
                             alphaFunc = shareAttribute(alphaFunc);
                             node->getOrCreateStateSet()->setAttributeAndModes(alphaFunc, osg::StateAttribute::ON);
                         }
@@ -2630,8 +2627,8 @@ namespace NifOsg
             if (!mPushedSorter)
                 return;
 
-            auto assignBin = [&](int mode, int type) {
-                if (mode == Nif::NiSortAdjustNode::SortingMode_Off)
+            auto assignBin = [&](Nif::NiSortAdjustNode::SortingMode mode, int type) {
+                if (mode == Nif::NiSortAdjustNode::SortingMode::Off)
                 {
                     setBin_Traversal(stateset);
                     return;
@@ -2652,7 +2649,7 @@ namespace NifOsg
 
             switch (mPushedSorter->mMode)
             {
-                case Nif::NiSortAdjustNode::SortingMode_Inherit:
+                case Nif::NiSortAdjustNode::SortingMode::Inherit:
                 {
                     if (mLastAppliedNoInheritSorter)
                         assignBin(mLastAppliedNoInheritSorter->mMode, mLastAppliedNoInheritSorter->mSubSorter->recType);
@@ -2660,12 +2657,12 @@ namespace NifOsg
                         assignBin(mPushedSorter->mMode, Nif::RC_NiAlphaAccumulator);
                     break;
                 }
-                case Nif::NiSortAdjustNode::SortingMode_Off:
+                case Nif::NiSortAdjustNode::SortingMode::Off:
                 {
                     setBin_Traversal(stateset);
                     break;
                 }
-                case Nif::NiSortAdjustNode::SortingMode_Subsort:
+                case Nif::NiSortAdjustNode::SortingMode::Subsort:
                 {
                     assignBin(mPushedSorter->mMode, mPushedSorter->mSubSorter->recType);
                     break;
