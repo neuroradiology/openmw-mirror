@@ -119,14 +119,7 @@ namespace Nif
         void post(Reader& nif) override;
     };
 
-    struct GeometryInterface
-    {
-        NiSkinInstancePtr mSkin;
-        BSShaderPropertyPtr mShaderProperty;
-        NiAlphaPropertyPtr mAlphaProperty;
-    };
-
-    struct NiGeometry : NiAVObject, GeometryInterface
+    struct NiGeometry : NiAVObject
     {
         /* Possible flags:
             0x40 - mesh has no vertex normals ?
@@ -146,7 +139,10 @@ namespace Nif
         };
 
         NiGeometryDataPtr mData;
+        NiSkinInstancePtr mSkin;
         MaterialData mMaterial;
+        BSShaderPropertyPtr mShaderProperty;
+        NiAlphaPropertyPtr mAlphaProperty;
 
         void read(NIFStream* nif) override;
         void post(Reader& nif) override;
@@ -159,6 +155,20 @@ namespace Nif
 
     struct NiTriShape : NiTriBasedGeom
     {
+    };
+
+    struct BSSegmentedTriShape : NiTriShape
+    {
+        struct SegmentData
+        {
+            uint8_t mFlags;
+            uint32_t mStartIndex;
+            uint32_t mNumTriangles;
+        };
+
+        std::vector<SegmentData> mSegments;
+
+        void read(NIFStream* nif);
     };
 
     struct NiTriStrips : NiTriBasedGeom
@@ -338,15 +348,11 @@ namespace Nif
 
     struct BSVertexData
     {
-        osg::Vec3f mVertex;
-        std::array<Misc::float16_t, 3> mHalfVertex;
-        float mBitangentX;
-        Misc::float16_t mHalfBitangentX;
+        osg::Vec4f mVertex; // Bitangent X is stored in the fourth component
+        std::array<Misc::float16_t, 4> mHalfVertex; // Ditto
         std::array<Misc::float16_t, 2> mUV;
-        std::array<char, 3> mNormal;
-        char mBitangentY;
-        std::array<char, 3> mTangent;
-        char mBitangentZ;
+        std::array<char, 4> mNormal; // Bitangent Y is stored in the fourth component
+        std::array<char, 4> mTangent; // Bitangent Z is stored in the fourth component
         std::array<char, 4> mVertColor;
         std::array<Misc::float16_t, 4> mBoneWeights;
         std::array<char, 4> mBoneIndices;
@@ -355,10 +361,13 @@ namespace Nif
         void read(NIFStream* nif, uint16_t flags);
     };
 
-    struct BSTriShape : NiAVObject, GeometryInterface
+    struct BSTriShape : NiAVObject
     {
         osg::BoundingSpheref mBoundingSphere;
         std::array<float, 6> mBoundMinMax;
+        RecordPtrT<Record> mSkin;
+        BSShaderPropertyPtr mShaderProperty;
+        NiAlphaPropertyPtr mAlphaProperty;
         BSVertexDesc mVertDesc;
         uint32_t mDataSize;
         std::vector<BSVertexData> mVertData;
@@ -370,6 +379,21 @@ namespace Nif
 
         void read(NIFStream* nif) override;
         void post(Reader& nif) override;
+    };
+
+    struct BSDynamicTriShape : BSTriShape
+    {
+        uint32_t mDynamicDataSize;
+        std::vector<osg::Vec4f> mDynamicData;
+
+        void read(NIFStream* nif) override;
+    };
+
+    struct BSMeshLODTriShape : BSTriShape
+    {
+        std::array<uint32_t, 3> mLOD;
+
+        void read(NIFStream* nif) override;
     };
 
     struct BSValueNode : NiNode

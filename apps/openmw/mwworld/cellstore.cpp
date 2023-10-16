@@ -52,6 +52,7 @@
 #include <components/esm4/loadcont.hpp>
 #include <components/esm4/loadcrea.hpp>
 #include <components/esm4/loaddoor.hpp>
+#include <components/esm4/loadflor.hpp>
 #include <components/esm4/loadfurn.hpp>
 #include <components/esm4/loadingr.hpp>
 #include <components/esm4/loadligh.hpp>
@@ -405,10 +406,31 @@ namespace MWWorld
     static void loadImpl(const R& ref, const MWWorld::ESMStore& esmStore, auto& list)
     {
         const MWWorld::Store<X>& store = esmStore.get<X>();
-        if (const X* ptr = store.search(ref.mBaseObj))
-            list.emplace_back(ref, ptr);
-        else
+        const X* ptr = store.search(ref.mBaseObj);
+        if (!ptr)
+        {
             Log(Debug::Warning) << "Warning: could not resolve cell reference " << ref.mId << " (dropping reference)";
+            return;
+        }
+        LiveCellRef<X> liveCellRef(ref, ptr);
+        if (!ref.mEsp.parent.isZeroOrUnset())
+        {
+            // Disable objects that are linked to an initially disabled parent.
+            // Actually when we will start working on Oblivion/Skyrim scripting we will need to:
+            //  - use the current state of the parent instead of initial state of the parent
+            //  - every time when the parent is enabled/disabled we should also enable/disable
+            //        all objects that are linked to it.
+            // But for now we assume that the parent remains in its initial state.
+            const ESM4::Reference* parentRef = esmStore.get<ESM4::Reference>().searchStatic(ref.mEsp.parent);
+            if (parentRef)
+            {
+                bool parentDisabled = parentRef->mFlags & ESM4::Rec_Disabled;
+                bool inversed = ref.mEsp.flags & ESM4::EnableParent::Flag_Inversed;
+                if (parentDisabled != inversed)
+                    liveCellRef.mData.disable();
+            }
+        }
+        list.push_back(liveCellRef);
     }
 
     template <typename X>
@@ -1235,13 +1257,12 @@ namespace MWWorld
                 clearCorpse(ptr, mStore);
                 ptr.getClass().respawn(ptr);
             }
-            for (CellRefList<ESM::CreatureLevList>::List::iterator it(get<ESM::CreatureLevList>().mList.begin());
-                 it != get<ESM::CreatureLevList>().mList.end(); ++it)
-            {
-                Ptr ptr = getCurrentPtr(&*it);
+            forEachType<ESM::CreatureLevList>([](Ptr ptr) {
                 // no need to clearCorpse, handled as part of get<ESM::Creature>()
-                ptr.getClass().respawn(ptr);
-            }
+                if (!ptr.getRefData().isDeleted())
+                    ptr.getClass().respawn(ptr);
+                return true;
+            });
         }
     }
 

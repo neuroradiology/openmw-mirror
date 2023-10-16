@@ -105,7 +105,7 @@ namespace
         });
         // the forEachUserStatsValue loop is "run" at compile time, hence the settings manager is not available.
         // Unconditionnally add the async physics stats, and then remove it at runtime if necessary
-        if (Settings::Manager::getInt("async num threads", "Physics") == 0)
+        if (Settings::physics().mAsyncNumThreads == 0)
             profiler.removeUserStatsLine(" -Async");
     }
 
@@ -945,7 +945,7 @@ void OMW::Engine::go()
                               .count()
             * timeManager.getSimulationTimeScale();
 
-        mViewer->advance(timeManager.getSimulationTime());
+        mViewer->advance(timeManager.getRenderingSimulationTime());
 
         if (!frame(dt))
         {
@@ -954,7 +954,10 @@ void OMW::Engine::go()
         }
         timeManager.updateIsPaused();
         if (!timeManager.isPaused())
+        {
             timeManager.setSimulationTime(timeManager.getSimulationTime() + dt);
+            timeManager.setRenderingSimulationTime(timeManager.getRenderingSimulationTime() + dt);
+        }
 
         if (stats)
         {

@@ -3,8 +3,11 @@
 
 #include "categories.hpp"
 #include "gyroscopeaxis.hpp"
+#include "hrtfmode.hpp"
+#include "navmeshrendermode.hpp"
 
-#include "components/detournavigator/collisionshapetype.hpp"
+#include <components/detournavigator/collisionshapetype.hpp>
+#include <components/sceneutil/lightingmethod.hpp>
 
 #include <filesystem>
 #include <set>
@@ -109,6 +112,8 @@ namespace Settings
         static void set(std::string_view setting, std::string_view category, DetourNavigator::CollisionShapeType value);
         static void set(std::string_view setting, std::string_view category, const std::vector<std::string>& value);
         static void set(std::string_view setting, std::string_view category, const MyGUI::Colour& value);
+        static void set(std::string_view setting, std::string_view category, SceneUtil::LightingMethod value);
+        static void set(std::string_view setting, std::string_view category, HrtfMode value);
 
     private:
         static std::set<std::pair<std::string_view, std::string_view>> sInitialized;
@@ -205,6 +210,34 @@ namespace Settings
     inline GyroscopeAxis Manager::getImpl<GyroscopeAxis>(std::string_view setting, std::string_view category)
     {
         return parseGyroscopeAxis(getString(setting, category));
+    }
+
+    NavMeshRenderMode parseNavMeshRenderMode(std::string_view value);
+
+    template <>
+    inline NavMeshRenderMode Manager::getImpl<NavMeshRenderMode>(std::string_view setting, std::string_view category)
+    {
+        return parseNavMeshRenderMode(getString(setting, category));
+    }
+
+    SceneUtil::LightingMethod parseLightingMethod(std::string_view value);
+
+    template <>
+    inline SceneUtil::LightingMethod Manager::getImpl<SceneUtil::LightingMethod>(
+        std::string_view setting, std::string_view category)
+    {
+        return parseLightingMethod(getString(setting, category));
+    }
+
+    template <>
+    inline HrtfMode Manager::getImpl<HrtfMode>(std::string_view setting, std::string_view category)
+    {
+        const int value = getInt(setting, category);
+        if (value < 0)
+            return HrtfMode::Auto;
+        if (value > 0)
+            return HrtfMode::Enable;
+        return HrtfMode::Disable;
     }
 }
 

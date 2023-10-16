@@ -196,6 +196,7 @@ namespace Nif
             {
                 case RC_NiTriShape:
                 case RC_BSLODTriShape:
+                case RC_BSSegmentedTriShape:
                     if (mData->recType != RC_NiTriShapeData)
                         mData = NiGeometryDataPtr(nullptr);
                     break;
@@ -214,6 +215,19 @@ namespace Nif
                 default:
                     break;
             }
+        }
+    }
+
+    void BSSegmentedTriShape::read(NIFStream* nif)
+    {
+        NiTriShape::read(nif);
+
+        mSegments.resize(nif->get<uint32_t>());
+        for (SegmentData& segment : mSegments)
+        {
+            nif->read(segment.mFlags);
+            nif->read(segment.mStartIndex);
+            nif->read(segment.mNumTriangles);
         }
     }
 
@@ -412,6 +426,25 @@ namespace Nif
         mSkin.post(nif);
         mShaderProperty.post(nif);
         mAlphaProperty.post(nif);
+        if (!mSkin.empty())
+            nif.setUseSkinning(true);
+    }
+
+    void BSDynamicTriShape::read(NIFStream* nif)
+    {
+        BSTriShape::read(nif);
+
+        nif->read(mDynamicDataSize);
+        // nifly style.
+        // Consider complaining if mDynamicDataSize * 16 != mVertData.size()?
+        nif->readVector(mDynamicData, mVertData.size());
+    }
+
+    void BSMeshLODTriShape::read(NIFStream* nif)
+    {
+        BSTriShape::read(nif);
+
+        nif->readArray(mLOD);
     }
 
     void BSVertexDesc::read(NIFStream* nif)
@@ -429,14 +462,13 @@ namespace Nif
         mLandscapeDataOffset = (data & 0xF00000000) >> 0x20;
         mEyeDataOffset = (data & 0xF000000000) >> 0x24;
         mFlags = (data & 0xFFF00000000000) >> 0x2C;
+        if (nif->getBethVersion() == NIFFile::BethVersion::BETHVER_SSE)
+            mFlags |= BSVertexDesc::VertexAttribute::Full_Precision;
     }
 
     void BSVertexData::read(NIFStream* nif, uint16_t flags)
     {
-        bool fullPrecision = true;
-        if (nif->getBethVersion() != NIFFile::BethVersion::BETHVER_SSE)
-            fullPrecision = flags & BSVertexDesc::VertexAttribute::Full_Precision;
-
+        bool fullPrecision = flags & BSVertexDesc::VertexAttribute::Full_Precision;
         bool hasVertex = flags & BSVertexDesc::VertexAttribute::Vertex;
         bool hasTangent = flags & BSVertexDesc::VertexAttribute::Tangents;
         bool hasUV = flags & BSVertexDesc::VertexAttribute::UVs;
@@ -448,21 +480,9 @@ namespace Nif
         if (hasVertex)
         {
             if (fullPrecision)
-            {
                 nif->read(mVertex);
-                if (hasTangent)
-                    nif->read(mBitangentX);
-                else
-                    nif->skip(4); // Unused
-            }
             else
-            {
                 nif->readArray(mHalfVertex);
-                if (hasTangent)
-                    nif->read(mHalfBitangentX);
-                else
-                    nif->skip(2); // Unused
-            }
         }
 
         if (hasUV)
@@ -471,12 +491,8 @@ namespace Nif
         if (hasNormal)
         {
             nif->readArray(mNormal);
-            nif->read(mBitangentY);
             if (hasTangent)
-            {
                 nif->readArray(mTangent);
-                nif->read(mBitangentZ);
-            }
         }
 
         if (hasVertexColor)

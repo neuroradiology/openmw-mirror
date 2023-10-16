@@ -21,7 +21,6 @@
 
 #include "../mwbase/dialoguemanager.hpp"
 #include "../mwbase/environment.hpp"
-#include "../mwbase/luamanager.hpp"
 #include "../mwbase/mechanicsmanager.hpp"
 #include "../mwbase/soundmanager.hpp"
 #include "../mwbase/windowmanager.hpp"
@@ -569,23 +568,8 @@ namespace MWClass
             * (!weapon.isEmpty() ? weapon.get<ESM::Weapon>()->mBase->mData.mReach
                                  : store.find("fHandToHandReach")->mValue.getFloat());
 
-        // For AI actors, get combat targets to use in the ray cast. Only those targets will return a positive hit
-        // result.
-        std::vector<MWWorld::Ptr> targetActors;
-        if (ptr != MWMechanics::getPlayer())
-            getCreatureStats(ptr).getAiSequence().getCombatTargets(targetActors);
-
-        // TODO: Use second to work out the hit angle
-        std::pair<MWWorld::Ptr, osg::Vec3f> result = world->getHitContact(ptr, dist, targetActors);
+        const std::pair<MWWorld::Ptr, osg::Vec3f> result = MWMechanics::getHitContact(ptr, dist);
         if (result.first.isEmpty()) // Didn't hit anything
-            return true;
-
-        const MWWorld::Class& othercls = result.first.getClass();
-        if (!othercls.isActor()) // Can't hit non-actors
-            return true;
-
-        MWMechanics::CreatureStats& otherstats = othercls.getCreatureStats(result.first);
-        if (otherstats.isDead()) // Can't hit dead actors
             return true;
 
         // Note that earlier we returned true in spite of an apparent failure to hit anything alive.
@@ -1138,17 +1122,6 @@ namespace MWClass
         return getNpcStats(ptr).isWerewolf() ? 0.0f : Actor::getEncumbrance(ptr);
     }
 
-    bool Npc::consume(const MWWorld::Ptr& consumable, const MWWorld::Ptr& actor) const
-    {
-        MWBase::Environment::get().getWorld()->breakInvisibility(actor);
-        MWMechanics::CastSpell cast(actor, actor);
-        const ESM::RefId& recordId = consumable.getCellRef().getRefId();
-        MWBase::Environment::get().getWorldModel()->registerPtr(consumable);
-        MWBase::Environment::get().getLuaManager()->itemConsumed(consumable, actor);
-        actor.getClass().getContainerStore(actor).remove(consumable, 1);
-        return cast.cast(recordId);
-    }
-
     void Npc::skillUsageSucceeded(const MWWorld::Ptr& ptr, ESM::RefId skill, int usageType, float extraFactor) const
     {
         MWMechanics::NpcStats& stats = getNpcStats(ptr);
@@ -1338,7 +1311,7 @@ namespace MWClass
         if (newPtr.getRefData().getCustomData())
         {
             MWBase::Environment::get().getWorldModel()->registerPtr(newPtr);
-            newPtr.getContainerStore()->setPtr(newPtr);
+            newPtr.getClass().getContainerStore(newPtr).setPtr(newPtr);
         }
         return newPtr;
     }

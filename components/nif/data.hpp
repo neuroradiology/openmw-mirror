@@ -70,32 +70,6 @@ namespace Nif
         void read(NIFStream* nif) override;
     };
 
-    struct NiParticlesData : public NiGeometryData
-    {
-        uint16_t mNumParticles{ 0 };
-        uint16_t mActiveCount;
-
-        std::vector<float> mRadii;
-        std::vector<float> mSizes;
-        std::vector<osg::Quat> mRotations;
-        std::vector<float> mRotationAngles;
-        std::vector<osg::Vec3f> mRotationAxes;
-
-        bool mHasTextureIndices{ false };
-        std::vector<osg::Vec4f> mSubtextureOffsets;
-        float mAspectRatio{ 1.f };
-        uint16_t mAspectFlags{ 0 };
-        float mAspectRatio2;
-        float mAspectSpeed, mAspectSpeed2;
-
-        void read(NIFStream* nif) override;
-    };
-
-    struct NiRotatingParticlesData : public NiParticlesData
-    {
-        void read(NIFStream* nif) override;
-    };
-
     struct NiPosData : public Record
     {
         Vector3KeyMapPtr mKeyList;
@@ -249,6 +223,17 @@ namespace Nif
         void read(NIFStream* nif) override;
     };
 
+    struct BSSkinInstance : Record
+    {
+        NiAVObjectPtr mRoot;
+        BSSkinBoneDataPtr mData;
+        NiAVObjectList mBones;
+        std::vector<osg::Vec3f> mScales;
+
+        void read(NIFStream* nif) override;
+        void post(Reader& nif) override;
+    };
+
     struct NiSkinData : public Record
     {
         using VertWeight = std::pair<unsigned short, float>;
@@ -266,6 +251,19 @@ namespace Nif
 
         void read(NIFStream* nif) override;
         void post(Reader& nif) override;
+    };
+
+    struct BSSkinBoneData : Record
+    {
+        struct BoneInfo
+        {
+            osg::BoundingSpheref mBoundSphere;
+            NiTransform mTransform;
+        };
+
+        std::vector<BoneInfo> mBones;
+
+        void read(NIFStream* nif) override;
     };
 
     struct NiSkinPartition : public Record
@@ -362,6 +360,41 @@ namespace Nif
         void read(NIFStream* nif) override;
     };
 
+    struct NiAdditionalGeometryData : public Record
+    {
+        struct DataStream
+        {
+            uint32_t mType;
+            uint32_t mUnitSize;
+            uint32_t mTotalSize;
+            uint32_t mStride;
+            uint32_t mBlockIndex;
+            uint32_t mBlockOffset;
+            uint8_t mFlags;
+
+            void read(NIFStream* nif);
+        };
+
+        struct DataBlock
+        {
+            bool mValid;
+            uint32_t mBlockSize;
+            std::vector<uint32_t> mBlockOffsets;
+            std::vector<uint32_t> mDataSizes;
+            std::vector<char> mData;
+            uint32_t mShaderIndex;
+            uint32_t mTotalSize;
+
+            void read(NIFStream* nif, bool bsPacked);
+        };
+
+        uint16_t mNumVertices;
+        std::vector<DataStream> mBlockInfos;
+        std::vector<DataBlock> mBlocks;
+
+        void read(NIFStream* nif);
+    };
+
     struct BSMultiBound : public Record
     {
         BSMultiBoundDataPtr mData;
@@ -373,6 +406,14 @@ namespace Nif
     // Abstract
     struct BSMultiBoundData : public Record
     {
+    };
+
+    struct BSMultiBoundAABB : public BSMultiBoundData
+    {
+        osg::Vec3f mPosition;
+        osg::Vec3f mExtents;
+
+        void read(NIFStream* nif) override;
     };
 
     struct BSMultiBoundOBB : public BSMultiBoundData

@@ -13,8 +13,20 @@ namespace Nif
         if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 114))
             nif->read(mGroupId);
 
-        // Note: has special meaning for NiPSysData (unimplemented)
         nif->read(mNumVertices);
+
+        bool isPSysData = false;
+        switch (recType)
+        {
+            case RC_NiPSysData:
+            case RC_NiMeshPSysData:
+            case RC_BSStripPSysData:
+                isPSysData = true;
+                break;
+            default:
+                break;
+        }
+        bool hasData = !isPSysData || nif->getBethVersion() < NIFFile::BethVersion::BETHVER_FO3;
 
         if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 0))
         {
@@ -22,7 +34,7 @@ namespace Nif
             nif->read(mCompressFlags);
         }
 
-        if (nif->get<bool>())
+        if (nif->get<bool>() && hasData)
             nif->readVector(mVertices, mNumVertices);
 
         if (nif->getVersion() >= NIFStream::generateVersion(10, 0, 1, 0))
@@ -34,7 +46,7 @@ namespace Nif
                 nif->read(mMaterialHash);
         }
 
-        if (nif->get<bool>())
+        if (nif->get<bool>() && hasData)
         {
             nif->readVector(mNormals, mNumVertices);
             if (mDataFlags & DataFlag_HasTangents)
@@ -46,7 +58,7 @@ namespace Nif
 
         nif->read(mBoundingSphere);
 
-        if (nif->get<bool>())
+        if (nif->get<bool>() && hasData)
             nif->readVector(mColors, mNumVertices);
 
         if (nif->getVersion() <= NIFStream::generateVersion(4, 2, 2, 0))
@@ -64,13 +76,16 @@ namespace Nif
         else if (!nif->get<bool>())
             numUVs = 0;
 
-        mUVList.resize(numUVs);
-        for (std::vector<osg::Vec2f>& list : mUVList)
+        if (hasData)
         {
-            nif->readVector(list, mNumVertices);
-            // flip the texture coordinates to convert them to the OpenGL convention of bottom-left image origin
-            for (osg::Vec2f& uv : list)
-                uv.y() = 1.f - uv.y();
+            mUVList.resize(numUVs);
+            for (std::vector<osg::Vec2f>& list : mUVList)
+            {
+                nif->readVector(list, mNumVertices);
+                // flip the texture coordinates to convert them to the OpenGL convention of bottom-left image origin
+                for (osg::Vec2f& uv : list)
+                    uv.y() = 1.f - uv.y();
+            }
         }
 
         if (nif->getVersion() >= NIFStream::generateVersion(10, 0, 1, 0))
@@ -144,64 +159,6 @@ namespace Nif
             mLines.emplace_back(0);
         }
         mLines.shrink_to_fit();
-    }
-
-    void NiParticlesData::read(NIFStream* nif)
-    {
-        NiGeometryData::read(nif);
-
-        // Should always match the number of vertices in theory, but doesn't:
-        // see mist.nif in Mistify mod (https://www.nexusmods.com/morrowind/mods/48112).
-        if (nif->getVersion() <= NIFFile::NIFVersion::VER_MW)
-            nif->read(mNumParticles);
-        bool isBs202 = nif->getVersion() == NIFFile::NIFVersion::VER_BGS && nif->getBethVersion() != 0;
-
-        bool numRadii = 1;
-        if (nif->getVersion() > NIFStream::generateVersion(10, 0, 1, 0))
-            numRadii = (nif->get<bool>() && !isBs202) ? mNumVertices : 0;
-        nif->readVector(mRadii, numRadii);
-        nif->read(mActiveCount);
-        if (nif->get<bool>() && !isBs202)
-            nif->readVector(mSizes, mNumVertices);
-
-        if (nif->getVersion() >= NIFStream::generateVersion(10, 0, 1, 0))
-        {
-            if (nif->get<bool>() && !isBs202)
-                nif->readVector(mRotations, mNumVertices);
-            if (nif->getVersion() >= NIFStream::generateVersion(20, 0, 0, 4))
-            {
-                if (nif->get<bool>() && !isBs202)
-                    nif->readVector(mRotationAngles, mNumVertices);
-                if (nif->get<bool>() && !isBs202)
-                    nif->readVector(mRotationAxes, mNumVertices);
-                if (isBs202)
-                {
-                    nif->read(mHasTextureIndices);
-                    uint32_t numSubtextureOffsets;
-                    if (nif->getBethVersion() <= NIFFile::BethVersion::BETHVER_FO3)
-                        numSubtextureOffsets = nif->get<uint8_t>();
-                    else
-                        nif->read(numSubtextureOffsets);
-                    nif->readVector(mSubtextureOffsets, numSubtextureOffsets);
-                    if (nif->getBethVersion() > NIFFile::BethVersion::BETHVER_FO3)
-                    {
-                        nif->read(mAspectRatio);
-                        nif->read(mAspectFlags);
-                        nif->read(mAspectRatio2);
-                        nif->read(mAspectSpeed);
-                        nif->read(mAspectSpeed2);
-                    }
-                }
-            }
-        }
-    }
-
-    void NiRotatingParticlesData::read(NIFStream* nif)
-    {
-        NiParticlesData::read(nif);
-
-        if (nif->getVersion() <= NIFStream::generateVersion(4, 2, 2, 0) && nif->get<bool>())
-            nif->readVector(mRotations, mNumVertices);
     }
 
     void NiPosData::read(NIFStream* nif)
@@ -345,6 +302,33 @@ namespace Nif
         }
     }
 
+    void BSSkinInstance::read(NIFStream* nif)
+    {
+        mRoot.read(nif);
+        mData.read(nif);
+        readRecordList(nif, mBones);
+        nif->readVector(mScales, nif->get<uint32_t>());
+    }
+
+    void BSSkinInstance::post(Reader& nif)
+    {
+        mRoot.post(nif);
+        mData.post(nif);
+        postRecordList(nif, mBones);
+        if (mData.empty() || mRoot.empty())
+            throw Nif::Exception("BSSkin::Instance missing root or data", nif.getFilename());
+
+        if (mBones.size() != mData->mBones.size())
+            throw Nif::Exception("Mismatch in BSSkin::BoneData bone count", nif.getFilename());
+
+        for (auto& bone : mBones)
+        {
+            if (bone.empty())
+                throw Nif::Exception("Oops: Missing bone! Don't know how to handle this.", nif.getFilename());
+            bone->setBone();
+        }
+    }
+
     void NiSkinData::read(NIFStream* nif)
     {
         nif->read(mTransform);
@@ -385,6 +369,16 @@ namespace Nif
     void NiSkinData::post(Reader& nif)
     {
         mPartitions.post(nif);
+    }
+
+    void BSSkinBoneData::read(NIFStream* nif)
+    {
+        mBones.resize(nif->get<uint32_t>());
+        for (BoneInfo& bone : mBones)
+        {
+            nif->read(bone.mBoundSphere);
+            nif->read(bone.mTransform);
+        }
     }
 
     void NiSkinPartition::read(NIFStream* nif)
@@ -532,6 +526,44 @@ namespace Nif
         mKeyList->read(nif);
     }
 
+    void NiAdditionalGeometryData::read(NIFStream* nif)
+    {
+        nif->read(mNumVertices);
+        mBlockInfos.resize(nif->get<uint32_t>());
+        for (DataStream& info : mBlockInfos)
+            info.read(nif);
+        mBlocks.resize(nif->get<uint32_t>());
+        for (DataBlock& block : mBlocks)
+            block.read(nif, recType == RC_BSPackedAdditionalGeometryData);
+    }
+
+    void NiAdditionalGeometryData::DataStream::read(NIFStream* nif)
+    {
+        nif->read(mType);
+        nif->read(mUnitSize);
+        nif->read(mTotalSize);
+        nif->read(mStride);
+        nif->read(mBlockIndex);
+        nif->read(mBlockOffset);
+        nif->read(mFlags);
+    }
+
+    void NiAdditionalGeometryData::DataBlock::read(NIFStream* nif, bool bsPacked)
+    {
+        nif->read(mValid);
+        if (!mValid)
+            return;
+        nif->read(mBlockSize);
+        nif->readVector(mBlockOffsets, nif->get<uint32_t>());
+        nif->readVector(mDataSizes, nif->get<uint32_t>());
+        nif->readVector(mData, mDataSizes.size() * mBlockSize);
+        if (bsPacked)
+        {
+            nif->read(mShaderIndex);
+            nif->read(mTotalSize);
+        }
+    }
+
     void BSMultiBound::read(NIFStream* nif)
     {
         mData.read(nif);
@@ -540,6 +572,12 @@ namespace Nif
     void BSMultiBound::post(Reader& nif)
     {
         mData.post(nif);
+    }
+
+    void BSMultiBoundAABB::read(NIFStream* nif)
+    {
+        nif->read(mPosition);
+        nif->read(mExtents);
     }
 
     void BSMultiBoundOBB::read(NIFStream* nif)

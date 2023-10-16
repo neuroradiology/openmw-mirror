@@ -300,6 +300,24 @@ namespace Nif
         void post(Reader& nif) override;
     };
 
+    struct NiBoneLODController : NiTimeController
+    {
+        struct SkinInfo
+        {
+            NiTriBasedGeomPtr mShape;
+            NiSkinInstancePtr mSkin;
+        };
+
+        uint32_t mLOD;
+        uint32_t mNumNodeGroups;
+        std::vector<NiAVObjectList> mNodeGroups;
+        std::vector<std::vector<SkinInfo>> mSkinnedShapeGroups;
+        NiTriBasedGeomList mShapeGroups;
+
+        void read(NIFStream* nif) override;
+        void post(Reader& nif) override;
+    };
+
     struct bhkBlendController : public NiTimeController
     {
         void read(NIFStream* nif) override;
@@ -319,6 +337,51 @@ namespace Nif
         void read(NIFStream* nif) override;
     };
 
+    struct BSKeyframeController : NiKeyframeController
+    {
+        NiKeyframeDataPtr mData2;
+
+        void read(NIFStream* nif) override;
+        void post(Reader& nif) override;
+    };
+
+    struct BSLagBoneController : NiTimeController
+    {
+        float mLinearVelocity;
+        float mLinearRotation;
+        float mMaximumDistance;
+
+        void read(NIFStream* nif) override;
+    };
+
+    struct BSProceduralLightningController : NiTimeController
+    {
+        NiInterpolatorPtr mGenerationInterp;
+        NiInterpolatorPtr mMutationInterp;
+        NiInterpolatorPtr mSubdivisionInterp;
+        NiInterpolatorPtr mNumBranchesInterp;
+        NiInterpolatorPtr mNumBranchesVarInterp;
+        NiInterpolatorPtr mLengthInterp;
+        NiInterpolatorPtr mLengthVarInterp;
+        NiInterpolatorPtr mWidthInterp;
+        NiInterpolatorPtr mArcOffsetInterp;
+        uint16_t mSubdivisions;
+        uint16_t mNumBranches;
+        uint16_t mNumBranchesVar;
+        float mLength;
+        float mLengthVar;
+        float mWidth;
+        float mChildWidthMult;
+        float mArcOffset;
+        bool mFadeMainBolt;
+        bool mFadeChildBolts;
+        bool mAnimateArcOffset;
+        BSShaderPropertyPtr mShaderProperty;
+
+        void read(NIFStream* nif) override;
+        void post(Reader& nif) override;
+    };
+
     struct NiControllerManager : public NiTimeController
     {
         bool mCumulative;
@@ -327,6 +390,38 @@ namespace Nif
 
         void read(NIFStream* nif) override;
         void post(Reader& nif) override;
+    };
+
+    // Abstract
+    struct NiExtraDataController : NiSingleInterpController
+    {
+        std::string mExtraDataName;
+
+        void read(NIFStream* nif) override;
+    };
+
+    struct NiFloatExtraDataController : NiExtraDataController
+    {
+        NiFloatDataPtr mData;
+
+        void read(NIFStream* nif) override;
+        void post(Reader& nif) override;
+    };
+
+    struct NiFloatsExtraDataController : NiExtraDataController
+    {
+        int32_t mFloatsExtraDataIndex;
+        NiFloatDataPtr mData;
+
+        void read(NIFStream* nif) override;
+        void post(Reader& nif) override;
+    };
+
+    struct NiFloatsExtraDataPoint3Controller : NiExtraDataController
+    {
+        int32_t mFloatsExtraDataIndex;
+
+        void read(NIFStream* nif) override;
     };
 
     // Abstract
@@ -354,6 +449,36 @@ namespace Nif
     using NiFloatInterpolator = TypedNiInterpolator<float, NiFloatDataPtr>;
     using NiTransformInterpolator = TypedNiInterpolator<NiQuatTransform, NiKeyframeDataPtr>;
     using NiColorInterpolator = TypedNiInterpolator<osg::Vec4f, NiColorDataPtr>;
+
+    struct NiPathInterpolator : public NiInterpolator
+    {
+        // Uses the same flags as NiPathController
+        uint16_t mFlags;
+        int32_t mBankDirection;
+        float mMaxBankAngle;
+        float mSmoothing;
+        uint16_t mFollowAxis;
+        NiPosDataPtr mPathData;
+        NiFloatDataPtr mPercentData;
+
+        void read(NIFStream* nif) override;
+        void post(Reader& nif) override;
+    };
+
+    struct NiLookAtInterpolator : NiInterpolator
+    {
+        // Uses the same flags as NiLookAtController
+        uint16_t mLookAtFlags{ 0 };
+        NiAVObjectPtr mLookAt;
+        std::string mLookAtName;
+        NiQuatTransform mTransform;
+        NiInterpolatorPtr mTranslation;
+        NiInterpolatorPtr mRoll;
+        NiInterpolatorPtr mScale;
+
+        void read(NIFStream* nif) override;
+        void post(Reader& nif) override;
+    };
 
     // Abstract
     struct NiBlendInterpolator : public NiInterpolator

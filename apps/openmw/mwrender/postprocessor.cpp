@@ -18,7 +18,7 @@
 #include <components/sceneutil/color.hpp>
 #include <components/sceneutil/depth.hpp>
 #include <components/sceneutil/nodecallback.hpp>
-#include <components/settings/settings.hpp>
+#include <components/settings/values.hpp>
 #include <components/shader/shadermanager.hpp>
 #include <components/stereo/multiview.hpp>
 #include <components/stereo/stereomanager.hpp>
@@ -121,8 +121,7 @@ namespace MWRender
         , mTriggerShaderReload(false)
         , mReload(false)
         , mEnabled(false)
-        , mUsePostProcessing(false)
-        , mSoftParticles(false)
+        , mUsePostProcessing(Settings::postProcessing().mEnabled)
         , mDisableDepthPasses(false)
         , mLastFrameNumber(0)
         , mLastSimulationTime(0.f)
@@ -135,9 +134,6 @@ namespace MWRender
         , mPassLights(false)
         , mPrevPassLights(false)
     {
-        mSoftParticles = Settings::Manager::getBool("soft particles", "Shaders");
-        mUsePostProcessing = Settings::Manager::getBool("enabled", "Post Processing");
-
         osg::GraphicsContext* gc = viewer->getCamera()->getGraphicsContext();
         osg::GLExtensions* ext = gc->getState()->get<osg::GLExtensions>();
 
@@ -156,7 +152,7 @@ namespace MWRender
         else
             Log(Debug::Error) << "'glDisablei' unsupported, pass normals will not be available to shaders.";
 
-        if (mSoftParticles)
+        if (Settings::shaders().mSoftParticles)
         {
             for (int i = 0; i < 2; ++i)
             {
@@ -173,7 +169,8 @@ namespace MWRender
         mUBO = ext->isUniformBufferObjectSupported && mGLSLVersion >= 330;
         mStateUpdater = new fx::StateUpdater(mUBO);
 
-        if (!Stereo::getStereo() && !SceneUtil::AutoDepth::isReversed() && !mSoftParticles && !mUsePostProcessing)
+        if (!Stereo::getStereo() && !SceneUtil::AutoDepth::isReversed() && !Settings::shaders().mSoftParticles
+            && !mUsePostProcessing)
             return;
 
         enable(mUsePostProcessing);
@@ -237,10 +234,10 @@ namespace MWRender
     {
         mReload = true;
         mEnabled = true;
-        bool postPass = Settings::Manager::getBool("transparent postpass", "Post Processing");
+        const bool postPass = Settings::postProcessing().mTransparentPostpass;
         mUsePostProcessing = usePostProcessing;
 
-        mDisableDepthPasses = !mSoftParticles && !postPass;
+        mDisableDepthPasses = !Settings::shaders().mSoftParticles && !postPass;
 
 #ifdef ANDROID
         mDisableDepthPasses = true;
@@ -277,10 +274,10 @@ namespace MWRender
 
     void PostProcessor::disable()
     {
-        if (!mSoftParticles)
+        if (!Settings::shaders().mSoftParticles)
             osgUtil::RenderBin::getRenderBinPrototype("DepthSortedBin")->setDrawCallback(nullptr);
 
-        if (!SceneUtil::AutoDepth::isReversed() && !mSoftParticles)
+        if (!SceneUtil::AutoDepth::isReversed() && !Settings::shaders().mSoftParticles)
         {
             removeChild(mHUDCamera);
             setCullCallback(nullptr);
@@ -839,9 +836,7 @@ namespace MWRender
 
         mTechniques.clear();
 
-        std::vector<std::string> techniqueStrings = Settings::Manager::getStringArray("chain", "Post Processing");
-
-        for (auto& techniqueName : techniqueStrings)
+        for (const std::string& techniqueName : Settings::postProcessing().mChain.get())
         {
             if (techniqueName.empty())
                 continue;
@@ -863,7 +858,7 @@ namespace MWRender
             chain.push_back(technique->getName());
         }
 
-        Settings::Manager::setStringArray("chain", "Post Processing", chain);
+        Settings::postProcessing().mChain.set(chain);
     }
 
     void PostProcessor::toggleMode()
