@@ -557,6 +557,31 @@ namespace MWPhysics
         }
     }
 
+    void PhysicsSystem::moveActor(
+        const MWWorld::Ptr& ptr, osg::Vec3f velocity, float dt, const ActorMoveParams& moveParams)
+    {
+        auto foundActor = mActors.find(ptr.mRef);
+        if (foundActor != mActors.end())
+        {
+            /*float waterlevel = -std::numeric_limits<float>::max();
+            const MWWorld::CellStore* cell = ptr.getCell();
+            if (cell->getCell()->hasWater())
+                waterlevel = cell->getWaterLevel();
+
+            const float slowFall = 1.f;
+            const bool godmode = false;
+            const bool waterCollision = false;
+            const bool inert = false;
+
+            auto frameData = ActorFrameData{ *foundActor->second, inert, waterCollision, slowFall, waterlevel };*/
+            // mTaskScheduler->moveActor(frameData, velocity, dt, moveParams);
+            foundActor->second->setScheduledVelocity(velocity);
+            // mTaskScheduler->moveActor(foundActor->second, velocity, dt, moveParams);
+        };
+        // Do we also need to update cell pointer position or anything like that?
+        // Create an actorFrameData here instead of trying to find it in simulations in the taskscheduler?
+    }
+
     void PhysicsSystem::addActor(const MWWorld::Ptr& ptr, const std::string& mesh)
     {
         std::string animationMesh = Misc::ResourceHelpers::correctActorModelPath(mesh, mResourceSystem->getVFS());
@@ -907,7 +932,8 @@ namespace MWPhysics
                         ->mValue.getFloat()))
         , mSlowFall(slowFall)
         , mRotation()
-        , mMovement(actor.velocity())
+        , mMovement(actor.consumeVelocity())
+        , mScheduledVelocity(actor.consumeScheduledVelocity())
         , mWaterlevel(waterlevel)
         , mHalfExtentsZ(actor.getHalfExtents().z())
         , mOldHeight(0)
@@ -922,7 +948,7 @@ namespace MWPhysics
 
     ProjectileFrameData::ProjectileFrameData(Projectile& projectile)
         : mPosition(projectile.getPosition())
-        , mMovement(projectile.velocity())
+        , mMovement(projectile.consumeVelocity())
         , mCaster(projectile.getCasterCollisionObject())
         , mCollisionObject(projectile.getCollisionObject())
         , mProjectile(&projectile)

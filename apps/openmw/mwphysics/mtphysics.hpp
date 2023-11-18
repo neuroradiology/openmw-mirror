@@ -28,6 +28,8 @@ namespace MWRender
 
 namespace MWPhysics
 {
+    struct ActorMoveParams;
+
     enum class LockingPolicy
     {
         NoLocks,
@@ -64,6 +66,9 @@ namespace MWPhysics
         void addCollisionObject(btCollisionObject* collisionObject, int collisionFilterGroup, int collisionFilterMask);
         void removeCollisionObject(btCollisionObject* collisionObject);
         void updateSingleAabb(const std::shared_ptr<PtrHolder>& ptr, bool immediate = false);
+        void moveActor(std::shared_ptr<Actor>& actor, osg::Vec3f velocity, float dt, const ActorMoveParams& moveParams);
+        void moveActor(ActorFrameData& actor, osg::Vec3f velocity, float dt, const ActorMoveParams& moveParams);
+
         bool getLineOfSight(const std::shared_ptr<Actor>& actor1, const std::shared_ptr<Actor>& actor2);
         void debugDraw();
         void* getUserPointer(const btCollisionObject* object) const;

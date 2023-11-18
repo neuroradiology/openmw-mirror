@@ -56,6 +56,7 @@ namespace MWPhysics
     class Actor;
     class PhysicsTaskScheduler;
     class Projectile;
+    struct ActorMoveParams;
 
     using ActorMap = std::unordered_map<const MWWorld::LiveCellRefBase*, std::shared_ptr<Actor>>;
 
@@ -82,6 +83,7 @@ namespace MWPhysics
         ActorFrameData(Actor& actor, bool inert, bool waterCollision, float slowFall, float waterlevel);
         osg::Vec3f mPosition;
         osg::Vec3f mInertia;
+        osg::Vec3f mScheduledVelocity;
         const btCollisionObject* mStandingOn;
         bool mIsOnGround;
         bool mIsOnSlope;
@@ -183,6 +185,9 @@ namespace MWPhysics
         void updateScale(const MWWorld::Ptr& ptr);
         void updateRotation(const MWWorld::Ptr& ptr, osg::Quat rotate);
         void updatePosition(const MWWorld::Ptr& ptr);
+
+        void moveActor(
+            const MWWorld::Ptr& ptr, osg::Vec3f velocity, float dt, const MWPhysics::ActorMoveParams& moveParams);
 
         void addHeightField(const float* heights, int x, int y, int size, int verts, float minH, float maxH,
             const osg::Object* holdObject);

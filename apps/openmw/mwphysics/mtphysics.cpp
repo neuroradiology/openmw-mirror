@@ -245,6 +245,28 @@ namespace
             }
         };
 
+        struct MoveSingleActor
+        {
+            const float mPhysicsDt;
+            const btCollisionWorld* mCollisionWorld;
+            const MWPhysics::Actor* mActor;
+            const MWPhysics::WorldFrameData& mWorldFrameData;
+            const osg::Vec3f& mVelocity;
+            const MWPhysics::ActorMoveParams& mMoveParams;
+
+            void operator()(const LockedActorSimulation& sim) const
+            {
+                if (sim.first.get() != mActor)
+                    return;
+
+                auto& [actor, frameDataRef] = sim;
+                auto& frameData = frameDataRef.get();
+
+                // frameData.mScheduledVelocity = mVelocity;
+            }
+            void operator()(const LockedProjectileSimulation& sim) const {}
+        };
+
         struct Sync
         {
             const bool mAdvanceSimulation;
@@ -673,6 +695,31 @@ namespace MWPhysics
             MaybeExclusiveLock lock(mUpdateAabbMutex, mLockingPolicy);
             mUpdateAabb.insert(ptr);
         }
+    }
+
+    void PhysicsTaskScheduler::moveActor(
+        std::shared_ptr<Actor>& actor, osg::Vec3f velocity, float dt, const ActorMoveParams& moveParams)
+    {
+        if (mSimulations == nullptr)
+            return;
+
+        // Not entirely sure if this is necessary
+        // MaybeExclusiveLock lock(mCollisionWorldMutex, mLockingPolicy);
+
+        // We need ActorFrameData since it has actor properties and state necessary for the move function, so we are
+        // getting it by using the visitor.
+        // Not sure about the whole idea of ActorMoveParams, maybe its better to get ActorFrameData and override its
+        // properties? Or maybe we should allow to construct a new ActorFrameData here and pass it to the
+        // ::move function?
+        // Do we need a persistent state stored on the ActorFrameData for this use case at all?
+        // Its possible to creat a new ActorFrameData from an actor in a physicssystem.cpp
+
+        const Visitors::MoveSingleActor impl{ dt, mCollisionWorld, actor.get(), *mWorldFrameData, velocity,
+            moveParams };
+        const Visitors::WithLockedPtr<Visitors::MoveSingleActor, MaybeExclusiveLock> vis{ impl, mCollisionWorldMutex,
+            mLockingPolicy };
+        for (Simulation& sim : *mSimulations)
+            std::visit(vis, sim);
     }
 
     bool PhysicsTaskScheduler::getLineOfSight(
