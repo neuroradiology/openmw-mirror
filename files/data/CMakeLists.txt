@@ -88,6 +88,7 @@ set(BUILTIN_DATA_FILES
     scripts/omw/mwui/text.lua
     scripts/omw/mwui/textEdit.lua
     scripts/omw/mwui/space.lua
+    scripts/omw/mwui/scrollview.lua
     scripts/omw/mwui/init.lua
     scripts/omw/ui.lua
     scripts/omw/usehandlers.lua

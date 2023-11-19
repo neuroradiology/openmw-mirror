@@ -141,6 +141,11 @@ require('scripts.omw.mwui.textEdit')(templates)
 require('scripts.omw.mwui.filters')(templates)
 
 ---
+-- Vertical ScrollView with a scrollbar and up/down buttons
+-- @field [parent=#Templates] openmw.ui#Template verticalScrollView
+require('scripts.omw.mwui.scrollview')(templates)
+
+---
 -- Interface version
 -- @field [parent=#MWUI] #number version
 local interface = {

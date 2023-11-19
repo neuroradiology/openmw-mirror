@@ -33,6 +33,8 @@ namespace LuaUi
         MyGUI::Widget* widget() const { return mWidget; }
         WidgetExtension* slot() const { return mSlot; }
 
+        WidgetExtension* getParent() const { return mParent; }
+
         void reset();
 
         const std::vector<WidgetExtension*>& children() { return mChildren; }
@@ -94,6 +96,7 @@ namespace LuaUi
             return parseProperty(mProperties, mTemplateProperties, name, defaultValue);
         }
 
+        WidgetExtension* findDeep(std::string_view name);
         WidgetExtension* findDeepInTemplates(std::string_view flagName);
         std::vector<WidgetExtension*> findAllInTemplates(std::string_view flagName);
 
@@ -156,7 +159,6 @@ namespace LuaUi
         void attach(WidgetExtension* ext);
         void attachTemplate(WidgetExtension* ext);
 
-        WidgetExtension* findDeep(std::string_view name);
         void findAll(std::string_view flagName, std::vector<WidgetExtension*>& result);
 
         void updateChildrenCoord();
