@@ -557,29 +557,22 @@ namespace MWPhysics
         }
     }
 
-    void PhysicsSystem::moveActor(
-        const MWWorld::Ptr& ptr, osg::Vec3f velocity, float dt, const ActorMoveParams& moveParams)
+    void PhysicsSystem::setActorVelocity(const MWWorld::Ptr& ptr, osg::Vec3f velocity)
     {
         auto foundActor = mActors.find(ptr.mRef);
         if (foundActor != mActors.end())
         {
-            /*float waterlevel = -std::numeric_limits<float>::max();
-            const MWWorld::CellStore* cell = ptr.getCell();
-            if (cell->getCell()->hasWater())
-                waterlevel = cell->getWaterLevel();
-
-            const float slowFall = 1.f;
-            const bool godmode = false;
-            const bool waterCollision = false;
-            const bool inert = false;
-
-            auto frameData = ActorFrameData{ *foundActor->second, inert, waterCollision, slowFall, waterlevel };*/
-            // mTaskScheduler->moveActor(frameData, velocity, dt, moveParams);
             foundActor->second->setScheduledVelocity(velocity);
-            // mTaskScheduler->moveActor(foundActor->second, velocity, dt, moveParams);
         };
-        // Do we also need to update cell pointer position or anything like that?
-        // Create an actorFrameData here instead of trying to find it in simulations in the taskscheduler?
+    }
+
+    void PhysicsSystem::setActorFlying(const MWWorld::Ptr& ptr, bool flying)
+    {
+        auto foundActor = mActors.find(ptr.mRef);
+        if (foundActor != mActors.end())
+        {
+            foundActor->second->mIsFlyingOverride = flying;
+        };
     }
 
     void PhysicsSystem::addActor(const MWWorld::Ptr& ptr, const std::string& mesh)
@@ -934,6 +927,10 @@ namespace MWPhysics
         , mRotation()
         , mMovement(actor.consumeVelocity())
         , mScheduledVelocity(actor.consumeScheduledVelocity())
+        , mIsAffectedByStorm(actor.mIsAffectedByStorm)
+        , mStepSizeUp(actor.mStepSizeUp)
+        , mStepSizeDown(actor.mStepSizeDown)
+        , mMaxWalkableSlope(actor.mMaxWalkableSlope)
         , mWaterlevel(waterlevel)
         , mHalfExtentsZ(actor.getHalfExtents().z())
         , mOldHeight(0)

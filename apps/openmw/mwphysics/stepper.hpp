@@ -13,7 +13,7 @@ namespace osg
 
 namespace MWPhysics
 {
-    struct ActorMoveParams;
+    struct ActorFrameData;
 
     class Stepper
     {
@@ -26,7 +26,7 @@ namespace MWPhysics
     public:
         Stepper(const btCollisionWorld* colWorld, const btCollisionObject* colObj);
 
-        bool step(osg::Vec3f& position, osg::Vec3f& velocity, const MWPhysics::ActorMoveParams& moveParams,
+        bool step(osg::Vec3f& position, osg::Vec3f& velocity, const MWPhysics::ActorFrameData& moveParams,
             float& remainingTime, const bool& onGround, bool firstIteration);
     };
 }

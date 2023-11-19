@@ -2127,6 +2127,9 @@ namespace MWWorld
             return true;
 
         const MWPhysics::Actor* actor = mPhysics->getActor(ptr);
+        if (actor && actor->mIsFlyingOverride)
+            return true;
+
         if (!actor)
             return true;
 

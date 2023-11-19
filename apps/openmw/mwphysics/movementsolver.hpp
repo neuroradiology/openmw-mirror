@@ -37,16 +37,6 @@ namespace MWPhysics
     struct ActorFrameData;
     struct ProjectileFrameData;
     struct WorldFrameData;
-    struct ActorMoveParams
-    {
-        // In degrees
-        bool mIsFlying = false;
-        bool mIsAquatic = false;
-        bool mIsAffectedByStorm = false;
-        float mMaxWalkableSlope = 0.0f;
-        float mStepSizeUp = 0.0f;
-        float mStepSizeDown = 0.0f;
-    };
 
     class MovementSolver
     {
@@ -55,8 +45,6 @@ namespace MWPhysics
             btCollisionWorld* collisionWorld, float maxHeight);
         static void move(
             ActorFrameData& actor, float time, const btCollisionWorld* collisionWorld, const WorldFrameData& worldData);
-        static void move(ActorFrameData& actor, osg::Vec3f velocity, float time, const btCollisionWorld* collisionWorld,
-            const WorldFrameData& worldData, const ActorMoveParams& moveParams);
         static void move(ProjectileFrameData& projectile, float time, const btCollisionWorld* collisionWorld);
         static void unstuck(ActorFrameData& actor, const btCollisionWorld* collisionWorld);
     };
