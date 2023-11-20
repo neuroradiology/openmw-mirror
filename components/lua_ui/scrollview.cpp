@@ -2,20 +2,32 @@
 
 namespace LuaUi
 {
+    void LuaScrollView::initialize()
+    {
+        mScrollGrabDelegate = MyGUI::newDelegate(this, &LuaScrollView::scrollGrab);
+        mScrollDragDelegate = MyGUI::newDelegate(this, &LuaScrollView::scrollDrag);
+        mScrollReleaseDelegate = MyGUI::newDelegate(this, &LuaScrollView::scrollRelease);
+        mScrollWheelDelegate = MyGUI::newDelegate(this, &LuaScrollView::scrollWheel);
+        mScrollUpDelegate = MyGUI::newDelegate(this, &LuaScrollView::scrollUp);
+        mScrollDownDelegate = MyGUI::newDelegate(this, &LuaScrollView::scrollDown);
+    }
+
     void LuaScrollView::updateTemplate()
     {
-        slot()->widget()->eventMouseWheel -= MyGUI::newDelegate(this, &LuaScrollView::scrollWheel);
+        slot()->widget()->eventMouseWheel -= mScrollWheelDelegate;
         WidgetExtension::updateTemplate();
-        slot()->widget()->eventMouseWheel += MyGUI::newDelegate(this, &LuaScrollView::scrollWheel);
+        slot()->widget()->eventMouseWheel += mScrollWheelDelegate;
 
         if (mScrollBar)
         {
-            mScrollBar->widget()->eventMouseDrag.clear();
+            mScrollBar->widget()->eventMouseButtonPressed -= mScrollGrabDelegate;
+            mScrollBar->widget()->eventMouseDrag -= mScrollDragDelegate;
+            mScrollBar->widget()->eventMouseButtonReleased -= mScrollReleaseDelegate;
         }
         if (mScrollUpButton)
-            mScrollUpButton->widget()->eventMouseButtonClick.clear();
+            mScrollUpButton->widget()->eventMouseButtonClick -= mScrollUpDelegate;
         if (mScrollDownButton)
-            mScrollDownButton->widget()->eventMouseButtonClick.clear();
+            mScrollDownButton->widget()->eventMouseButtonClick -= mScrollDownDelegate;
 
         mScrollBar = findDeepInTemplates("scrollBar");
         mScrollUpButton = findDeepInTemplates("scrollUp");
@@ -23,16 +35,16 @@ namespace LuaUi
 
         if (mScrollBar)
         {
-            mScrollBar->widget()->eventMouseButtonPressed += MyGUI::newDelegate(this, &LuaScrollView::scrollGrab);
-            mScrollBar->widget()->eventMouseDrag += MyGUI::newDelegate(this, &LuaScrollView::scrollDrag);
-            mScrollBar->widget()->eventMouseButtonReleased += MyGUI::newDelegate(this, &LuaScrollView::scrollRelease);
+            mScrollBar->widget()->eventMouseButtonPressed += mScrollGrabDelegate;
+            mScrollBar->widget()->eventMouseDrag += mScrollDragDelegate;
+            mScrollBar->widget()->eventMouseButtonReleased += mScrollReleaseDelegate;
         }
 
         if (mScrollUpButton)
-            mScrollUpButton->widget()->eventMouseButtonClick += MyGUI::newDelegate(this, &LuaScrollView::scrollUp);
+            mScrollUpButton->widget()->eventMouseButtonClick += mScrollUpDelegate;
 
         if (mScrollDownButton)
-            mScrollDownButton->widget()->eventMouseButtonClick += MyGUI::newDelegate(this, &LuaScrollView::scrollDown);
+            mScrollDownButton->widget()->eventMouseButtonClick += mScrollDownDelegate;
     }
 
     void LuaScrollView::updateProperties()
