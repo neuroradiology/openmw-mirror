@@ -25,7 +25,7 @@ namespace SceneUtil
         void addSource(const osg::Image* image);
         void buildAtlas();
         osg::Texture2D* getTextureAtlas(unsigned int i);
-        osg::Matrix getTextureMatrix(unsigned int i);
+        osg::Vec4 getTexturePosAndSize(unsigned int i);
 
     protected:
         int _maximumAtlasWidth;
@@ -71,7 +71,7 @@ namespace SceneUtil
             osg::ref_ptr<const osg::Texture2D> _texture;
 
             bool suitableForAtlas(int maximumAtlasWidth, int maximumAtlasHeight, int margin);
-            osg::Matrix computeTextureMatrix() const;
+            osg::Vec4 getPositionAndSize() const;
 
         protected:
             virtual ~Source() {}

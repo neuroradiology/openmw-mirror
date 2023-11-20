@@ -220,10 +220,10 @@ namespace SceneUtil
         return atlas ? atlas->_texture.get() : 0;
     }
 
-    osg::Matrix TextureAtlasBuilder::getTextureMatrix(unsigned int i)
+    osg::Vec4 TextureAtlasBuilder::getTexturePosAndSize(unsigned int i)
     {
         Source* source = _sourceList[i].get();
-        return source ? source->computeTextureMatrix() : osg::Matrix();
+        return source ? source->getPositionAndSize() : osg::Vec4();
     }
 
     TextureAtlasBuilder::Source* TextureAtlasBuilder::getSource(const osg::Image* image)
@@ -298,20 +298,10 @@ namespace SceneUtil
         return true;
     }
 
-    osg::Matrix TextureAtlasBuilder::Source::computeTextureMatrix() const
+    osg::Vec4 TextureAtlasBuilder::Source::getPositionAndSize() const
     {
-        if (!_atlas)
-            return osg::Matrix();
-        if (!_image)
-            return osg::Matrix();
-        if (!(_atlas->_image))
-            return osg::Matrix();
-
-        typedef osg::Matrix::value_type Float;
-        return osg::Matrix::scale(Float(_image->s()) / Float(_atlas->_image->s()),
-                   Float(_image->t()) / Float(_atlas->_image->t()), 1.0)
-            * osg::Matrix::translate(
-                Float(_x) / Float(_atlas->_image->s()), Float(_y) / Float(_atlas->_image->t()), 0.0);
+        return { float(_x) / float(_atlas->_image->s()), float(_y) / float(_atlas->_image->t()),
+            float(_image->s()) / float(_atlas->_image->s()), float(_image->t()) / float(_atlas->_image->t()) };
     }
 
     TextureAtlasBuilder::Atlas::FitsIn TextureAtlasBuilder::Atlas::doesSourceFit(Source* source)
