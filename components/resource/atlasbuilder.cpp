@@ -265,30 +265,6 @@ namespace SceneUtil
             // with byte boundaries.
             return false;
         }
-        if (_texture.valid())
-        {
-
-            if (_texture->getWrap(osg::Texture2D::WRAP_S) == osg::Texture2D::REPEAT
-                || _texture->getWrap(osg::Texture2D::WRAP_S) == osg::Texture2D::MIRROR)
-            {
-                // can't support repeating textures in texture atlas
-                return false;
-            }
-
-            if (_texture->getWrap(osg::Texture2D::WRAP_T) == osg::Texture2D::REPEAT
-                || _texture->getWrap(osg::Texture2D::WRAP_T) == osg::Texture2D::MIRROR)
-            {
-                // can't support repeating textures in texture atlas
-                return false;
-            }
-
-            if (_texture->getReadPBuffer() != 0)
-            {
-                // pbuffer textures not suitable
-                return false;
-            }
-        }
-
         return true;
     }
 
@@ -312,98 +288,6 @@ namespace SceneUtil
                 return DOES_NOT_FIT_IN_ANY_ROW;
             if (_image->getDataType() != sourceImage->getDataType())
                 return DOES_NOT_FIT_IN_ANY_ROW;
-        }
-
-        const osg::Texture2D* sourceTexture = source->_texture.get();
-        if (sourceTexture)
-        {
-            if (sourceTexture->getWrap(osg::Texture2D::WRAP_S) == osg::Texture2D::REPEAT
-                || sourceTexture->getWrap(osg::Texture2D::WRAP_S) == osg::Texture2D::MIRROR)
-            {
-                // can't support repeating textures in texture atlas
-                return DOES_NOT_FIT_IN_ANY_ROW;
-            }
-
-            if (sourceTexture->getWrap(osg::Texture2D::WRAP_T) == osg::Texture2D::REPEAT
-                || sourceTexture->getWrap(osg::Texture2D::WRAP_T) == osg::Texture2D::MIRROR)
-            {
-                // can't support repeating textures in texture atlas
-                return DOES_NOT_FIT_IN_ANY_ROW;
-            }
-
-            if (sourceTexture->getReadPBuffer() != 0)
-            {
-                // pbuffer textures not suitable
-                return DOES_NOT_FIT_IN_ANY_ROW;
-            }
-
-            if (_texture.valid())
-            {
-
-                bool sourceUsesBorder
-                    = sourceTexture->getWrap(osg::Texture2D::WRAP_S) == osg::Texture2D::CLAMP_TO_BORDER
-                    || sourceTexture->getWrap(osg::Texture2D::WRAP_T) == osg::Texture2D::CLAMP_TO_BORDER;
-
-                bool atlasUsesBorder = sourceTexture->getWrap(osg::Texture2D::WRAP_S) == osg::Texture2D::CLAMP_TO_BORDER
-                    || sourceTexture->getWrap(osg::Texture2D::WRAP_T) == osg::Texture2D::CLAMP_TO_BORDER;
-
-                if (sourceUsesBorder != atlasUsesBorder)
-                {
-                    // border wrapping does not match
-                    return DOES_NOT_FIT_IN_ANY_ROW;
-                }
-
-                if (sourceUsesBorder)
-                {
-                    // border colours don't match
-                    if (_texture->getBorderColor() != sourceTexture->getBorderColor())
-                        return DOES_NOT_FIT_IN_ANY_ROW;
-                }
-
-                if (_texture->getFilter(osg::Texture2D::MIN_FILTER)
-                    != sourceTexture->getFilter(osg::Texture2D::MIN_FILTER))
-                {
-                    // inconsistent min filters
-                    return DOES_NOT_FIT_IN_ANY_ROW;
-                }
-
-                if (_texture->getFilter(osg::Texture2D::MAG_FILTER)
-                    != sourceTexture->getFilter(osg::Texture2D::MAG_FILTER))
-                {
-                    // inconsistent mag filters
-                    return DOES_NOT_FIT_IN_ANY_ROW;
-                }
-
-                if (_texture->getMaxAnisotropy() != sourceTexture->getMaxAnisotropy())
-                {
-                    // anisotropy different.
-                    return DOES_NOT_FIT_IN_ANY_ROW;
-                }
-
-                if (_texture->getInternalFormat() != sourceTexture->getInternalFormat())
-                {
-                    // internal formats inconistent
-                    return DOES_NOT_FIT_IN_ANY_ROW;
-                }
-
-                if (_texture->getShadowCompareFunc() != sourceTexture->getShadowCompareFunc())
-                {
-                    // shadow functions inconsistent
-                    return DOES_NOT_FIT_IN_ANY_ROW;
-                }
-
-                if (_texture->getShadowTextureMode() != sourceTexture->getShadowTextureMode())
-                {
-                    // shadow texture mode inconsistent
-                    return DOES_NOT_FIT_IN_ANY_ROW;
-                }
-
-                if (_texture->getShadowAmbient() != sourceTexture->getShadowAmbient())
-                {
-                    // shadow ambient inconsistent
-                    return DOES_NOT_FIT_IN_ANY_ROW;
-                }
-            }
         }
 
         if (sourceImage->s() + 2 * _margin > _maximumAtlasWidth)
@@ -453,7 +337,6 @@ namespace SceneUtil
             return false;
         }
         const osg::Image* sourceImage = source->_image.get();
-        const osg::Texture2D* sourceTexture = source->_texture.get();
 
         if (!_image)
         {
@@ -464,26 +347,10 @@ namespace SceneUtil
             _image->setDataType(sourceImage->getDataType());
         }
 
-        if (!_texture && sourceTexture)
+        if (!_texture)
         {
             _texture = new osg::Texture2D(_image.get());
-
-            _texture->setWrap(osg::Texture2D::WRAP_S, sourceTexture->getWrap(osg::Texture2D::WRAP_S));
-            _texture->setWrap(osg::Texture2D::WRAP_T, sourceTexture->getWrap(osg::Texture2D::WRAP_T));
-
-            _texture->setBorderColor(sourceTexture->getBorderColor());
-            _texture->setBorderWidth(0);
-
-            _texture->setFilter(osg::Texture2D::MIN_FILTER, sourceTexture->getFilter(osg::Texture2D::MIN_FILTER));
-            _texture->setFilter(osg::Texture2D::MAG_FILTER, sourceTexture->getFilter(osg::Texture2D::MAG_FILTER));
-
-            _texture->setMaxAnisotropy(sourceTexture->getMaxAnisotropy());
-
-            _texture->setInternalFormat(sourceTexture->getInternalFormat());
-
-            _texture->setShadowCompareFunc(sourceTexture->getShadowCompareFunc());
-            _texture->setShadowTextureMode(sourceTexture->getShadowTextureMode());
-            _texture->setShadowAmbient(sourceTexture->getShadowAmbient());
+            _texture->setLODBias(-1.0);
         }
 
         // now work out where to fit it, first try current row.

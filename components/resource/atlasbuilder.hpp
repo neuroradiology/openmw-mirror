@@ -53,22 +53,11 @@ namespace SceneUtil
             {
             }
 
-            Source(const osg::Texture2D* texture)
-                : _x(0)
-                , _y(0)
-                , _atlas(0)
-                , _texture(texture)
-            {
-                if (texture)
-                    _image = texture->getImage();
-            }
-
             int _x;
             int _y;
             Atlas* _atlas;
 
             osg::ref_ptr<const osg::Image> _image;
-            osg::ref_ptr<const osg::Texture2D> _texture;
 
             bool suitableForAtlas(int maximumAtlasWidth, int maximumAtlasHeight, int margin);
             osg::Vec4 getPositionAndSize() const;
