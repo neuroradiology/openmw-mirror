@@ -38,6 +38,7 @@
 
 #include <components/resource/bulletshape.hpp>
 #include <components/resource/resourcesystem.hpp>
+#include <components/resource/scenemanager.hpp>
 
 #include <components/sceneutil/lightmanager.hpp>
 #include <components/sceneutil/positionattitudetransform.hpp>
@@ -101,6 +102,10 @@
 
 #include "contentloader.hpp"
 #include "esmloader.hpp"
+#include <components/esmloader/esmdata.hpp>
+#include <components/esmloader/load.hpp>
+#include <components/vfs/manager.hpp>
+#include <components/vfs/pathutil.hpp>
 
 namespace MWWorld
 {
@@ -284,6 +289,45 @@ namespace MWWorld
         mStore.setUp();
         mStore.validateRecords(mReaders);
         mStore.movePlayerRecord();
+
+        if (Settings::Manager::getBool("use texture atlas", "General"))
+        {
+            ESM::ReadersCache readers;
+            ::EsmLoader::Query query;
+            query.mLoadActivators = true;
+            query.mLoadContainers = true;
+            query.mLoadDoors = true;
+            query.mLoadStatics = true;
+            const ::EsmLoader::EsmData esmData
+                = ::EsmLoader::loadEsmData(query, contentFiles, fileCollections, mReaders, encoder);
+
+            const std::set<std::string> models = [&] {
+                std::set<std::string> result;
+                for (const auto& elt : esmData.mRefIdTypes)
+                {
+                    std::string model(getModel(esmData, elt.mId, elt.mType));
+                    if (model.empty())
+                        continue;
+                    model = Misc::ResourceHelpers::correctMeshPath(model);
+                    if (elt.mType != ESM::REC_STAT)
+                    {
+                        auto vfs = MWBase::Environment::get().getResourceSystem()->getVFS();
+                        model = Misc::ResourceHelpers::correctActorModelPath(model, vfs);
+                        std::string kfname = Misc::StringUtils::lowerCase(model);
+                        if (kfname.size() > 4 && kfname.compare(kfname.size() - 4, 4, ".nif") == 0)
+                        {
+                            kfname.replace(kfname.size() - 4, 4, ".kf");
+                            if (vfs->exists(kfname))
+                                continue;
+                        }
+                    }
+                    result.insert(VFS::Path::normalizeFilename(model));
+                }
+                return result;
+            }();
+
+            MWBase::Environment::get().getResourceSystem()->getSceneManager()->computeAtlas(models);
+        }
 
         mSwimHeightScale = mStore.get<ESM::GameSetting>().find("fSwimHeightScale")->mValue.getFloat();
     }

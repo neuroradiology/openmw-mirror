@@ -805,4 +805,47 @@ namespace MWWorld
         return ptr;
     }
 
+    template <class F>
+    auto returnAs(F&& f)
+    {
+        using Result = decltype(std::forward<F>(f)(ESM::Static{}));
+        if constexpr (!std::is_same_v<Result, void>)
+            return Result{};
+    }
+
+    template <class T, class F>
+    auto withStatic(const ESM::RefId& refId, const MWWorld::Store<T>& values, F&& f)
+    {
+        const auto r = values.find(refId);
+
+        if (r == nullptr)
+            return returnAs(std::forward<F>(f));
+
+        return std::forward<F>(f)(*r);
+    }
+
+    template <class F>
+    auto withStatic(const ESM::RefId& refId, ESM::RecNameInts type, const MWWorld::ESMStore& content, F&& f)
+    {
+        switch (type)
+        {
+            case ESM::REC_ACTI:
+                return withStatic(refId, content.get<ESM::Activator>(), std::forward<F>(f));
+            case ESM::REC_CONT:
+                return withStatic(refId, content.get<ESM::Container>(), std::forward<F>(f));
+            case ESM::REC_DOOR:
+                return withStatic(refId, content.get<ESM::Door>(), std::forward<F>(f));
+            case ESM::REC_STAT:
+                return withStatic(refId, content.get<ESM::Static>(), std::forward<F>(f));
+            default:
+                break;
+        }
+
+        return returnAs(std::forward<F>(f));
+    }
+
+    std::string_view getModelFromStore(const MWWorld::ESMStore& content, const ESM::RefId& refId, ESM::RecNameInts type)
+    {
+        return withStatic(refId, type, content, [](const auto& v) { return std::string_view(v.mModel); });
+    }
 } // end namespace
