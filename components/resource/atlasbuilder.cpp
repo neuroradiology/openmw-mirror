@@ -37,11 +37,8 @@ namespace SceneUtil
             _sourceList.push_back(new Source(image));
     }
 
-    void TextureAtlasBuilder::completeRow(unsigned int indexAtlas)
+    void TextureAtlasBuilder::completeRow(Atlas* atlas)
     {
-        AtlasList::iterator aitr = _atlasList.begin() + indexAtlas;
-        // SourceList::iterator sitr = _sourceList.begin() + indexSource;
-        Atlas* atlas = aitr->get();
         if (atlas->_indexFirstOfRow < atlas->_sourceList.size())
         {
             // Try to fill the row with smaller images.
@@ -51,14 +48,13 @@ namespace SceneUtil
             // int y_max = atlas->_maximumAtlasHeight - _margin;
 
             // Fill last Row
-            for (SourceList::iterator sitr3 = _sourceList.begin(); sitr3 != _sourceList.end(); ++sitr3)
+            for (Source* source : _sourceList)
             {
                 int x_min = atlas->_x + _margin;
                 int y_min = atlas->_y + _margin;
                 if (y_min >= y_max || x_min >= x_max)
                     continue;
 
-                Source* source = sitr3->get();
                 if (source->_atlas || atlas->_image->getPixelFormat() != source->_image->getPixelFormat()
                     || atlas->_image->getDataType() != source->_image->getDataType())
                 {
@@ -97,9 +93,8 @@ namespace SceneUtil
                     continue;
 
                 Source* maxWidthSource = NULL;
-                for (SourceList::iterator sitr2 = _sourceList.begin(); sitr2 != _sourceList.end(); ++sitr2)
+                for (Source* source : _sourceList)
                 {
-                    Source* source = sitr2->get();
                     if (source->_atlas || atlas->_image->getPixelFormat() != source->_image->getPixelFormat()
                         || atlas->_image->getDataType() != source->_image->getDataType())
                     {
@@ -125,10 +120,10 @@ namespace SceneUtil
                     srcListTmp.push_back(maxWidthSource); // Store the mawWidth source in the temporary vector.
                 }
             }
-            for (SourceList::iterator itTmp = srcListTmp.begin(); itTmp != srcListTmp.end(); ++itTmp)
+            for (Source* source : srcListTmp)
             {
                 // Add the sources to the general list (wasn't possible in the loop using the iterator on the same list)
-                atlas->_sourceList.push_back(*itTmp);
+                atlas->_sourceList.push_back(source);
             }
             atlas->_indexFirstOfRow = atlas->_sourceList.size();
         }
@@ -138,36 +133,37 @@ namespace SceneUtil
     {
         std::sort(_sourceList.begin(), _sourceList.end(), CompareSrc()); // Sort using the height of images
         _atlasList.clear();
-        for (SourceList::iterator sitr = _sourceList.begin(); sitr != _sourceList.end(); ++sitr)
+
+        for (Source* source : _sourceList)
         {
-            Source* source = sitr->get();
             if (!source->_atlas && source->suitableForAtlas(_maximumAtlasWidth, _maximumAtlasHeight, _margin))
             {
                 bool addedSourceToAtlas = false;
-                for (AtlasList::iterator aitr = _atlasList.begin(); aitr != _atlasList.end() && !addedSourceToAtlas;
-                     ++aitr)
+                for (Atlas* atlas : _atlasList)
                 {
-                    if (!(*aitr)->_image
-                        || ((*aitr)->_image->getPixelFormat() == (*sitr)->_image->getPixelFormat()
-                            && (*aitr)->_image->getPacking() == (*sitr)->_image->getPacking()))
+                    if (!atlas->_image
+                        || (atlas->_image->getPixelFormat() == source->_image->getPixelFormat()
+                            && atlas->_image->getPacking() == source->_image->getPacking()))
                     {
                         OSG_INFO << "checking source " << source->_image->getFileName()
-                                 << " to see it it'll fit in atlas " << aitr->get() << std::endl;
-                        TextureAtlasBuilder::Atlas::FitsIn fitsIn = (*aitr)->doesSourceFit(source);
+                                 << " to see it it'll fit in atlas " << atlas << std::endl;
+                        TextureAtlasBuilder::Atlas::FitsIn fitsIn = atlas->doesSourceFit(source);
                         if (fitsIn == TextureAtlasBuilder::Atlas::FITS_IN_CURRENT_ROW)
                         {
                             addedSourceToAtlas = true;
-                            (*aitr)->addSource(source); // Add in the currentRow.
+                            atlas->addSource(source); // Add in the currentRow.
+                            break;
                         }
                         else if (fitsIn == TextureAtlasBuilder::Atlas::IN_NEXT_ROW)
                         {
-                            completeRow(aitr - _atlasList.begin()); // Fill Empty spaces.
+                            completeRow(atlas); // Fill Empty spaces.
                             addedSourceToAtlas = true;
-                            (*aitr)->addSource(source); // Add the source in the new row.
+                            atlas->addSource(source); // Add the source in the new row.
+                            break;
                         }
                         else
                         {
-                            completeRow(aitr - _atlasList.begin()); // Fill Empty spaces before creating a new atlas.
+                            completeRow(atlas); // Fill Empty spaces before creating a new atlas.
                         }
                     }
                 }
@@ -186,10 +182,8 @@ namespace SceneUtil
 
         // build the atlas which are suitable for use, and discard the rest.
         AtlasList activeAtlasList;
-        for (AtlasList::iterator aitr = _atlasList.begin(); aitr != _atlasList.end(); ++aitr)
+        for (Atlas* atlas : _atlasList)
         {
-            osg::ref_ptr<Atlas> atlas = *aitr;
-
             if (atlas->_sourceList.size() == 1)
             {
                 // no point building an atlas with only one entry
@@ -228,10 +222,10 @@ namespace SceneUtil
 
     TextureAtlasBuilder::Source* TextureAtlasBuilder::getSource(const osg::Image* image)
     {
-        for (SourceList::iterator itr = _sourceList.begin(); itr != _sourceList.end(); ++itr)
+        for (Source* source : _sourceList)
         {
-            if ((*itr)->_image == image)
-                return itr->get();
+            if (source->_image == image)
+                return source;
         }
         return 0;
     }
@@ -591,9 +585,8 @@ namespace SceneUtil
 
         OSG_INFO << "Atlas::copySources() " << std::endl;
 
-        for (SourceList::iterator itr = _sourceList.begin(); itr != _sourceList.end(); ++itr)
+        for (Source* source : _sourceList)
         {
-            Source* source = itr->get();
             Atlas* atlas = source->_atlas;
 
             if (atlas == this)

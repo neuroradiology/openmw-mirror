@@ -138,7 +138,7 @@ namespace SceneUtil
                 return src1->_image->t() > src2->_image->t();
             }
         };
-        void completeRow(unsigned int indexAtlas);
+        void completeRow(Atlas* atlas);
     };
 }
 
