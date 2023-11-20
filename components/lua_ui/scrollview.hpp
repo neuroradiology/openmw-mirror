@@ -17,7 +17,6 @@ namespace LuaUi
     private:
         float mScrollStep;
 
-        WidgetExtension* mCanvas;
         WidgetExtension* mScrollBar;
         WidgetExtension* mScrollUpButton;
         WidgetExtension* mScrollDownButton;

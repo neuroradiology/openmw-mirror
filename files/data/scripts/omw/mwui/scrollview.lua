@@ -74,7 +74,6 @@ return function(templates)
         props = {
             horizontal = false,
             relativeSize = util.vector2(0, 1),
-            -- autoSize = false,
         },
         content = ui.content {
             scrollUp,
@@ -86,8 +85,15 @@ return function(templates)
     }
 
     local scrollViewSlot = {
+        content = ui.content {
+            {
+                type = ui.TYPE.Container,
+                external = {
+                    slot = true,
+                },
+            },
+        },
         external = {
-            slot = true,
             stretch = 1,
             grow = 1,
         },

@@ -4,7 +4,10 @@ namespace LuaUi
 {
     void LuaScrollView::updateTemplate()
     {
+        slot()->widget()->eventMouseWheel -= MyGUI::newDelegate(this, &LuaScrollView::scrollWheel);
         WidgetExtension::updateTemplate();
+        slot()->widget()->eventMouseWheel += MyGUI::newDelegate(this, &LuaScrollView::scrollWheel);
+
         if (mScrollBar)
         {
             mScrollBar->widget()->eventMouseDrag.clear();
@@ -41,10 +44,6 @@ namespace LuaUi
     void LuaScrollView::updateChildren()
     {
         WidgetExtension::updateChildren();
-        mCanvas = findDeep("scrollCanvas");
-        if (!mCanvas)
-            throw std::domain_error("ScrollView widget must have a child with scrollCanvas external");
-        mCanvas->widget()->eventMouseWheel += MyGUI::newDelegate(this, &LuaScrollView::scrollWheel);
     }
 
     void LuaScrollView::scrollGrab(MyGUI::Widget*, int left, int top, MyGUI::MouseButton button)
@@ -112,9 +111,11 @@ namespace LuaUi
 
     float LuaScrollView::currentScrollRatio()
     {
-        MyGUI::IntSize containerSize = mCanvas->getParent()->widget()->getSize();
-        MyGUI::IntSize canvasSize = mCanvas->widget()->getSize();
-        MyGUI::IntPoint canvasPosition = mCanvas->widget()->getPosition();
+        if (slot() == this)
+            return 0.0f;
+        MyGUI::IntSize containerSize = slot()->getParent()->widget()->getSize();
+        MyGUI::IntSize canvasSize = slot()->widget()->getSize();
+        MyGUI::IntPoint canvasPosition = slot()->widget()->getPosition();
          
         float ratio = static_cast<float>(-canvasPosition.top) / (std::max(1, canvasSize.height - containerSize.height));
         return std::clamp(ratio, 0.0f, 1.0f);
@@ -122,12 +123,16 @@ namespace LuaUi
 
     void LuaScrollView::scrollTo(float ratio)
     {
-        MyGUI::IntSize containerSize = mCanvas->getParent()->widget()->getSize();
-        MyGUI::IntSize canvasSize = mCanvas->widget()->getSize();
-        int offset = std::max(0, static_cast<int>(ratio * (canvasSize.height - containerSize.height)));
-        MyGUI::IntPoint canvasPosition = mCanvas->widget()->getPosition();
-        mCanvas->forcePosition({ canvasPosition.left, -offset });
-        mCanvas->updateCoord();
+        int offset = 0;
+        if (slot() != this)
+        {
+            MyGUI::IntSize containerSize = slot()->getParent()->widget()->getSize();
+            MyGUI::IntSize canvasSize = slot()->widget()->getSize();
+            offset = std::max(0, static_cast<int>(ratio * (canvasSize.height - containerSize.height)));
+        }
+        MyGUI::IntPoint canvasPosition = slot()->widget()->getPosition();
+        slot()->forcePosition({ canvasPosition.left, -offset });
+        slot()->updateCoord();
     }
 
     void LuaScrollView::updateScrollbarPosition(float ratio)

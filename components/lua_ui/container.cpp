@@ -29,6 +29,12 @@ namespace LuaUi
             innerSize.width = std::max(innerSize.width, coord.left + coord.width);
             innerSize.height = std::max(innerSize.height, coord.top + coord.height);
         }
+        for (auto w : slotChildren())
+        {
+            MyGUI::IntCoord coord = w->calculateCoord();
+            innerSize.width = std::max(innerSize.width, coord.left + coord.width);
+            innerSize.height = std::max(innerSize.height, coord.top + coord.height);
+        }
         MyGUI::IntSize outerSize = innerSize;
         for (auto w : templateChildren())
         {

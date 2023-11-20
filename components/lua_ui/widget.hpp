@@ -43,6 +43,9 @@ namespace LuaUi
         const std::vector<WidgetExtension*>& templateChildren() { return mTemplateChildren; }
         void setTemplateChildren(const std::vector<WidgetExtension*>&);
 
+        const std::vector<WidgetExtension*>& slotChildren() { return mSlotChildren; }
+        void setSlotChildren(const std::vector<WidgetExtension*>&);
+
         void setCallback(const std::string&, const LuaUtil::Callback&);
         void clearCallbacks();
 
@@ -145,8 +148,11 @@ namespace LuaUi
         // use lua_State* instead of sol::state_view because MyGUI requires a default constructor
         lua_State* mLua;
         MyGUI::Widget* mWidget;
+
         std::vector<WidgetExtension*> mChildren;
         std::vector<WidgetExtension*> mTemplateChildren;
+        std::vector<WidgetExtension*> mSlotChildren;
+
         WidgetExtension* mSlot;
         std::map<std::string, LuaUtil::Callback, std::less<>> mCallbacks;
         sol::table mLayout;

@@ -190,6 +190,7 @@ namespace LuaUi
             attach(mChildren[i]);
         }
         updateChildren();
+        slot()->setSlotChildren(children);
     }
 
     void WidgetExtension::setTemplateChildren(const std::vector<WidgetExtension*>& children)
@@ -203,13 +204,24 @@ namespace LuaUi
         updateTemplate();
     }
 
+    void WidgetExtension::setSlotChildren(const std::vector<WidgetExtension*>& children)
+    {
+        mSlotChildren.resize(children.size());
+        for (size_t i = 0; i < children.size(); ++i)
+            mSlotChildren[i] = children[i];
+        updateCoord();
+    }
+
     void WidgetExtension::updateTemplate()
     {
+        slot()->setSlotChildren({});
+
         WidgetExtension* slot = findDeepInTemplates("slot");
         if (slot == nullptr)
             mSlot = this;
         else
             mSlot = slot->mSlot;
+        mSlot->setSlotChildren(children());
     }
 
     void WidgetExtension::setCallback(const std::string& name, const LuaUtil::Callback& callback)
