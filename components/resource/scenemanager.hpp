@@ -11,6 +11,7 @@
 
 #include "resourcemanager.hpp"
 
+#include <components/resource/atlasbuilder.hpp>
 #include <components/sceneutil/lightmanager.hpp>
 #include <filesystem>
 
@@ -228,6 +229,7 @@ namespace Resource
         bool getSoftParticles() const { return mSoftParticles; }
 
         void setWeatherParticleOcclusion(bool value) { mWeatherParticleOcclusion = value; }
+        void computeAtlas(const std::set<std::string>& models);
 
     private:
         osg::ref_ptr<Shader::ShaderVisitor> createShaderVisitor(const std::string& shaderPrefix = "objects");
@@ -262,6 +264,7 @@ namespace Resource
         osg::Texture::FilterMode mMagFilter;
         int mMaxAnisotropy;
         bool mUnRefImageDataAfterApply;
+        SceneUtil::TextureAtlasBuilder mTab;
 
         osg::ref_ptr<osgUtil::IncrementalCompileOperation> mIncrementalCompileOperation;
 
