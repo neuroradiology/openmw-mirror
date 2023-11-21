@@ -58,6 +58,7 @@ namespace LuaUi
         w->eventMouseButtonReleased += MyGUI::newDelegate(this, &WidgetExtension::mouseRelease);
         w->eventMouseMove += MyGUI::newDelegate(this, &WidgetExtension::mouseMove);
         w->eventMouseDrag += MyGUI::newDelegate(this, &WidgetExtension::mouseDrag);
+        w->eventMouseWheel += MyGUI::newDelegate(this, &WidgetExtension::mouseWheel);
 
         w->eventMouseSetFocus += MyGUI::newDelegate(this, &WidgetExtension::focusGain);
         w->eventMouseLostFocus += MyGUI::newDelegate(this, &WidgetExtension::focusLoss);
@@ -74,6 +75,7 @@ namespace LuaUi
         w->eventMouseButtonReleased.clear();
         w->eventMouseMove.clear();
         w->eventMouseDrag.clear();
+        w->eventMouseWheel.clear();
 
         w->eventMouseSetFocus.clear();
         w->eventMouseLostFocus.clear();
@@ -413,6 +415,11 @@ namespace LuaUi
     void WidgetExtension::mouseRelease(MyGUI::Widget*, int left, int top, MyGUI::MouseButton button)
     {
         propagateEvent("mouseRelease", [left, top, button](auto w) { return w->mouseEvent(left, top, button); });
+    }
+
+    void mouseWHeel(MyGUI::Widget*, int steps)
+    {
+        propagateEvent("mouseWheel", [steps](auto w) { return steps; });
     }
 
     void WidgetExtension::focusGain(MyGUI::Widget*, MyGUI::Widget*)
