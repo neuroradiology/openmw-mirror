@@ -196,7 +196,7 @@ namespace SceneUtil
             if (!(atlas->_sourceList.empty()))
             {
                 std::stringstream ostr;
-                ostr << "atlas_" << activeAtlasList.size() << ".rgb";
+                ostr << "atlas_" << activeAtlasList.size() << ".dds";
                 atlas->_image->setFileName(ostr.str());
                 activeAtlasList.push_back(atlas);
                 atlas->clampToNearestPowerOfTwoSize();
@@ -249,22 +249,12 @@ namespace SceneUtil
             case (GL_COMPRESSED_LUMINANCE_ARB):
             case (GL_COMPRESSED_RGBA_ARB):
             case (GL_COMPRESSED_RGB_ARB):
-            case (GL_COMPRESSED_RGB_S3TC_DXT1_EXT):
-            case (GL_COMPRESSED_RGBA_S3TC_DXT1_EXT):
-            case (GL_COMPRESSED_RGBA_S3TC_DXT3_EXT):
-            case (GL_COMPRESSED_RGBA_S3TC_DXT5_EXT):
                 // can't handle compressed textures inside an atlas
                 return false;
             default:
                 break;
         }
 
-        if ((_image->getPixelSizeInBits() % 8) != 0)
-        {
-            // pixel size not byte aligned so report as not suitable to prevent other atlas code from having problems
-            // with byte boundaries.
-            return false;
-        }
         return true;
     }
 
@@ -458,142 +448,220 @@ namespace SceneUtil
 
             if (atlas == this)
             {
-                OSG_INFO << "Copying image " << source->_image->getFileName() << " to " << source->_x << " ,"
-                         << source->_y << std::endl;
-                OSG_INFO << "        image size " << source->_image->s() << "," << source->_image->t() << std::endl;
-
-                const osg::Image* sourceImage = source->_image.get();
-                osg::Image* atlasImage = atlas->_image.get();
-                // assert(sourceImage->getPacking() == atlasImage->getPacking()); //Test if packings are equals.
-                unsigned int rowSize = sourceImage->getRowSizeInBytes();
-                unsigned int pixelSizeInBits = sourceImage->getPixelSizeInBits();
-                unsigned int pixelSizeInBytes = pixelSizeInBits / 8;
-                unsigned int marginSizeInBytes = pixelSizeInBytes * _margin;
-
-                // assert(atlas->_width  == static_cast<int>(atlasImage->s()));
-                // assert(atlas->_height == static_cast<int>(atlasImage->t()));
-                // assert(source->_x + static_cast<int>(source->_image->s())+_margin <=
-                // static_cast<int>(atlas->_image->s()));        // "+_margin" and not "+2*_margin" because _x already
-                // takes the margin into account assert(source->_y + static_cast<int>(source->_image->t())+_margin <=
-                // static_cast<int>(atlas->_image->t())); assert(source->_x >= _margin); assert(source->_y >= _margin);
-                int x = source->_x;
-                int y = source->_y;
-
-                int t;
-                for (t = 0; t < sourceImage->t(); ++t, ++y)
+                if (source->_image->isCompressed())
                 {
-                    unsigned char* destPtr = atlasImage->data(x, y);
-                    const unsigned char* sourcePtr = sourceImage->data(0, t);
-                    for (unsigned int i = 0; i < rowSize; i++)
+                    OSG_INFO << "Copying image " << source->_image->getFileName() << " to " << source->_x << " ,"
+                             << source->_y << std::endl;
+                    OSG_INFO << "        image size " << source->_image->s() << "," << source->_image->t() << std::endl;
+
+                    const osg::Image* sourceImage = source->_image.get();
+                    osg::Image* atlasImage = atlas->_image.get();
+
+                    auto sizeOfBlock = [&] {
+                        if (_image->getPixelFormat() == GL_COMPRESSED_RGB_S3TC_DXT1_EXT
+                            || _image->getPixelFormat() == GL_COMPRESSED_RGBA_S3TC_DXT1_EXT
+                            || _image->getPixelFormat() == GL_COMPRESSED_SRGB_S3TC_DXT1_EXT
+                            || _image->getPixelFormat() == GL_COMPRESSED_SRGB_ALPHA_S3TC_DXT1_EXT)
+                            return 8;
+                        return 16;
+                    }();
+
+                    int x = source->_x * 4;
+                    int y = source->_y;
+
+                    // we are copying by blocks of 4x4 pixels
+                    for (int sourceY = 0; sourceY < sourceImage->t() / 4; ++sourceY, y += 4)
                     {
-                        *(destPtr++) = *(sourcePtr++);
+                        unsigned char* destPtr = atlasImage->data(x, y);
+                        const unsigned char* sourcePtr = sourceImage->data(0, sourceY * 4);
+                        std::copy(sourcePtr, sourcePtr + sizeOfBlock * sourceImage->s() / 4, destPtr);
+                    }
+
+                    if (!_margin)
+                        continue;
+                    auto margin = std::min(_margin, std::min(sourceImage->t(), sourceImage->s()));
+
+                    // bottom
+                    for (y = 0; y < 4 * margin / 4; y += 4)
+                    {
+                        unsigned char* destPtr = atlasImage->data(x, y + source->_y + sourceImage->t());
+                        const unsigned char* sourcePtr = sourceImage->data(0, y);
+                        std::copy(sourcePtr, sourcePtr + sizeOfBlock * sourceImage->s() / 4, destPtr);
+                    }
+
+                    // top
+                    for (y = -4 * margin / 4; y < 0; y += 4)
+                    {
+                        unsigned char* destPtr = atlasImage->data(x, y + source->_y);
+                        const unsigned char* sourcePtr = sourceImage->data(0, sourceImage->t() + y);
+                        std::copy(sourcePtr, sourcePtr + sizeOfBlock * sourceImage->s() / 4, destPtr);
+                    }
+
+                    // left
+                    {
+                        y = source->_y;
+                        for (int sourceY = 0; sourceY < sourceImage->t() / 4; ++sourceY, y += 4)
+                        {
+                            unsigned char* destPtr = atlasImage->data(x, y) - sizeOfBlock * margin / 4;
+                            const unsigned char* sourcePtr = sourceImage->data(0, sourceY * 4);
+                            sourcePtr = sourcePtr + sizeOfBlock * (sourceImage->s() / 4 - margin / 4);
+                            std::copy(sourcePtr, sourcePtr + sizeOfBlock * margin / 4, destPtr);
+                        }
+                    }
+
+                    // right
+                    {
+                        x = (source->_x * 4 + sourceImage->s() * 4);
+                        y = source->_y;
+                        for (int sourceY = 0; sourceY < sourceImage->t() / 4; ++sourceY, y += 4)
+                        {
+                            unsigned char* destPtr = atlasImage->data(x, y);
+                            const unsigned char* sourcePtr = sourceImage->data(0, sourceY * 4);
+                            std::copy(sourcePtr, sourcePtr + sizeOfBlock * margin / 4, destPtr);
+                        }
                     }
                 }
-
-                // copy top row margin
-                y = source->_y + sourceImage->t();
-                int m;
-                for (m = 0; m < _margin; ++m, ++y)
+                else
                 {
-                    unsigned char* destPtr = atlasImage->data(x, y);
-                    const unsigned char* sourcePtr = sourceImage->data(0, sourceImage->t() - 1);
-                    for (unsigned int i = 0; i < rowSize; i++)
-                    {
-                        *(destPtr++) = *(sourcePtr++);
-                    }
-                }
+                    OSG_INFO << "Copying image " << source->_image->getFileName() << " to " << source->_x << " ,"
+                             << source->_y << std::endl;
+                    OSG_INFO << "        image size " << source->_image->s() << "," << source->_image->t() << std::endl;
 
-                // copy bottom row margin
-                y = source->_y - 1;
-                for (m = 0; m < _margin; ++m, --y)
-                {
-                    unsigned char* destPtr = atlasImage->data(x, y);
-                    const unsigned char* sourcePtr = sourceImage->data(0, 0);
-                    for (unsigned int i = 0; i < rowSize; i++)
-                    {
-                        *(destPtr++) = *(sourcePtr++);
-                    }
-                }
+                    const osg::Image* sourceImage = source->_image.get();
+                    osg::Image* atlasImage = atlas->_image.get();
+                    // assert(sourceImage->getPacking() == atlasImage->getPacking()); //Test if packings are equals.
+                    unsigned int rowSize = sourceImage->getRowSizeInBytes();
+                    unsigned int pixelSizeInBits = sourceImage->getPixelSizeInBits();
+                    unsigned int pixelSizeInBytes = pixelSizeInBits / 8;
+                    unsigned int marginSizeInBytes = pixelSizeInBytes * _margin;
 
-                // copy left column margin
-                y = source->_y;
-                for (t = 0; t < sourceImage->t(); ++t, ++y)
-                {
-                    x = source->_x - 1;
-                    for (m = 0; m < _margin; ++m, --x)
+                    // assert(atlas->_width  == static_cast<int>(atlasImage->s()));
+                    // assert(atlas->_height == static_cast<int>(atlasImage->t()));
+                    // assert(source->_x + static_cast<int>(source->_image->s())+_margin <=
+                    // static_cast<int>(atlas->_image->s()));        // "+_margin" and not "+2*_margin" because _x
+                    // already takes the margin into account assert(source->_y +
+                    // static_cast<int>(source->_image->t())+_margin <= static_cast<int>(atlas->_image->t()));
+                    // assert(source->_x >= _margin);
+                    // assert(source->_y >= _margin);
+                    int x = source->_x;
+                    int y = source->_y;
+
+                    int t;
+                    for (t = 0; t < sourceImage->t(); ++t, ++y)
                     {
                         unsigned char* destPtr = atlasImage->data(x, y);
                         const unsigned char* sourcePtr = sourceImage->data(0, t);
-                        for (unsigned int i = 0; i < pixelSizeInBytes; i++)
+                        for (unsigned int i = 0; i < rowSize; i++)
                         {
                             *(destPtr++) = *(sourcePtr++);
                         }
                     }
-                }
 
-                // copy right column margin
-                y = source->_y;
-                for (t = 0; t < sourceImage->t(); ++t, ++y)
-                {
-                    x = source->_x + sourceImage->s();
-                    for (m = 0; m < _margin; ++m, ++x)
+                    // copy top row margin
+                    y = source->_y + sourceImage->t();
+                    int m;
+                    for (m = 0; m < _margin; ++m, ++y)
                     {
                         unsigned char* destPtr = atlasImage->data(x, y);
-                        const unsigned char* sourcePtr = sourceImage->data(sourceImage->s() - 1, t);
-                        for (unsigned int i = 0; i < pixelSizeInBytes; i++)
+                        const unsigned char* sourcePtr = sourceImage->data(0, sourceImage->t() - 1);
+                        for (unsigned int i = 0; i < rowSize; i++)
                         {
                             *(destPtr++) = *(sourcePtr++);
                         }
                     }
-                }
 
-                // copy top left corner margin
-                y = source->_y + sourceImage->t();
-                for (m = 0; m < _margin; ++m, ++y)
-                {
-                    unsigned char* destPtr = atlasImage->data(source->_x - _margin, y);
-                    unsigned char* sourcePtr = atlasImage->data(source->_x - _margin, y - 1); // copy from row below
-                    for (unsigned int i = 0; i < marginSizeInBytes; i++)
+                    // copy bottom row margin
+                    y = source->_y - 1;
+                    for (m = 0; m < _margin; ++m, --y)
                     {
-                        *(destPtr++) = *(sourcePtr++);
+                        unsigned char* destPtr = atlasImage->data(x, y);
+                        const unsigned char* sourcePtr = sourceImage->data(0, 0);
+                        for (unsigned int i = 0; i < rowSize; i++)
+                        {
+                            *(destPtr++) = *(sourcePtr++);
+                        }
                     }
-                }
 
-                // copy top right corner margin
-                y = source->_y + sourceImage->t();
-                for (m = 0; m < _margin; ++m, ++y)
-                {
-                    unsigned char* destPtr = atlasImage->data(source->_x + sourceImage->s(), y);
-                    unsigned char* sourcePtr
-                        = atlasImage->data(source->_x + sourceImage->s(), y - 1); // copy from row below
-                    for (unsigned int i = 0; i < marginSizeInBytes; i++)
+                    // copy left column margin
+                    y = source->_y;
+                    for (t = 0; t < sourceImage->t(); ++t, ++y)
                     {
-                        *(destPtr++) = *(sourcePtr++);
+                        x = source->_x - 1;
+                        for (m = 0; m < _margin; ++m, --x)
+                        {
+                            unsigned char* destPtr = atlasImage->data(x, y);
+                            const unsigned char* sourcePtr = sourceImage->data(0, t);
+                            for (unsigned int i = 0; i < pixelSizeInBytes; i++)
+                            {
+                                *(destPtr++) = *(sourcePtr++);
+                            }
+                        }
                     }
-                }
 
-                // copy bottom left corner margin
-                y = source->_y - 1;
-                for (m = 0; m < _margin; ++m, --y)
-                {
-                    unsigned char* destPtr = atlasImage->data(source->_x - _margin, y);
-                    unsigned char* sourcePtr = atlasImage->data(source->_x - _margin, y + 1); // copy from row below
-                    for (unsigned int i = 0; i < marginSizeInBytes; i++)
+                    // copy right column margin
+                    y = source->_y;
+                    for (t = 0; t < sourceImage->t(); ++t, ++y)
                     {
-                        *(destPtr++) = *(sourcePtr++);
+                        x = source->_x + sourceImage->s();
+                        for (m = 0; m < _margin; ++m, ++x)
+                        {
+                            unsigned char* destPtr = atlasImage->data(x, y);
+                            const unsigned char* sourcePtr = sourceImage->data(sourceImage->s() - 1, t);
+                            for (unsigned int i = 0; i < pixelSizeInBytes; i++)
+                            {
+                                *(destPtr++) = *(sourcePtr++);
+                            }
+                        }
                     }
-                }
 
-                // copy bottom right corner margin
-                y = source->_y - 1;
-                for (m = 0; m < _margin; ++m, --y)
-                {
-                    unsigned char* destPtr = atlasImage->data(source->_x + sourceImage->s(), y);
-                    unsigned char* sourcePtr
-                        = atlasImage->data(source->_x + sourceImage->s(), y + 1); // copy from row below
-                    for (unsigned int i = 0; i < marginSizeInBytes; i++)
+                    // copy top left corner margin
+                    y = source->_y + sourceImage->t();
+                    for (m = 0; m < _margin; ++m, ++y)
                     {
-                        *(destPtr++) = *(sourcePtr++);
+                        unsigned char* destPtr = atlasImage->data(source->_x - _margin, y);
+                        unsigned char* sourcePtr = atlasImage->data(source->_x - _margin, y - 1); // copy from row below
+                        for (unsigned int i = 0; i < marginSizeInBytes; i++)
+                        {
+                            *(destPtr++) = *(sourcePtr++);
+                        }
+                    }
+
+                    // copy top right corner margin
+                    y = source->_y + sourceImage->t();
+                    for (m = 0; m < _margin; ++m, ++y)
+                    {
+                        unsigned char* destPtr = atlasImage->data(source->_x + sourceImage->s(), y);
+                        unsigned char* sourcePtr
+                            = atlasImage->data(source->_x + sourceImage->s(), y - 1); // copy from row below
+                        for (unsigned int i = 0; i < marginSizeInBytes; i++)
+                        {
+                            *(destPtr++) = *(sourcePtr++);
+                        }
+                    }
+
+                    // copy bottom left corner margin
+                    y = source->_y - 1;
+                    for (m = 0; m < _margin; ++m, --y)
+                    {
+                        unsigned char* destPtr = atlasImage->data(source->_x - _margin, y);
+                        unsigned char* sourcePtr = atlasImage->data(source->_x - _margin, y + 1); // copy from row below
+                        for (unsigned int i = 0; i < marginSizeInBytes; i++)
+                        {
+                            *(destPtr++) = *(sourcePtr++);
+                        }
+                    }
+
+                    // copy bottom right corner margin
+                    y = source->_y - 1;
+                    for (m = 0; m < _margin; ++m, --y)
+                    {
+                        unsigned char* destPtr = atlasImage->data(source->_x + sourceImage->s(), y);
+                        unsigned char* sourcePtr
+                            = atlasImage->data(source->_x + sourceImage->s(), y + 1); // copy from row below
+                        for (unsigned int i = 0; i < marginSizeInBytes; i++)
+                        {
+                            *(destPtr++) = *(sourcePtr++);
+                        }
                     }
                 }
             }
