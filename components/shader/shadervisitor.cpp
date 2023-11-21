@@ -309,6 +309,7 @@ namespace Shader
 
         if (!texAttributes.empty())
         {
+            unsigned int diffuseMapUnit = std::numeric_limits<unsigned int>::max();
             const osg::Texture* diffuseMap = nullptr;
             const osg::Texture* normalMap = nullptr;
             const osg::Texture* specularMap = nullptr;
@@ -361,6 +362,7 @@ namespace Shader
                                     mRequirements.back().mTexStageRequiringTangents = unit;
                                 }
                                 diffuseMap = texture;
+                                diffuseMapUnit = unit;
                             }
                             else if (texName == "specularMap")
                                 specularMap = texture;
@@ -463,6 +465,17 @@ namespace Shader
                     writableStateSet->setTextureAttributeAndModes(unit, specularMapTex, osg::StateAttribute::ON);
                     mRequirements.back().mTextures[unit] = "specularMap";
                     mRequirements.back().mShaderRequired = true;
+                }
+            }
+
+            if (diffuseMap != nullptr)
+            {
+                auto source = mTab.getSourceIndex(diffuseMap->getImage(0));
+                if (source != SceneUtil::TextureAtlasBuilder::npos)
+                {
+                    writableStateSet->addUniform(new osg::Uniform("textureAtlas", true));
+                    writableStateSet->setTextureAttribute(diffuseMapUnit, mTab.getTextureAtlas(source));
+                    mRequirements.back().mSource = source;
                 }
             }
         }
@@ -860,6 +873,21 @@ namespace Shader
         bool useShader = reqs.mShaderRequired || mForceShaders;
         bool generateTangents = reqs.mTexStageRequiringTangents != -1;
         bool changed = false;
+
+        if (reqs.mSource != SceneUtil::TextureAtlasBuilder::npos)
+        {
+            auto posSize = new osg::Vec4Array(sourceGeometry.getVertexArray()->getNumElements());
+            for (unsigned i = 0; i < sourceGeometry.getVertexArray()->getNumElements(); ++i)
+                (*posSize)[i] = mTab.getTexturePosAndSize(reqs.mSource);
+            sourceGeometry.setVertexAttribArray(1, posSize, osg::Array::BIND_PER_VERTEX);
+        }
+        else
+        {
+            auto posSize = new osg::Vec4Array(sourceGeometry.getVertexArray()->getNumElements());
+            for (unsigned i = 0; i < sourceGeometry.getVertexArray()->getNumElements(); ++i)
+                (*posSize)[i] = osg::Vec4(0.f, 0.f, 1.f, 1.f);
+            sourceGeometry.setVertexAttribArray(1, posSize, osg::Array::BIND_PER_VERTEX);
+        }
 
         if (mAllowedToModifyStateSets && (useShader || generateTangents))
         {

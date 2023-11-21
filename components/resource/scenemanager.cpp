@@ -909,6 +909,7 @@ namespace Resource
             loaded->accept(replaceDepthVisitor);
 
             osg::ref_ptr<Shader::ShaderVisitor> shaderVisitor(createShaderVisitor());
+            shaderVisitor->mTab = mTab;
             loaded->accept(*shaderVisitor);
 
             if (canOptimize(normalized))

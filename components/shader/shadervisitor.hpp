@@ -1,6 +1,7 @@
 #ifndef OPENMW_COMPONENTS_SHADERVISITOR_H
 #define OPENMW_COMPONENTS_SHADERVISITOR_H
 
+#include <components/resource/atlasbuilder.hpp>
 #include <osg/NodeVisitor>
 #include <osg/Program>
 
@@ -63,6 +64,8 @@ namespace Shader
         void pushRequirements(osg::Node& node);
         void popRequirements();
 
+        SceneUtil::TextureAtlasBuilder mTab;
+
     private:
         bool mForceShaders;
         bool mAllowedToModifyStateSets;
@@ -94,6 +97,7 @@ namespace Shader
             std::map<int, std::string> mTextures;
 
             bool mShaderRequired;
+            unsigned int mSource = std::numeric_limits<unsigned int>::max();
 
             int mColorMode;
 
