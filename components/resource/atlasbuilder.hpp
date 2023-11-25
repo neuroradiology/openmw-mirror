@@ -24,8 +24,11 @@ namespace SceneUtil
 
         void addSource(const osg::Image* image);
         void buildAtlas();
+        unsigned int getSourceIndex(const osg::Image* image);
         osg::Texture2D* getTextureAtlas(unsigned int i);
         osg::Vec4 getTexturePosAndSize(unsigned int i);
+
+        static const unsigned int npos = std::numeric_limits<unsigned int>::max();
 
     protected:
         int _maximumAtlasWidth;

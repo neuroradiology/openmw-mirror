@@ -207,6 +207,15 @@ namespace SceneUtil
         _atlasList.swap(activeAtlasList);
     }
 
+    unsigned int TextureAtlasBuilder::getSourceIndex(const osg::Image* image)
+    {
+        auto it = std::find_if(
+            _sourceList.begin(), _sourceList.end(), [&](Source* source) { return source->_image == image; });
+        if (it != _sourceList.end())
+            return std::distance(_sourceList.begin(), it);
+        return TextureAtlasBuilder::npos;
+    }
+
     osg::Texture2D* TextureAtlasBuilder::getTextureAtlas(unsigned int i)
     {
         Source* source = _sourceList[i].get();
