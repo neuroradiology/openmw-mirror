@@ -37,12 +37,6 @@ namespace SceneUtil
             _sourceList.push_back(new Source(image));
     }
 
-    void TextureAtlasBuilder::addSource(const osg::Texture2D* texture)
-    {
-        if (!getSource(texture))
-            _sourceList.push_back(new Source(texture));
-    }
-
     void TextureAtlasBuilder::completeRow(unsigned int indexAtlas)
     {
         AtlasList::iterator aitr = _atlasList.begin() + indexAtlas;
@@ -219,13 +213,6 @@ namespace SceneUtil
         _atlasList.swap(activeAtlasList);
     }
 
-    osg::Image* TextureAtlasBuilder::getImageAtlas(unsigned int i)
-    {
-        Source* source = _sourceList[i].get();
-        Atlas* atlas = source ? source->_atlas : 0;
-        return atlas ? atlas->_image.get() : 0;
-    }
-
     osg::Texture2D* TextureAtlasBuilder::getTextureAtlas(unsigned int i)
     {
         Source* source = _sourceList[i].get();
@@ -239,61 +226,11 @@ namespace SceneUtil
         return source ? source->computeTextureMatrix() : osg::Matrix();
     }
 
-    osg::Image* TextureAtlasBuilder::getImageAtlas(const osg::Image* image)
-    {
-        Source* source = getSource(image);
-        Atlas* atlas = source ? source->_atlas : 0;
-        return atlas ? atlas->_image.get() : 0;
-    }
-
-    osg::Texture2D* TextureAtlasBuilder::getTextureAtlas(const osg::Image* image)
-    {
-        Source* source = getSource(image);
-        Atlas* atlas = source ? source->_atlas : 0;
-        return atlas ? atlas->_texture.get() : 0;
-    }
-
-    osg::Matrix TextureAtlasBuilder::getTextureMatrix(const osg::Image* image)
-    {
-        Source* source = getSource(image);
-        return source ? source->computeTextureMatrix() : osg::Matrix();
-    }
-
-    osg::Image* TextureAtlasBuilder::getImageAtlas(const osg::Texture2D* texture)
-    {
-        Source* source = getSource(texture);
-        Atlas* atlas = source ? source->_atlas : 0;
-        return atlas ? atlas->_image.get() : 0;
-    }
-
-    osg::Texture2D* TextureAtlasBuilder::getTextureAtlas(const osg::Texture2D* texture)
-    {
-        Source* source = getSource(texture);
-        Atlas* atlas = source ? source->_atlas : 0;
-        return atlas ? atlas->_texture.get() : 0;
-    }
-
-    osg::Matrix TextureAtlasBuilder::getTextureMatrix(const osg::Texture2D* texture)
-    {
-        Source* source = getSource(texture);
-        return source ? source->computeTextureMatrix() : osg::Matrix();
-    }
-
     TextureAtlasBuilder::Source* TextureAtlasBuilder::getSource(const osg::Image* image)
     {
         for (SourceList::iterator itr = _sourceList.begin(); itr != _sourceList.end(); ++itr)
         {
             if ((*itr)->_image == image)
-                return itr->get();
-        }
-        return 0;
-    }
-
-    TextureAtlasBuilder::Source* TextureAtlasBuilder::getSource(const osg::Texture2D* texture)
-    {
-        for (SourceList::iterator itr = _sourceList.begin(); itr != _sourceList.end(); ++itr)
-        {
-            if ((*itr)->_texture == texture)
                 return itr->get();
         }
         return 0;

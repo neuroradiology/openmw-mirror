@@ -23,24 +23,9 @@ namespace SceneUtil
         int getMargin() const { return _margin; }
 
         void addSource(const osg::Image* image);
-        void addSource(const osg::Texture2D* texture);
-
-        unsigned int getNumSources() const { return _sourceList.size(); }
-        const osg::Image* getSourceImage(unsigned int i) { return _sourceList[i]->_image.get(); }
-        const osg::Texture2D* getSourceTexture(unsigned int i) { return _sourceList[i]->_texture.get(); }
-
         void buildAtlas();
-        osg::Image* getImageAtlas(unsigned int i);
         osg::Texture2D* getTextureAtlas(unsigned int i);
         osg::Matrix getTextureMatrix(unsigned int i);
-
-        osg::Image* getImageAtlas(const osg::Image* image);
-        osg::Texture2D* getTextureAtlas(const osg::Image* image);
-        osg::Matrix getTextureMatrix(const osg::Image* image);
-
-        osg::Image* getImageAtlas(const osg::Texture2D* textue);
-        osg::Texture2D* getTextureAtlas(const osg::Texture2D* texture);
-        osg::Matrix getTextureMatrix(const osg::Texture2D* texture);
 
     protected:
         int _maximumAtlasWidth;
@@ -141,7 +126,6 @@ namespace SceneUtil
         typedef std::vector<osg::ref_ptr<Atlas>> AtlasList;
 
         Source* getSource(const osg::Image* image);
-        Source* getSource(const osg::Texture2D* texture);
 
         SourceList _sourceList;
         AtlasList _atlasList;
