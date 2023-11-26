@@ -29,6 +29,9 @@ set(SHADER_FILES
     lib/material/parallax.glsl
     lib/material/alpha.glsl
     lib/material/alpha.h.glsl
+    lib/atlas/atlas.glsl
+    lib/atlas/atlas_fake.glsl
+    lib/atlas/atlas.h.glsl
     compatibility/ripples_blobber.frag
     compatibility/ripples_simulate.frag
     compatibility/fog.glsl

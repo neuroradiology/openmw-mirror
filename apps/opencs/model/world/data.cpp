@@ -162,6 +162,7 @@ CSMWorld::Data::Data(ToUTF8::FromType encoding, const Files::PathContainer& data
     defines["lightingModel"] = "0";
     defines["reverseZ"] = "0";
     defines["refraction_enabled"] = "0";
+    defines["useTextureAtlas"] = "0";
     for (const auto& define : shadowDefines)
         defines[define.first] = define.second;
     mResourceSystem->getSceneManager()->getShaderManager().setGlobalDefines(defines);

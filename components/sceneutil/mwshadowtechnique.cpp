@@ -31,6 +31,7 @@
 #include <vector>
 
 #include "shadowsbin.hpp"
+#include <components/settings/settings.hpp>
 
 namespace {
 
@@ -927,7 +928,9 @@ void SceneUtil::MWShadowTechnique::setupCastingShader(Shader::ShaderManager & sh
         osg::ref_ptr<osg::Shader> castingFragmentShader = shaderManager.getShader("shadowcasting.frag", { {"alphaFunc", std::to_string(alphaFunc)},
                                                                                     {"alphaToCoverage", "0"},
                                                                                     {"adjustCoverage", "1"},
-                                                                                    {"useGPUShader4", useGPUShader4}});
+                                                                                    {"useGPUShader4", useGPUShader4},
+                    {"useTextureAtlas", Settings::Manager::getBool("use texture atlas", "General") ? "1" : "0"}
+                                                                                  });
         auto& program = _castingPrograms[alphaFunc - GL_NEVER];
         program = shaderManager.createProgram(castingVertexShader, castingFragmentShader);
     }
