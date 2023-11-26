@@ -10,5 +10,7 @@
 #define FUNC_ALWAYS                         519 // 0x0207
 
 float mipmapLevel(vec2 scaleduv);
+float coveragePreservingAlphaScale(vec2 textureSize, vec2 uv);
+vec2 getTextureSize(sampler2D sampler);
 float coveragePreservingAlphaScale(sampler2D diffuseMap, vec2 uv);
 float alphaTest(float alpha, float ref);
