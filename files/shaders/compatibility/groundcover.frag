@@ -41,7 +41,7 @@ varying vec3 passNormal;
 
 #include "shadows_fragment.glsl"
 #include "lib/light/lighting.glsl"
-#include "lib/material/alpha.glsl"
+#include "lib/material/alpha.h.glsl"
 #include "fog.glsl"
 #include "compatibility/normals.glsl"
 

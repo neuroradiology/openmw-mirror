@@ -91,7 +91,7 @@ varying vec4 passTangent;
 
 #include "lib/light/lighting.glsl"
 #include "lib/material/parallax.glsl"
-#include "lib/material/alpha.glsl"
+#include "lib/material/alpha.h.glsl"
 #include "lib/util/distortion.glsl"
 
 #include "fog.glsl"

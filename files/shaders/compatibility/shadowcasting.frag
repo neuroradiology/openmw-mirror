@@ -13,7 +13,7 @@ uniform bool useDiffuseMapForShadowAlpha;
 uniform bool alphaTestShadows;
 uniform float alphaRef;
 
-#include "lib/material/alpha.glsl"
+#include "lib/material/alpha.h.glsl"
 
 void main()
 {

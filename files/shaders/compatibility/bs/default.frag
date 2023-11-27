@@ -43,7 +43,7 @@ uniform bool useTreeAnim;
 uniform float distortionStrength;
 
 #include "lib/light/lighting.glsl"
-#include "lib/material/alpha.glsl"
+#include "lib/material/alpha.h.glsl"
 #include "lib/util/distortion.glsl"
 
 #include "compatibility/vertexcolors.glsl"

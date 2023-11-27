@@ -26,7 +26,7 @@ uniform float far;
 uniform float near;
 uniform float alphaRef;
 
-#include "lib/material/alpha.glsl"
+#include "lib/material/alpha.h.glsl"
 
 #include "compatibility/vertexcolors.glsl"
 #include "compatibility/fog.glsl"
