@@ -468,7 +468,8 @@ namespace Shader
                 }
             }
 
-            if (diffuseMap != nullptr)
+            bool atlasExcluded = false;
+            if (diffuseMap != nullptr && !(node.getUserValue("atlasExcluded", atlasExcluded) && atlasExcluded))
             {
                 auto source = mTab.getSourceIndex(diffuseMap->getImage(0));
                 if (source != SceneUtil::TextureAtlasBuilder::npos)
