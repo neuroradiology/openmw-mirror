@@ -168,7 +168,7 @@ namespace MWPhysics
             else if (!actor.mIsOnGround || actor.mIsOnSlope)
                 velocity = velocity + actor.mInertia;
         }
-        
+
         // Adding scripted velocity. Note, this velocity vector is already in world-space.
         velocity += actor.mScheduledVelocity;
 
