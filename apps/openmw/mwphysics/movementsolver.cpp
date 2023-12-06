@@ -168,8 +168,8 @@ namespace MWPhysics
             else if (!actor.mIsOnGround || actor.mIsOnSlope)
                 velocity = velocity + actor.mInertia;
         }
-
-        // Adding scripted velocity
+        
+        // Adding scripted velocity. Note, this velocity vector is already in world-space.
         velocity += actor.mScheduledVelocity;
 
         // Now that we have the effective movement vector, apply wind forces to it
