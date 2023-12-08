@@ -260,9 +260,6 @@ namespace
                     return;
 
                 auto& [actor, frameDataRef] = sim;
-                auto& frameData = frameDataRef.get();
-
-                // frameData.mScheduledVelocity = mVelocity;
             }
             void operator()(const LockedProjectileSimulation& sim) const {}
         };
