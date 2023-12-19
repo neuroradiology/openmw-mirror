@@ -16,6 +16,8 @@
 #include "../mwworld/scene.hpp"
 #include "../mwworld/worldmodel.hpp"
 
+#include "../mwphysics/actor.hpp"
+#include "../mwphysics/physicssystem.hpp"
 #include "../mwrender/renderingmanager.hpp"
 
 #include "../mwmechanics/creaturestats.hpp"
@@ -250,6 +252,60 @@ namespace MWLua
                     = MWBase::Environment::get().getWorld()->getRenderingManager();
                 osg::BoundingBox bb = renderingManager->getCullSafeBoundingBox(o.ptr());
                 return LuaUtil::Box{ bb.center(), bb._max - bb.center() };
+            };
+
+            objectT["setActorWorldVelocity"] = [](const ObjectT& obj, const osg::Vec3f& velocity) {
+                if (std::is_same_v<ObjectT, LObject> && !dynamic_cast<const SelfObject*>(&obj))
+                    throw std::runtime_error("Local scripts can only move a self actor");
+
+                MWBase::Environment::get().getWorld()->getPhysicsSystem()->setActorVelocity(obj.ptr(), velocity);
+            };
+
+            objectT["setActorFlying"] = [](const ObjectT& obj, bool flying) {
+                if (std::is_same_v<ObjectT, LObject> && !dynamic_cast<const SelfObject*>(&obj))
+                    throw std::runtime_error("Local scripts can only move a self actor");
+
+                auto actor = MWBase::Environment::get().getWorld()->getPhysicsSystem()->getActor(obj.ptr());
+
+                if (!actor)
+                    return;
+
+                actor->mIsFlyingOverride = flying;
+            };
+
+            objectT["setActorCollisionParams"] = [](const ObjectT& obj, const sol::object& moveParamsObj) {
+                if (std::is_same_v<ObjectT, LObject> && !dynamic_cast<const SelfObject*>(&obj))
+                    throw std::runtime_error("Local scripts can only move a self actor");
+                sol::table t = LuaUtil::cast<sol::table>(moveParamsObj);
+
+                auto actor = MWBase::Environment::get().getWorld()->getPhysicsSystem()->getActor(obj.ptr());
+
+                if (!actor)
+                    return;
+
+                if (t["isAffectedByStorm"] != sol::nil)
+                    actor->mIsAffectedByStorm = ((sol::object)t["isAffectedByStorm"]).as<bool>();
+
+                if (t["maxWalkableSlope"] != sol::nil)
+                    actor->mMaxWalkableSlope = ((sol::object)t["maxWalkableSlope"]).as<float>();
+
+                if (t["stepSizeDown"] != sol::nil)
+                    actor->mStepSizeDown = ((sol::object)t["stepSizeDown"]).as<float>();
+
+                if (t["stepSizeUp"] != sol::nil)
+                    actor->mStepSizeUp = ((sol::object)t["stepSizeUp"]).as<float>();
+            };
+
+            objectT["resetActorCollisionParams"] = [](const ObjectT& obj) {
+                if (std::is_same_v<ObjectT, LObject> && !dynamic_cast<const SelfObject*>(&obj))
+                    throw std::runtime_error("Local scripts can only move a self actor");
+
+                auto actor = MWBase::Environment::get().getWorld()->getPhysicsSystem()->getActor(obj.ptr());
+
+                if (!actor)
+                    return;
+
+                actor->resetCollisionParams();
             };
 
             objectT["type"] = sol::readonly_property(

@@ -27,9 +27,9 @@ namespace MWPhysics
     }
 
     template <class Vec3>
-    static bool isWalkableSlope(const Vec3& normal)
+    static bool isWalkableSlope(const Vec3& normal, float maxWalkableSlope)
     {
-        static const float sMaxSlopeCos = std::cos(osg::DegreesToRadians(Constants::sMaxSlope));
+        static const float sMaxSlopeCos = std::cos(osg::DegreesToRadians(maxWalkableSlope));
         return (normal.z() > sMaxSlopeCos);
     }
 

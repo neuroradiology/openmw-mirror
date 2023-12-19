@@ -62,6 +62,7 @@ namespace MWPhysics
 {
     class RayCastingResult;
     class RayCastingInterface;
+    class PhysicsSystem;
 }
 
 namespace MWRender
@@ -588,6 +589,7 @@ namespace MWBase
         virtual Misc::Rng::Generator& getPrng() = 0;
 
         virtual MWRender::RenderingManager* getRenderingManager() = 0;
+        virtual MWPhysics::PhysicsSystem* getPhysicsSystem() = 0;
 
         virtual MWRender::PostProcessor* getPostProcessor() = 0;
 

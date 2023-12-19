@@ -7,6 +7,7 @@
 #include "ptrholder.hpp"
 
 #include <components/detournavigator/collisionshapetype.hpp>
+#include <components/misc/constants.hpp>
 
 #include <osg/Quat>
 #include <osg/Vec3f>
@@ -19,6 +20,14 @@ namespace Resource
 {
     struct BulletShape;
 }
+
+struct ActorMoveParams
+{
+    bool mIsAffectedByStorm = false;
+    float mMaxWalkableSlope = 0.0f;
+    float mStepSizeUp = 0.0f;
+    float mStepSizeDown = 0.0f;
+};
 
 namespace MWPhysics
 {
@@ -34,6 +43,22 @@ namespace MWPhysics
         Actor(const Actor&) = delete;
 
         Actor& operator=(const Actor&) = delete;
+
+        bool mIsFlyingOverride = false;
+
+        // Need a way to reset these to their default values
+        bool mIsAffectedByStorm = true;
+        float mMaxWalkableSlope = Constants::sMaxSlope;
+        float mStepSizeUp = Constants::sStepSizeUp;
+        float mStepSizeDown = Constants::sStepSizeDown;
+
+        void resetCollisionParams()
+        {
+            mIsAffectedByStorm = true;
+            mMaxWalkableSlope = Constants::sMaxSlope;
+            mStepSizeUp = Constants::sStepSizeUp;
+            mStepSizeDown = Constants::sStepSizeDown;
+        }
 
         /**
          * Sets the collisionMode for this actor. If disabled, the actor can fly and clip geometry.
@@ -183,6 +208,7 @@ namespace MWPhysics
         osg::Vec3f mLastStuckPosition;
 
         osg::Vec3f mForce;
+
         bool mOnGround;
         bool mOnSlope;
         bool mInternalCollisionMode;

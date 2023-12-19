@@ -8,14 +8,15 @@
 #include "collisiontype.hpp"
 #include "constants.hpp"
 #include "movementsolver.hpp"
+#include "physicssystem.hpp"
 
 namespace MWPhysics
 {
-    static bool canStepDown(const ActorTracer& stepper)
+    static bool canStepDown(const ActorTracer& stepper, const MWPhysics::ActorFrameData& frameData)
     {
         if (!stepper.mHitObject)
             return false;
-        static const float sMaxSlopeCos = std::cos(osg::DegreesToRadians(Constants::sMaxSlope));
+        static const float sMaxSlopeCos = std::cos(osg::DegreesToRadians(frameData.mMaxWalkableSlope));
         if (stepper.mPlaneNormal.z() <= sMaxSlopeCos)
             return false;
 
@@ -28,8 +29,8 @@ namespace MWPhysics
     {
     }
 
-    bool Stepper::step(
-        osg::Vec3f& position, osg::Vec3f& velocity, float& remainingTime, const bool& onGround, bool firstIteration)
+    bool Stepper::step(osg::Vec3f& position, osg::Vec3f& velocity, const MWPhysics::ActorFrameData& frameData,
+        float& remainingTime, const bool& onGround, bool firstIteration)
     {
         if (velocity.x() == 0.0 && velocity.y() == 0.0)
             return false;
@@ -39,13 +40,13 @@ namespace MWPhysics
         // just prevent stepping on insane geometry.
 
         mUpStepper.doTrace(
-            mColObj, position, position + osg::Vec3f(0.0f, 0.0f, Constants::sStepSizeUp), mColWorld, onGround);
+            mColObj, position, position + osg::Vec3f(0.0f, 0.0f, frameData.mStepSizeUp), mColWorld, onGround);
 
         float upDistance = 0;
         if (!mUpStepper.mHitObject)
-            upDistance = Constants::sStepSizeUp;
-        else if (mUpStepper.mFraction * Constants::sStepSizeUp > sCollisionMargin)
-            upDistance = mUpStepper.mFraction * Constants::sStepSizeUp - sCollisionMargin;
+            upDistance = frameData.mStepSizeUp;
+        else if (mUpStepper.mFraction * frameData.mStepSizeUp > sCollisionMargin)
+            upDistance = mUpStepper.mFraction * frameData.mStepSizeUp - sCollisionMargin;
         else
         {
             return false;
@@ -82,9 +83,9 @@ namespace MWPhysics
             }
             else if (attempt == 3)
             {
-                if (upDistance > Constants::sStepSizeUp)
+                if (upDistance > frameData.mStepSizeUp)
                 {
-                    upDistance = Constants::sStepSizeUp;
+                    upDistance = frameData.mStepSizeUp;
                     tracerPos = position + osg::Vec3f(0.0f, 0.0f, upDistance);
                 }
                 moveDistance = sMinStep2;
@@ -121,7 +122,7 @@ namespace MWPhysics
             if (attempt > 2) // do not allow stepping down below original height for attempt 3
                 downStepSize = upDistance;
             else
-                downStepSize = moveDistance + upDistance + sStepSizeDown;
+                downStepSize = moveDistance + upDistance + frameData.mStepSizeDown;
             mDownStepper.doTrace(
                 mColObj, tracerDest, tracerDest + osg::Vec3f(0.0f, 0.0f, -downStepSize), mColWorld, onGround);
 
@@ -131,7 +132,7 @@ namespace MWPhysics
             // mages) The old code worked around this by trying to do mTracer again with a fixed distance of sMinStep
             // (10.0) but it caused all sorts of other problems. Switched back to cylinders to avoid that and similer
             // problems.
-            if (canStepDown(mDownStepper))
+            if (canStepDown(mDownStepper, frameData))
             {
                 break;
             }
@@ -169,7 +170,7 @@ namespace MWPhysics
         if (mTracer.mHitObject)
         {
             auto planeNormal = mTracer.mPlaneNormal;
-            if (onGround && !isWalkableSlope(planeNormal) && planeNormal.z() != 0)
+            if (onGround && !isWalkableSlope(planeNormal, frameData.mMaxWalkableSlope) && planeNormal.z() != 0)
             {
                 planeNormal.z() = 0;
                 planeNormal.normalize();

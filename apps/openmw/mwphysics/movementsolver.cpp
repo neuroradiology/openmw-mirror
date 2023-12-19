@@ -4,6 +4,7 @@
 #include <BulletCollision/CollisionDispatch/btCollisionWorld.h>
 #include <BulletCollision/CollisionShapes/btConvexShape.h>
 
+#include <components/debug/debuglog.hpp>
 #include <components/esm3/loadgmst.hpp>
 #include <components/misc/convert.hpp>
 
@@ -108,13 +109,13 @@ namespace MWPhysics
 
         if (resultCallback1.hasHit()
             && ((Misc::Convert::toOsg(resultCallback1.m_hitPointWorld) - tracer.mEndPos + offset).length2() > 35 * 35
-                || !isWalkableSlope(tracer.mPlaneNormal)))
+                || !isWalkableSlope(tracer.mPlaneNormal, Constants::sMaxSlope)))
         {
-            actor->setOnSlope(!isWalkableSlope(resultCallback1.m_hitNormalWorld));
+            actor->setOnSlope(!isWalkableSlope(resultCallback1.m_hitNormalWorld, Constants::sMaxSlope));
             return Misc::Convert::toOsg(resultCallback1.m_hitPointWorld) + osg::Vec3f(0.f, 0.f, sGroundOffset);
         }
 
-        actor->setOnSlope(!isWalkableSlope(tracer.mPlaneNormal));
+        actor->setOnSlope(!isWalkableSlope(tracer.mPlaneNormal, Constants::sMaxSlope));
 
         return tracer.mEndPos - offset + osg::Vec3f(0.f, 0.f, sGroundOffset);
     }
@@ -122,8 +123,7 @@ namespace MWPhysics
     void MovementSolver::move(
         ActorFrameData& actor, float time, const btCollisionWorld* collisionWorld, const WorldFrameData& worldData)
     {
-        // Reset per-frame data
-        actor.mWalkingOnWater = false;
+
         // Anything to collide with?
         if (actor.mSkipCollisionDetection)
         {
@@ -169,8 +169,11 @@ namespace MWPhysics
                 velocity = velocity + actor.mInertia;
         }
 
+        // Adding scripted velocity. Note, this velocity vector is already in world-space.
+        velocity += actor.mScheduledVelocity;
+
         // Now that we have the effective movement vector, apply wind forces to it
-        if (worldData.mIsInStorm && velocity.length() > 0)
+        if (actor.mIsAffectedByStorm && worldData.mIsInStorm && velocity.length() > 0)
         {
             osg::Vec3f stormDirection = worldData.mStormDirection;
             float angleDegrees = osg::RadiansToDegrees(
@@ -237,17 +240,18 @@ namespace MWPhysics
             }
 
             bool seenGround = !actor.mFlying && !underwater
-                && ((actor.mIsOnGround && !actor.mIsOnSlope) || isWalkableSlope(tracer.mPlaneNormal));
+                && ((actor.mIsOnGround && !actor.mIsOnSlope)
+                    || isWalkableSlope(tracer.mPlaneNormal, actor.mMaxWalkableSlope));
 
             // We hit something. Check if we can step up.
             float hitHeight = tracer.mHitPoint.z() - tracer.mEndPos.z() + actor.mHalfExtentsZ;
             osg::Vec3f oldPosition = newPosition;
             bool usedStepLogic = false;
-            if (hitHeight < Constants::sStepSizeUp && !isActor(tracer.mHitObject))
+            if (hitHeight < actor.mStepSizeUp && !isActor(tracer.mHitObject))
             {
                 // Try to step up onto it.
                 // NOTE: this modifies newPosition and velocity on its own if successful
-                usedStepLogic = stepper.step(newPosition, velocity, remainingTime, seenGround, iterations == 0);
+                usedStepLogic = stepper.step(newPosition, velocity, actor, remainingTime, seenGround, iterations == 0);
             }
             if (usedStepLogic)
             {
@@ -269,7 +273,7 @@ namespace MWPhysics
                 // pretend that its collision normal is pointing horizontally
                 // (fixes snagging on slightly downward-facing walls, and crawling up the bases of very steep walls
                 // because of the collision margin)
-                if (seenGround && !isWalkableSlope(planeNormal) && planeNormal.z() != 0)
+                if (seenGround && !isWalkableSlope(planeNormal, actor.mMaxWalkableSlope) && planeNormal.z() != 0)
                 {
                     planeNormal.z() = 0;
                     planeNormal.normalize();
@@ -355,7 +359,8 @@ namespace MWPhysics
                 // usedSeamLogic) and doing so would actually break air control in some situations where vanilla allows
                 // air control. Vanilla actually allows you to slide up slopes as long as you're in the "walking"
                 // animation, which can be true even in the air, so allowing this for seams isn't a compatibility break.
-                if (newPosition.z() >= swimlevel && !actor.mFlying && !isWalkableSlope(planeNormal) && !usedSeamLogic)
+                if (newPosition.z() >= swimlevel && !actor.mFlying
+                    && !isWalkableSlope(planeNormal, actor.mMaxWalkableSlope) && !usedSeamLogic)
                     newVelocity.z() = std::min(newVelocity.z(), velocity.z());
 
                 numTimesSlid += 1;
@@ -370,7 +375,7 @@ namespace MWPhysics
         if (forceGroundTest || (actor.mInertia.z() <= 0.f && newPosition.z() >= swimlevel))
         {
             osg::Vec3f from = newPosition;
-            auto dropDistance = 2 * sGroundOffset + (actor.mIsOnGround ? sStepSizeDown : 0);
+            auto dropDistance = 2 * sGroundOffset + (actor.mIsOnGround ? actor.mStepSizeDown : 0);
             osg::Vec3f to = newPosition - osg::Vec3f(0, 0, dropDistance);
             tracer.doTrace(actor.mCollisionObject, from, to, collisionWorld, actor.mIsOnGround);
             if (tracer.mFraction < 1.0f)
@@ -378,7 +383,7 @@ namespace MWPhysics
                 if (!isActor(tracer.mHitObject))
                 {
                     isOnGround = true;
-                    isOnSlope = !isWalkableSlope(tracer.mPlaneNormal);
+                    isOnSlope = !isWalkableSlope(tracer.mPlaneNormal, actor.mMaxWalkableSlope);
                     actor.mStandingOn = tracer.mHitObject;
 
                     if (actor.mStandingOn->getBroadphaseHandle()->m_collisionFilterGroup == CollisionType_Water)
@@ -399,7 +404,7 @@ namespace MWPhysics
                 else
                 {
                     // Vanilla allows actors to float on top of other actors. Do not push them off.
-                    if (!actor.mFlying && isWalkableSlope(tracer.mPlaneNormal)
+                    if (!actor.mFlying && isWalkableSlope(tracer.mPlaneNormal, actor.mMaxWalkableSlope)
                         && tracer.mEndPos.z() + sGroundOffset <= newPosition.z())
                         newPosition.z() = tracer.mEndPos.z() + sGroundOffset;
 

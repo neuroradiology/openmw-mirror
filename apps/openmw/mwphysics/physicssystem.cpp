@@ -557,6 +557,24 @@ namespace MWPhysics
         }
     }
 
+    void PhysicsSystem::setActorVelocity(const MWWorld::Ptr& ptr, osg::Vec3f velocity)
+    {
+        auto foundActor = mActors.find(ptr.mRef);
+        if (foundActor != mActors.end())
+        {
+            foundActor->second->setScheduledVelocity(velocity);
+        };
+    }
+
+    void PhysicsSystem::setActorFlying(const MWWorld::Ptr& ptr, bool flying)
+    {
+        auto foundActor = mActors.find(ptr.mRef);
+        if (foundActor != mActors.end())
+        {
+            foundActor->second->mIsFlyingOverride = flying;
+        };
+    }
+
     void PhysicsSystem::addActor(const MWWorld::Ptr& ptr, const std::string& mesh)
     {
         std::string animationMesh = Misc::ResourceHelpers::correctActorModelPath(mesh, mResourceSystem->getVFS());
@@ -907,7 +925,12 @@ namespace MWPhysics
                         ->mValue.getFloat()))
         , mSlowFall(slowFall)
         , mRotation()
-        , mMovement(actor.velocity())
+        , mMovement(actor.consumeVelocity())
+        , mScheduledVelocity(actor.consumeScheduledVelocity())
+        , mIsAffectedByStorm(actor.mIsAffectedByStorm)
+        , mStepSizeUp(actor.mStepSizeUp)
+        , mStepSizeDown(actor.mStepSizeDown)
+        , mMaxWalkableSlope(actor.mMaxWalkableSlope)
         , mWaterlevel(waterlevel)
         , mHalfExtentsZ(actor.getHalfExtents().z())
         , mOldHeight(0)
@@ -922,7 +945,7 @@ namespace MWPhysics
 
     ProjectileFrameData::ProjectileFrameData(Projectile& projectile)
         : mPosition(projectile.getPosition())
-        , mMovement(projectile.velocity())
+        , mMovement(projectile.consumeVelocity())
         , mCaster(projectile.getCasterCollisionObject())
         , mCollisionObject(projectile.getCollisionObject())
         , mProjectile(&projectile)
