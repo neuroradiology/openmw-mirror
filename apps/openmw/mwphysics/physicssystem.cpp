@@ -573,7 +573,8 @@ namespace MWPhysics
         auto foundActor = mActors.find(ptr.mRef);
         if (foundActor != mActors.end())
         {
-            foundActor->second->setScheduledInertia(inertia);
+            // foundActor->second->setScheduledInertia(inertia);
+            foundActor->second->setInertialForce(inertia);
         };
     }
 

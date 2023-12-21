@@ -190,6 +190,8 @@ namespace
                 frameData.mOldHeight = frameData.mPosition.z();
                 const auto rotation = actor->getPtr().getRefData().getPosition().asRotationVec3();
                 frameData.mRotation = osg::Vec2f(rotation.x(), rotation.z());
+                // TO CHECK: A lot of actor properties are assigned to frameData in the frameData constructor in
+                // physicssystem.cpp, why are these properties assigned here instead?
                 frameData.mInertia = actor->getInertialForce();
                 frameData.mStuckFrames = actor->getStuckFrames();
                 frameData.mLastStuckPosition = actor->getLastStuckPosition();
@@ -556,6 +558,9 @@ namespace MWPhysics
         auto [numSteps, newDelta] = calculateStepConfig(timeAccum);
         timeAccum -= numSteps * newDelta;
 
+        // run lua onPhysicsUpdate
+        MWBase::Environment::get().getLuaManager()->physicsUpdated(newDelta);
+
         // init
         const Visitors::InitPosition vis{ mCollisionWorld };
         for (auto& sim : simulations)
@@ -571,9 +576,6 @@ namespace MWPhysics
         mNumJobs = mSimulations->size();
         mNextLOS.store(0, std::memory_order_relaxed);
         mNextJob.store(0, std::memory_order_release);
-
-        // run lua onPhysicsUpdate
-        MWBase::Environment::get().getLuaManager()->physicsUpdated(newDelta);
 
         if (mAdvanceSimulation)
             mWorldFrameData = std::make_unique<WorldFrameData>();
