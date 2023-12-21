@@ -177,6 +177,18 @@ namespace MWLua
         }
     }
 
+    void LuaManager::physicsUpdated(float frameDuration)
+    {
+        MWWorld::DateTimeManager& timeManager = *MWBase::Environment::get().getWorld()->getTimeManager();
+        // Run engine handlers
+        if (!timeManager.isPaused())
+        {
+            float frameDuration = MWBase::Environment::get().getFrameDuration();
+            for (LocalScripts* scripts : mActiveLocalScripts)
+                scripts->physicsUpdate(frameDuration);
+        }
+    }
+
     void LuaManager::objectTeleported(const MWWorld::Ptr& ptr)
     {
         if (ptr == mPlayer)

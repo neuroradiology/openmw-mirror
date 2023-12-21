@@ -102,6 +102,8 @@ namespace LuaUtil
         // Handlers are called in the same order as scripts were added.
         void update(float dt) { callEngineHandlers(mUpdateHandlers, dt); }
 
+        void physicsUpdate(float dt) { callEngineHandlers(mPhysicsUpdateHandlers, dt); }
+
         // Calls event handlers `eventName` (if present) for every script.
         // If several scripts register handlers for `eventName`, they are called in reverse order.
         // If some handler returns `false`, all remaining handlers are ignored. Any other return value
@@ -257,6 +259,7 @@ namespace LuaUtil
         sol::table mPublicInterfaces;
 
         EngineHandlerList mUpdateHandlers{ "onUpdate" };
+        EngineHandlerList mPhysicsUpdateHandlers{ "onPhysicsUpdate" };
         std::map<std::string_view, EngineHandlerList*> mEngineHandlers;
         std::map<std::string, EventHandlerList, std::less<>> mEventHandlers;
 

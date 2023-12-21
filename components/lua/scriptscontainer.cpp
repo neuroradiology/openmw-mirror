@@ -23,7 +23,7 @@ namespace LuaUtil
         , mThis(std::make_shared<ScriptsContainer*>(this))
     {
         sInstanceCount++;
-        registerEngineHandlers({ &mUpdateHandlers });
+        registerEngineHandlers({ &mUpdateHandlers, &mPhysicsUpdateHandlers });
         mPublicInterfaces = sol::table(lua->sol(), sol::create);
         addPackage("openmw.interfaces", mPublicInterfaces);
     }

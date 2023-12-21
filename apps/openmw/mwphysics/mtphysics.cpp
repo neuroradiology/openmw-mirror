@@ -29,6 +29,8 @@
 #include "../mwbase/environment.hpp"
 #include "../mwbase/world.hpp"
 
+#include "../mwlua/luamanagerimp.hpp"
+
 #include "actor.hpp"
 #include "contacttestwrapper.h"
 #include "movementsolver.hpp"
@@ -569,6 +571,9 @@ namespace MWPhysics
         mNumJobs = mSimulations->size();
         mNextLOS.store(0, std::memory_order_relaxed);
         mNextJob.store(0, std::memory_order_release);
+
+        // run lua onPhysicsUpdate
+        MWBase::Environment::get().getLuaManager()->physicsUpdated(newDelta);
 
         if (mAdvanceSimulation)
             mWorldFrameData = std::make_unique<WorldFrameData>();
