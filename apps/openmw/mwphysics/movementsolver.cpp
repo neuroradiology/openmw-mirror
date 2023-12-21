@@ -146,6 +146,12 @@ namespace MWPhysics
 
         osg::Vec3f velocity;
 
+        // Overriding with scripted inertia, if any
+        if (actor.mScheduledInertia)
+        {
+            actor.mInertia = actor.mScheduledInertia.value();
+        }
+
         // Dead and paralyzed actors underwater will float to the surface,
         // if the CharacterController tells us to do so
         if (actor.mMovement.z() > 0 && actor.mInert && actor.mPosition.z() < swimlevel)
@@ -164,13 +170,17 @@ namespace MWPhysics
 
             if ((velocity.z() > 0.f && actor.mIsOnGround && !actor.mIsOnSlope)
                 || (velocity.z() > 0.f && velocity.z() + actor.mInertia.z() <= -velocity.z() && actor.mIsOnSlope))
+                // Jumping inertia?
                 actor.mInertia = velocity;
             else if (!actor.mIsOnGround || actor.mIsOnSlope)
                 velocity = velocity + actor.mInertia;
         }
 
-        // Adding scripted velocity. Note, this velocity vector is already in world-space.
-        velocity += actor.mScheduledVelocity;
+        // Overriding with scripted velocity, if any
+        if (actor.mScheduledVelocity)
+        {
+            velocity = actor.mScheduledVelocity.value();
+        }
 
         // Now that we have the effective movement vector, apply wind forces to it
         if (actor.mIsAffectedByStorm && worldData.mIsInStorm && velocity.length() > 0)

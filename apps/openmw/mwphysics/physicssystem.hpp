@@ -82,7 +82,8 @@ namespace MWPhysics
         ActorFrameData(Actor& actor, bool inert, bool waterCollision, float slowFall, float waterlevel);
         osg::Vec3f mPosition;
         osg::Vec3f mInertia;
-        osg::Vec3f mScheduledVelocity;
+        std::optional<osg::Vec3d> mScheduledVelocity;
+        std::optional<osg::Vec3d> mScheduledInertia;
         const bool mIsAffectedByStorm;
         const float mStepSizeUp;
         const float mStepSizeDown;
@@ -190,6 +191,8 @@ namespace MWPhysics
         void updatePosition(const MWWorld::Ptr& ptr);
 
         void setActorVelocity(const MWWorld::Ptr& ptr, osg::Vec3f velocity);
+
+        void setActorInertia(const MWWorld::Ptr& ptr, osg::Vec3f inertia);
 
         void setActorFlying(const MWWorld::Ptr& ptr, bool flying);
 

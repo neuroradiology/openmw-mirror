@@ -48,11 +48,11 @@ namespace MWPhysics
 
         osg::Vec3d getPosition() const { return mPosition; }
 
-        osg::Vec3d getScheduledVelocity() const { return mScheduledVelocity; }
-
-        osg::Vec3d consumeScheduledVelocity() { return std::exchange(mScheduledVelocity, osg::Vec3f()); }
+        std::optional<osg::Vec3d> consumeScheduledVelocity() { return std::exchange(mScheduledVelocity, std::nullopt); }
+        std::optional<osg::Vec3d> consumeScheduledInertia() { return std::exchange(mScheduledInertia, std::nullopt); }
 
         void setScheduledVelocity(const osg::Vec3f& vel) { mScheduledVelocity = vel; }
+        void setScheduledInertia(const osg::Vec3f& vel) { mScheduledInertia = vel; }
 
         osg::Vec3d getPreviousPosition() const { return mPreviousPosition; }
 
@@ -60,7 +60,8 @@ namespace MWPhysics
         MWWorld::Ptr mPtr;
         std::unique_ptr<btCollisionObject> mCollisionObject;
         osg::Vec3f mVelocity;
-        osg::Vec3f mScheduledVelocity;
+        std::optional<osg::Vec3d> mScheduledVelocity;
+        std::optional<osg::Vec3d> mScheduledInertia;
         osg::Vec3f mSimulationPosition;
         osg::Vec3d mPosition;
         osg::Vec3d mPreviousPosition;

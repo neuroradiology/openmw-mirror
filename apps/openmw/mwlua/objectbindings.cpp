@@ -257,8 +257,16 @@ namespace MWLua
             objectT["setActorWorldVelocity"] = [](const ObjectT& obj, const osg::Vec3f& velocity) {
                 if (std::is_same_v<ObjectT, LObject> && !dynamic_cast<const SelfObject*>(&obj))
                     throw std::runtime_error("Local scripts can only move a self actor");
-
+                // Note: this will completely override current frame's actor velocity
                 MWBase::Environment::get().getWorld()->getPhysicsSystem()->setActorVelocity(obj.ptr(), velocity);
+            };
+
+            objectT["setActorLocalInertia"] = [](const ObjectT& obj, const osg::Vec3f& inertia) {
+                if (std::is_same_v<ObjectT, LObject> && !dynamic_cast<const SelfObject*>(&obj))
+                    throw std::runtime_error("Local scripts can only move a self actor");
+                // Note: actor inertia is a persistent state value, this will override it, it's modders responsibility
+                // to restore the old value, if necessary
+                MWBase::Environment::get().getWorld()->getPhysicsSystem()->setActorInertia(obj.ptr(), inertia);
             };
 
             objectT["setActorFlying"] = [](const ObjectT& obj, bool flying) {

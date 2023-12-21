@@ -566,6 +566,17 @@ namespace MWPhysics
         };
     }
 
+    void PhysicsSystem::setActorInertia(const MWWorld::Ptr& ptr, osg::Vec3f inertia)
+    {
+        // TO DO: Figure a way to also make an inertia getter. Currently inertia is stored inside ActorFrameData inside
+        // ActorSimulation which is an awfull PITA to access
+        auto foundActor = mActors.find(ptr.mRef);
+        if (foundActor != mActors.end())
+        {
+            foundActor->second->setScheduledInertia(inertia);
+        };
+    }
+
     void PhysicsSystem::setActorFlying(const MWWorld::Ptr& ptr, bool flying)
     {
         auto foundActor = mActors.find(ptr.mRef);
@@ -927,6 +938,7 @@ namespace MWPhysics
         , mRotation()
         , mMovement(actor.consumeVelocity())
         , mScheduledVelocity(actor.consumeScheduledVelocity())
+        , mScheduledInertia(actor.consumeScheduledInertia())
         , mIsAffectedByStorm(actor.mIsAffectedByStorm)
         , mStepSizeUp(actor.mStepSizeUp)
         , mStepSizeDown(actor.mStepSizeDown)
