@@ -3081,6 +3081,11 @@ namespace MWWorld
         mProjectileManager->launchMagicBolt(spellId, caster, fallbackDirection, item);
     }
 
+    void World::launchLuaProjectile(const MWWorld::LuaProjectileSpecification& spec)
+    {
+        mProjectileManager->launchLuaProjectile(spec);
+    }
+
     void World::updateProjectilesCasters()
     {
         mProjectileManager->updateCasters();

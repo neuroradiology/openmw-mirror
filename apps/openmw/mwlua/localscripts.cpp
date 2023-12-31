@@ -1,8 +1,13 @@
 #include "localscripts.hpp"
 
 #include <components/esm3/loadcell.hpp>
+#include <components/esm3/loadmgef.hpp>
+#include <components/esm3/loadskil.hpp>
+#include <components/esm3/loadstat.hpp>
 #include <components/esm3/loadweap.hpp>
+#include <components/misc/resourcehelpers.hpp>
 #include <components/misc/strings/lower.hpp>
+#include <components/resource/resourcesystem.hpp>
 
 #include "../mwbase/environment.hpp"
 #include "../mwbase/mechanicsmanager.hpp"
@@ -15,11 +20,17 @@
 #include "../mwmechanics/aitravel.hpp"
 #include "../mwmechanics/aiwander.hpp"
 #include "../mwmechanics/attacktype.hpp"
+#include "../mwmechanics/character.hpp"
 #include "../mwmechanics/creaturestats.hpp"
+#include "../mwmechanics/mechanicsmanagerimp.hpp"
+#include "../mwrender/animation.hpp"
 #include "../mwworld/class.hpp"
+#include "../mwworld/esmstore.hpp"
 #include "../mwworld/ptr.hpp"
 
 #include "context.hpp"
+#include "luamanagerimp.hpp"
+#include "magicbindings.hpp"
 
 namespace sol
 {
@@ -60,10 +71,55 @@ namespace MWLua
 
         sol::usertype<SelfObject> selfAPI
             = lua.new_usertype<SelfObject>("SelfObject", sol::base_classes, sol::bases<LObject, Object>());
+            
+        using ActorMechanics = MWBase::LuaManager::ActorMechanics;
+        sol::usertype<ActorMechanics> mechanics = context.mLua->sol().new_usertype<ActorMechanics>("ActorMechanics");
+        mechanics["UPPER_BODY_STATE"]
+            = LuaUtil::makeStrictReadOnly(context.mLua->tableFromPairs<std::string_view, std::string_view>({
+                { "None", "none" },
+                { "Equipping", "equipping" },
+                { "Unequipping", "unequipping" },
+                { "WeaponEquipped", "weaponequipped" },
+                { "AttackWindUp", "attackwindup" },
+                { "AttackRelease", "attackrelease" },
+                { "AttackEnd", "attackend" },
+                { "Lua", "lua" },
+            }));
+        mechanics["CHARACTER_STATE"]
+            = LuaUtil::makeStrictReadOnly(context.mLua->tableFromPairs<std::string_view, std::string_view>({
+                { "None", "none" },
+                { "KnockBack", "knockback" },
+                { "KnockDown", "knockdown" },
+                { "KnockOut", "knockout" },
+                { "Dying", "dying" },
+                { "Dead", "dead" },
+            }));
+
+#define MECHANIC_STATE(FIELD)                                                                                          \
+    sol::property([](const ActorMechanics& m) { return m.FIELD; },                                                     \
+        [](ActorMechanics& m, std::string_view v) {                                                                    \
+            if (MWMechanics::CharacterController::isStateHardcoded(m.FIELD)                                            \
+                || MWMechanics::CharacterController::isStateHardcoded(v))                                              \
+                throw std::runtime_error("Cannot transition to/from hardcoded states from lua");                       \
+            m.FIELD = v;                                                                                               \
+            m.mChanged = true;                                                                                         \
+        });
+
+        mechanics["castingScriptedSpell"]
+            = sol::property([](const ActorMechanics& m) { return m.mCastingScriptedSpell; },
+                [](ActorMechanics& m, const bool& v) {
+                    m.mCastingScriptedSpell = v;
+                    m.mChanged = true;
+                });
+        mechanics["characterState"] = MECHANIC_STATE(mCharacterState);
+        mechanics["upperBodyState"] = MECHANIC_STATE(mUpperBodyState);
+#undef MECHANIC_STATE
+
         selfAPI[sol::meta_function::to_string]
             = [](SelfObject& self) { return "openmw.self[" + self.toString() + "]"; };
         selfAPI["object"] = sol::readonly_property([](SelfObject& self) -> LObject { return LObject(self); });
         selfAPI["controls"] = sol::readonly_property([](SelfObject& self) { return &self.mControls; });
+        selfAPI["mechanics"] = sol::readonly_property([](SelfObject& self) { return &self.mMechanics; });
         selfAPI["isActive"] = [](SelfObject& self) -> bool { return self.mIsActive; };
         selfAPI["enableAI"] = [](SelfObject& self, bool v) { self.mControls.mDisableAI = !v; };
         selfAPI["ATTACK_TYPE"]
@@ -222,6 +278,8 @@ namespace MWLua
             const MWWorld::Ptr& ptr = self.ptr();
             MWBase::Environment::get().getMechanicsManager()->enableLuaAnimations(ptr, enable);
         };
+
+        addSelfMagicBindings(selfAPI, context);
     }
 
     LocalScripts::LocalScripts(LuaUtil::LuaState* lua, const LObject& obj, LuaUtil::ScriptTracker* tracker)

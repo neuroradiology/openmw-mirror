@@ -22,6 +22,9 @@
     - Allows to alter behavior of the built-in script that handles player controls.
   * - :doc:`Crimes </reference/lua-scripting/interface_crimes>`
     - |bdg-ctx-global|
+  * - :doc:`SpellCasting </reference/lua-scripting/interface_spellcasting>`
+    - |bdg-ctx-local|
+    - Allows to control, extend, and override spell casting
     - Commit crimes.
   * - :doc:`GamepadControls </reference/lua-scripting/interface_gamepadcontrols>`
     - |bdg-ctx-player|

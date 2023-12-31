@@ -94,6 +94,8 @@ namespace MWWorld
     class Cell;
     class DateTimeManager;
 
+    struct LuaProjectileSpecification;
+
     typedef std::vector<std::pair<MWWorld::Ptr, MWMechanics::Movement>> PtrMovementList;
 }
 
@@ -464,9 +466,13 @@ namespace MWBase
         virtual void launchMagicBolt(const ESM::RefId& spellId, const MWWorld::Ptr& caster,
             const osg::Vec3f& fallbackDirection, ESM::RefNum item)
             = 0;
+
         virtual void launchProjectile(MWWorld::Ptr& actor, MWWorld::Ptr& projectile, const osg::Vec3f& worldPos,
             const osg::Quat& orient, MWWorld::Ptr& bow, float speed, float attackStrength)
             = 0;
+
+        virtual void launchLuaProjectile(const MWWorld::LuaProjectileSpecification& spec) = 0;
+
         virtual void updateProjectilesCasters() = 0;
 
         virtual void applyLoopingParticles(const MWWorld::Ptr& ptr) const = 0;

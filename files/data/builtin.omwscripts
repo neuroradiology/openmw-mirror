@@ -6,6 +6,10 @@ MENU: scripts/omw/settings/menu.lua
 PLAYER: scripts/omw/settings/player.lua
 GLOBAL: scripts/omw/settings/global.lua
 
+# Classes framework
+NPC,CREATURE,PLAYER: scripts/omw/classes/local.lua
+GLOBAL: scripts/omw/classes/global.lua
+
 # Mechanics
 GLOBAL: scripts/omw/activationhandlers.lua
 GLOBAL: scripts/omw/cellhandlers.lua
@@ -25,6 +29,10 @@ PLAYER: scripts/omw/input/gamepadcontrols.lua
 NPC,CREATURE: scripts/omw/ai.lua
 GLOBAL: scripts/omw/mechanics/globalcontroller.lua
 CREATURE, NPC, PLAYER: scripts/omw/mechanics/actorcontroller.lua
+CREATURE, NPC, PLAYER: scripts/omw/spellcasting/local.lua
+GLOBAL: scripts/omw/spellcasting/global.lua
+CREATURE: scripts/omw/mechanics/creaturecontroller.lua
+PLAYER: scripts/omw/mechanics/playercontroller.lua
 
 # User interface
 PLAYER: scripts/omw/ui.lua

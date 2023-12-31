@@ -204,4 +204,42 @@
 -- core.sendGlobalEvent('SpawnVfx', {model = model, position = pos})
 --
 
+---
+-- @type ProjectileImpactResult
+-- @field #boolean hit If an object was hit or not
+-- @field openmw.core#GameObject hitObject (If hit==true) The object that was hit
+-- @field openmw.util#Vector3 hitPos Location of impact
+-- @field openmw.util#Vector3 hitNormal Surface normal at point of impact
+-- @field openmw.util#Vector3 hitVelocity The movement vector of the projectile at moment of impact
+-- @field #boolean hitWater True if the projectile impacted water.
+
+---
+-- Table of parameters that describe a projectile
+-- @type ProjectileParams
+-- @field #string projectile (Required) string weapon ID used to generate the projectile shape.
+-- @field #table attachments (Optional, default = nil) A table of <string node id, string weapon id> that form attachments by attaching a shape based on the weapon id to the node by that id if that node id exists as a child of the main projectile.
+-- @field #list<#string> sounds (Optional, default = nil) A list of sounds that will be played in 3D on loop at the position of the projectile
+-- @field #boolean removeOnActorDeath (Optional, default = nil) If set to true, the projectile will be removed if the caster dies or is removed from the scene for any reason.
+-- @field #number radius (Optional, default = autocalculated) Collision radius
+-- @field #number speed (Optional, default = 1) Speed in mw units.
+-- @field #number gravityMultiplier (Optional, default = nil) Scales the effect of gravity on the projectile. If 0 or nil, the projectile is unaffected by gravity.
+-- @field #number rotationSpeed (Optional, default = nil) Speed at which the projectile rotates around its axis of rotation, in radians/second. Does nothing if rotateAxis is not also set.
+-- @field openmw.util#Vector3 rotationAxis (Optional, default = nil) @{openmw.util#Vector3} Describing the axis of rotation of this projectile.
+-- @field openmw.util#Vector4 diffuseColor (Optional, default = nil) @{openmw.util#Vector4} If set, projectile will emit a light of this color
+-- @field #string texture (Optional, default = nil) If set, textures particle effects.
+
+---
+-- Creates and launches a new projectile
+-- On impact issues a 'onProjectileHit' engine event with the projectile ID (the ID returned by this call) and a @{#ProjectileImpactResult} object
+--
+-- Note that a builtin script handles `LaunchProjectile` events by forwarding them to world.launchProjectile and also handles 'onProjectileHit' and forwards these
+-- to 'onMagicBoltHit' global events etc. Modders are recommended to make use of these events instead of using world.launchProjectile and engine handlers.
+--
+-- @function [parent=#world] launchProjectile
+-- @param openmw.types#Actor caster Caster
+-- @param openmw.util#Vector3 origin Origin
+-- @param openmw.util#Transform orientation Direction of the projectile
+-- @param #ProjectileParams options
+-- @return #string Unique identifier for the spawned projectile.
+
 return nil

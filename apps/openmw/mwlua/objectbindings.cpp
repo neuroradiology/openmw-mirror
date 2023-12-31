@@ -329,11 +329,18 @@ namespace MWLua
                 osg::BoundingBox bb = renderingManager->getCullSafeBoundingBox(o.ptr());
                 return LuaUtil::Box{ bb.center(), bb._max - bb.center() };
             };
+            objectT["getHalfExtents"]
+                = [](const ObjectT& o) { return MWBase::Environment::get().getWorld()->getHalfExtents(o.ptr()); };
+            objectT["getRenderingHalfExtents"]
+                = [](const ObjectT& o) { return MWBase::Environment::get().getWorld()->getHalfExtents(o.ptr(), true); };
 
             objectT["type"]
                 = sol::readonly_property([types = getTypeToPackageTable(context.sol())](const ObjectT& o) mutable {
                       return types[getLiveCellRefType(o.ptr().mRef)];
                   });
+
+            objectT["hasTooltip"] = sol::readonly_property(
+                [](const ObjectT& o) -> bool { return o.ptr().getClass().hasToolTip(o.ptr()); });
 
             objectT["count"] = sol::readonly_property([](const ObjectT& o) { return o.ptr().getCellRef().getCount(); });
             objectT[sol::meta_function::equal_to] = [](const ObjectT& a, const ObjectT& b) { return a.id() == b.id(); };

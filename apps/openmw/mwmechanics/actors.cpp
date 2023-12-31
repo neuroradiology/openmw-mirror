@@ -403,6 +403,39 @@ namespace MWMechanics
             controls.mPitchChange = rotationX;
             controls.mYawChange = rotationZ;
         }
+
+        void updateLuaMechanics(const MWWorld::Ptr& ptr, bool isPlayer, CharacterController& controller,
+            MWBase::LuaManager::ActorMechanics& mechanics)
+        {
+            // Note that the engine gets extremely detailed with its character states based what animation
+            // needs to be played. For the Lua API we simplify it to just the state, ignoring animation.
+            // as each state gets dehardcoded, the relevant script can keep track of the animation separately
+            // instead of cluttering the number of states.
+            // The engine also splits death and hit states into separate states despite these being mutually
+            // exclusive. We simplify this down to a single character state for Lua.
+            if (mechanics.mChanged)
+            {
+                controller.setUpperBodyState(upperBodyStateFromString(mechanics.mUpperBodyState));
+                controller.setCastingScriptedSpell(mechanics.mCastingScriptedSpell);
+                mechanics.mChanged = false;
+            }
+            if (controller.getUpperBodyState() != UpperBodyState::Lua)
+                mechanics.mUpperBodyState = upperBodyStateToString(controller.getUpperBodyState());
+
+            mechanics.mCastingScriptedSpell = controller.getCastingScriptedSpell();
+
+            if (controller.isDead() != CharState_None)
+                mechanics.mCharacterState
+                    = ptr.getClass().getCreatureStats(ptr).isDeathAnimationFinished() ? "dead" : "dying";
+            else if (controller.isKnockedOut())
+                mechanics.mCharacterState = "knockout";
+            else if (controller.isKnockedDown())
+                mechanics.mCharacterState = "knockdown";
+            else if (controller.isRecovery())
+                mechanics.mCharacterState = "knockback";
+            else
+                mechanics.mCharacterState = "none";
+        }
     }
 
     void Actors::updateActor(const MWWorld::Ptr& ptr, float duration) const
@@ -1514,6 +1547,8 @@ namespace MWMechanics
                 CharacterController& ctrl = actor.getCharacterController();
                 MWBase::LuaManager::ActorControls* luaControls
                     = MWBase::Environment::get().getLuaManager()->getActorControls(actor.getPtr());
+                MWBase::LuaManager::ActorMechanics* luaMechanics
+                    = MWBase::Environment::get().getLuaManager()->getActorMechanics(actor.getPtr());
 
                 const float distSqr = (playerPos - actor.getPtr().getRefData().getPosition().asVec3()).length2();
                 // AI processing is only done within given distance to the player.
@@ -1613,6 +1648,9 @@ namespace MWMechanics
 
                     if (luaControls != nullptr && isConscious(actor.getPtr()))
                         updateLuaControls(actor.getPtr(), isPlayer, *luaControls);
+
+                    if (luaMechanics != nullptr)
+                        updateLuaMechanics(actor.getPtr(), isPlayer, ctrl, *luaMechanics);
                 }
             }
 

@@ -1,16 +1,65 @@
+local self = require('openmw.self')
 local ambient = require('openmw.ambient')
 local core = require('openmw.core')
 local Skill = core.stats.Skill
 local I = require('openmw.interfaces')
+local camera = require('openmw.camera')
 local nearby = require('openmw.nearby')
-local self = require('openmw.self')
 local types = require('openmw.types')
 local NPC = types.NPC
 local Actor = types.Actor
 local ui = require('openmw.ui')
+local util = require('openmw.util')
+local input = require('openmw.input')
+local debug = require('openmw.debug')
+
+local common = require('scripts.omw.mechanics.common')
+
+local facedObject = nil
+local facedObjectUpdateTime = -1
+local distanceToFacedObject = -1
+local baseInterface = nil  -- will be assigned by `onInterfaceOverride`
 
 local cell = nil
 local autodoors = {}
+
+local function updateFacedObject()
+    local time = core.getSimulationTime()
+
+    -- Make sure we only perform this potentially expensive action once per frame.
+    if input.isProcessingInputEvents() and facedObjectUpdateTime < time then
+        facedObjectUpdateTime = time
+        
+        local screenPos = util.vector2(0.5, 0.5)
+        local worldVector = camera.viewportToWorldVector(screenPos)
+        local origin = camera.getPosition()
+        local activationDistance = I.ActorController.getEffectiveActivationDistance()
+        local cameraDistance = camera.getThirdPersonDistance()
+        activationDistance = activationDistance + cameraDistance
+        local targetPoint = origin + worldVector * activationDistance
+        facedObject = nearby.castRenderingRay(origin, targetPoint, {ignorePlayer = true})
+        
+        if facedObject and facedObject.hit then
+            local hitVector = facedObject.hitPos - origin
+            distanceToFacedObject = hitVector:length() - cameraDistance
+        else
+            distanceToFacedObject = -1
+        end
+    end
+end
+
+local function getFacedObject()
+    updateFacedObject()
+    if(facedObject.hit) then
+        return facedObject.hitObject, facedObject.hitPos
+    else
+        return nil
+    end
+end
+
+local function getDistanceToFacedObject()
+    return distanceToFacedObject
+end
 
 local function onCellChange()
     autodoors = {}
@@ -104,11 +153,29 @@ local function onUpdate()
     processAutomaticDoors()
 end
 
+local function onFrame(dt)
+    updateFacedObject()
+end
+
 I.SkillProgression.addSkillUsedHandler(skillUsedHandler)
 I.SkillProgression.addSkillLevelUpHandler(skillLevelUpHandler)
 
+local interface = {
+    getFacedObject = getFacedObject,
+    getDistanceToFacedObject = getDistanceToFacedObject,
+    isGodMode = debug.isGodMode,
+}
+
 return {
+    interfaceName = 'ActorController',
+    interface = interface,
+    
     engineHandlers = {
+        onFrame = onFrame,
+        onInterfaceOverride = function(base) 
+            baseInterface = base
+            interface = common.overrideInterface(interface, base)
+        end,
         onUpdate = onUpdate,
     },
 
@@ -118,3 +185,4 @@ return {
         end
     },
 }
+

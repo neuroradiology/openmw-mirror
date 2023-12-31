@@ -420,6 +420,11 @@ namespace MWLua
             return ptr.getClass().getCapacity(ptr);
         };
 
+        actor["getNormalizedEncumbrance"] = [](const Object& actor) -> float {
+            const MWWorld::Ptr ptr = actor.ptr();
+            return ptr.getClass().getNormalizedEncumbrance(ptr);
+        };
+
         addActorStatsBindings(actor, context);
         addActorMagicBindings(actor, context);
     }

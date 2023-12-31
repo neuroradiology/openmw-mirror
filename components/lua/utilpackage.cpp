@@ -7,7 +7,9 @@
 #include <sstream>
 
 #include <components/misc/color.hpp>
+#include <components/misc/constants.hpp>
 #include <components/misc/mathutil.hpp>
+#include <components/misc/rng.hpp>
 
 #include "luastate.hpp"
 #include "util.hpp"
@@ -260,6 +262,11 @@ namespace LuaUtil
         transforms["rotateX"] = [](float angle) { return TransformQ{ osg::Quat(angle, Vec3(-1, 0, 0)) }; };
         transforms["rotateY"] = [](float angle) { return TransformQ{ osg::Quat(angle, Vec3(0, -1, 0)) }; };
         transforms["rotateZ"] = [](float angle) { return TransformQ{ osg::Quat(angle, Vec3(0, 0, -1)) }; };
+        transforms["makeRotate"] = [](osg::Vec3f vec1, osg::Vec3f vec2) {
+            osg::Quat orient;
+            orient.makeRotate(vec1, vec2);
+            return TransformQ{ orient };
+        };
 
         transMType[sol::meta_function::multiplication]
             = sol::overload([](const TransformM& a, const Vec3& b) { return a.mM.preMult(b); },
@@ -402,6 +409,33 @@ namespace LuaUtil
             sol::set_environment(newEnv, fn);
             return fn;
         };
+
+        util["randFloatUniform"] = [](float min, float max) -> float {
+            float diff = std::abs(max - min);
+            return Misc::Rng::rollProbability() * diff + min;
+        };
+
+        util["randFloatUniformClosed"] = [](float min, float max) -> float {
+            float diff = std::abs(max - min);
+            return Misc::Rng::rollClosedProbability() * diff + min;
+        };
+
+        util["randIntUniform"] = [](int min, int max) -> float {
+            int diff = std::abs(max - min);
+            return Misc::Rng::rollDice(diff) + min;
+        };
+
+        util["randIntUniformClosed"] = [](int min, int max) -> float {
+            int diff = std::abs(max - min);
+            return Misc::Rng::rollDice(diff + 1) + min;
+        };
+
+        // TODO: Should probably be part of built in scripts in a separate constants.lua
+        sol::table constants(lua, sol::create);
+        constants["GameUnitsPerFoot"] = Constants::UnitsPerFoot;
+        constants["GameUnitsPerMeter"] = Constants::UnitsPerMeter;
+        constants["TorsoHeight"] = Constants::TorsoHeight;
+        util["constants"] = constants;
 
         return util;
     }

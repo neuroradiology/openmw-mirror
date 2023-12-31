@@ -10,9 +10,11 @@
 #include <components/esm3/loadskil.hpp>
 #include <components/esm3/loadweap.hpp>
 #include <components/lua/luastate.hpp>
+#include <components/lua/utilpackage.hpp>
 #include <components/misc/finitenumbers.hpp>
 
 #include "../mwbase/environment.hpp"
+#include "../mwbase/mechanicsmanager.hpp"
 #include "../mwbase/statemanager.hpp"
 #include "../mwbase/windowmanager.hpp"
 #include "../mwbase/world.hpp"
@@ -21,6 +23,7 @@
 #include "../mwworld/datetimemanager.hpp"
 #include "../mwworld/esmstore.hpp"
 #include "../mwworld/manualref.hpp"
+#include "../mwworld/projectilemanager.hpp"
 #include "../mwworld/store.hpp"
 #include "../mwworld/worldmodel.hpp"
 
@@ -144,6 +147,16 @@ namespace MWLua
 
         ObjectLists* objectLists = context.mObjectLists;
         api["activeActors"] = GObjectList{ objectLists->getActorsInScene() };
+        api["getObjectsInRange"] = [](osg::Vec3f position, float range) -> GObjectList {
+            std::vector<MWWorld::Ptr> objects;
+            MWBase::Environment::get().getMechanicsManager()->getObjectsInRange(position, range, objects);
+            GObjectList objList;
+            objList.mIds = std::make_shared<std::vector<ObjectId>>();
+            objList.mIds->reserve(objects.size());
+            for (const auto& object : objects)
+                objList.mIds->push_back(getId(object));
+            return objList;
+        };
         api["players"] = GObjectList{ objectLists->getPlayers() };
 
         api["createObject"] = [lua = context.mLua](std::string_view recordId, sol::optional<int> count) -> GObject {
@@ -222,6 +235,51 @@ namespace MWLua
                     }
                 },
                 "_runStandardUseAction");
+        };
+        api["launchProjectile"] = [context](const GObject& caster, osg::Vec3 origin, sol::object orientation,
+                                      sol::table options) -> std::string {
+            MWWorld::LuaProjectileSpecification spec;
+            // Because the call to launchLuaProjectile is deferred, we have to generate the ID here
+            // if we want to return it to the lua script.
+            spec.mId = MWBase::Environment::get().getESMStore()->generateId();
+
+            spec.mProjectileId = { ESM::RefId::deserializeText(options.get<std::string_view>("projectile")) };
+            auto attachments = options.get<std::optional<sol::table>>("attachments");
+            if (attachments)
+            {
+                for (const auto& attachment : attachments.value())
+                {
+                    std::string node = attachment.first.as<std::string>();
+                    std::string_view attachmentstr = attachment.second.as<std::string_view>();
+                    spec.mAttachments.push_back(MWWorld::LuaProjectileSpecification::Attachment(
+                        std::move(node), ESM::RefId::deserializeText(attachmentstr)));
+                }
+            }
+            spec.mCaster = caster.ptr();
+            spec.mOrigin = origin;
+            if (orientation.is<LuaUtil::TransformM>())
+                spec.mOrientation = orientation.as<LuaUtil::TransformM>().mM.getRotate();
+            else if (orientation.is<LuaUtil::TransformQ>())
+                spec.mOrientation = orientation.as<LuaUtil::TransformQ>().mQ;
+
+            if (auto sounds = options.get<std::optional<sol::table>>("sounds"))
+                for (const auto& sound : sounds.value())
+                    spec.mSoundIds.insert(ESM::RefId::deserializeText(sound.second.as<std::string_view>()));
+
+            spec.mRemoveOnCasterDeath = options.get_or("removeOnActorDeath", false);
+            spec.mRadius = options.get<std::optional<float>>("radius");
+            spec.mSpeed = options.get<std::optional<float>>("speed");
+            spec.mGravityMultiplier = options.get<std::optional<float>>("gravityMultiplier");
+            spec.mRotateSpeed = options.get<std::optional<float>>("rotationSpeed");
+            spec.mRotateAxis = options.get<std::optional<osg::Vec3f>>("rotationAxis");
+            spec.mLightDiffuseColor = options.get<std::optional<osg::Vec4>>("diffuseColor");
+            spec.mGlowColor = options.get<std::optional<osg::Vec4>>("glowColor");
+            spec.mTexture = options.get<std::optional<std::string>>("texture");
+
+            context.mLuaManager->addAction(
+                [spec = spec] { MWBase::Environment::get().getWorld()->launchLuaProjectile(spec); },
+                "launchLuaProjectileAction");
+            return spec.mId.serializeText();
         };
 
         api["vfx"] = initWorldVfxBindings(context);

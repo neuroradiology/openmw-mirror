@@ -11,6 +11,16 @@
 #include "../mwrender/animationpriority.hpp"
 #include <components/sdlutil/events.hpp>
 
+namespace osg
+{
+    class Vec3f;
+}
+
+namespace MWPhysics
+{
+    class Projectile;
+}
+
 namespace MWWorld
 {
     class CellStore;
@@ -27,6 +37,7 @@ namespace ESM
     class ESMReader;
     class ESMWriter;
     class RefId;
+    struct EffectList;
     struct LuaScripts;
 }
 
@@ -67,6 +78,8 @@ namespace MWBase
         virtual void playAnimation(const MWWorld::Ptr& object, const std::string& groupname,
             const MWRender::AnimPriority& priority, int blendMask, bool autodisable, float speedmult,
             std::string_view start, std::string_view stop, float startpoint, uint32_t loops, bool loopfallback)
+            = 0;
+        virtual void projectileHit(ESM::RefId id, const MWPhysics::Projectile* projectile, const osg::Vec3f& velocity)
             = 0;
         virtual void skillLevelUp(const MWWorld::Ptr& actor, ESM::RefId skillId, std::string_view source) = 0;
         virtual void skillUse(const MWWorld::Ptr& actor, ESM::RefId skillId, int useType, float scale) = 0;
@@ -123,6 +136,19 @@ namespace MWBase
         };
 
         virtual ActorControls* getActorControls(const MWWorld::Ptr&) const = 0;
+
+        struct ActorMechanics
+        {
+            bool mChanged = false;
+
+            // Note: The engine splits the character state into hit state and death state. For the Lua API we simplify
+            // this to a single state.
+            std::string mCharacterState{ "none" };
+            std::string mUpperBodyState{ "none" };
+            bool mCastingScriptedSpell{ false };
+        };
+
+        virtual ActorMechanics* getActorMechanics(const MWWorld::Ptr&) const = 0;
 
         virtual void clear() = 0;
         virtual void setupPlayer(const MWWorld::Ptr&) = 0;

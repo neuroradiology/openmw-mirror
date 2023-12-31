@@ -9,6 +9,7 @@
 #include <components/resource/resourcesystem.hpp>
 
 #include "apps/openmw/mwbase/environment.hpp"
+#include <apps/openmw/mwmechanics/weapontype.hpp>
 
 namespace sol
 {

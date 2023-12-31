@@ -64,6 +64,8 @@ Engine handler is a function defined by a script, that can be called by the engi
     - Object is activated by an actor.
   * - onNewExterior(cell)
     - A new exterior cell not defined by a content file has been generated.
+  * - onProjectileHit(id, obj, pos, userdataType, userdata)
+    - A projectile made impact with obj (nil if terrain) at pos.
 
 **Only for local scripts**
 

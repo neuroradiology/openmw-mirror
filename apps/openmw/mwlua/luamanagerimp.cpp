@@ -12,6 +12,9 @@
 #include <components/esm/luascripts.hpp>
 #include <components/esm3/esmreader.hpp>
 #include <components/esm3/esmwriter.hpp>
+#include <components/esm3/loadmgef.hpp>
+
+#include <components/misc/convert.hpp>
 
 #include <components/settings/values.hpp>
 
@@ -24,9 +27,12 @@
 #include "../mwbase/windowmanager.hpp"
 #include "../mwbase/world.hpp"
 
+#include "../mwphysics/projectile.hpp"
+
 #include "../mwrender/bonegroup.hpp"
 #include "../mwrender/postprocessor.hpp"
 
+#include "../mwworld/class.hpp"
 #include "../mwworld/datetimemanager.hpp"
 #include "../mwworld/esmstore.hpp"
 #include "../mwworld/player.hpp"
@@ -471,6 +477,19 @@ namespace MWLua
         });
     }
 
+    void LuaManager::projectileHit(ESM::RefId id, const MWPhysics::Projectile* projectile, const osg::Vec3f& velocity)
+    {
+        bool hitWater = projectile->getHitWater();
+        auto target = projectile->getTarget();
+        auto hitPos = Misc::Convert::toOsg(projectile->getHitPosition());
+        auto hitNormal = Misc::Convert::toOsg(projectile->getHitNormal());
+        ESM::RefNum targetRefNum;
+        if (!target.isEmpty())
+            targetRefNum = getId(target);
+        mEngineEvents.addToQueue(
+            EngineEvents::OnProjectileHit{ id.serializeText(), targetRefNum, hitPos, hitNormal, velocity, hitWater });
+    }
+
     void LuaManager::skillUse(const MWWorld::Ptr& actor, ESM::RefId skillId, int useType, float scale)
     {
         mEngineEvents.addToQueue(EngineEvents::OnSkillUse{ getId(actor), skillId.serializeText(), useType, scale });
@@ -530,6 +549,14 @@ namespace MWLua
         if (!localScripts)
             return nullptr;
         return localScripts->getActorControls();
+    }
+
+    MWBase::LuaManager::ActorMechanics* LuaManager::getActorMechanics(const MWWorld::Ptr& ptr) const
+    {
+        LocalScripts* localScripts = ptr.getRefData().getLuaScripts();
+        if (!localScripts)
+            return nullptr;
+        return localScripts->getActorMechanics();
     }
 
     void LuaManager::addCustomLocalScript(const MWWorld::Ptr& ptr, int scriptId, std::string_view initData)

@@ -9,6 +9,7 @@
 #include <components/esm3/loadingr.hpp>
 #include <components/esm3/loadmgef.hpp>
 #include <components/esm3/loadspel.hpp>
+#include <components/esm3/loadstat.hpp>
 #include <components/esm3/loadweap.hpp>
 #include <components/lua/luastate.hpp>
 #include <components/lua/util.hpp>
@@ -25,6 +26,7 @@
 #include "../mwmechanics/creaturestats.hpp"
 #include "../mwmechanics/magiceffects.hpp"
 #include "../mwmechanics/spellutil.hpp"
+#include "../mwrender/animation.hpp"
 #include "../mwworld/class.hpp"
 #include "../mwworld/esmstore.hpp"
 #include "../mwworld/inventorystore.hpp"
@@ -362,8 +364,18 @@ namespace MWLua
                       return id.serializeText();
                   return sol::nullopt;
               });
-        effectParamsT["range"]
-            = sol::readonly_property([](const ESM::IndexedENAMstruct& params) -> int { return params.mData.mRange; });
+        effectParamsT["range"] = sol::readonly_property([](const ESM::IndexedENAMstruct& params) -> std::string_view {
+            switch (params.mData.mRange)
+            {
+                case ESM::RangeType::RT_Self:
+                    return "self";
+                case ESM::RangeType::RT_Touch:
+                    return "touch";
+                case ESM::RangeType::RT_Target:
+                    return "target";
+            }
+            throw std::runtime_error("Unexpected range value: " + std::to_string(params.mData.mRange));
+        });
         effectParamsT["area"]
             = sol::readonly_property([](const ESM::IndexedENAMstruct& params) -> int { return params.mData.mArea; });
         effectParamsT["magnitudeMin"]
@@ -420,6 +432,7 @@ namespace MWLua
         });
         magicEffectT["school"] = sol::readonly_property(
             [](const ESM::MagicEffect& rec) -> std::string { return rec.mData.mSchool.serializeText(); });
+        magicEffectT["speed"] = sol::readonly_property([](const ESM::MagicEffect& rec) { return rec.mData.mSpeed; });
         magicEffectT["baseCost"]
             = sol::readonly_property([](const ESM::MagicEffect& rec) -> float { return rec.mData.mBaseCost; });
         magicEffectT["color"] = sol::readonly_property([](const ESM::MagicEffect& rec) -> Misc::Color {
@@ -617,18 +630,17 @@ namespace MWLua
     }
 
     static std::pair<std::string_view, std::vector<ESM::IndexedENAMstruct>> getNameAndMagicEffects(
-        const MWWorld::Ptr& actor, ESM::RefId id, const sol::table& effects, bool quiet)
+        const MWWorld::Ptr& actor, ESM::RefId id, const sol::table& effectsFilter, bool quiet)
     {
         std::vector<int32_t> effectIndexes;
 
-        for (const auto& entry : effects)
+        for (const auto& entry : effectsFilter)
         {
             if (entry.second.is<int32_t>())
                 effectIndexes.push_back(entry.second.as<int32_t>());
-            else if (entry.second.is<ESM::IndexedENAMstruct>())
-                throw std::runtime_error("Error: Adding effects as enam structs is not implemented, use indexes.");
             else
-                throw std::runtime_error("Unexpected entry in 'effects' table while trying to add to active effects");
+                throw std::runtime_error(
+                    "Unexpected entry in 'effectsFilter' table while trying to add to active effects");
         }
 
         const MWWorld::ESMStore& esmStore = *MWBase::Environment::get().getESMStore();
@@ -936,12 +948,12 @@ namespace MWLua
                 bool ignoreReflect = options.get_or("ignoreReflect", false);
                 bool ignoreSpellAbsorption = options.get_or("ignoreSpellAbsorption", false);
                 bool ignoreResistances = options.get_or("ignoreResistances", false);
-                sol::table effects = options.get<sol::table>("effects");
+                sol::table effectsFilter = options.get<sol::table>("effectsFilter");
                 bool quiet = options.get_or("quiet", false);
-                if (effects.empty())
-                    throw std::runtime_error("Error:  Parameter 'effects': cannot be an empty list/table");
+                if (effectsFilter.empty())
+                    throw std::runtime_error("Error:  Parameter 'effectsFilter': cannot be an empty list/table");
                 const MWWorld::ESMStore& esmStore = *MWBase::Environment::get().getESMStore();
-                auto [name, enams] = getNameAndMagicEffects(spells.mActor.ptr(), id, effects, quiet);
+                auto [name, enams] = getNameAndMagicEffects(spells.mActor.ptr(), id, effectsFilter, quiet);
                 name = options.get_or<std::string_view>("name", name);
 
                 MWWorld::Ptr casterPtr;
@@ -1106,6 +1118,20 @@ namespace MWLua
 
             MWMechanics::EffectKey key = getEffectKey(idStr, argStr);
             effects.getStore()->modifyBase(key, value);
+        };
+    }
+
+    void addSelfMagicBindings(sol::usertype<SelfObject>& selfAPI, const Context& context)
+    {
+        selfAPI["_getSpellSchool"] = [](const SelfObject& o, const sol::object& spellOrId) -> std::string {
+            auto id = toSpellId(spellOrId);
+            return MWMechanics::getSpellSchool(id, o.ptr()).serializeText();
+        };
+
+        selfAPI["_getSpellSuccessChance"]
+            = [](const SelfObject& o, const sol::object& spellOrId, bool cap, bool checkMagica) -> float {
+            auto id = toSpellId(spellOrId);
+            return MWMechanics::getSpellSuccessChance(id, o.ptr(), nullptr, cap, checkMagica);
         };
     }
 }

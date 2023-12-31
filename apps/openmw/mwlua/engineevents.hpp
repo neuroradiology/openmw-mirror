@@ -70,8 +70,18 @@ namespace MWLua
             std::string mSkill;
             std::string mSource;
         };
+        struct OnProjectileHit
+        {
+            std::string mId;
+            ESM::RefNum mTarget;
+            osg::Vec3f mHitPos;
+            osg::Vec3f mHitNormal;
+            osg::Vec3f mHitVelocity;
+            bool mHitWater;
+        };
+
         using Event = std::variant<OnActive, OnInactive, OnConsume, OnActivate, OnUseItem, OnNewExterior, OnTeleported,
-            OnAnimationTextKey, OnSkillUse, OnSkillLevelUp>;
+            OnAnimationTextKey, OnSkillUse, OnSkillLevelUp, OnProjectileHit>;
 
         void clear() { mQueue.clear(); }
         void addToQueue(Event e) { mQueue.push_back(std::move(e)); }

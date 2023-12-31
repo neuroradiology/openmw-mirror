@@ -8,6 +8,7 @@
 
 #include "../mwbase/environment.hpp"
 #include "../mwbase/world.hpp"
+#include "../mwmechanics/combat.hpp"
 #include "../mwphysics/raycasting.hpp"
 #include "../mwworld/cell.hpp"
 #include "../mwworld/cellstore.hpp"
@@ -148,27 +149,37 @@ namespace MWLua
             }
 
             std::vector<MWWorld::Ptr> ignore;
+            bool ignorePlayer = false;
+            bool ignoreActors = false;
             if (options.has_value())
             {
                 ignore = parseIgnoreList(*options);
+                ignorePlayer = options->get_or("ignorePlayer", false);
+                ignoreActors = options->get_or("ignoreActors", false);
             }
 
             MWPhysics::RayCastingResult res;
-            MWBase::Environment::get().getWorld()->castRenderingRay(res, from, to, false, false, ignore);
+            MWBase::Environment::get().getWorld()->castRenderingRay(res, from, to, ignorePlayer, ignoreActors, ignore);
             return res;
         };
         api["asyncCastRenderingRay"] = [context](const sol::table& callback, const osg::Vec3f& from,
                                            const osg::Vec3f& to, const sol::optional<sol::table>& options) {
             std::vector<MWWorld::Ptr> ignore;
+            bool ignorePlayer = false;
+            bool ignoreActors = false;
             if (options.has_value())
             {
                 ignore = parseIgnoreList(*options);
+                ignorePlayer = options->get_or("ignorePlayer", false);
+                ignoreActors = options->get_or("ignoreActors", false);
             }
 
-            context.mLuaManager->addAction(
-                [context, ignore = std::move(ignore), callback = LuaUtil::Callback::fromLua(callback), from, to] {
+            context.mLuaManager->addAction([context, ignore = std::move(ignore),
+                                               callback = LuaUtil::Callback::fromLua(callback), from, to, ignorePlayer,
+                                               ignoreActors] {
                     MWPhysics::RayCastingResult res;
-                    MWBase::Environment::get().getWorld()->castRenderingRay(res, from, to, false, false, ignore);
+                MWBase::Environment::get().getWorld()->castRenderingRay(
+                    res, from, to, ignorePlayer, ignoreActors, ignore);
                     context.mLuaManager->queueCallback(
                         callback, sol::main_object(context.mLua->unsafeState(), sol::in_place, res));
                 });
@@ -351,6 +362,23 @@ namespace MWLua
                 agentBounds, position, *searchAreaHalfExtents, includeFlags);
         };
 
+        // TODO: Should probably dehardcode this instead
+        api["getHitContact"]
+            = [](const Object& attacker, float reach) -> std::tuple<std::optional<LObject>, osg::Vec3f> {
+            std::optional<LObject> hitTarget = sol::nullopt;
+            osg::Vec3f hitLocation = osg::Vec3f(0.f, 0.f, 0.f);
+
+            MWWorld::Ptr actor = attacker.ptr();
+            if (!actor.isEmpty())
+            {
+                auto hit = MWMechanics::getHitContact(actor, reach);
+                if (!hit.first.isEmpty())
+                    hitTarget.emplace(hit.first);
+                hitLocation = hit.second;
+            }
+
+            return std::make_tuple(hitTarget, hitLocation);
+        };
         return LuaUtil::makeReadOnly(api);
     }
 }

@@ -54,6 +54,7 @@ namespace MWLua
         {
         }
         MWBase::LuaManager::ActorControls mControls;
+        MWBase::LuaManager::ActorMechanics mMechanics;
         std::map<CachedStat, sol::main_object> mStatsCache;
         bool mIsActive;
     };
@@ -65,6 +66,7 @@ namespace MWLua
         LocalScripts(LuaUtil::LuaState* lua, const LObject& obj, LuaUtil::ScriptTracker* tracker = nullptr);
 
         MWBase::LuaManager::ActorControls* getActorControls() { return &mData.mControls; }
+        MWBase::LuaManager::ActorMechanics* getActorMechanics() { return &mData.mMechanics; }
         const MWWorld::Ptr& getPtrOrEmpty() const { return mData.ptrOrEmpty(); }
 
         void setActive(bool active);

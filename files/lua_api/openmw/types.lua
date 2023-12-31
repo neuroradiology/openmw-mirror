@@ -22,6 +22,11 @@
 -- @param openmw.core#GameObject actor
 -- @return #number
 
+-- Normalized version of ${Actor#getEncumbrance}, where 0 is an empty inventory and 1 is fully encumbered
+-- @function [parent=#Actor] getNormalizedEncumbrance
+-- @param openmw.core#GameObject actor
+-- @return #number
+
 ---
 -- Check if the given actor is dead (health reached 0, so death process started).
 -- @function [parent=#Actor] isDead
@@ -336,7 +341,7 @@
 -- @param #table options A table of parameters. Must contain the following required parameters:
 --
 --   * `id` - A string record ID. Valid records are @{openmw.core#Spell}, enchanted @{#Item}, @{#IngredientRecord}, or @{#PotionRecord}.
---   * `effects` - A list of indexes of the effects to be applied. These indexes must be in range of the record's list of @{openmw.core#MagicEffectWithParams}. Note that for Ingredients, normal ingredient consumption rules will be applied to effects.
+--   * `effectsFilter` - A list of indexes of the effects to be applied. These indexes must be in range of the record's list of @{openmw.core#MagicEffectWithParams}. Note that for Ingredients, normal ingredient consumption rules will be applied to effects.
 --
 -- And may contain the following optional parameters:
 --

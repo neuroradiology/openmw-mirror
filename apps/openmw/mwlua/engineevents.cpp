@@ -113,6 +113,12 @@ namespace MWLua
                 scripts->onSkillLevelUp(event.mSkill, event.mSource);
         }
 
+        void operator()(const OnProjectileHit& event) const
+        {
+            mGlobalScripts.OnProjectileHit(event.mId, GObject(event.mTarget), event.mHitPos, event.mHitNormal,
+                event.mHitVelocity, event.mHitWater);
+        }
+
     private:
         MWWorld::Ptr getPtr(ESM::RefNum id) const
         {

@@ -249,6 +249,16 @@ namespace MWLua
             return anim->getNode(bonename) != nullptr;
         };
 
+        api["addGlow"] = [context](const sol::object& object, Misc::Color color, float duration) {
+            context.mLuaManager->addAction(
+                [object = ObjectVariant(object), color = osg::Vec4f(color.r(), color.g(), color.b(), color.a()),
+                    duration = duration] {
+                    MWRender::Animation* anim = getMutableAnimationOrThrow(object);
+                    anim->addSpellCastGlow(color, duration);
+                },
+                "addGlowAction");
+        };
+
         api["addVfx"] = [context](const SelfObject& object, std::string_view model, sol::optional<sol::table> options) {
             if (options)
             {
@@ -291,6 +301,18 @@ namespace MWLua
                     anim->removeEffects();
                 },
                 "removeVfxAction");
+        };
+
+        api["getBoneTransform"]
+            = [](const sol::object& object, std::string_view nodeName) -> std::tuple<osg::Vec3f, LuaUtil::TransformQ> {
+            const MWRender::Animation* anim = getConstAnimationOrThrow(ObjectVariant(object));
+            auto* node = anim->getNode(nodeName);
+            if (!node)
+                throw std::runtime_error("No such node: " + std::string(nodeName));
+
+            osg::NodePathList nodepaths = node->getParentalNodePaths();
+            auto matrix = osg::computeLocalToWorld(nodepaths[0]);
+            return std::make_tuple(matrix.getTrans(), LuaUtil::TransformQ{ matrix.getRotate() });
         };
 
         return LuaUtil::makeReadOnly(api);

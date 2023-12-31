@@ -481,6 +481,8 @@ namespace MWRender
         virtual void setBodyPitchRadians(float v) { mBodyPitchRadians = v; }
         virtual float getBodyPitchRadians() const { return mBodyPitchRadians; }
 
+        // When accurate aiming is false, the first persion animation will rotate slightly depending on camera pitch
+        // to imitate the behavior of vanilla 1st person view.
         virtual void setAccurateAiming(bool enabled) {}
         virtual bool canBeHarvested() const { return false; }
         virtual void harvest(const MWWorld::Ptr& ptr) {}

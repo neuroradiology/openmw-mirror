@@ -76,6 +76,46 @@ Calls the corresponding function in openw.core on the target. Will use core.soun
 
 Forces the actor to lose all active invisibility effects.
 
+**SpellcastFailed**
+
+Called when the actor failed to cast a spell. Contains failure message, sound, and information about the spell that failed.
+
+.. code-block:: Lua
+
+    local function onSpellcastFailed(data)
+        if isPlayer and data.message then
+            ui.showMessage(data.message)
+        end
+        if data.sound then
+            core.sound.playSound3d(data.sound, self)
+        end
+        if data.spell then
+            print(tostring(self)..' failed to cast spell '..data.spell.id)
+        end
+    end
+
+**SpellcastComplete**
+
+Called when the actor has finished casting a spell, whether it failed or not. Contains information about the spell cast and whether it failed or not.
+
+.. code-block:: Lua
+
+    local function onSpellcastComplete(data)
+        if I.SkillProgression and not data.failed then
+            local spell = I.Classes.load(data.spell)
+            if spell.spellType == 'ESM3_Spell' then
+                I.SkillProgression.skillUsed(spell:getSchool(self), {useType = I.SkillProgression.SKILL_USE_TYPES.Spellcast_Success})
+            elseif spell.spellType == 'ESM3_Enchant' then
+                I.SkillProgression.skillUsed('enchant', {useType = I.SkillProgression.SKILL_USE_TYPES.Enchant_UseMagicItem})
+            elseif spell.spellType == 'ESM3_Ingredient' then
+                I.SkillProgression.skillUsed('alchemy', {useType = I.SkillProgression.SKILL_USE_TYPES.Alchemy_UseIngredient})
+            end
+        end
+    end
+
+**ApplyMagicEffects**
+
+Used by built-in scripts to apply effects on other actors during spellcasting.
 
 UI events
 ---------
@@ -168,3 +208,21 @@ Unlock a container or door
 .. code-block:: Lua
 
     core.sendGlobalEvent('Unlock', {taret = selected})
+
+**ModifyItemCharge**
+
+Modify a specified amount of enchantment charge of an item
+
+.. code-block:: Lua
+
+    -- Reduce charge by 10
+    core.sendGlobalEvent('ModifyItemCharge', {item = foobar, amount = -10})
+
+.. code-block:: Lua
+**ExplodeSpell**
+
+Used by built-in scripts to explode spell area effects
+
+**LaunchProjectile**
+
+Used by built-in scripts to launch a projectile.
