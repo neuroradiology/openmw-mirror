@@ -319,10 +319,13 @@ bool ContentSelectorModel::ContentModel::setData(const QModelIndex& index, const
 
             if (setState)
             {
-                if (column == 0)
+                /*if (column == 0)
                     setCheckState(file->filePath(), success);
                 else if (column == 1)
-                    setGroundcoverState(file->filePath(), success);
+                    setGroundcoverState(file->filePath(), success);*/
+                setCheckState(file->filePath(), success && column == 0);
+                setGroundcoverState(file->filePath(), success && column == 1);
+
                 emit dataChanged(index, index);
                 checkForLoadOrderErrors();
             }
@@ -839,7 +842,10 @@ bool ContentSelectorModel::ContentModel::setCheckState(const QString& filepath, 
                 continue;
 
             if (!isChecked(upstreamFile->filePath()))
+            {
                 mCheckStates[upstreamFile->filePath()] = Qt::Checked;
+                mGroundcoverCheckStates[upstreamFile->filePath()] = Qt::Unchecked;
+            }
 
             emit dataChanged(indexFromItem(upstreamFile), indexFromItem(upstreamFile));
         }
@@ -847,7 +853,7 @@ bool ContentSelectorModel::ContentModel::setCheckState(const QString& filepath, 
     // otherwise, if we're unchecking an item (or the file is a game file) ensure all downstream files are unchecked.
     if (state == Qt::Unchecked)
     {
-        setGroundcoverState(filepath, false);
+        //setGroundcoverState(filepath, false);
 
         for (const EsmFile* downstreamFile : mFiles)
         {
@@ -859,7 +865,7 @@ bool ContentSelectorModel::ContentModel::setCheckState(const QString& filepath, 
                 if (mCheckStates.contains(downstreamFile->filePath()))
                 {
                     mCheckStates[downstreamFile->filePath()] = Qt::Unchecked;
-                    mGroundcoverCheckStates[downstreamFile->filePath()] = Qt::Unchecked;
+                    //mGroundcoverCheckStates[downstreamFile->filePath()] = Qt::Unchecked;
                 }
 
                 emit dataChanged(indexFromItem(downstreamFile), indexFromItem(downstreamFile, 1));
@@ -882,7 +888,7 @@ bool ContentSelectorModel::ContentModel::setGroundcoverState(const QString& file
 
     Qt::CheckState state = Qt::Unchecked;
 
-    if (checkState && isChecked(filepath))
+    if (checkState)// && isChecked(filepath))
         state = Qt::Checked;
 
     mGroundcoverCheckStates[filepath] = state;
