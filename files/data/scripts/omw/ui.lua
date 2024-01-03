@@ -99,7 +99,7 @@ local function removeMode(mode)
 end
 
 local oldMode = nil
-local function onUiModeChanged(arg)
+local function onUiModeChanged(changedByLua, arg)
     local newStack = ui._getUiModeStack()
     for i = 1, math.max(#modeStack, #newStack) do
         modeStack[i] = newStack[i]
@@ -112,6 +112,9 @@ local function onUiModeChanged(arg)
     end
     local mode = newStack[#newStack]
     if mode then
+        if not changedByLua then
+            updateHidden(mode)
+        end
         for _, w in pairs(ui._getAllowedWindows(mode)) do
             local state = replacedWindows[w]
             if state and not hiddenWindows[w] then
@@ -223,12 +226,21 @@ return {
         -- @function [parent=#UI] setPauseOnMode
         -- @param #string mode Mode to configure
         -- @param #boolean shouldPause
-        setPauseOnMode = function(mode, shouldPause) modePause[mode] = shouldPause end
+        setPauseOnMode = function(mode, shouldPause) modePause[mode] = shouldPause end,
+
+        --- Set whether the UI should be visible.
+        -- @function [parent=#UI] setHudVisibility
+        -- @param #boolean showHud
+        setHudVisibility = function(showHud) ui._setHudVisibility(showHud) end,
+
+        ---
+        -- Returns if the player HUD is visible or not
+        -- @function [parent=#UI] isHudVisible
+        -- @return #boolean
+        isHudVisible = function() return ui._isHudVisible() end,
 
         -- TODO
         -- registerHudElement = function(name, showFn, hideFn) end,
-        -- showHud = function(bool) end,
-        -- isHudVisible = function() end,
         -- showHudElement = function(name, bool) end,
         -- hudElements,  -- map from element name to its visibility
     },
@@ -237,5 +249,7 @@ return {
     },
     eventHandlers = {
         UiModeChanged = onUiModeChangedEvent,
+        AddUiMode = function(options) addMode(options.mode, options) end,
+        SetUiMode = function(options) setMode(options.mode, options) end,
     },
 }

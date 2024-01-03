@@ -6,6 +6,18 @@ Built-in events
 Actor events
 ------------
 
+**Died**
+
+This event is sent to an actor's local script when that actor dies.
+
+.. code-block:: Lua
+
+    eventHandlers = {
+        Died = function()
+            print('Alas, ye hardly knew me!')
+        end
+    }
+
 **StartAIPackage, RemoveAIPackages**
 
 Any script can send to any actor (except player, for player will be ignored) events ``StartAIPackage`` and ``RemoveAIPackages``.
@@ -20,17 +32,19 @@ Examples:
 
 **UseItem**
 
-Any script can send global event ``UseItem`` with arguments ``object`` and ``actor``.
+Any script can send global event ``UseItem`` with arguments ``object``, ``actor``, and optional boolean ``force``.
 The actor will use (e.g. equip or consume) the object. The object should be in the actor's inventory.
 
 Example:
 
 .. code-block:: Lua
 
-    core.sendGlobalEvent('UseItem', {object = potion, actor = player})
+    core.sendGlobalEvent('UseItem', {object = potion, actor = player, force = true})
 
 UI events
 ---------
+
+**UiModeChanged**
 
 Every time UI mode is changed built-in scripts send to player the event ``UiModeChanged`` with arguments ``oldMode, ``newMode`` (same as ``I.UI.getMode()``)
 and ``arg`` (for example in the mode ``Book`` the argument is the book the player is reading).
@@ -42,6 +56,22 @@ and ``arg`` (for example in the mode ``Book`` the argument is the book the playe
             print('UiModeChanged from', data.oldMode , 'to', data.newMode, '('..tostring(data.arg)..')')
         end
     }
+
+**AddUiMode**
+
+Equivalent to ``I.UI.addMode``, but can be sent from another object or global script.
+
+.. code-block:: Lua
+
+    player:sendEvent('AddUiMode', {mode = 'Book', target = book})
+
+**SetUiMode**
+
+Equivalent to ``I.UI.setMode``, but can be sent from another object or global script.
+
+.. code-block:: Lua
+
+    player:sendEvent('SetUiMode', {mode = 'Book', target = book})
 
 World events
 ------------

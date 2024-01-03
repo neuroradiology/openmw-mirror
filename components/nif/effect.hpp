@@ -30,7 +30,7 @@ namespace Nif
 {
 
     // Abstract
-    struct NiDynamicEffect : public Node
+    struct NiDynamicEffect : public NiAVObject
     {
         bool mSwitchState{ true };
         void read(NIFStream* nif) override;
@@ -58,7 +58,8 @@ namespace Nif
 
     struct NiSpotLight : public NiPointLight
     {
-        float mCutoff;
+        float mOuterSpotAngle;
+        float mInnerSpotAngle{ 0.f };
         float mExponent;
         void read(NIFStream* nif) override;
     };

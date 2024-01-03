@@ -7,6 +7,7 @@
 #include <MyGUI_InputManager.h>
 #include <MyGUI_RenderManager.h>
 #include <MyGUI_TextIterator.h>
+#include <MyGUI_UString.h>
 
 #include <components/esm/records.hpp>
 #include <components/l10n/manager.hpp>
@@ -119,7 +120,7 @@ namespace MWGui
                     tooltipSize = createToolTip(info, checkOwned());
                 }
                 else
-                    tooltipSize = getToolTipViaPtr(mFocusObject.getRefData().getCount(), true);
+                    tooltipSize = getToolTipViaPtr(mFocusObject.getCellRef().getCount(), true);
 
                 MyGUI::IntPoint tooltipPosition = MyGUI::InputManager::getInstance().getMousePosition();
                 position(tooltipPosition, tooltipSize, viewSize);
@@ -186,7 +187,7 @@ namespace MWGui
                     if (mFocusObject.isEmpty())
                         return;
 
-                    tooltipSize = getToolTipViaPtr(mFocusObject.getRefData().getCount(), false, checkOwned());
+                    tooltipSize = getToolTipViaPtr(mFocusObject.getCellRef().getCount(), false, checkOwned());
                 }
                 else if (type == "ItemModelIndex")
                 {
@@ -210,7 +211,7 @@ namespace MWGui
 
                     mFocusObject = item;
                     if (!mFocusObject.isEmpty())
-                        tooltipSize = getToolTipViaPtr(mFocusObject.getRefData().getCount(), false);
+                        tooltipSize = getToolTipViaPtr(mFocusObject.getCellRef().getCount(), false);
                 }
                 else if (type == "Spell")
                 {
@@ -236,15 +237,17 @@ namespace MWGui
                         params.mNoTarget = false;
                         effects.push_back(params);
                     }
-                    if (MWMechanics::spellIncreasesSkill(
-                            spell)) // display school of spells that contribute to skill progress
+                    // display school of spells that contribute to skill progress
+                    if (MWMechanics::spellIncreasesSkill(spell))
                     {
-                        MWWorld::Ptr player = MWMechanics::getPlayer();
-                        const auto& school
-                            = store->get<ESM::Skill>().find(MWMechanics::getSpellSchool(spell, player))->mSchool;
-                        info.text = "#{sSchool}: " + MyGUI::TextIterator::toTagsString(school->mName).asUTF8();
+                        ESM::RefId id = MWMechanics::getSpellSchool(spell, MWMechanics::getPlayer());
+                        if (!id.empty())
+                        {
+                            const auto& school = store->get<ESM::Skill>().find(id)->mSchool;
+                            info.text = "#{sSchool}: " + MyGUI::TextIterator::toTagsString(school->mName).asUTF8();
+                        }
                     }
-                    const std::string& cost = focus->getUserString("SpellCost");
+                    auto cost = focus->getUserString("SpellCost");
                     if (!cost.empty() && cost != "0")
                         info.text
                             += MWGui::ToolTips::getValueString(MWMechanics::calcSpellCost(*spell), "#{sCastCost}");
@@ -303,7 +306,7 @@ namespace MWGui
         {
             if (!mFocusObject.isEmpty())
             {
-                MyGUI::IntSize tooltipSize = getToolTipViaPtr(mFocusObject.getRefData().getCount(), true, checkOwned());
+                MyGUI::IntSize tooltipSize = getToolTipViaPtr(mFocusObject.getCellRef().getCount(), true, checkOwned());
 
                 setCoord(viewSize.width / 2 - tooltipSize.width / 2,
                     std::max(0, int(mFocusToolTipY * viewSize.height - tooltipSize.height)), tooltipSize.width,
@@ -953,8 +956,7 @@ namespace MWGui
         widget->setUserString("Caption_MagicEffectSchool",
             "#{sSchool}: "
                 + MyGUI::TextIterator::toTagsString(
-                    store->get<ESM::Skill>().find(effect->mData.mSchool)->mSchool->mName)
-                      .asUTF8());
+                    store->get<ESM::Skill>().find(effect->mData.mSchool)->mSchool->mName));
         widget->setUserString("ImageTexture_MagicEffectImage", icon);
     }
 }

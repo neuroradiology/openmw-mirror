@@ -56,13 +56,26 @@ std::string Misc::ResourceHelpers::correctResourcePath(
 
     std::string correctedPath = Misc::StringUtils::lowerCase(resPath);
 
-    // Apparently, leading separators are allowed
-    while (correctedPath.size() && (correctedPath[0] == '/' || correctedPath[0] == '\\'))
+    // Flatten slashes
+    std::replace(correctedPath.begin(), correctedPath.end(), '/', '\\');
+    auto bothSeparators = [](char a, char b) { return a == '\\' && b == '\\'; };
+    correctedPath.erase(std::unique(correctedPath.begin(), correctedPath.end(), bothSeparators), correctedPath.end());
+
+    // Remove leading separator
+    if (!correctedPath.empty() && correctedPath[0] == '\\')
         correctedPath.erase(0, 1);
 
+    // Handle top level directory
     if (!correctedPath.starts_with(topLevelDirectory) || correctedPath.size() <= topLevelDirectory.size()
-        || (correctedPath[topLevelDirectory.size()] != '/' && correctedPath[topLevelDirectory.size()] != '\\'))
-        correctedPath = std::string{ topLevelDirectory } + '\\' + correctedPath;
+        || correctedPath[topLevelDirectory.size()] != '\\')
+    {
+        std::string topLevelPrefix = std::string{ topLevelDirectory } + '\\';
+        size_t topLevelPos = correctedPath.find('\\' + topLevelPrefix);
+        if (topLevelPos == std::string::npos)
+            correctedPath = topLevelPrefix + correctedPath;
+        else
+            correctedPath.erase(0, topLevelPos + 1);
+    }
 
     std::string origExt = correctedPath;
 
@@ -146,14 +159,21 @@ std::string Misc::ResourceHelpers::correctActorModelPath(const std::string& resP
     return mdlname;
 }
 
-std::string Misc::ResourceHelpers::correctMeshPath(const std::string& resPath, const VFS::Manager* vfs)
+std::string Misc::ResourceHelpers::correctMeshPath(std::string_view resPath)
 {
-    return "meshes\\" + resPath;
+    std::string res = "meshes\\";
+    res.append(resPath);
+    return res;
 }
 
 std::string Misc::ResourceHelpers::correctSoundPath(const std::string& resPath)
 {
     return "sound\\" + resPath;
+}
+
+std::string Misc::ResourceHelpers::correctMusicPath(const std::string& resPath)
+{
+    return "music\\" + resPath;
 }
 
 std::string_view Misc::ResourceHelpers::meshPathForESM3(std::string_view resPath)

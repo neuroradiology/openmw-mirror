@@ -21,7 +21,7 @@
 #include <apps/opencs/view/tools/merge.hpp>
 
 #ifdef _WIN32
-#include <components/windows.hpp>
+#include <components/misc/windows.hpp>
 #endif
 
 #include <components/debug/debugging.hpp>
@@ -199,6 +199,8 @@ std::pair<Files::PathContainer, std::vector<std::string>> CS::Editor::readConfig
     }
 
     dataDirs.insert(dataDirs.end(), dataLocal.begin(), dataLocal.end());
+
+    dataDirs.insert(dataDirs.begin(), mResources / "vfs");
 
     // iterate the data directories and add them to the file dialog for loading
     mFileDialog.addFiles(dataDirs);

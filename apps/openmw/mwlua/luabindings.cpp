@@ -8,6 +8,7 @@
 #include <components/esm3/loadarmo.hpp>
 #include <components/esm3/loadbook.hpp>
 #include <components/esm3/loadclot.hpp>
+#include <components/esm3/loadfact.hpp>
 #include <components/esm3/loadmisc.hpp>
 #include <components/esm3/loadskil.hpp>
 #include <components/esm3/loadweap.hpp>
@@ -36,12 +37,14 @@
 #include "camerabindings.hpp"
 #include "cellbindings.hpp"
 #include "debugbindings.hpp"
+#include "factionbindings.hpp"
 #include "inputbindings.hpp"
 #include "magicbindings.hpp"
 #include "nearbybindings.hpp"
 #include "objectbindings.hpp"
 #include "postprocessingbindings.hpp"
 #include "soundbindings.hpp"
+#include "stats.hpp"
 #include "types/types.hpp"
 #include "uibindings.hpp"
 #include "vfsbindings.hpp"
@@ -83,6 +86,7 @@ namespace MWLua
         api["getRealTime"] = []() {
             return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
         };
+        api["getRealFrameDuration"] = []() { return MWBase::Environment::get().getFrameDuration(); };
 
         if (!global)
             return;
@@ -151,6 +155,11 @@ namespace MWLua
         };
         addTimeBindings(api, context, false);
         api["magic"] = initCoreMagicBindings(context);
+        api["stats"] = initCoreStatsBindings(context);
+
+        initCoreFactionBindings(context);
+        api["factions"] = &MWBase::Environment::get().getWorld()->getStore().get<ESM::Faction>();
+
         api["l10n"] = LuaUtil::initL10nLoader(lua->sol(), MWBase::Environment::get().getL10nManager());
         const MWWorld::Store<ESM::GameSetting>* gmstStore
             = &MWBase::Environment::get().getESMStore()->get<ESM::GameSetting>();
@@ -175,32 +184,6 @@ namespace MWLua
             }
             return sol::nil;
         };
-
-        // TODO: deprecate this and provide access to the store instead
-        sol::table skills(context.mLua->sol(), sol::create);
-        api["SKILL"] = LuaUtil::makeStrictReadOnly(skills);
-        for (int i = 0; i < ESM::Skill::Length; ++i)
-        {
-            ESM::RefId skill = ESM::Skill::indexToRefId(i);
-            std::string id = skill.serializeText();
-            std::string key = Misc::StringUtils::lowerCase(skill.getRefIdString());
-            // force first character to uppercase for backwards compatability
-            key[0] += 'A' - 'a';
-            skills[key] = id;
-        }
-
-        // TODO: deprecate this and provide access to the store instead
-        sol::table attributes(context.mLua->sol(), sol::create);
-        api["ATTRIBUTE"] = LuaUtil::makeStrictReadOnly(attributes);
-        for (int i = 0; i < ESM::Attribute::Length; ++i)
-        {
-            ESM::RefId attribute = ESM::Attribute::indexToRefId(i);
-            std::string id = attribute.serializeText();
-            std::string key = Misc::StringUtils::lowerCase(attribute.getRefIdString());
-            // force first character to uppercase for backwards compatability
-            key[0] += 'A' - 'a';
-            attributes[key] = id;
-        }
 
         return LuaUtil::makeReadOnly(api);
     }
@@ -231,7 +214,11 @@ namespace MWLua
         sol::usertype<CellsStore> cells = context.mLua->sol().new_usertype<CellsStore>("Cells");
         cells[sol::meta_function::length]
             = [cells3Store, cells4Store](const CellsStore&) { return cells3Store->getSize() + cells4Store->getSize(); };
-        cells[sol::meta_function::index] = [cells3Store, cells4Store](const CellsStore&, size_t index) -> GCell {
+        cells[sol::meta_function::index]
+            = [cells3Store, cells4Store](const CellsStore&, size_t index) -> sol::optional<GCell> {
+            if (index > cells3Store->getSize() + cells3Store->getSize() || index == 0)
+                return sol::nullopt;
+
             index--; // Translate from Lua's 1-based indexing.
             if (index < cells3Store->getSize())
             {
@@ -318,16 +305,16 @@ namespace MWLua
                 },
                 "_runStandardActivationAction");
         };
-        api["_runStandardUseAction"] = [context](const GObject& object, const GObject& actor) {
+        api["_runStandardUseAction"] = [context](const GObject& object, const GObject& actor, bool force) {
             context.mLuaManager->addAction(
-                [object, actor] {
+                [object, actor, force] {
                     const MWWorld::Ptr& actorPtr = actor.ptr();
                     const MWWorld::Ptr& objectPtr = object.ptr();
                     if (actorPtr == MWBase::Environment::get().getWorld()->getPlayerPtr())
-                        MWBase::Environment::get().getWindowManager()->useItem(objectPtr, true);
+                        MWBase::Environment::get().getWindowManager()->useItem(objectPtr, force);
                     else
                     {
-                        std::unique_ptr<MWWorld::Action> action = objectPtr.getClass().use(objectPtr, true);
+                        std::unique_ptr<MWWorld::Action> action = objectPtr.getClass().use(objectPtr, force);
                         action->execute(actorPtr, true);
                     }
                 },

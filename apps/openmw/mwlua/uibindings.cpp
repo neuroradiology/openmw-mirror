@@ -95,6 +95,13 @@ namespace MWLua
         MWBase::WindowManager* windowManager = MWBase::Environment::get().getWindowManager();
 
         auto element = context.mLua->sol().new_usertype<LuaUi::Element>("Element");
+        element[sol::meta_function::to_string] = [](const LuaUi::Element& element) {
+            std::stringstream res;
+            res << "UiElement";
+            if (element.mLayer != "")
+                res << "[" << element.mLayer << "]";
+            return res.str();
+        };
         element["layout"] = sol::property([](LuaUi::Element& element) { return element.mLayout; },
             [](LuaUi::Element& element, const sol::table& layout) { element.mLayout = layout; });
         element["update"] = [luaManager = context.mLuaManager](const std::shared_ptr<LuaUi::Element>& element) {
@@ -111,6 +118,10 @@ namespace MWLua
         };
 
         sol::table api = context.mLua->newTable();
+        api["_setHudVisibility"] = [luaManager = context.mLuaManager](bool state) {
+            luaManager->addAction([state] { MWBase::Environment::get().getWindowManager()->setHudVisibility(state); });
+        };
+        api["_isHudVisible"] = []() -> bool { return MWBase::Environment::get().getWindowManager()->isHudVisible(); };
         api["showMessage"]
             = [luaManager = context.mLuaManager](std::string_view message) { luaManager->addUIMessage(message); };
         api["CONSOLE_COLOR"] = LuaUtil::makeStrictReadOnly(context.mLua->tableFromPairs<std::string, Misc::Color>({
@@ -156,20 +167,16 @@ namespace MWLua
         uiLayer[sol::meta_function::to_string]
             = [](LuaUi::Layer& self) { return Misc::StringUtils::format("UiLayer(%s)", self.name()); };
 
-        sol::table layers = context.mLua->newTable();
-        layers[sol::meta_function::length] = []() { return LuaUi::Layer::count(); };
-        layers[sol::meta_function::index] = [](size_t index) {
-            index = fromLuaIndex(index);
-            return LuaUi::Layer(index);
-        };
-        layers["indexOf"] = [](std::string_view name) -> sol::optional<size_t> {
+        sol::table layersTable = context.mLua->newTable();
+        layersTable["indexOf"] = [](std::string_view name) -> sol::optional<size_t> {
             size_t index = LuaUi::Layer::indexOf(name);
             if (index == LuaUi::Layer::count())
                 return sol::nullopt;
             else
                 return toLuaIndex(index);
         };
-        layers["insertAfter"] = [context](std::string_view afterName, std::string_view name, const sol::object& opt) {
+        layersTable["insertAfter"] = [context](
+                                         std::string_view afterName, std::string_view name, const sol::object& opt) {
             LuaUi::Layer::Options options;
             options.mInteractive = LuaUtil::getValueOrDefault(LuaUtil::getFieldOrNil(opt, "interactive"), true);
             size_t index = LuaUi::Layer::indexOf(afterName);
@@ -178,7 +185,8 @@ namespace MWLua
             index++;
             context.mLuaManager->addAction([=]() { LuaUi::Layer::insert(index, name, options); }, "Insert UI layer");
         };
-        layers["insertBefore"] = [context](std::string_view beforename, std::string_view name, const sol::object& opt) {
+        layersTable["insertBefore"] = [context](
+                                          std::string_view beforename, std::string_view name, const sol::object& opt) {
             LuaUi::Layer::Options options;
             options.mInteractive = LuaUtil::getValueOrDefault(LuaUtil::getFieldOrNil(opt, "interactive"), true);
             size_t index = LuaUi::Layer::indexOf(beforename);
@@ -186,6 +194,16 @@ namespace MWLua
                 throw std::logic_error(std::string("Layer not found"));
             context.mLuaManager->addAction([=]() { LuaUi::Layer::insert(index, name, options); }, "Insert UI layer");
         };
+        sol::table layers = LuaUtil::makeReadOnly(layersTable);
+        sol::table layersMeta = layers[sol::metatable_key];
+        layersMeta[sol::meta_function::length] = []() { return LuaUi::Layer::count(); };
+        layersMeta[sol::meta_function::index] = sol::overload(
+            [](const sol::object& self, size_t index) {
+                index = fromLuaIndex(index);
+                return LuaUi::Layer(index);
+            },
+            [layersTable](
+                const sol::object& self, std::string_view key) { return layersTable.raw_get<sol::object>(key); });
         {
             auto pairs = [layers](const sol::object&) {
                 auto next = [](const sol::table& l, size_t i) -> sol::optional<std::tuple<size_t, LuaUi::Layer>> {
@@ -196,10 +214,10 @@ namespace MWLua
                 };
                 return std::make_tuple(next, layers, 0);
             };
-            layers[sol::meta_function::pairs] = pairs;
-            layers[sol::meta_function::ipairs] = pairs;
+            layersMeta[sol::meta_function::pairs] = pairs;
+            layersMeta[sol::meta_function::ipairs] = pairs;
         }
-        api["layers"] = LuaUtil::makeReadOnly(layers);
+        api["layers"] = layers;
 
         sol::table typeTable = context.mLua->newTable();
         for (const auto& it : LuaUi::widgetTypeToName())
@@ -228,10 +246,7 @@ namespace MWLua
             return luaManager->uiResourceManager()->registerTexture(data);
         };
 
-        api["screenSize"] = []() {
-            return osg::Vec2f(
-                Settings::Manager::getInt("resolution x", "Video"), Settings::Manager::getInt("resolution y", "Video"));
-        };
+        api["screenSize"] = []() { return osg::Vec2f(Settings::video().mResolutionX, Settings::video().mResolutionY); };
 
         api["_getAllUiModes"] = [](sol::this_state lua) {
             sol::table res(lua, sol::create);
@@ -289,7 +304,6 @@ namespace MWLua
               };
 
         // TODO
-        // api["_showHUD"] = [](bool) {};
         // api["_showMouseCursor"] = [](bool) {};
 
         return LuaUtil::makeReadOnly(api);

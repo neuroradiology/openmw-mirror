@@ -60,7 +60,7 @@ namespace
         if (rec["value"] != sol::nil)
             book.mData.mValue = rec["value"];
         if (rec["isScroll"] != sol::nil)
-            book.mData.mIsScroll = rec["isScroll"];
+            book.mData.mIsScroll = rec["isScroll"] ? 1 : 0;
 
         if (rec["skill"] != sol::nil)
         {
@@ -104,9 +104,8 @@ namespace MWLua
         record["id"]
             = sol::readonly_property([](const ESM::Book& rec) -> std::string { return rec.mId.serializeText(); });
         record["name"] = sol::readonly_property([](const ESM::Book& rec) -> std::string { return rec.mName; });
-        record["model"] = sol::readonly_property([vfs](const ESM::Book& rec) -> std::string {
-            return Misc::ResourceHelpers::correctMeshPath(rec.mModel, vfs);
-        });
+        record["model"] = sol::readonly_property(
+            [](const ESM::Book& rec) -> std::string { return Misc::ResourceHelpers::correctMeshPath(rec.mModel); });
         record["mwscript"]
             = sol::readonly_property([](const ESM::Book& rec) -> std::string { return rec.mScript.serializeText(); });
         record["icon"] = sol::readonly_property([vfs](const ESM::Book& rec) -> std::string {

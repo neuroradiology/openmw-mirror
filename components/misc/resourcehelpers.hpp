@@ -33,10 +33,13 @@ namespace Misc
         std::string correctActorModelPath(const std::string& resPath, const VFS::Manager* vfs);
 
         // Adds "meshes\\".
-        std::string correctMeshPath(const std::string& resPath, const VFS::Manager* vfs);
+        std::string correctMeshPath(std::string_view resPath);
 
         // Adds "sound\\".
         std::string correctSoundPath(const std::string& resPath);
+
+        // Adds "music\\".
+        std::string correctMusicPath(const std::string& resPath);
 
         // Removes "meshes\\".
         std::string_view meshPathForESM3(std::string_view resPath);
