@@ -103,12 +103,12 @@ void ContentSelectorView::ContentSelector::buildAddonView()
     connect(ui->searchFilter, &QLineEdit::textEdited, mAddonProxyModel, &QSortFilterProxyModel::setFilterWildcard);
     connect(ui->searchFilter, &QLineEdit::textEdited, this, &ContentSelector::slotSearchFilterTextChanged);
 
-    ui.addonView->setModel(mAddonProxyModel);
-    ui.addonView->horizontalHeader()->setStretchLastSection(false);
-    ui.addonView->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
+    ui->addonView->setModel(mAddonProxyModel);
+    ui->addonView->horizontalHeader()->setStretchLastSection(false);
+    ui->addonView->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
     if (mContentModel->columnCount() > 1)
     {
-        ui.addonView->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
+        ui->addonView->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
     }
 
     connect(ui->addonView, &QTableView::activated, this, &ContentSelector::slotAddonTableItemActivated);
