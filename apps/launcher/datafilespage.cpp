@@ -160,7 +160,7 @@ Launcher::DataFilesPage::DataFilesPage(const Files::ConfigurationManager& cfg, C
 {
     ui.setupUi(this);
     setObjectName("DataFilesPage");
-    mSelector = new ContentSelectorView::ContentSelector(ui.contentSelectorWidget, /*showOMWScripts=*/true);
+    mSelector = new ContentSelectorView::ContentSelector(ui.contentSelectorWidget, /*showOMWScripts=*/true, true);
     const QString encoding = mGameSettings.value("encoding", "win1252");
     mSelector->setEncoding(encoding);
 
@@ -366,9 +366,11 @@ void Launcher::DataFilesPage::populateFileViews(const QString& contentModelName)
         row++;
     }
 
+
     mSelector->setProfileContent(
-        findAllFilePaths(directories, mLauncherSettings.getContentListFiles(contentModelName)));
+        findAllFilePaths(directories, mLauncherSettings.getContentListFiles(contentModelName)), findAllFilePaths(directories, mLauncherSettings.getGroundcoverFiles(contentModelName)));
 }
+    
 
 void Launcher::DataFilesPage::saveSettings(const QString& profile)
 {
@@ -376,7 +378,7 @@ void Launcher::DataFilesPage::saveSettings(const QString& profile)
         static_cast<std::uint64_t>(std::max(0, ui.navMeshMaxSizeSpinBox->value())) * 1024 * 1024);
 
     QString profileName = profile;
-
+    
     if (profileName.isEmpty())
         profileName = ui.profilesComboBox->currentText();
 
@@ -384,18 +386,26 @@ void Launcher::DataFilesPage::saveSettings(const QString& profile)
     auto dirList = selectedDirectoriesPaths();
 
     // retrieve the files selected for the profile
-    ContentSelectorModel::ContentFileList items = mSelector->selectedFiles();
+    ContentSelectorModel::ContentFileList contentFileItems = mSelector->selectedContentFiles();
+    ContentSelectorModel::ContentFileList groundcoverItems = mSelector->selectedGroundcoverFiles();
+
 
     // set the value of the current profile (not necessarily the profile being saved!)
     mLauncherSettings.setCurrentContentListName(ui.profilesComboBox->currentText());
 
     QStringList fileNames;
-    for (const ContentSelectorModel::EsmFile* item : items)
+    for (const ContentSelectorModel::EsmFile* item : contentFileItems)
     {
         fileNames.append(item->fileName());
     }
-    mLauncherSettings.setContentList(profileName, dirList, selectedArchivePaths(), fileNames);
-    mGameSettings.setContentList(dirList, selectedArchivePaths(), fileNames);
+
+    QStringList groundcoverNames;
+    for (const ContentSelectorModel::EsmFile* item : groundcoverItems)
+    {
+        groundcoverNames.append(item->fileName());
+    }
+    mLauncherSettings.setContentList(profileName, dirList, selectedArchivePaths(), fileNames, groundcoverNames);
+    mGameSettings.setContentList(dirList, selectedArchivePaths(), fileNames, groundcoverNames);
 
     QString language(mSelector->languageBox()->currentData().toString());
 
@@ -439,10 +449,21 @@ QStringList Launcher::DataFilesPage::selectedArchivePaths() const
     return archiveList;
 }
 
-QStringList Launcher::DataFilesPage::selectedFilePaths() const
+QStringList Launcher::DataFilesPage::selectedContentFilePaths() const
 {
-    // retrieve the files selected for the profile
-    ContentSelectorModel::ContentFileList items = mSelector->selectedFiles();
+    // retrieve the content files selected for the profile
+    return selectedFilePaths(mSelector->selectedContentFiles());
+}
+
+QStringList Launcher::DataFilesPage::selectedGroundcoverFilePaths() const
+{
+    // retrieve the groundcover files selected for the profile
+    return selectedFilePaths(mSelector->selectedGroundcoverFiles());
+    
+}
+
+QStringList Launcher::DataFilesPage::selectedFilePaths(const ContentSelectorModel::ContentFileList& items) const
+{
     QStringList filePaths;
     for (const ContentSelectorModel::EsmFile* item : items)
         if (QFile::exists(item->filePath()))
@@ -588,7 +609,7 @@ void Launcher::DataFilesPage::on_cloneProfileAction_triggered()
     if (profile.isEmpty())
         return;
 
-    mLauncherSettings.setContentList(profile, selectedDirectoriesPaths(), selectedArchivePaths(), selectedFilePaths());
+    mLauncherSettings.setContentList(profile, selectedDirectoriesPaths(), selectedArchivePaths(), selectedContentFilePaths(), selectedGroundcoverFilePaths());
     addProfile(profile, true);
 }
 
@@ -806,7 +827,7 @@ bool Launcher::DataFilesPage::showDeleteMessageBox(const QString& text)
 
 void Launcher::DataFilesPage::slotAddonDataChanged()
 {
-    QStringList selectedFiles = selectedFilePaths();
+    QStringList selectedFiles = selectedContentFilePaths();
     if (previousSelectedFiles != selectedFiles)
     {
         previousSelectedFiles = selectedFiles;

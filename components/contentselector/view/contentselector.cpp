@@ -9,7 +9,7 @@
 #include <QModelIndex>
 #include <QSortFilterProxyModel>
 
-ContentSelectorView::ContentSelector::ContentSelector(QWidget* parent, bool showOMWScripts)
+ContentSelectorView::ContentSelector::ContentSelector(QWidget* parent, bool showOMWScripts, bool showGroundcoverColumn)
     : QObject(parent)
     , ui(std::make_unique<Ui::ContentSelector>())
 {
@@ -22,17 +22,17 @@ ContentSelectorView::ContentSelector::ContentSelector(QWidget* parent, bool show
         ui->refreshButton->setHidden(true);
     }
 
-    buildContentModel(showOMWScripts);
+    buildContentModel(showOMWScripts, showGroundcoverColumn);
     buildGameFileView();
     buildAddonView();
 }
 
 ContentSelectorView::ContentSelector::~ContentSelector() = default;
 
-void ContentSelectorView::ContentSelector::buildContentModel(bool showOMWScripts)
+void ContentSelectorView::ContentSelector::buildContentModel(bool showOMWScripts, bool showGroundcoverColumn)
 {
     QIcon warningIcon(ui->addonView->style()->standardIcon(QStyle::SP_MessageBoxWarning).pixmap(QSize(16, 15)));
-    mContentModel = new ContentSelectorModel::ContentModel(this, warningIcon, showOMWScripts);
+    mContentModel = new ContentSelectorModel::ContentModel(this, warningIcon, showOMWScripts, showGroundcoverColumn ? 2 : 1);
 }
 
 void ContentSelectorView::ContentSelector::buildGameFileView()
@@ -104,6 +104,12 @@ void ContentSelectorView::ContentSelector::buildAddonView()
     connect(ui->searchFilter, &QLineEdit::textEdited, this, &ContentSelector::slotSearchFilterTextChanged);
 
     ui->addonView->setModel(mAddonProxyModel);
+    ui->addonView->horizontalHeader()->setStretchLastSection(false);
+    ui->addonView->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
+    if (mContentModel->columnCount() > 1)
+    {
+        ui->addonView->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
+    }
 
     connect(ui->addonView, &QTableView::activated, this, &ContentSelector::slotAddonTableItemActivated);
     connect(mContentModel, &ContentSelectorModel::ContentModel::dataChanged, this,
@@ -122,11 +128,11 @@ void ContentSelectorView::ContentSelector::buildContextMenu()
     mContextMenu->addAction(tr("&Copy Path(s) to Clipboard"), this, SLOT(slotCopySelectedItemsPaths()));
 }
 
-void ContentSelectorView::ContentSelector::setProfileContent(const QStringList& fileList)
+void ContentSelectorView::ContentSelector::setProfileContent(const QStringList& contentList, const QStringList& groundcoverList)
 {
     clearCheckStates();
 
-    for (const QString& filepath : fileList)
+    for (const QString& filepath : contentList)
     {
         const ContentSelectorModel::EsmFile* file = mContentModel->item(filepath);
         if (file && file->isGameFile())
@@ -136,10 +142,10 @@ void ContentSelectorView::ContentSelector::setProfileContent(const QStringList& 
         }
     }
 
-    setContentList(fileList);
+    setContentList(contentList, groundcoverList);
 }
 
-void ContentSelectorView::ContentSelector::setGameFile(const QString& filename)
+void ContentSelectorView::ContentSelector::setGameFile(const QString& filename, bool isGroundcover)
 {
     int index = 0;
 
@@ -148,12 +154,20 @@ void ContentSelectorView::ContentSelector::setGameFile(const QString& filename)
         const ContentSelectorModel::EsmFile* file = mContentModel->item(filename);
         index = ui->gameFileView->findText(file->fileName());
 
-        // verify that the current index is also checked in the model
-        if (!mContentModel->setCheckState(filename, true))
+        if (!isGroundcover)
         {
-            // throw error in case file not found?
-            return;
+            // verify that the current index is also checked in the model
+            if (!mContentModel->setCheckState(filename, true))
+            {
+                // throw error in case file not found?
+                return;
+            }
         }
+        else if (!mContentModel->setGroundcoverState(filename, true))
+            {
+                // throw error in case file not found?
+                return;
+            }
     }
 
     ui->gameFileView->setCurrentIndex(index);
@@ -169,22 +183,30 @@ void ContentSelectorView::ContentSelector::setEncoding(const QString& encoding)
     mContentModel->setEncoding(encoding);
 }
 
-void ContentSelectorView::ContentSelector::setContentList(const QStringList& list)
+void ContentSelectorView::ContentSelector::setContentList(const QStringList& contentList, const QStringList& groundcoverList)
 {
-    if (list.isEmpty())
+    if (contentList.isEmpty())
     {
         slotCurrentGameFileIndexChanged(ui->gameFileView->currentIndex());
     }
     else
-        mContentModel->setContentList(list);
+        mContentModel->setContentList(contentList, groundcoverList);
 }
 
-ContentSelectorModel::ContentFileList ContentSelectorView::ContentSelector::selectedFiles() const
+ContentSelectorModel::ContentFileList ContentSelectorView::ContentSelector::selectedContentFiles() const
 {
     if (!mContentModel)
         return ContentSelectorModel::ContentFileList();
 
-    return mContentModel->checkedItems();
+    return mContentModel->checkedContentItems();
+}
+
+ContentSelectorModel::ContentFileList ContentSelectorView::ContentSelector::selectedGroundcoverFiles() const
+{
+    if (!mContentModel)
+        return ContentSelectorModel::ContentFileList();
+
+    return mContentModel->checkedGroundcoverItems();
 }
 
 void ContentSelectorView::ContentSelector::addFiles(const QString& path, bool newfiles)

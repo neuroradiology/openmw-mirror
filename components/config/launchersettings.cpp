@@ -24,6 +24,7 @@ namespace Config
         constexpr char sDataKey[] = "data";
         constexpr char sArchiveKey[] = "fallback-archive";
         constexpr char sContentKey[] = "content";
+        constexpr char sGroundcoverKey[] = "groundcover";
         constexpr char sFirstRunKey[] = "firstrun";
         constexpr char sMainWindowWidthKey[] = "MainWindow/width";
         constexpr char sMainWindowHeightKey[] = "MainWindow/height";
@@ -98,6 +99,11 @@ namespace Config
             if (key.endsWith(sContentKey))
             {
                 profiles[profileName].mContent.append(value);
+                return true;
+            }
+            if (key.endsWith(sGroundcoverKey))
+            {
+                profiles[profileName].mGroundcover.append(value);
                 return true;
             }
 
@@ -189,6 +195,7 @@ namespace Config
                 writeKeyValues(it->first, sArchiveKey, it->second.mArchives, stream);
                 writeKeyValues(it->first, sDataKey, it->second.mData, stream);
                 writeKeyValues(it->first, sContentKey, it->second.mContent, stream);
+                writeKeyValues(it->first, sGroundcoverKey, it->second.mGroundcover, stream);
             }
         }
 
@@ -226,6 +233,7 @@ void Config::LauncherSettings::setContentList(const GameSettings& gameSettings)
     QStringList dirs(gameSettings.getDataDirs());
     const QStringList archives(gameSettings.getArchiveList());
     const QStringList files(gameSettings.getContentList());
+    const QStringList groundcover(gameSettings.getGroundcoverList());
 
     // if openmw.cfg has no content, exit so we don't create an empty content list.
     if (dirs.isEmpty() || files.isEmpty())
@@ -253,16 +261,17 @@ void Config::LauncherSettings::setContentList(const GameSettings& gameSettings)
     // otherwise, add content list
     QString newContentListName(makeNewContentListName());
     setCurrentContentListName(newContentListName);
-    setContentList(newContentListName, dirs, archives, files);
+    setContentList(newContentListName, dirs, archives, files, groundcover);
 }
 
 void Config::LauncherSettings::setContentList(const QString& contentListName, const QStringList& dirNames,
-    const QStringList& archiveNames, const QStringList& fileNames)
+    const QStringList& archiveNames, const QStringList& fileNames, const QStringList& groundcoverNames)
 {
     Profile& profile = mProfiles.mValues[contentListName];
     profile.mData = dirNames;
     profile.mArchives = archiveNames;
     profile.mContent = fileNames;
+    profile.mGroundcover = groundcoverNames;
 }
 
 QStringList Config::LauncherSettings::getDataDirectoryList(const QString& contentListName) const
@@ -287,6 +296,14 @@ QStringList Config::LauncherSettings::getContentListFiles(const QString& content
     if (profile == nullptr)
         return {};
     return profile->mContent;
+}
+
+QStringList Config::LauncherSettings::getGroundcoverFiles(const QString& contentListName) const
+{
+    const Profile* profile = findProfile(contentListName);
+    if (profile == nullptr)
+        return {};
+    return profile->mGroundcover;
 }
 
 bool Config::LauncherSettings::setValue(const QString& sectionPrefix, const QString& key, const QString& value)

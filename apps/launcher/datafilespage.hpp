@@ -4,10 +4,13 @@
 #include "ui_datafilespage.h"
 
 #include <components/process/processinvoker.hpp>
+#include <components/contentselector/model/esmfile.hpp>
+#include <components/contentselector/view/contentselector.hpp>
 
 #include <QDir>
 #include <QStringList>
 #include <QWidget>
+
 
 class QSortFilterProxyModel;
 class QAbstractItemModel;
@@ -136,9 +139,12 @@ namespace Launcher
          * Returns the file paths of all selected content files
          * @return the file paths of all selected content files
          */
-        QStringList selectedFilePaths() const;
+        QStringList selectedFilePaths(const ContentSelectorModel::ContentFileList& items) const;
         QStringList selectedArchivePaths() const;
+        QStringList selectedContentFilePaths() const;
+        QStringList selectedGroundcoverFilePaths() const;
         QStringList selectedDirectoriesPaths() const;
+
     };
 }
 #endif
