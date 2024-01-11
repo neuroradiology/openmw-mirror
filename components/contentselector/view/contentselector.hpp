@@ -44,7 +44,8 @@ namespace ContentSelectorView
 
         void clearCheckStates();
         void setEncoding(const QString& encoding);
-        void setContentList(const QStringList& contentList, const QStringList& groundcoverList);
+        void setContentList(const QStringList& contentList);
+        void setGroundcoverList(const QStringList& groundcoverList);
 
         ContentSelectorModel::ContentFileList selectedContentFiles() const;
         ContentSelectorModel::ContentFileList selectedGroundcoverFiles() const;

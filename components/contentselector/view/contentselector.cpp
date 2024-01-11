@@ -142,7 +142,8 @@ void ContentSelectorView::ContentSelector::setProfileContent(const QStringList& 
         }
     }
 
-    setContentList(contentList, groundcoverList);
+    setContentList(contentList);
+    setGroundcoverList(groundcoverList);
 }
 
 void ContentSelectorView::ContentSelector::setGameFile(const QString& filename, bool isGroundcover)
@@ -183,14 +184,24 @@ void ContentSelectorView::ContentSelector::setEncoding(const QString& encoding)
     mContentModel->setEncoding(encoding);
 }
 
-void ContentSelectorView::ContentSelector::setContentList(const QStringList& contentList, const QStringList& groundcoverList)
+void ContentSelectorView::ContentSelector::setContentList(const QStringList& contentList)
 {
     if (contentList.isEmpty())
     {
         slotCurrentGameFileIndexChanged(ui->gameFileView->currentIndex());
     }
     else
-        mContentModel->setContentList(contentList, groundcoverList);
+        mContentModel->setContentList(contentList);
+}
+
+void ContentSelectorView::ContentSelector::setGroundcoverList(const QStringList& groundcoverList)
+{
+    if (groundcoverList.isEmpty())
+    {
+        slotCurrentGameFileIndexChanged(ui->gameFileView->currentIndex());
+    }
+    else
+        mContentModel->setGroundcoverList(groundcoverList);
 }
 
 ContentSelectorModel::ContentFileList ContentSelectorView::ContentSelector::selectedContentFiles() const

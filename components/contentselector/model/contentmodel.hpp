@@ -63,7 +63,8 @@ namespace ContentSelectorModel
         bool setGroundcoverState(const QString& filepath, bool isChecked);
         bool isNew(const QString& filepath) const;
         void setNew(const QString& filepath, bool isChecked);
-        void setContentList(const QStringList& contentFileList, const QStringList& groundcoverFileList);
+        void setContentList(const QStringList& contentFileList);
+        void setGroundcoverList(const QStringList& groundcoverFileList);
         ContentFileList checkedContentItems() const;
         ContentFileList checkedGroundcoverItems() const;
         void uncheckAll();

@@ -366,7 +366,6 @@ void Launcher::DataFilesPage::populateFileViews(const QString& contentModelName)
         row++;
     }
 
-
     mSelector->setProfileContent(
         findAllFilePaths(directories, mLauncherSettings.getContentListFiles(contentModelName)), findAllFilePaths(directories, mLauncherSettings.getGroundcoverFiles(contentModelName)));
 }
