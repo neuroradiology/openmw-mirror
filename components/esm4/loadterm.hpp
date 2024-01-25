@@ -30,6 +30,7 @@
 #include <cstdint>
 #include <string>
 
+#include "terminalitem.hpp"
 #include <components/esm/defs.hpp>
 #include <components/esm/formid.hpp>
 
@@ -49,9 +50,12 @@ namespace ESM4
 
         std::string mModel;
         std::string mResultText;
+        std::vector<std::string> mMenuItems; // Add this to store menu items
+        std::vector<ESM::FormId> mFormIds; // Add this to store menu items
 
         ESM::FormId mScriptId;
         ESM::FormId mPasswordNote;
+        TerminalItem mTerminalItems;
         ESM::FormId mSound;
 
         void load(ESM4::Reader& reader);
