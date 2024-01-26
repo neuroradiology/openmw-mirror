@@ -66,12 +66,15 @@ void ESM4::Note::load(ESM4::Reader& reader)
                 switch (subHdr.dataSize)
                 {
                     case 4:
-                        reader.getFormId(mTopic);
+                        reader.getFormId(mTopicId);
                         break;
                     default:
                         reader.getString(mText);
                         break;
                 }
+                break;
+            case ESM4::SUB_SNAM:
+                reader.getFormId(mSoundId);
                 break;
             case ESM4::SUB_DATA:
             case ESM4::SUB_MODT: // Model data
@@ -79,7 +82,6 @@ void ESM4::Note::load(ESM4::Reader& reader)
             case ESM4::SUB_MODS:
             case ESM4::SUB_MODF: // Model data end
             case ESM4::SUB_ONAM:
-            case ESM4::SUB_SNAM:
             case ESM4::SUB_XNAM:
             case ESM4::SUB_OBND:
             case ESM4::SUB_VMAD:
