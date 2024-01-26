@@ -73,40 +73,17 @@ void ESM4::Terminal::load(ESM4::Reader& reader)
                 break;
             }
             case ESM4::SUB_TNAM: // Submenu
-            {
-
-                if (!mItems.empty())
-                {
-                    reader.getFormId(mItems.back().mSubMenu);
-                }
+                reader.getFormId(mItems.back().mSubMenu);
                 break;
-            }
             case ESM4::SUB_RNAM: // Result Text
-            {
-
-                if (!mItems.empty())
-                {
-                    reader.getString(mItems.back().mResultText);
-                }
+                reader.getString(mItems.back().mResultText);
                 break;
-            }
             case ESM4::SUB_INAM:
-            {
-                if (!mItems.empty())
-                {
-                    reader.getFormId(mItems.back().mDisplayNote);
-                }
+                reader.getFormId(mItems.back().mDisplayNote);
                 break;
-            }
             case ESM4::SUB_ANAM: // Flags
-            {
-
-                if (!mItems.empty())
-                {
-                    reader.get(mItems.back().mFlags);
-                }
+                reader.get(mItems.back().mFlags);
                 break;
-            }
             case ESM4::SUB_DNAM: // Difficulty
             case ESM4::SUB_CTDA:
             case ESM4::SUB_CIS1:

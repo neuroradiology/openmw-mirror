@@ -1967,7 +1967,16 @@
 -- @field #string name Human-readable name
 -- @field #string model VFS path to the model
 -- @field #string text Text body of the terminal record
--- @field #string resultText Result text of the terminal record
+-- @field #list<#ESM4TerminalItem> items A list of available items to choose from on this terminal.
+
+
+---
+-- @type ESM4TerminalItem
+-- @field #string itemText Text shown for this item in the list 
+-- @field #string resultText Text shown when this item is picked
+-- @field #string subMenu Form ID of the terminal shown when this item is picked.
+-- @field #string note Form ID of the note shown when this item is picked.
+-- @field #number flags Flags set if this item is chosen.
 
 ---
 -- @type ESM4Door
