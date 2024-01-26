@@ -65,12 +65,19 @@ void ESM4::Terminal::load(ESM4::Reader& reader)
             case ESM4::SUB_MODL:
                 reader.getZString(mModel);
                 break;
+            case ESM4::SUB_ITXT: // Menu Item
+            {
+                ESM4::TerminalItem item;
+                reader.getString(item.mItemText);
+                mItems.push_back(item);
+                break;
+            }
             case ESM4::SUB_TNAM: // Submenu
             {
 
                 if (!mItems.empty())
                 {
-                    reader.getFormId(mItems.back().subMenu);
+                    reader.getFormId(mItems.back().mSubMenu);
                 }
                 break;
             }
@@ -79,28 +86,29 @@ void ESM4::Terminal::load(ESM4::Reader& reader)
 
                 if (!mItems.empty())
                 {
-                    reader.getString(mItems.back().resultText);
+                    reader.getString(mItems.back().mResultText);
                 }
-                break;
-            }
-            case ESM4::SUB_ITXT: // Menu Item
-            {
-                ESM4::TerminalItem s;
-                reader.getString(s.itemText);
-                mItems.push_back(s);
                 break;
             }
             case ESM4::SUB_INAM:
             {
                 if (!mItems.empty())
                 {
-                    reader.getFormId(mItems.back().displayNote);
+                    reader.getFormId(mItems.back().mDisplayNote);
                 }
                 break;
             }
-            case ESM4::SUB_CTDA:
             case ESM4::SUB_ANAM: // Flags
+            {
+
+                if (!mItems.empty())
+                {
+                    reader.get(mItems.back().mFlags);
+                }
+                break;
+            }
             case ESM4::SUB_DNAM: // Difficulty
+            case ESM4::SUB_CTDA:
             case ESM4::SUB_CIS1:
             case ESM4::SUB_CIS2:
             case ESM4::SUB_MODT: // Model data

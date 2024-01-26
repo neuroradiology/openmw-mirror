@@ -40,12 +40,11 @@ namespace ESM4
 
     struct TerminalItem
     {
-        std::string itemText;
-        std::string resultText;
-        std::string conditions;
-        int32_t flags; // 0 - self, 1 - touch, 2 - target (RangeType enum)
-        ESM::FormId displayNote;
-        ESM::FormId subMenu;
+        std::string mItemText;
+        std::string mResultText;
+        std::uint8_t mFlags;
+        ESM::FormId mDisplayNote;
+        ESM::FormId mSubMenu;
     };
 
     struct Terminal

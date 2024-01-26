@@ -264,7 +264,6 @@ add_component_dir (esm4
     loadweap
     loadwrld
     magiceffectid
-    terminalitem
     reader
     readerutils
     reference

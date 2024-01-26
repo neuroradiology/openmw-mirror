@@ -29,15 +29,15 @@ namespace MWLua
             = context.mLua->sol().new_usertype<ESM4::TerminalItem>("ESM4_TerminalItem");
 
         terminalItem["note"] = sol::readonly_property(
-            [](const ESM4::TerminalItem& rec) -> std::string { return ESM::RefId(rec.displayNote).serializeText(); });
+            [](const ESM4::TerminalItem& rec) -> std::string { return ESM::RefId(rec.mDisplayNote).serializeText(); });
         terminalItem["subMenu"] = sol::readonly_property(
-            [](const ESM4::TerminalItem& rec) -> std::string { return ESM::RefId(rec.subMenu).serializeText(); });
+            [](const ESM4::TerminalItem& rec) -> std::string { return ESM::RefId(rec.mSubMenu).serializeText(); });
         terminalItem["resultText"]
-            = sol::readonly_property([](const ESM4::TerminalItem& rec) -> std::string { return rec.resultText; });
+            = sol::readonly_property([](const ESM4::TerminalItem& rec) -> std::string { return rec.mResultText; });
         terminalItem["itemText"]
-            = sol::readonly_property([](const ESM4::TerminalItem& rec) -> std::string { return rec.itemText; });
-        terminalItem["flags"]
-            = sol::readonly_property([](const ESM4::TerminalItem& rec) -> int { return rec.flags; });
+            = sol::readonly_property([](const ESM4::TerminalItem& rec) -> std::string { return rec.mItemText; });
+        terminalItem["flags"] = sol::readonly_property([](const ESM4::TerminalItem& rec) -> int { return rec.mFlags; });
+
         sol::usertype<ESM4::Terminal> record = context.mLua->sol().new_usertype<ESM4::Terminal>("ESM4_Terminal");
         record[sol::meta_function::to_string] = [](const ESM4::Terminal& rec) -> std::string {
             return "ESM4_Terminal[" + ESM::RefId(rec.mId).toDebugString() + "]";
