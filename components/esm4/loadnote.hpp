@@ -47,6 +47,10 @@ namespace ESM4
         std::string mFullName;
         std::string mModel;
         std::string mIcon;
+        std::string mText;
+        ESM::FormId mTopicId;
+        ESM::FormId mSoundId;
+        std::uint8_t mNoteType;
 
         float mBoundRadius;
 
