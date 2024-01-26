@@ -26,9 +26,8 @@
 */
 #include "loadterm.hpp"
 
-#include <stdexcept>
-
 #include "reader.hpp"
+#include <stdexcept>
 // #include "writer.hpp"
 
 void ESM4::Terminal::load(ESM4::Reader& reader)
@@ -68,54 +67,42 @@ void ESM4::Terminal::load(ESM4::Reader& reader)
                 break;
             case ESM4::SUB_TNAM: // Submenu
             {
-                ESM::FormId fid;
-                reader.getFormId(fid);
-                mFormIds.push_back(fid); // Store each menu item
+
+                if (!mItems.empty())
+                {
+                    reader.getFormId(mItems.back().subMenu);
+                }
                 break;
             }
-            case ESM4::SUB_RNAM:
+            case ESM4::SUB_RNAM: // Result Text
             {
 
-                mTerminalItems.load(reader);
+                if (!mItems.empty())
+                {
+                    reader.getString(mItems.back().resultText);
+                }
+                break;
             }
-            case ESM4::SUB_DNAM: // difficulty
-            case ESM4::SUB_ANAM: // flags
-            case ESM4::SUB_CTDA:
-            case ESM4::SUB_CIS1:
-            case ESM4::SUB_CIS2:
-            case ESM4::SUB_INAM:
             case ESM4::SUB_ITXT: // Menu Item
             {
-                std::string menuItem = "";
-
-                if (subHdr.typeId == 1415074889)
-                {
-
-                    reader.getString(menuItem);
-                }
-                else if (subHdr.typeId == 1296125513)
-                { // Note ID
-                    ESM::FormId fid;
-                    reader.getFormId(fid);
-                    mFormIds.push_back(fid); // Store each menu item
-                    break;
-                }
-                else if (subHdr.typeId == ESM4::SUB_DNAM)
-                {
-                    reader.getString(menuItem);
-                    menuItem = menuItem + "_" + std::to_string(subHdr.dataSize) + "_SUB_DNAM";
-                    mMenuItems.push_back(menuItem); // Store each menu item
-                    break;
-                }
-                else
-                {
-
-                    reader.getString(menuItem);
-                }
-                menuItem = menuItem + "_" + std::to_string(subHdr.dataSize) + "_" + std::to_string(subHdr.typeId);
-                mMenuItems.push_back(menuItem); // Store each menu item
+                ESM4::TerminalItem s;
+                reader.getString(s.itemText);
+                mItems.push_back(s);
                 break;
             }
+            case ESM4::SUB_INAM:
+            {
+                if (!mItems.empty())
+                {
+                    reader.getFormId(mItems.back().displayNote);
+                }
+                break;
+            }
+            case ESM4::SUB_CTDA:
+            case ESM4::SUB_ANAM: // Flags
+            case ESM4::SUB_DNAM: // Difficulty
+            case ESM4::SUB_CIS1:
+            case ESM4::SUB_CIS2:
             case ESM4::SUB_MODT: // Model data
             case ESM4::SUB_MODC:
             case ESM4::SUB_MODS:

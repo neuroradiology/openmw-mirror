@@ -30,7 +30,6 @@
 #include <cstdint>
 #include <string>
 
-#include "terminalitem.hpp"
 #include <components/esm/defs.hpp>
 #include <components/esm/formid.hpp>
 
@@ -38,6 +37,16 @@ namespace ESM4
 {
     class Reader;
     class Writer;
+
+    struct TerminalItem
+    {
+        std::string itemText;
+        std::string resultText;
+        std::string conditions;
+        int32_t flags; // 0 - self, 1 - touch, 2 - target (RangeType enum)
+        ESM::FormId displayNote;
+        ESM::FormId subMenu;
+    };
 
     struct Terminal
     {
@@ -49,13 +58,10 @@ namespace ESM4
         std::string mText;
 
         std::string mModel;
-        std::string mResultText;
-        std::vector<std::string> mMenuItems; // Add this to store menu items
-        std::vector<ESM::FormId> mFormIds; // Add this to store menu items
 
         ESM::FormId mScriptId;
         ESM::FormId mPasswordNote;
-        TerminalItem mTerminalItems;
+        std::vector<ESM4::TerminalItem> mItems;
         ESM::FormId mSound;
 
         void load(ESM4::Reader& reader);

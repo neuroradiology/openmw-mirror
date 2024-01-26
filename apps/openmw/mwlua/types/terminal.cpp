@@ -13,7 +13,7 @@ namespace sol
     {
     };
     template <>
-    struct is_automagical<ESM4::ENAMstruct> : std::false_type
+    struct is_automagical<ESM4::TerminalItem> : std::false_type
     {
     };
 }
@@ -25,15 +25,19 @@ namespace MWLua
     {
         addRecordFunctionBinding<ESM4::Terminal>(term, context, "ESM4Terminal");
 
-        sol::usertype<ESM4::ENAMstruct> terminalItem
-            = context.mLua->sol().new_usertype<ESM4::ENAMstruct>("ESM4_TerminalItem");
+        sol::usertype<ESM4::TerminalItem> terminalItem
+            = context.mLua->sol().new_usertype<ESM4::TerminalItem>("ESM4_TerminalItem");
 
         terminalItem["note"] = sol::readonly_property(
-            [](const ESM4::ENAMstruct& rec) -> std::string { return ESM::RefId(rec.displayNote).serializeText(); });
+            [](const ESM4::TerminalItem& rec) -> std::string { return ESM::RefId(rec.displayNote).serializeText(); });
         terminalItem["subMenu"] = sol::readonly_property(
-            [](const ESM4::ENAMstruct& rec) -> std::string { return ESM::RefId(rec.subMenu).serializeText(); });
+            [](const ESM4::TerminalItem& rec) -> std::string { return ESM::RefId(rec.subMenu).serializeText(); });
         terminalItem["resultText"]
-            = sol::readonly_property([](const ESM4::ENAMstruct& rec) -> std::string { return rec.resultText; });
+            = sol::readonly_property([](const ESM4::TerminalItem& rec) -> std::string { return rec.resultText; });
+        terminalItem["itemText"]
+            = sol::readonly_property([](const ESM4::TerminalItem& rec) -> std::string { return rec.itemText; });
+        terminalItem["flags"]
+            = sol::readonly_property([](const ESM4::TerminalItem& rec) -> int { return rec.flags; });
         sol::usertype<ESM4::Terminal> record = context.mLua->sol().new_usertype<ESM4::Terminal>("ESM4_Terminal");
         record[sol::meta_function::to_string] = [](const ESM4::Terminal& rec) -> std::string {
             return "ESM4_Terminal[" + ESM::RefId(rec.mId).toDebugString() + "]";
@@ -43,10 +47,7 @@ namespace MWLua
         record["editorId"]
             = sol::readonly_property([](const ESM4::Terminal& rec) -> std::string { return rec.mEditorId; });
         record["text"] = sol::readonly_property([](const ESM4::Terminal& rec) -> std::string { return rec.mText; });
-        record["resultText"]
-            = sol::readonly_property([](const ESM4::Terminal& rec) -> std::string { return rec.mResultText; });
-        record["items"] = sol::readonly_property([](const ESM4::Terminal& rec) { return rec.mTerminalItems.mList; });
-        record["formIDs"] = sol::readonly_property([](const ESM4::Terminal& rec) { return rec.mFormIds; });
+        record["items"] = sol::readonly_property([](const ESM4::Terminal& rec) { return rec.mItems; });
         record["name"] = sol::readonly_property([](const ESM4::Terminal& rec) -> std::string { return rec.mFullName; });
         record["model"] = sol::readonly_property([](const ESM4::Terminal& rec) -> std::string {
             return Misc::ResourceHelpers::correctMeshPath(rec.mModel);
