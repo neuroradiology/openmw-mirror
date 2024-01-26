@@ -94,6 +94,9 @@ MWWorld::ManualRef::ManualRef(const MWWorld::ESMStore& store, const ESM::RefId& 
         case ESM::REC_TERM4:
             create(store.get<ESM4::Terminal>(), name, mRef, mPtr);
             break;
+        case ESM::REC_NOTE4:
+            create(store.get<ESM4::Note>(), name, mRef, mPtr);
+            break;
         case 0:
             throw std::logic_error("failed to create manual cell ref for " + name.toDebugString() + " (unknown ID)");
 

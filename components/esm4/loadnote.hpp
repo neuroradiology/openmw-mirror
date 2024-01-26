@@ -47,6 +47,8 @@ namespace ESM4
         std::string mFullName;
         std::string mModel;
         std::string mIcon;
+        std::string mText;
+        ESM::FormId mTopic; // from the header
 
         float mBoundRadius;
 

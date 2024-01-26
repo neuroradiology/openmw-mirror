@@ -29,7 +29,7 @@
 #include <stdexcept>
 
 #include "reader.hpp"
-//#include "writer.hpp"
+// #include "writer.hpp"
 
 void ESM4::Note::load(ESM4::Reader& reader)
 {
@@ -62,6 +62,17 @@ void ESM4::Note::load(ESM4::Reader& reader)
             case ESM4::SUB_ZNAM:
                 reader.getFormId(mDropSound);
                 break;
+            case ESM4::SUB_TNAM:
+                switch (subHdr.dataSize)
+                {
+                    case 4:
+                        reader.getFormId(mTopic);
+                        break;
+                    default:
+                        reader.getString(mText);
+                        break;
+                }
+                break;
             case ESM4::SUB_DATA:
             case ESM4::SUB_MODT: // Model data
             case ESM4::SUB_MODC:
@@ -69,7 +80,6 @@ void ESM4::Note::load(ESM4::Reader& reader)
             case ESM4::SUB_MODF: // Model data end
             case ESM4::SUB_ONAM:
             case ESM4::SUB_SNAM:
-            case ESM4::SUB_TNAM:
             case ESM4::SUB_XNAM:
             case ESM4::SUB_OBND:
             case ESM4::SUB_VMAD:

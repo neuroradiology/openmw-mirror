@@ -262,6 +262,12 @@ namespace MWLua
                         case ESM::REC_WEAP4:
                             cell.mStore->template forEachType<ESM4::Weapon>(visitor);
                             break;
+                        case ESM::REC_TERM4:
+                            cell.mStore->template forEachType<ESM4::Terminal>(visitor);
+                            break;
+                        case ESM::REC_NOTE4:
+                            cell.mStore->template forEachType<ESM4::Note>(visitor);
+                            break;
 
                         default:
                             ok = false;
