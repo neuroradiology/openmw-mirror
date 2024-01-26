@@ -27,14 +27,10 @@ namespace MWLua
         };
         record["id"] = sol::readonly_property(
             [](const ESM4::Note& rec) -> std::string { return ESM::RefId(rec.mId).serializeText(); });
-        record["topicId"] = sol::readonly_property(
-            [](const ESM4::Note& rec) -> std::string { return ESM::RefId(rec.mTopic).serializeText(); });
-        record["editorId"]
-            = sol::readonly_property([](const ESM4::Note& rec) -> std::string { return rec.mEditorId; });
+        record["editorId"] = sol::readonly_property([](const ESM4::Note& rec) -> std::string { return rec.mEditorId; });
         record["text"] = sol::readonly_property([](const ESM4::Note& rec) -> std::string { return rec.mText; });
         record["name"] = sol::readonly_property([](const ESM4::Note& rec) -> std::string { return rec.mFullName; });
-        record["model"] = sol::readonly_property([](const ESM4::Note& rec) -> std::string {
-            return Misc::ResourceHelpers::correctMeshPath(rec.mModel);
-        });
+        record["model"] = sol::readonly_property(
+            [](const ESM4::Note& rec) -> std::string { return Misc::ResourceHelpers::correctMeshPath(rec.mModel); });
     }
 }

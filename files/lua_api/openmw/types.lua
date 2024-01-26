@@ -1920,6 +1920,9 @@
 --- Functions for @{#ESM4Terminal} objects
 -- @field [parent=#types] #ESM4Terminal ESM4Terminal
 
+--- Functions for @{#ESM4Note} objects
+-- @field [parent=#types] #ESM4Note ESM4Note
+
 --- Functions for @{#ESM4Ingredient} objects
 -- @field [parent=#types] #ESM4Ingredient ESM4Ingredient
 
@@ -1968,6 +1971,31 @@
 -- @field #string model VFS path to the model
 -- @field #string text Text body of the terminal record
 -- @field #string resultText Result text of the terminal record
+
+
+---
+-- @type ESM4Note
+-- @field #list<#ESM4NoteRecord> records A read-only list of all @{#ESM4NoteRecord}s in the world database.
+
+---
+-- Whether the object is a ESM4Note.
+-- @function [parent=#ESM4Note] objectIsInstance
+-- @param openmw.core#GameObject object
+-- @return #boolean
+
+---
+-- Returns the read-only @{#ESM4NoteRecord} of a note
+-- @function [parent=#ESM4Note] record
+-- @param #any objectOrRecordId
+-- @return #ESM4NoteRecord
+
+---
+-- @type ESM4NoteRecord
+-- @field #string id Record id (Form ID)
+-- @field #string editorId Human-readable ID
+-- @field #string name Human-readable name
+-- @field #string model VFS path to the model
+-- @field #string text Text body of the note record(if applicable)
 
 ---
 -- @type ESM4Door
