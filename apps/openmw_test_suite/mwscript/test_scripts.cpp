@@ -426,6 +426,20 @@ addtopic "return"
 
 End)mwscript";
 
+    const std::string sIssue6124 = R"mwscript(Begin issue6066
+
+player"->AIWander 0, 0, 0, 0, 20, 10, 20, 10, 10, 0, 0, 0
+player"->RemoveItem "Uralte Munze" 1
+player skipped junk "->GetAngle Z
+
+short doOnce
+if(doOnce == 0)
+    Player"->enable
+    "player"->enable
+endif
+
+End)mwscript";
+
     const std::string sIssue6282 = R"mwscript(Begin 11AA_LauraScript7.5
 
 End)mwscript";
@@ -856,6 +870,12 @@ End)mwscript";
     {
         registerExtensions();
         EXPECT_FALSE(!compile(sIssue6066));
+    }
+
+    TEST_F(MWScriptTest, mwscript_test_6124)
+    {
+        registerExtensions();
+        EXPECT_FALSE(!compile(sIssue6124));
     }
 
     TEST_F(MWScriptTest, mwscript_test_6282)

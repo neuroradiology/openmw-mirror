@@ -12,6 +12,7 @@ namespace Compiler
     class QuickFileParser : public Parser
     {
         DeclarationParser mDeclarationParser;
+        bool mShouldAttemptToSkip;
 
     public:
         QuickFileParser(ErrorHandler& errorHandler, const Context& context, Locals& locals);
