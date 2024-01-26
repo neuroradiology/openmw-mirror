@@ -31,6 +31,21 @@ namespace MWLua
             [](const ESM4::Note& rec) -> std::string { return ESM::RefId(rec.mSoundId).serializeText(); });
         record["topicId"] = sol::readonly_property(
             [](const ESM4::Note& rec) -> std::string { return ESM::RefId(rec.mTopicId).serializeText(); });
+        record["noteType"] = sol::readonly_property([](const ESM4::Note& rec) -> std::string {
+            switch (rec.mNoteType)
+            {
+                case 0:
+                    return "Sound";
+                case 1:
+                    return "Text";
+                case 2:
+                    return "Image";
+                case 3:
+                    return "Voice";
+                default:
+                    return "Unknown"; // Handling unexpected values
+            }
+        });
         record["editorId"] = sol::readonly_property([](const ESM4::Note& rec) -> std::string { return rec.mEditorId; });
         record["text"] = sol::readonly_property([](const ESM4::Note& rec) -> std::string { return rec.mText; });
         record["name"] = sol::readonly_property([](const ESM4::Note& rec) -> std::string { return rec.mFullName; });

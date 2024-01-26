@@ -1996,8 +1996,10 @@
 -- @field #string name Human-readable name
 -- @field #string model VFS path to the model
 -- @field #string text Text body of the note record(if applicable)
+-- @field #string noteType Type of the note.
 -- @field #string soundId Form ID of the sound associated with this note
 -- @field #string topicId Form ID of the topic associated with this note
+
 
 ---
 -- @type ESM4Door

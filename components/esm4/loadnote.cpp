@@ -77,6 +77,8 @@ void ESM4::Note::load(ESM4::Reader& reader)
                 reader.getFormId(mSoundId);
                 break;
             case ESM4::SUB_DATA:
+                reader.get(mNoteType);
+                break;
             case ESM4::SUB_MODT: // Model data
             case ESM4::SUB_MODC:
             case ESM4::SUB_MODS:

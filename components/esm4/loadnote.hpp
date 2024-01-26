@@ -50,6 +50,7 @@ namespace ESM4
         std::string mText;
         ESM::FormId mTopicId;
         ESM::FormId mSoundId;
+        std::uint8_t mNoteType;
 
         float mBoundRadius;
 
