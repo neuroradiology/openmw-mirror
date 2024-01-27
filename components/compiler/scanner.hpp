@@ -317,7 +317,7 @@ namespace Compiler
         /// \attention This mode lasts only until the next newline is reached or the call to scan ends.
         void enableExpectName();
 
-        std::string skipMismatchedQuotesTillReferenceOperator();
+        TokenLoc skipMismatchedQuotesTillReferenceOperator();
     };
 }
 

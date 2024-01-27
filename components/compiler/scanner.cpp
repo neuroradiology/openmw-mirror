@@ -653,11 +653,11 @@ namespace Compiler
         mExpectName = true;
     }
 
-    std::string Scanner::skipMismatchedQuotesTillReferenceOperator()
+    TokenLoc Scanner::skipMismatchedQuotesTillReferenceOperator()
     {
         // Attempts to skip characters in a line until it encounters the sequence "->
-        // and returns a trimmed string containing everything up to and including that quote unless there was another
-        // quote on the line. Why? Fuck you that's why
+        // and returns a TokenLoc whose literal is a trimmed string containing everything up to and including that quote
+        // unless there was another quote on the line. Why? Fuck you that's why
         auto startPos = mStream.tellg();
         auto endPos = startPos;
         enum class SkipState
@@ -691,16 +691,18 @@ namespace Compiler
             {
                 if (c != '>')
                     break;
-                const auto skipped = endPos - startPos + 1;
+                const auto skipped = endPos - startPos;
                 mStream.seekg(startPos);
-                std::string out;
-                out.reserve(skipped);
-                mStream.get(out.data(), skipped);
-                Misc::StringUtils::trim(out);
+                TokenLoc out;
+                out.mColumn = mLoc.mColumn + 1;
+                out.mLine = mLoc.mLine;
+                out.mLiteral.resize(skipped);
+                mStream.get(out.mLiteral.data(), skipped + 1);
+                Misc::StringUtils::trim(out.mLiteral);
                 mPrevLoc = mLoc;
                 mLoc.mColumn += read - 2;
                 mLoc.mLiteral.clear();
-                return std::move(out);
+                return out;
             }
         }
         mStream.seekg(startPos);

@@ -174,9 +174,9 @@ namespace Compiler
         {
             mState = PotentialExplicitState;
             mExplicit = Misc::StringUtils::lowerCase(name);
-            std::string junk = scanner.skipMismatchedQuotesTillReferenceOperator();
-            if (!junk.empty())
-                getErrorHandler().warning("Skipping junk before reference operator " + junk, loc);
+            TokenLoc junk = scanner.skipMismatchedQuotesTillReferenceOperator();
+            if (!junk.mLiteral.empty())
+                getErrorHandler().warning("Skipping junk before reference operator", junk);
             return true;
         }
 
