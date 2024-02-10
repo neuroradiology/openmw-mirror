@@ -8,6 +8,7 @@
 #include "extensions.hpp"
 #include "parser.hpp"
 
+#include <components/misc/strings/algorithm.hpp>
 #include <components/misc/strings/conversion.hpp>
 #include <components/misc/strings/lower.hpp>
 
@@ -663,5 +664,61 @@ namespace Compiler
     void Scanner::enableExpectName()
     {
         mExpectName = true;
+    }
+
+    TokenLoc Scanner::skipMismatchedQuotesTillReferenceOperator()
+    {
+        // Attempts to skip characters in a line until it encounters the sequence "->
+        // and returns a TokenLoc whose literal is a trimmed string containing everything up to and including that quote
+        // unless there was another quote on the line. Why? Fuck you that's why
+        auto startPos = mStream.tellg();
+        auto endPos = startPos;
+        enum class SkipState
+        {
+            Junk,
+            Quote,
+            Dash
+        };
+        SkipState state = SkipState::Junk;
+        MultiChar c;
+        int read = 0;
+        while (c.getFrom(mStream))
+        {
+            ++read;
+            if (c == '\n' || c == ';')
+                break;
+            if (c == '"')
+            {
+                if (state != SkipState::Junk)
+                    break;
+                state = SkipState::Quote;
+                endPos = mStream.tellg();
+            }
+            else if (state == SkipState::Quote)
+            {
+                if (!c.isMinusSign())
+                    break;
+                state = SkipState::Dash;
+            }
+            else if (state == SkipState::Dash)
+            {
+                if (c != '>')
+                    break;
+                const auto skipped = endPos - startPos;
+                mStream.seekg(startPos);
+                TokenLoc out;
+                out.mColumn = mLoc.mColumn + 1;
+                out.mLine = mLoc.mLine;
+                out.mLiteral.resize(skipped);
+                mStream.get(out.mLiteral.data(), skipped + 1);
+                Misc::StringUtils::trim(out.mLiteral);
+                mPrevLoc = mLoc;
+                mLoc.mColumn += read - 2;
+                mLoc.mLiteral.clear();
+                return out;
+            }
+        }
+        mStream.seekg(startPos);
+        return {};
     }
 }

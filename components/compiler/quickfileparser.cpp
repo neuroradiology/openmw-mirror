@@ -6,11 +6,14 @@
 Compiler::QuickFileParser::QuickFileParser(ErrorHandler& errorHandler, const Context& context, Locals& locals)
     : Parser(errorHandler, context)
     , mDeclarationParser(errorHandler, context, locals)
+    , mShouldAttemptToSkip(true)
 {
 }
 
 bool Compiler::QuickFileParser::parseName(const std::string& name, const TokenLoc& loc, Scanner& scanner)
 {
+    if (mShouldAttemptToSkip)
+        scanner.skipMismatchedQuotesTillReferenceOperator();
     SkipParser skip(getErrorHandler(), getContext());
     scanner.scan(skip);
     return true;
@@ -38,9 +41,13 @@ bool Compiler::QuickFileParser::parseSpecial(int code, const TokenLoc& loc, Scan
 {
     if (code != Scanner::S_newline)
     {
+        if (code == Scanner::S_ref && mShouldAttemptToSkip)
+            mShouldAttemptToSkip = false;
         SkipParser skip(getErrorHandler(), getContext());
         scanner.scan(skip);
     }
+    else
+        mShouldAttemptToSkip = true;
 
     return true;
 }
