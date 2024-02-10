@@ -59,7 +59,7 @@ set(BUILTIN_DATA_FILES
     openmw_aux/time.lua
     openmw_aux/calendar.lua
     openmw_aux/calendarconfig.lua
-    openmw_aux/core.lua
+    openmw_aux/item.lua
     openmw_aux/ui.lua
 
     builtin.omwscripts
