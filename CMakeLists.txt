@@ -115,8 +115,8 @@ if(EXISTS ${PROJECT_SOURCE_DIR}/.git)
 endif(EXISTS ${PROJECT_SOURCE_DIR}/.git)
 
 # Macros
-include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/OpenMWMacros.cmake")
-include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/WholeArchive.cmake")
+include(OpenMWMacros)
+include(WholeArchive)
 
 # doxygen main page
 
