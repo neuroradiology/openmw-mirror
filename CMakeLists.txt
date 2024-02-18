@@ -1085,23 +1085,23 @@ endif ()
 
 # Qt localization
 if (USE_QT)
-    file(GLOB LAUNCHER_TS_FILES ${CMAKE_SOURCE_DIR}/files/lang/launcher_*.ts)
-    file(GLOB WIZARD_TS_FILES ${CMAKE_SOURCE_DIR}/files/lang/wizard_*.ts)
-    file(GLOB COMPONENTS_TS_FILES ${CMAKE_SOURCE_DIR}/files/lang/components_*.ts)
+    file(GLOB LAUNCHER_TS_FILES ${CMAKE_CURRENT_SOURCE_DIR}/files/lang/launcher_*.ts)
+    file(GLOB WIZARD_TS_FILES ${CMAKE_CURRENT_SOURCE_DIR}/files/lang/wizard_*.ts)
+    file(GLOB COMPONENTS_TS_FILES ${CMAKE_CURRENT_SOURCE_DIR}/files/lang/components_*.ts)
     get_target_property(QT_LUPDATE_EXECUTABLE Qt::lupdate IMPORTED_LOCATION)
     add_custom_target(translations
-    COMMAND ${QT_LUPDATE_EXECUTABLE} ${CMAKE_SOURCE_DIR}/components/contentselector ${CMAKE_SOURCE_DIR}/components/process -ts ${COMPONENTS_TS_FILES}
-    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/components
+    COMMAND ${QT_LUPDATE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/components/contentselector ${CMAKE_CURRENT_SOURCE_DIR}/components/process -ts ${COMPONENTS_TS_FILES}
+    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/components
     VERBATIM
     COMMAND_EXPAND_LISTS
 
-    COMMAND ${QT_LUPDATE_EXECUTABLE} ${CMAKE_SOURCE_DIR}/apps/wizard -ts ${WIZARD_TS_FILES}
-    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/apps/wizard
+    COMMAND ${QT_LUPDATE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/apps/wizard -ts ${WIZARD_TS_FILES}
+    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/apps/wizard
     VERBATIM
     COMMAND_EXPAND_LISTS
 
-    COMMAND ${QT_LUPDATE_EXECUTABLE} ${CMAKE_SOURCE_DIR}/apps/launcher -ts ${LAUNCHER_TS_FILES}
-    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/apps/launcher
+    COMMAND ${QT_LUPDATE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/apps/launcher -ts ${LAUNCHER_TS_FILES}
+    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/apps/launcher
     VERBATIM
     COMMAND_EXPAND_LISTS)
 
@@ -1149,6 +1149,14 @@ if (USE_QT)
 
             list(REMOVE_DUPLICATES QM_FILES)
         endif ()
+
+        message(STATUS "errrrrrrrrrr")
+        message(STATUS "errrrrrrrrrr")
+        message(STATUS "errrrrrrrrrr")
+        message(STATUS "errrrrrrrrrr")
+        message(STATUS "errrrrrrrrrr")
+        message(STATUS "${CMAKE_COMMAND} -E make_directory ${QT_OPENMW_TRANSLATIONS_PATH}")
+        message(STATUS "${CMAKE_COMMAND} -E copy_if_different ${QM_FILES} ${QT_OPENMW_TRANSLATIONS_PATH}")
 
         add_custom_target(qm-files
             COMMAND ${CMAKE_COMMAND} -E make_directory ${QT_OPENMW_TRANSLATIONS_PATH}
