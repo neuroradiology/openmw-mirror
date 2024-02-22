@@ -804,6 +804,8 @@ namespace MWGui
         mEventBoxGlobal->eventMouseDrag += MyGUI::newDelegate(this, &MapWindow::onMouseDrag);
         mEventBoxGlobal->eventMouseButtonPressed += MyGUI::newDelegate(this, &MapWindow::onDragStart);
 
+        mGlobalMap->eventChangeCoord += MyGUI::newDelegate(this, &MapWindow::onChangeGlobalMapCoord);
+
         const bool allowZooming = Settings::map().mAllowZooming;
 
         if (allowZooming)
@@ -910,9 +912,6 @@ namespace MWGui
         if (Settings::map().mGlobal)
         {
             const float currentGlobalZoom = mGlobalMapZoom;
-            const float currentMinGlobalMapZoom
-                = std::min(float(mGlobalMap->getWidth()) / float(mGlobalMapRender->getWidth()),
-                    float(mGlobalMap->getHeight()) / float(mGlobalMapRender->getHeight()));
 
             mGlobalMapZoom *= speedDiff;
 
@@ -925,10 +924,10 @@ namespace MWGui
                 return; // the zoom in is too big
             }
 
-            if (zoomOut && mGlobalMapZoom < currentMinGlobalMapZoom)
+            if (zoomOut && mGlobalMapZoom < 1.f)
             {
-                mGlobalMapZoom = currentGlobalZoom;
-                return; // the zoom out is too big, we have reach the borders of the widget
+                mGlobalMapZoom = 1.f;
+                return; // the zoom out is too big, we have reached the minimum zoom level
             }
         }
         else
@@ -958,6 +957,7 @@ namespace MWGui
                 mNeedDoorMarkersUpdate = true;
         }
         zoomOnCursor(speedDiff);
+        // resizeGlobalMap();
     }
 
     void MapWindow::zoomOnCursor(float speedDiff)
@@ -1006,6 +1006,12 @@ namespace MWGui
         mGlobalMap->setViewOffset(mGlobalMap->getViewOffset() + viewPortCenterDiff);
 
         mLastScrollWindowCoordinates = currentCoordinates;
+    }
+
+    void MapWindow::onChangeGlobalMapCoord(MyGUI::Widget* sender)
+    {
+        centerView();
+        resizeGlobalMap();
     }
 
     void MapWindow::setVisible(bool visible)
@@ -1143,10 +1149,34 @@ namespace MWGui
 
     void MapWindow::resizeGlobalMap()
     {
-        mGlobalMap->setCanvasSize(
-            mGlobalMapRender->getWidth() * mGlobalMapZoom, mGlobalMapRender->getHeight() * mGlobalMapZoom);
-        mGlobalMapImage->setSize(
-            mGlobalMapRender->getWidth() * mGlobalMapZoom, mGlobalMapRender->getHeight() * mGlobalMapZoom);
+        int widgetWidth = mGlobalMap->getWidth();
+        int widgetHeight = mGlobalMap->getHeight();
+
+        float mapWidth = mGlobalMapRender->getWidth() * mGlobalMapZoom;
+        float mapHeight = mGlobalMapRender->getHeight() * mGlobalMapZoom;
+
+        float imageWidth = widgetWidth > mapWidth ? widgetWidth : mapWidth;
+        float imageHeight = widgetHeight > mapHeight ? widgetHeight : mapHeight;
+
+        mGlobalMap->setCanvasSize(std::max(mapWidth, (float)widgetWidth), std::max(mapHeight, (float)widgetHeight));
+        mGlobalMapImage->setSize(imageWidth, imageHeight);
+
+        updateGlobalMapTexCoords();
+    }
+
+    void MapWindow::updateGlobalMapTexCoords()
+    {
+        int widgetWidth = mGlobalMap->getWidth();
+        int widgetHeight = mGlobalMap->getHeight();
+
+        float mapWidth = mGlobalMapRender->getWidth() * mGlobalMapZoom;
+        float mapHeight = mGlobalMapRender->getHeight() * mGlobalMapZoom;
+
+        float texWidth = widgetWidth > mapWidth ? (float)widgetWidth / mapWidth : 1.f;
+        float texHeight = widgetHeight > mapHeight ? (float)widgetHeight / mapHeight : 1.f;
+
+        mGlobalMapImage->getSubWidgetMain()->_setUVSet(MyGUI::FloatRect(0.f, 0.f, texWidth, texHeight));
+        mGlobalMapOverlay->getSubWidgetMain()->_setUVSet(MyGUI::FloatRect(0.f, 0.f, texWidth, texHeight));
     }
 
     void MapWindow::worldPosToGlobalMapImageSpace(float x, float y, float& imageX, float& imageY) const
@@ -1273,11 +1303,13 @@ namespace MWGui
         {
             mGlobalMapTexture = std::make_unique<osgMyGUI::OSGTexture>(mGlobalMapRender->getBaseTexture());
             mGlobalMapImage->setRenderItemTexture(mGlobalMapTexture.get());
-            mGlobalMapImage->getSubWidgetMain()->_setUVSet(MyGUI::FloatRect(0.f, 0.f, 1.f, 1.f));
+            // mGlobalMapImage->getSubWidgetMain()->_setUVSet(MyGUI::FloatRect(0.f, 0.f, 1.f, 1.f));
 
             mGlobalMapOverlayTexture = std::make_unique<osgMyGUI::OSGTexture>(mGlobalMapRender->getOverlayTexture());
             mGlobalMapOverlay->setRenderItemTexture(mGlobalMapOverlayTexture.get());
-            mGlobalMapOverlay->getSubWidgetMain()->_setUVSet(MyGUI::FloatRect(0.f, 0.f, 1.f, 1.f));
+            // mGlobalMapOverlay->getSubWidgetMain()->_setUVSet(MyGUI::FloatRect(0.f, 0.f, 1.f, 1.f));
+
+            updateGlobalMapTexCoords();
 
             // Redraw children in proper order
             mGlobalMap->getParent()->_updateChilds();
