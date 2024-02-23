@@ -957,7 +957,6 @@ namespace MWGui
                 mNeedDoorMarkersUpdate = true;
         }
         zoomOnCursor(speedDiff);
-        // resizeGlobalMap();
     }
 
     void MapWindow::zoomOnCursor(float speedDiff)
