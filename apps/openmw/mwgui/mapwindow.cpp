@@ -1157,7 +1157,7 @@ namespace MWGui
         float imageWidth = widgetWidth > mapWidth ? widgetWidth : mapWidth;
         float imageHeight = widgetHeight > mapHeight ? widgetHeight : mapHeight;
 
-        mGlobalMap->setCanvasSize(std::max(mapWidth, (float)widgetWidth), std::max(mapHeight, (float)widgetHeight));
+        mGlobalMap->setCanvasSize(std::max(mapWidth,  static_cast<float>(widgetWidth)), std::max(mapHeight, static_cast<float>(widgetHeight)));
         mGlobalMapImage->setSize(imageWidth, imageHeight);
 
         updateGlobalMapTexCoords();
