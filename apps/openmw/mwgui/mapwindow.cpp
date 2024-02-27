@@ -1157,7 +1157,8 @@ namespace MWGui
         float imageWidth = widgetWidth > mapWidth ? widgetWidth : mapWidth;
         float imageHeight = widgetHeight > mapHeight ? widgetHeight : mapHeight;
 
-        mGlobalMap->setCanvasSize(std::max(mapWidth,  static_cast<float>(widgetWidth)), std::max(mapHeight, static_cast<float>(widgetHeight)));
+        mGlobalMap->setCanvasSize(
+            std::max(mapWidth, static_cast<float>(widgetWidth)), std::max(mapHeight, static_cast<float>(widgetHeight)));
         mGlobalMapImage->setSize(imageWidth, imageHeight);
 
         updateGlobalMapTexCoords();
@@ -1171,8 +1172,8 @@ namespace MWGui
         float mapWidth = mGlobalMapRender->getWidth() * mGlobalMapZoom;
         float mapHeight = mGlobalMapRender->getHeight() * mGlobalMapZoom;
 
-        float texWidth = widgetWidth > mapWidth ? (float)widgetWidth / mapWidth : 1.f;
-        float texHeight = widgetHeight > mapHeight ? (float)widgetHeight / mapHeight : 1.f;
+        float texWidth = widgetWidth > mapWidth ? static_cast<float>(widgetWidth) / mapWidth : 1.f;
+        float texHeight = widgetHeight > mapHeight ? static_cast<float>(widgetHeight) / mapHeight : 1.f;
 
         mGlobalMapImage->getSubWidgetMain()->_setUVSet(MyGUI::FloatRect(0.f, 0.f, texWidth, texHeight));
         mGlobalMapOverlay->getSubWidgetMain()->_setUVSet(MyGUI::FloatRect(0.f, 0.f, texWidth, texHeight));
