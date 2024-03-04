@@ -15,7 +15,7 @@ set(WIZARD
 )
 
 if(WIN32)
-    list(APPEND WIZARD ${CMAKE_SOURCE_DIR}/files/windows/openmw-wizard.rc)
+    list(APPEND WIZARD ${CMAKE_CURRENT_SOURCE_DIR}/../../files/windows/openmw-wizard.rc)
 endif()
 
 set(WIZARD_HEADER
@@ -62,7 +62,7 @@ if(WIN32)
     set(QT_USE_QTMAIN TRUE)
 endif(WIN32)
 
-QT_ADD_RESOURCES(RCC_SRCS ${CMAKE_SOURCE_DIR}/files/wizard/wizard.qrc)
+QT_ADD_RESOURCES(RCC_SRCS ${CMAKE_CURRENT_SOURCE_DIR}/../../files/wizard/wizard.qrc)
 QT_WRAP_UI(UI_HDRS ${WIZARD_UI})
 
 include_directories(${CMAKE_CURRENT_BINARY_DIR})

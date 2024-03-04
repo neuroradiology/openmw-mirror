@@ -133,8 +133,8 @@ opencs_units (view/filter
 set (OPENCS_US
     )
 
-set (OPENCS_RES ${CMAKE_SOURCE_DIR}/files/opencs/resources.qrc
-                ${CMAKE_SOURCE_DIR}/files/launcher/launcher.qrc
+set (OPENCS_RES ${CMAKE_CURRENT_SOURCE_DIR}/../../files/opencs/resources.qrc
+                ${CMAKE_CURRENT_SOURCE_DIR}/../../files/launcher/launcher.qrc
     )
 
 set (OPENCS_UI
@@ -145,7 +145,7 @@ source_group (openmw-cs FILES main.cpp ${OPENCS_SRC} ${OPENCS_HDR})
 
 if(WIN32)
     set(QT_USE_QTMAIN TRUE)
-    set(OPENCS_RC_FILE ${CMAKE_SOURCE_DIR}/files/windows/opencs.rc)
+    set(OPENCS_RC_FILE ${CMAKE_CURRENT_SOURCE_DIR}/../../files/windows/opencs.rc)
 else(WIN32)
     set(OPENCS_RC_FILE "")
 endif(WIN32)
@@ -161,7 +161,7 @@ qt_add_resources(OPENCS_RES_SRC ${OPENCS_RES})
 include_directories(${CMAKE_CURRENT_BINARY_DIR})
 
 if(APPLE)
-    set (OPENCS_MAC_ICON "${CMAKE_SOURCE_DIR}/files/mac/openmw-cs.icns")
+    set (OPENCS_MAC_ICON "${CMAKE_CURRENT_SOURCE_DIR}/../../files/mac/openmw-cs.icns")
     set (OPENCS_CFG "${OpenMW_BINARY_DIR}/defaults-cs.bin")
     set (OPENCS_DEFAULT_FILTERS_FILE "${OpenMW_BINARY_DIR}/resources/defaultfilters")
     set (OPENCS_OPENMW_CFG "${OpenMW_BINARY_DIR}/openmw.cfg")
@@ -216,7 +216,7 @@ if(APPLE AND BUILD_OPENCS)
         MACOSX_BUNDLE_GUI_IDENTIFIER "org.openmw.opencs"
         MACOSX_BUNDLE_SHORT_VERSION_STRING ${OPENMW_VERSION}
         MACOSX_BUNDLE_BUNDLE_VERSION ${OPENMW_VERSION}
-        MACOSX_BUNDLE_INFO_PLIST "${CMAKE_SOURCE_DIR}/files/mac/openmw-cs-Info.plist.in"
+        MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/../../files/mac/openmw-cs-Info.plist.in"
         )
 
     set_source_files_properties(${OPENCS_MAC_ICON} PROPERTIES

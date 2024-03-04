@@ -4,8 +4,8 @@ set(GAME
     engine.cpp
     options.cpp
 
-    ${CMAKE_SOURCE_DIR}/files/windows/openmw.rc
-    ${CMAKE_SOURCE_DIR}/files/windows/openmw.exe.manifest
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../files/windows/openmw.rc
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../files/windows/openmw.exe.manifest
 )
 
 if (ANDROID)
