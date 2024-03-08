@@ -9,6 +9,10 @@
 #endif
 
 #include "lib/core/vertex.h.glsl"
+
+attribute vec4 posAndSize;
+varying vec4 posSize;
+
 #if @diffuseMap
 varying vec2 diffuseMapUV;
 #endif
@@ -114,6 +118,7 @@ void main(void)
 #if @diffuseMap
     diffuseMapUV = (gl_TextureMatrix[@diffuseMapUV] * gl_MultiTexCoord@diffuseMapUV).xy;
 #endif
+    posSize = posAndSize;
 
 #if @darkMap
     darkMapUV = (gl_TextureMatrix[@darkMapUV] * gl_MultiTexCoord@darkMapUV).xy;

@@ -312,6 +312,9 @@ namespace MWWorld
     struct HasRecordId<T, std::void_t<decltype(T::sRecordId)>> : std::true_type
     {
     };
+
+    std::string_view getModelFromStore(
+        const MWWorld::ESMStore& content, const ESM::RefId& refId, ESM::RecNameInts type);
 }
 
 #endif

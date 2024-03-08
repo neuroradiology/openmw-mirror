@@ -14,6 +14,8 @@ uniform sampler2D diffuseMap;
 varying vec2 diffuseMapUV;
 #endif
 
+varying vec4 posSize;
+
 #if @darkMap
 uniform sampler2D darkMap;
 varying vec2 darkMapUV;
@@ -89,9 +91,10 @@ varying vec4 passTangent;
 #define ADDITIVE_BLENDING
 #endif
 
+#include "lib/atlas/atlas.h.glsl"
 #include "lib/light/lighting.glsl"
 #include "lib/material/parallax.glsl"
-#include "lib/material/alpha.glsl"
+#include "lib/material/alpha.h.glsl"
 #include "lib/util/distortion.glsl"
 
 #include "fog.glsl"
@@ -148,9 +151,10 @@ vec2 screenCoords = gl_FragCoord.xy / screenRes;
 #endif
 
 #if @diffuseParallax
+    gl_FragData[0] = adjustFromAtlas(diffuseMap, diffuseMapUV + offset, posSize);
     gl_FragData[0].a = 1.0;
 #else
-    gl_FragData[0].a *= coveragePreservingAlphaScale(diffuseMap, diffuseMapUV + offset);
+    gl_FragData[0] = adjustFromAtlasWithCoverage(diffuseMap, diffuseMapUV + offset, posSize);
 #endif
 #else
     gl_FragData[0] = vec4(1.0);
@@ -179,7 +183,7 @@ vec2 screenCoords = gl_FragCoord.xy / screenRes;
 #endif
 
 #if @decalMap
-    vec4 decalTex = texture2D(decalMap, decalMapUV);
+    vec4 decalTex = adjustFromAtlas(decalMap, decalMapUV, posSize);
     gl_FragData[0].xyz = mix(gl_FragData[0].xyz, decalTex.xyz, decalTex.a * diffuseColor.a);
 #endif
 
@@ -241,7 +245,7 @@ vec2 screenCoords = gl_FragCoord.xy / screenRes;
 #endif
 
 #if @emissiveMap
-    gl_FragData[0].xyz += texture2D(emissiveMap, emissiveMapUV).xyz;
+    gl_FragData[0].xyz += adjustFromAtlas(emissiveMap, emissiveMapUV, posSize).xyz;
 #endif
 
     gl_FragData[0] = applyFogAtPos(gl_FragData[0], passViewPos, far);

@@ -4,6 +4,9 @@ varying vec2 diffuseMapUV;
 
 varying float alphaPassthrough;
 
+attribute vec4 posAndSize;
+varying vec4 posSize;
+
 uniform int colorMode;
 uniform bool useTreeAnim;
 uniform bool useDiffuseMapForShadowAlpha = true;
@@ -25,4 +28,5 @@ void main(void)
     else
         // This is uniform, so if it's too low, we might be able to put the position/clip vertex outside the view frustum and skip the fragment shader and rasteriser
         alphaPassthrough = gl_FrontMaterial.diffuse.a;
+    posSize = posAndSize;
 }

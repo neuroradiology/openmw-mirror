@@ -18,16 +18,30 @@ float mipmapLevel(vec2 scaleduv)
     return max(0.0, 0.5 * log2(maxDUVSquared));
 }
 
-float coveragePreservingAlphaScale(sampler2D diffuseMap, vec2 uv)
+float coveragePreservingAlphaScale(vec2 textureSize, vec2 uv)
 {
     #if @adjustCoverage
-        vec2 textureSize;
-        #if @useGPUShader4
-            textureSize = textureSize2D(diffuseMap, 0);
-        #else
-            textureSize = vec2(256.0);
-        #endif
-            return 1.0 + mipmapLevel(uv * textureSize) * 0.25;
+        return 1.0 + mipmapLevel(uv * textureSize) * 0.25;
+    #else
+        return 1.0;
+    #endif
+}
+
+vec2 getTextureSize(sampler2D sampler)
+{
+    vec2 textureSize;
+    #if @useGPUShader4
+        textureSize = textureSize2D(sampler, 0);
+    #else
+        textureSize = vec2(256.0);
+    #endif
+    return textureSize;
+}
+
+float coveragePreservingAlphaScale(sampler2D sampler, vec2 uv)
+{
+    #if @adjustCoverage
+        return coveragePreservingAlphaScale(getTextureSize(sampler), uv);
     #else
         return 1.0;
     #endif

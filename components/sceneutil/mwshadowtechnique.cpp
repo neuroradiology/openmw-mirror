@@ -32,6 +32,7 @@
 
 #include "glextensions.hpp"
 #include "shadowsbin.hpp"
+#include <components/settings/settings.hpp>
 
 namespace {
 
@@ -924,14 +925,14 @@ void SceneUtil::MWShadowTechnique::setupCastingShader(Shader::ShaderManager & sh
     std::string useGPUShader4 = SceneUtil::getGLExtensions().isGpuShader4Supported ? "1" : "0";
     for (int alphaFunc = GL_NEVER; alphaFunc <= GL_ALWAYS; ++alphaFunc)
     {
-        auto& program = _castingPrograms[alphaFunc - GL_NEVER];
-        program = new osg::Program();
-        program->addShader(castingVertexShader);
-        program->addShader(shaderManager.getShader("shadowcasting.frag", { {"alphaFunc", std::to_string(alphaFunc)},
+        osg::ref_ptr<osg::Shader> castingFragmentShader = shaderManager.getShader("shadowcasting.frag", { {"alphaFunc", std::to_string(alphaFunc)},
                                                                                     {"alphaToCoverage", "0"},
                                                                                     {"adjustCoverage", "1"},
-                                                                                    {"useGPUShader4", useGPUShader4}
-                                                                                  }));
+                                                                                    {"useGPUShader4", useGPUShader4},
+                    {"useTextureAtlas", Settings::Manager::getBool("use texture atlas", "General") ? "1" : "0"}
+                                                                                  });
+        auto& program = _castingPrograms[alphaFunc - GL_NEVER];
+        program = shaderManager.createProgram(castingVertexShader, castingFragmentShader);
     }
 }
 

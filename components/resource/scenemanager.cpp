@@ -24,6 +24,10 @@
 #include <components/nifosg/nifloader.hpp>
 
 #include <components/nif/niffile.hpp>
+#include <components/nif/property.hpp>
+#include <components/nif/record.hpp>
+#include <components/nif/recordptr.hpp>
+#include <components/nif/texture.hpp>
 
 #include <components/misc/algorithm.hpp>
 #include <components/misc/osguservalues.hpp>
@@ -34,6 +38,7 @@
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
 
+#include <components/resource/atlasbuilder.hpp>
 #include <components/sceneutil/clone.hpp>
 #include <components/sceneutil/controller.hpp>
 #include <components/sceneutil/depth.hpp>
@@ -55,6 +60,9 @@
 #include "imagemanager.hpp"
 #include "niffilemanager.hpp"
 #include "objectcache.hpp"
+#include <components/misc/resourcehelpers.hpp>
+#include <components/sceneutil/riggeometry.hpp>
+#include <components/settings/settings.hpp>
 
 namespace
 {
@@ -901,6 +909,7 @@ namespace Resource
             loaded->accept(replaceDepthVisitor);
 
             osg::ref_ptr<Shader::ShaderVisitor> shaderVisitor(createShaderVisitor());
+            shaderVisitor->mTab = mTab;
             loaded->accept(*shaderVisitor);
 
             if (canOptimize(normalized))
@@ -1135,5 +1144,59 @@ namespace Resource
         shaderVisitor->setSupportsNormalsRT(mSupportsNormalsRT);
         shaderVisitor->setWeatherParticleOcclusion(mWeatherParticleOcclusion);
         return shaderVisitor;
+    }
+
+    void SceneManager::computeAtlas(const std::set<std::string>& models)
+    {
+        std::set<std::string> finds;
+        for (const auto& model : models)
+        {
+            try
+            {
+                auto inputFile = VFS::Path::normalizeFilename(model);
+                auto ext = Misc::getFileExtension(inputFile);
+
+                if (ext != "nif")
+                    continue;
+
+                if (!canOptimize(VFS::Path::normalizeFilename(inputFile)))
+                    continue;
+
+                auto elt = mNifFileManager->get(inputFile);
+                for (const auto& record : elt->mRecords)
+                {
+                    if (auto prop = dynamic_cast<Nif::NiTexturingProperty*>(record.get()))
+                    {
+                        for (auto& text : prop->mTextures)
+                        {
+                            if (!text.mSourceTexture.empty() /*text.inUse && !text.texture.empty()*/)
+                            {
+                                std::string filename
+                                    = Misc::ResourceHelpers::correctTexturePath(text.mSourceTexture->mFile, mVFS);
+                                finds.insert(filename);
+                            }
+                        }
+                    }
+                    else if (auto texprop = dynamic_cast<Nif::BSShaderNoLightingProperty*>(record.get()))
+                    {
+                        std::string filename = Misc::ResourceHelpers::correctTexturePath(texprop->mFilename, mVFS);
+                        finds.insert(filename);
+                    }
+                }
+            }
+            catch (std::exception const& e)
+            {
+                Log(Debug::Verbose) << "Failed to handle model " << model << " (" << e.what() << ")";
+            }
+        }
+
+        auto size = Settings::Manager::getInt("texture atlas size", "General");
+        mTab.setMaximumAtlasSize(size, size);
+
+        Log(Debug::Verbose) << "Building atlas " << size;
+        for (auto const& name : finds)
+            mTab.addSource(mImageManager->getImage(name));
+
+        mTab.buildAtlas();
     }
 }

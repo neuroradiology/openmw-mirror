@@ -7,19 +7,23 @@
 uniform sampler2D diffuseMap;
 varying vec2 diffuseMapUV;
 
+varying vec4 posSize;
+
 varying float alphaPassthrough;
 
 uniform bool useDiffuseMapForShadowAlpha;
 uniform bool alphaTestShadows;
 uniform float alphaRef;
 
-#include "lib/material/alpha.glsl"
+#include "lib/atlas/atlas.h.glsl"
+#include "lib/material/alpha.h.glsl"
 
 void main()
 {
     gl_FragData[0].rgb = vec3(1.0);
+
     if (useDiffuseMapForShadowAlpha)
-        gl_FragData[0].a = texture2D(diffuseMap, diffuseMapUV).a * alphaPassthrough;
+        gl_FragData[0].a = adjustFromAtlas(diffuseMap, diffuseMapUV, posSize).a * alphaPassthrough;
     else
         gl_FragData[0].a = alphaPassthrough;
 

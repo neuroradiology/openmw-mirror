@@ -60,6 +60,25 @@ Set the texture mipmap type to control the method mipmaps are created.
 Mipmapping is a way of reducing the processing power needed during minification
 by pregenerating a series of smaller textures.
 
+use texture atlas
+--------------
+
+:Type:		boolean
+:Range:		True/False
+:Default:	False
+
+Use atlases instead of loosy textures
+
+texture atlas size
+--------------
+
+:Type:      integer
+:Range:     >= 0
+:Default:   4096
+
+The maximum texture atlas size in pixels.
+
+
 notify on saved screenshot
 --------------------------
 
