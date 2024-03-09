@@ -907,12 +907,11 @@ namespace MWGui
                 / float(localWidgetSize),
             float(mLocalMap->getWidth()) / localMapSizeInUnits, float(mLocalMap->getHeight()) / localMapSizeInUnits });
 
-        const float currentMinGlobalMapZoom
-            = std::min(100.f / float(mGlobalMapRender->getWidth()), 100.f / float(mGlobalMapRender->getHeight()));
-
         if (Settings::map().mGlobal)
         {
             const float currentGlobalZoom = mGlobalMapZoom;
+            const float currentMinGlobalMapZoom
+                = std::min(100.f / float(mGlobalMapRender->getWidth()), 100.f / float(mGlobalMapRender->getHeight()));
 
             mGlobalMapZoom *= speedDiff;
 
