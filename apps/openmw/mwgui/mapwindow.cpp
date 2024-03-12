@@ -791,6 +791,9 @@ namespace MWGui
         mLastScrollWindowCoordinates = mLocalMap->getCoord();
         mLocalMap->eventChangeCoord += MyGUI::newDelegate(this, &MapWindow::onChangeScrollWindowCoord);
 
+        // Actual background colour should be #182421 (ocean colour around Morrowind) but for some reason skin color
+        // must be #192522 to get the desired colour.
+        mGlobalMap->setColour(MyGUI::Colour(0.0980f, 0.1450f, 0.1333f));
         mGlobalMap->setVisible(false);
 
         getWidget(mButton, "WorldButton");
@@ -1005,6 +1008,8 @@ namespace MWGui
         mGlobalMap->setViewOffset(mGlobalMap->getViewOffset() + viewPortCenterDiff);
 
         mLastScrollWindowCoordinates = currentCoordinates;
+
+        centerView();
     }
 
     void MapWindow::setVisible(bool visible)
