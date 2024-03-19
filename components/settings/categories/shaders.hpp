@@ -22,10 +22,12 @@ namespace Settings
         SettingValue<bool> mForceShaders{ mIndex, "Shaders", "force shaders" };
         SettingValue<bool> mForcePerPixelLighting{ mIndex, "Shaders", "force per pixel lighting" };
         SettingValue<bool> mClampLighting{ mIndex, "Shaders", "clamp lighting" };
+        SettingValue<bool> mUseHDR{ mIndex, "Shaders", "hdr lighting" };
         SettingValue<bool> mAutoUseObjectNormalMaps{ mIndex, "Shaders", "auto use object normal maps" };
         SettingValue<bool> mAutoUseObjectSpecularMaps{ mIndex, "Shaders", "auto use object specular maps" };
         SettingValue<bool> mAutoUseTerrainNormalMaps{ mIndex, "Shaders", "auto use terrain normal maps" };
         SettingValue<bool> mAutoUseTerrainSpecularMaps{ mIndex, "Shaders", "auto use terrain specular maps" };
+        SettingValue<std::string> mHDRTonemap{ mIndex, "Shaders", "hdr tonemap" };
         SettingValue<std::string> mNormalMapPattern{ mIndex, "Shaders", "normal map pattern" };
         SettingValue<std::string> mNormalHeightMapPattern{ mIndex, "Shaders", "normal height map pattern" };
         SettingValue<std::string> mSpecularMapPattern{ mIndex, "Shaders", "specular map pattern" };

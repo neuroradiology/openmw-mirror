@@ -1,0 +1,166 @@
+uniform_float uNeutralPoint {
+    default = 0.335;
+    min = 0.1;
+    max = 4.0;
+    step = 0.005;
+    description = "Neutral point";
+}
+
+uniform_float uSensitivity {
+    default = 0.11;
+    min = 0.0;
+    max = 1.0;
+    step = 0.01;
+    description = "Sensitivity";
+}
+
+uniform_float uExposureBias {
+    default = 1.0;
+    min = 0.0;
+    max = 4.0;
+    step = 0.01;
+    description = "Exposure Bias";
+}
+
+uniform_float uMaxExposure {
+    default = 3.2;
+    min = 0.1;
+    max = 10.0;
+    step = 0.1;
+    description = "Maximum exposure";
+}
+
+uniform_float uGamma {
+    default = 2.2;
+    min = 0.1;
+    max = 4.0;
+    step = 0.01;
+    display_name = "#{OMWShaders:GammaLevelName}";
+    description = "#{OMWShaders:GammaLevelDescription}";
+}
+
+fragment main {
+    // #define EXPOSURE_METER
+
+    omw_In vec2 omw_TexCoord;
+
+    float sceneLuminance = omw_GetEyeAdaptation();
+
+    // Narkowicz 2015, "ACES Filmic Tone Mapping Curve"
+    vec3 aces(vec3 x)
+    {
+        const float a = 2.51;
+        const float b = 0.03;
+        const float c = 2.43;
+        const float d = 0.59;
+        const float e = 0.14;
+        return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
+    }
+
+    // sRGB => XYZ => D65_2_D60 => AP1 => RRT_SAT
+    const mat3 ACESInputMat = mat3(
+        vec3(0.59719, 0.35458, 0.04823),
+        vec3(0.07600, 0.90834, 0.01566),
+        vec3(0.02840, 0.13383, 0.83777)
+    );
+
+    // ODT_SAT => XYZ => D60_2_D65 => sRGB
+    const mat3 ACESOutputMat = mat3(
+        vec3(1.60475, -0.53108, -0.07367),
+        vec3(-0.10208,  1.10813, -0.00605),
+        vec3(-0.00327, -0.07276,  1.07602)
+    );
+
+    vec3 RRTAndODTFit(vec3 v)
+    {
+        vec3 a = v * (v + 0.0245786) - 0.000090537;
+        vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081;
+        return a / b;
+    }
+
+    vec3 ACESFitted(vec3 color)
+    {
+        color = color * ACESInputMat;
+        color = RRTAndODTFit(color);
+        color = color * ACESOutputMat;
+        color = clamp(color, 0.0, 1.0);
+        return color;
+    }
+
+    void main()
+    {
+        // First, handle distortion
+        const float multiplier = 0.14;
+
+        vec2 offset = omw_Texture2D(omw_SamplerDistortion, omw_TexCoord).rg;
+        offset *= multiplier;
+        offset = clamp(offset, vec2(-1.0), vec2(1.0));
+
+        float occlusionFactor = omw_Texture2D(omw_SamplerDistortion, omw_TexCoord+offset).b;
+
+        vec4 outputCol = mix(omw_GetLastShader(omw_TexCoord + offset), omw_GetLastShader(omw_TexCoord), occlusionFactor);
+
+        // Then, HDR luminance and tonemap
+        float exposure;
+        #if OMW_USE_HDR
+            // gives same result as hdr.omwfx by Hrnchamd
+            #if OMW_HDR_TONEMAP_DEFAULT
+                exposure = clamp(mix(1.0, uNeutralPoint / sceneLuminance, uSensitivity), 0.5, uMaxExposure) * sqrt(sceneLuminance / sceneLuminance);
+                float scotopic = 0.5 * clamp(exposure / uMaxExposure - 0.66666, 0.0, 1.0);
+
+                // Increase dynamic range in low light
+                vec3 c = outputCol.rgb;
+                vec3 g = exposure * c + (1.0 - exposure) * pow(c, vec3(uGamma));
+
+                // Film response toe/knee contrast
+                // 0.727408x^4 - 2.05477x^3 + 1.63747x^2 + 0.712032x
+                g = (((0.727408 * g + -2.05477) * g + 1.63747) * g + 0.712032) * g;
+
+                // Correct for over-saturation when exposure is high (scotopic vision)
+                g = mix(g, vec3(dot(g, vec3(0.33333))), vec3(scotopic));
+
+                // NOTE: no linear->sRGB conversion required here
+                vec3 toneMapped = clamp(g, 0.0f, 1.0f);
+                outputCol.rgb = toneMapped;
+            #else
+                exposure = clamp(mix(1.0, uNeutralPoint / sceneLuminance, uSensitivity), 0.5f, uMaxExposure) * uExposureBias;
+
+                // NOTE: scene is not in linear space, so we transform it here
+                // we should also apply exposure bias before conversion as the luminance value is from sRGB values
+                vec3 color = pow(outputCol.rgb * exposure, vec3(uGamma));
+
+                #if OMW_HDR_TONEMAP_APPROX
+                    vec3 toneMapped = ACESFitted(color);
+                #elif OMW_HDR_TONEMAP_ACES
+                    vec3 toneMapped = aces(color);
+                #else
+                    // Simple exposure based tone mapping fallback
+                    vec3 toneMapped = vec3(1.0) - exp(-color);
+                #endif
+
+                // Convert from linear back to sRGB
+                outputCol.rgb = pow(toneMapped, vec3(1.0 / uGamma));
+            #endif
+
+            #ifdef EXPOSURE_METER
+            // HDR lumi meter
+            if(omw_TexCoord.x < sceneLuminance && omw_TexCoord.y > 0.95) outputCol.rgb = mix(outputCol.rgb, vec3(1.0), vec3(0.2));
+            if(abs(omw_TexCoord.x - uNeutralPoint) < 0.004 && omw_TexCoord.y > 0.95) outputCol.rgb = mix(outputCol.rgb, vec3(1.0), vec3(0.14));
+            // Exposure multiplier meter
+            if(omw_TexCoord.x < exposure/uMaxExposure && omw_TexCoord.y > 0.9 && omw_TexCoord.y < 0.94) outputCol.rgb = mix(outputCol.rgb, vec3(1.0), vec3(0.2));
+            if(abs(omw_TexCoord.x - 1.0/uMaxExposure) < 0.004 && omw_TexCoord.y > 0.9 && omw_TexCoord.y < 0.94) outputCol.rgb = mix(outputCol.rgb, vec3(1.0), vec3(0.14));
+            #endif
+        #endif
+
+        omw_FragColor = outputCol;
+    }
+}
+
+technique {
+    description = "Internal composite shader for OpenMW";
+    version = "1.0";
+    author = "OpenMW";
+    flags = hidden;
+    passes = main;
+    hdr = true;
+}

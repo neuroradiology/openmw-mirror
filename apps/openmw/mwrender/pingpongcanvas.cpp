@@ -123,7 +123,7 @@ namespace MWRender
             for (auto& fbo : mFbos)
             {
                 fbo = new osg::FrameBufferObject;
-                attachCloneOfTemplate(fbo, osg::FrameBufferObject::BufferComponent::COLOR_BUFFER0, mTextureScene);
+                attachCloneOfTemplate(fbo, osg::FrameBufferObject::BufferComponent::COLOR_BUFFER0, mTextureSceneLDR);
                 fbo->apply(state);
                 glClearColor(0.5, 0.5, 0.5, 1);
                 glClear(GL_COLOR_BUFFER_BIT);
@@ -133,7 +133,7 @@ namespace MWRender
             {
                 mMultiviewResolveFramebuffer = new osg::FrameBufferObject();
                 attachCloneOfTemplate(mMultiviewResolveFramebuffer,
-                    osg::FrameBufferObject::BufferComponent::COLOR_BUFFER0, mTextureScene);
+                    osg::FrameBufferObject::BufferComponent::COLOR_BUFFER0, mTextureSceneLDR);
                 mMultiviewResolveFramebuffer->apply(state);
                 glClearColor(0.5, 0.5, 0.5, 1);
                 glClear(GL_COLOR_BUFFER_BIT);

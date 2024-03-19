@@ -181,10 +181,10 @@ namespace MWRender
 
         populateTechniqueFiles();
 
-        auto distortion = loadTechnique("internal_distortion");
-        distortion->setInternal(true);
-        distortion->setLocked(true);
-        mInternalTechniques.push_back(distortion);
+        auto compositeShader = loadTechnique("internal_composite");
+        compositeShader->setInternal(true);
+        compositeShader->setLocked(true);
+        mInternalTechniques.push_back(compositeShader);
 
         osg::GraphicsContext* gc = viewer->getCamera()->getGraphicsContext();
         osg::GLExtensions* ext = gc->getState()->get<osg::GLExtensions>();
@@ -301,6 +301,7 @@ namespace MWRender
         mCanvases[frameId]->setCalculateAvgLum(mHDR);
 
         mCanvases[frameId]->setTextureScene(getTexture(Tex_Scene, frameId));
+        mCanvases[frameId]->setTextureSceneLDR(getTexture(Tex_Scene_LDR, frameId));
         mCanvases[frameId]->setTextureDepth(getTexture(Tex_OpaqueDepth, frameId));
         mCanvases[frameId]->setTextureDistortion(getTexture(Tex_Distortion, frameId));
 
@@ -454,6 +455,12 @@ namespace MWRender
             texture->setResizeNonPowerOfTwoHint(false);
             Stereo::setMultiviewCompatibleTextureSize(texture, width, height);
             texture->dirtyTextureObject();
+        }
+
+        if (Settings::shaders().mUseHDR && !Settings::shaders().mClampLighting)
+        {
+            textures[Tex_Scene]->setSourceFormat(GL_RGB16F);
+            textures[Tex_Scene]->setInternalFormat(GL_RGB16F);
         }
 
         textures[Tex_Normal]->setSourceFormat(GL_RGB);

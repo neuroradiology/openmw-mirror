@@ -73,6 +73,10 @@ namespace fx
 #define OMW_RADIAL_FOG @radialFog
 #define OMW_EXPONENTIAL_FOG @exponentialFog
 #define OMW_HDR @hdr
+#define OMW_USE_HDR @useHDR
+#define OMW_HDR_TONEMAP_DEFAULT @tonemapDefault
+#define OMW_HDR_TONEMAP_APPROX @tonemapAcesApprox
+#define OMW_HDR_TONEMAP_ACES @tonemapAces
 #define OMW_NORMALS @normals
 #define OMW_USE_BINDINGS @useBindings
 #define OMW_MULTIVIEW @multiview
@@ -260,6 +264,8 @@ float omw_EstimateFogCoverageFromUV(vec2 uv)
                      << "\t#extension " << extension << ": enable" << '\n'
                      << "#endif" << '\n';
 
+        const std::string& tonemapType = Settings::shaders().mHDRTonemap;
+
         const std::vector<std::pair<std::string, std::string>> defines
             = { { "@pointLightCount", std::to_string(SceneUtil::PPLightBuffer::sMaxPPLightsArraySize) },
                   { "@apiVersion", std::to_string(Version::getPostprocessingApiRevision()) },
@@ -273,8 +279,11 @@ float omw_EstimateFogCoverageFromUV(vec2 uv)
                   { "@radialFog", Settings::fog().mRadialFog ? "1" : "0" },
                   { "@exponentialFog", Settings::fog().mExponentialFog ? "1" : "0" },
                   { "@hdr", technique.getHDR() ? "1" : "0" }, { "@in", mLegacyGLSL ? "varying" : "in" },
-                  { "@out", mLegacyGLSL ? "varying" : "out" }, { "@position", "gl_Position" },
-                  { "@texture1D", mLegacyGLSL ? "texture1D" : "texture" },
+                  { "@useHDR", Settings::shaders().mUseHDR ? "1" : "0" },
+                  { "@tonemapDefault", tonemapType == "default" ? "1" : "0" },
+                  { "@tonemapAcesApprox", tonemapType == "aces_approx" ? "1" : "0" },
+                  { "@tonemapAces", tonemapType == "aces" ? "1" : "0" }, { "@out", mLegacyGLSL ? "varying" : "out" },
+                  { "@position", "gl_Position" }, { "@texture1D", mLegacyGLSL ? "texture1D" : "texture" },
                   { "@texture2D", mLegacyGLSL ? "texture2D" : "texture" },
                   { "@texture3D", mLegacyGLSL ? "texture3D" : "texture" },
                   { "@vertex", mLegacyGLSL ? "gl_Vertex" : "_omw_Vertex" },

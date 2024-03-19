@@ -44,6 +44,8 @@ namespace MWRender
 
         void setTextureScene(osg::ref_ptr<osg::Texture> tex) { mTextureScene = tex; }
 
+        void setTextureSceneLDR(osg::ref_ptr<osg::Texture> tex) { mTextureSceneLDR = tex; }
+
         void setTextureDepth(osg::ref_ptr<osg::Texture> tex) { mTextureDepth = tex; }
 
         void setTextureNormals(osg::ref_ptr<osg::Texture> tex) { mTextureNormals = tex; }
@@ -69,6 +71,7 @@ namespace MWRender
         osg::ref_ptr<osg::StateSet> mMultiviewResolveStateSet;
 
         osg::ref_ptr<osg::Texture> mTextureScene;
+        osg::ref_ptr<osg::Texture> mTextureSceneLDR;
         osg::ref_ptr<osg::Texture> mTextureDepth;
         osg::ref_ptr<osg::Texture> mTextureNormals;
         osg::ref_ptr<osg::Texture> mTextureDistortion;
