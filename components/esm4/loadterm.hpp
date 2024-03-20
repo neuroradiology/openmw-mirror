@@ -38,6 +38,15 @@ namespace ESM4
     class Reader;
     class Writer;
 
+    struct TerminalItem
+    {
+        std::string mItemText;
+        std::string mResultText;
+        std::uint8_t mFlags;
+        ESM::FormId mDisplayNote;
+        ESM::FormId mSubMenu;
+    };
+
     struct Terminal
     {
         ESM::FormId mId; // from the header
@@ -48,10 +57,10 @@ namespace ESM4
         std::string mText;
 
         std::string mModel;
-        std::string mResultText;
 
         ESM::FormId mScriptId;
         ESM::FormId mPasswordNote;
+        std::vector<ESM4::TerminalItem> mItems;
         ESM::FormId mSound;
 
         void load(ESM4::Reader& reader);

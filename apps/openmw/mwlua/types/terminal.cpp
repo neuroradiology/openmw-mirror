@@ -12,6 +12,10 @@ namespace sol
     struct is_automagical<ESM4::Terminal> : std::false_type
     {
     };
+    template <>
+    struct is_automagical<ESM4::TerminalItem> : std::false_type
+    {
+    };
 }
 
 namespace MWLua
@@ -20,6 +24,19 @@ namespace MWLua
     void addESM4TerminalBindings(sol::table term, const Context& context)
     {
         addRecordFunctionBinding<ESM4::Terminal>(term, context, "ESM4Terminal");
+
+        sol::usertype<ESM4::TerminalItem> terminalItem
+            = context.mLua->sol().new_usertype<ESM4::TerminalItem>("ESM4_TerminalItem");
+
+        terminalItem["note"] = sol::readonly_property(
+            [](const ESM4::TerminalItem& rec) -> std::string { return ESM::RefId(rec.mDisplayNote).serializeText(); });
+        terminalItem["subMenu"] = sol::readonly_property(
+            [](const ESM4::TerminalItem& rec) -> std::string { return ESM::RefId(rec.mSubMenu).serializeText(); });
+        terminalItem["resultText"]
+            = sol::readonly_property([](const ESM4::TerminalItem& rec) -> std::string { return rec.mResultText; });
+        terminalItem["itemText"]
+            = sol::readonly_property([](const ESM4::TerminalItem& rec) -> std::string { return rec.mItemText; });
+        terminalItem["flags"] = sol::readonly_property([](const ESM4::TerminalItem& rec) -> int { return rec.mFlags; });
 
         sol::usertype<ESM4::Terminal> record = context.mLua->sol().new_usertype<ESM4::Terminal>("ESM4_Terminal");
         record[sol::meta_function::to_string] = [](const ESM4::Terminal& rec) -> std::string {
@@ -30,8 +47,7 @@ namespace MWLua
         record["editorId"]
             = sol::readonly_property([](const ESM4::Terminal& rec) -> std::string { return rec.mEditorId; });
         record["text"] = sol::readonly_property([](const ESM4::Terminal& rec) -> std::string { return rec.mText; });
-        record["resultText"]
-            = sol::readonly_property([](const ESM4::Terminal& rec) -> std::string { return rec.mResultText; });
+        record["items"] = sol::readonly_property([](const ESM4::Terminal& rec) { return rec.mItems; });
         record["name"] = sol::readonly_property([](const ESM4::Terminal& rec) -> std::string { return rec.mFullName; });
         record["model"] = sol::readonly_property([](const ESM4::Terminal& rec) -> std::string {
             return Misc::ResourceHelpers::correctMeshPath(rec.mModel);

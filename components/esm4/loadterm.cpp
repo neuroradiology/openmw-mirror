@@ -26,9 +26,8 @@
 */
 #include "loadterm.hpp"
 
-#include <stdexcept>
-
 #include "reader.hpp"
+#include <stdexcept>
 // #include "writer.hpp"
 
 void ESM4::Terminal::load(ESM4::Reader& reader)
@@ -66,16 +65,29 @@ void ESM4::Terminal::load(ESM4::Reader& reader)
             case ESM4::SUB_MODL:
                 reader.getZString(mModel);
                 break;
-            case ESM4::SUB_RNAM:
-                reader.getZString(mResultText);
+            case ESM4::SUB_ITXT: // Menu Item
+            {
+                ESM4::TerminalItem item;
+                reader.getString(item.mItemText);
+                mItems.push_back(item);
                 break;
-            case ESM4::SUB_DNAM: // difficulty
-            case ESM4::SUB_ANAM: // flags
+            }
+            case ESM4::SUB_TNAM: // Submenu
+                reader.getFormId(mItems.back().mSubMenu);
+                break;
+            case ESM4::SUB_RNAM: // Result Text
+                reader.getString(mItems.back().mResultText);
+                break;
+            case ESM4::SUB_INAM:
+                reader.getFormId(mItems.back().mDisplayNote);
+                break;
+            case ESM4::SUB_ANAM: // Flags
+                reader.get(mItems.back().mFlags);
+                break;
+            case ESM4::SUB_DNAM: // Difficulty
             case ESM4::SUB_CTDA:
             case ESM4::SUB_CIS1:
             case ESM4::SUB_CIS2:
-            case ESM4::SUB_INAM:
-            case ESM4::SUB_ITXT: // Menu Item
             case ESM4::SUB_MODT: // Model data
             case ESM4::SUB_MODC:
             case ESM4::SUB_MODS:
@@ -87,7 +99,6 @@ void ESM4::Terminal::load(ESM4::Reader& reader)
             case ESM4::SUB_SCTX:
             case ESM4::SUB_SCVR:
             case ESM4::SUB_SLSD:
-            case ESM4::SUB_TNAM:
             case ESM4::SUB_OBND:
             case ESM4::SUB_VMAD:
             case ESM4::SUB_KSIZ:
