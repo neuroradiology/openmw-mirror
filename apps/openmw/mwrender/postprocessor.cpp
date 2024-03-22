@@ -457,7 +457,7 @@ namespace MWRender
             texture->dirtyTextureObject();
         }
 
-        if (Settings::shaders().mUseHDR && !Settings::shaders().mClampLighting)
+        if (Settings::shaders().mUseHDR)
         {
             textures[Tex_Scene]->setSourceFormat(GL_RGB16F);
             textures[Tex_Scene]->setInternalFormat(GL_RGB16F);
