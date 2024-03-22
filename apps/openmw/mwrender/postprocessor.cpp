@@ -461,6 +461,7 @@ namespace MWRender
         {
             textures[Tex_Scene]->setSourceFormat(GL_RGB16F);
             textures[Tex_Scene]->setInternalFormat(GL_RGB16F);
+            textures[Tex_Scene]->setSourceType(GL_FLOAT);
         }
 
         textures[Tex_Normal]->setSourceFormat(GL_RGB);
