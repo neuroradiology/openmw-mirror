@@ -44,8 +44,6 @@ fragment main {
 
     omw_In vec2 omw_TexCoord;
 
-    float sceneLuminance = omw_GetEyeAdaptation();
-
     // Narkowicz 2015, "ACES Filmic Tone Mapping Curve"
     vec3 aces(vec3 x)
     {
@@ -103,6 +101,8 @@ fragment main {
         // Then, HDR luminance and tonemap
         float exposure;
         #if OMW_USE_HDR
+            float sceneLuminance = omw_GetEyeAdaptation();
+
             // gives same result as hdr.omwfx by Hrnchamd
             #if OMW_HDR_TONEMAP_DEFAULT
                 exposure = clamp(mix(1.0, uNeutralPoint / sceneLuminance, uSensitivity), 0.5, uMaxExposure) * sqrt(sceneLuminance / sceneLuminance);
