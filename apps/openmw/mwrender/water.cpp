@@ -253,6 +253,9 @@ namespace MWRender
         {
             setDepthBufferInternalFormat(GL_DEPTH24_STENCIL8);
             mClipCullNode = new ClipCullNode;
+
+            if (Settings::shaders().mUseHDR)
+                setColorBufferInternalFormat(GL_RGB16F);
         }
 
         void setDefaults(osg::Camera* camera) override
@@ -326,12 +329,16 @@ namespace MWRender
     class Reflection : public SceneUtil::RTTNode
     {
     public:
+
         Reflection(uint32_t rttSize, bool isInterior)
             : RTTNode(rttSize, rttSize, 0, false, 0, StereoAwareness::Aware, shouldAddMSAAIntermediateTarget())
         {
             setInterior(isInterior);
             setDepthBufferInternalFormat(GL_DEPTH24_STENCIL8);
             mClipCullNode = new ClipCullNode;
+
+            if (Settings::shaders().mUseHDR)
+                setColorBufferInternalFormat(GL_RGB16F);
         }
 
         void setDefaults(osg::Camera* camera) override
