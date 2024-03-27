@@ -380,7 +380,8 @@ namespace MWRender
 
         resourceSystem->getSceneManager()->setForceShaders(forceShaders);
         // FIXME: calling dummy method because terrain needs to know whether lighting is clamped
-        resourceSystem->getSceneManager()->setClampLighting(Settings::shaders().mClampLighting && !Settings::shaders().mUseHDR);
+        resourceSystem->getSceneManager()->setClampLighting(
+            Settings::shaders().mClampLighting && !Settings::shaders().mUseHDR);
         resourceSystem->getSceneManager()->setAutoUseNormalMaps(Settings::shaders().mAutoUseObjectNormalMaps);
         resourceSystem->getSceneManager()->setNormalMapPattern(Settings::shaders().mNormalMapPattern);
         resourceSystem->getSceneManager()->setNormalHeightMapPattern(Settings::shaders().mNormalHeightMapPattern);

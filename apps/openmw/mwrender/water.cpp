@@ -329,7 +329,6 @@ namespace MWRender
     class Reflection : public SceneUtil::RTTNode
     {
     public:
-
         Reflection(uint32_t rttSize, bool isInterior)
             : RTTNode(rttSize, rttSize, 0, false, 0, StereoAwareness::Aware, shouldAddMSAAIntermediateTarget())
         {
