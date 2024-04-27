@@ -106,8 +106,8 @@ end
 -- @param openmw.core#GameObject item
 -- @return #string
 function aux_item.getDropSound(item)
-    local soundName = getItemSoundId(item)
-    return getItemSoundId(item, "down")
+    local itemType = getItemSoundId(item)
+    return getItemSoundId(itemType, "down")
 end
 
 ---
@@ -116,8 +116,8 @@ end
 -- @param openmw.core#GameObject item
 -- @return #string
 function aux_item.getPickupSound(item)
-    local soundName = getItemSoundId(item)
-    return getItemSoundId(item, "up")
+    local itemType = getItemSoundId(item)
+    return getItemSoundId(itemType, "up")
 end
 
 return aux_item
