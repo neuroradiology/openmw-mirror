@@ -73,30 +73,30 @@ local weaponSound = {
     [weaponType.LongBladeTwoHand] = "Weapon Longblade",
 }
 local goldIds = { gold_001 = true, gold_005 = true, gold_010 = true, gold_025 = true, gold_100 = true }
-local function getItemSound(object)
+local function getItemSoundId(object,suffix)
     local type = object.type
     if object.type.baseType ~= types.Item or not object then
         error("Invalid object supplied")
     end
     local record = object.type.record(object)
-    local soundName = tostring(type) -- .. " Up"
+    local soundId = tostring(type) -- .. " Up"
     if type == types.Armor then
-        soundName = "Armor " .. armorSkillString[aux_item.getArmorType(object)]
+        soundId = "Armor " .. armorSkillString[aux_item.getArmorType(object)]
     elseif type == types.Clothing then
-        soundName = "Clothes"
+        soundId = "Clothes"
         if record.type == types.Clothing.TYPE.Ring then
-            soundName = "Ring"
+            soundId = "Ring"
         end
     elseif type == types.Light or type == types.Miscellaneous then
         if goldIds[object.recordId] then
-            soundName = "Gold"
+            soundId = "Gold"
         else
-            soundName = "Misc"
+            soundId = "Misc"
         end
     elseif type == types.Weapon then
-        soundName = weaponSound[record.type]
+        soundId = weaponSound[record.type]
     end
-    return soundName
+    return string.format('item %s %s', soundId, suffix)
 end
 
 
@@ -106,8 +106,8 @@ end
 -- @param openmw.core#GameObject item
 -- @return #string
 function aux_item.getDropSound(item)
-    local soundName = getItemSound(item)
-    return string.format("Item %s Down", soundName)
+    local soundName = getItemSoundId(item)
+    return getItemSoundId(item, "down")
 end
 
 ---
@@ -116,8 +116,8 @@ end
 -- @param openmw.core#GameObject item
 -- @return #string
 function aux_item.getPickupSound(item)
-    local soundName = getItemSound(item)
-    return string.format("Item %s Up", soundName)
+    local soundName = getItemSoundId(item)
+    return getItemSoundId(item, "up")
 end
 
 return aux_item
