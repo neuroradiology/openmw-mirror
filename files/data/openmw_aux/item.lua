@@ -1,10 +1,10 @@
 local types = require('openmw.types')
 local core = require('openmw.core')
 ---
--- `openmw_aux.core` defines utility functions for objects.
--- Implementation can be found in `resources/vfs/openmw_aux/core.lua`.
--- @module core
--- @usage local auxCore = require('openmw_aux.core')
+-- `openmw_aux.item` defines utility functions for objects.
+-- Implementation can be found in `resources/vfs/openmw_aux/item.lua`.
+-- @module item
+-- @usage local aux_item = require('openmw_aux.item')
 local aux_item = {}
 
 local SKILL = core.stats.Skill.records
@@ -12,9 +12,9 @@ local SKILL = core.stats.Skill.records
 local armorSkillString = {[SKILL.heavyarmor.id] = "Heavy",[SKILL.mediumarmor.id] = "Medium", [SKILL.lightarmor.id] = "Light"}
 ---
 -- Checks if the provided armor is Heavy, Medium, or Light. Errors if invaid object supplied.
--- @function [parent=#core] getArmorType
+-- @function [parent=#item] getArmorType
 -- @param openmw.core#GameObject armor Either a gameObject or a armor record.
--- @return openmw.core#SKILL  The skill for this armor
+-- @return #string  The skill record ID for this armor
 function aux_item.getArmorType(armor)
 
     if armor.type ~= types.Armor and not armor.baseArmor then
@@ -102,7 +102,7 @@ end
 
 ---
 -- Get the sound that should be played when this item is dropped.
--- @function [parent=#core] getDropSound
+-- @function [parent=#item] getDropSound
 -- @param openmw.core#GameObject item
 -- @return #string
 function aux_item.getDropSound(item)
@@ -112,7 +112,7 @@ end
 
 ---
 -- Get the sound that should be played when this item is picked up.
--- @function [parent=#core] getPickupSound
+-- @function [parent=#item] getPickupSound
 -- @param openmw.core#GameObject item
 -- @return #string
 function aux_item.getPickupSound(item)
