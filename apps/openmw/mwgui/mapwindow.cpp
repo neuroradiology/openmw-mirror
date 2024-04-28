@@ -796,6 +796,9 @@ namespace MWGui
         mLastScrollWindowCoordinates = mLocalMap->getCoord();
         mLocalMap->eventChangeCoord += MyGUI::newDelegate(this, &MapWindow::onChangeScrollWindowCoord);
 
+        // Actual background colour should be #182421 (ocean colour around Morrowind) but for some reason skin color
+        // must be #192522 to get the desired colour.
+        mGlobalMap->setColour(MyGUI::Colour(0.0980f, 0.1450f, 0.1333f));
         mGlobalMap->setVisible(false);
 
         getWidget(mButton, "WorldButton");
@@ -916,8 +919,7 @@ namespace MWGui
         {
             const float currentGlobalZoom = mGlobalMapZoom;
             const float currentMinGlobalMapZoom
-                = std::min(float(mGlobalMap->getWidth()) / float(mGlobalMapRender->getWidth()),
-                    float(mGlobalMap->getHeight()) / float(mGlobalMapRender->getHeight()));
+                = std::min(100.f / float(mGlobalMapRender->getWidth()), 100.f / float(mGlobalMapRender->getHeight()));
 
             mGlobalMapZoom *= speedDiff;
 
@@ -933,7 +935,7 @@ namespace MWGui
             if (zoomOut && mGlobalMapZoom < currentMinGlobalMapZoom)
             {
                 mGlobalMapZoom = currentGlobalZoom;
-                return; // the zoom out is too big, we have reach the borders of the widget
+                return; // the zoom out is too big, we have reached the borders of the widget
             }
         }
         else
@@ -1011,6 +1013,8 @@ namespace MWGui
         mGlobalMap->setViewOffset(mGlobalMap->getViewOffset() + viewPortCenterDiff);
 
         mLastScrollWindowCoordinates = currentCoordinates;
+
+        centerView();
     }
 
     void MapWindow::setVisible(bool visible)
@@ -1150,6 +1154,7 @@ namespace MWGui
     {
         mGlobalMap->setCanvasSize(
             mGlobalMapRender->getWidth() * mGlobalMapZoom, mGlobalMapRender->getHeight() * mGlobalMapZoom);
+
         mGlobalMapImage->setSize(
             mGlobalMapRender->getWidth() * mGlobalMapZoom, mGlobalMapRender->getHeight() * mGlobalMapZoom);
     }
