@@ -1330,19 +1330,21 @@ namespace MWWorld
             return;
         }
 
+        const bool isActor = ptr.getClass().isActor();
         const float terrainHeight = ptr.getCell()->isExterior()
             ? getTerrainHeightAt(pos, ptr.getCell()->getCell()->getWorldSpace())
             : -std::numeric_limits<float>::max();
-        pos.z() = std::max(pos.z(), terrainHeight)
-            + 20; // place slightly above terrain. will snap down to ground with code below
+        pos.z() = std::max(pos.z(), terrainHeight);
 
         // We still should trace down dead persistent actors - they do not use the "swimdeath" animation.
-        bool swims = ptr.getClass().isActor() && isSwimming(ptr)
+        bool swims = isActor && isSwimming(ptr)
             && !(ptr.getClass().isPersistent(ptr) && ptr.getClass().getCreatureStats(ptr).isDeathAnimationFinished());
-        if (force || !ptr.getClass().isActor() || (!isFlying(ptr) && !swims && isActorCollisionEnabled(ptr)))
+        if (force || !isActor || (!isFlying(ptr) && !swims && isActorCollisionEnabled(ptr)))
         {
-            osg::Vec3f traced
-                = mPhysics->traceDown(ptr, pos, ESM::getCellSize(ptr.getCell()->getCell()->getWorldSpace()));
+            // place slightly above terrain. will snap down to ground with code below
+            const osg::Vec3f posAdjusted = pos + osg::Vec3f(0.0f, 0.0f, 20.0f);
+            const osg::Vec3f traced
+                = mPhysics->traceDown(ptr, posAdjusted, ESM::getCellSize(ptr.getCell()->getCell()->getWorldSpace()));
             pos.z() = std::min(pos.z(), traced.z());
         }
 

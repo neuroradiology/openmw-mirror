@@ -139,16 +139,42 @@ namespace MWPhysics
             return;
         }
 
+        // Physics simulation can be potentially skipped if all conditions match:
+        //   - Actor is on ground
+        //   - Actor is not flying
+        //   - mIsAquatic is false
+        //   - mMovement is not zero vector
+        //   - mInertia is not a zero vector
+        // This is important to fix #3803 and others
+        ActorTracer tracer;
+        if (!actor.mFlying && actor.mIsOnGround && !actor.mIsAquatic && actor.mMovement.length2() == 0
+            && actor.mInertia.length2() == 0)
+        {
+            // We think we can skip the simulation, but we must double check to cover edge cases
+            // trace the actor's collision object down to try and find valid ground to stand on
+            // the ground could be removed from the actor, so we cant just remember the last ground value
+            // we must also check if walking on water even if we skip this movement simulation
+            // the simulation can also only be skipped if it finds solid ground, not an actor or unwalkable slope
+            const osg::Vec3f from = actor.mPosition + osg::Vec3f(0.0f, 0.0f, actor.mHalfExtentsZ);
+            const auto dropDistance = 2 * sGroundOffset + (actor.mIsOnGround ? sStepSizeDown : 0);
+            const osg::Vec3f to = from - osg::Vec3f(0, 0, dropDistance);
+            tracer.doTrace(actor.mCollisionObject, from, to, collisionWorld, actor.mIsOnGround);
+            if (tracer.mFraction < 1.0f && !isActor(tracer.mHitObject) && isWalkableSlope(tracer.mPlaneNormal))
+            {
+                actor.mStandingOn = tracer.mHitObject;
+                actor.mWalkingOnWater
+                    = actor.mStandingOn->getBroadphaseHandle()->m_collisionFilterGroup == CollisionType_Water;
+                return;
+            }
+        }
+
         // Adjust for collision mesh offset relative to actor's "location"
         // (doTrace doesn't take local/interior collision shape translation into account, so we have to do it on our
         // own) for compatibility with vanilla assets, we have to derive this from the vertical half extent instead of
         // from internal hull translation if not for this hack, the "correct" collision hull position would be
         // physicActor->getScaledMeshTranslation()
         actor.mPosition.z() += actor.mHalfExtentsZ; // vanilla-accurate
-
         float swimlevel = actor.mSwimLevel + actor.mHalfExtentsZ;
-
-        ActorTracer tracer;
 
         osg::Vec3f velocity;
 
