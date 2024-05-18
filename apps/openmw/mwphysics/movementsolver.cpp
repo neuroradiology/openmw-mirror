@@ -143,8 +143,8 @@ namespace MWPhysics
         //   - Actor is on ground
         //   - Actor is not flying
         //   - mIsAquatic is false
-        //   - mMovement is not zero vector
-        //   - mInertia is not a zero vector
+        //   - mMovement is a zero vector
+        //   - mInertia is a zero vector
         // This is important to fix #3803 and others
         ActorTracer tracer;
         if (!actor.mFlying && actor.mIsOnGround && !actor.mIsAquatic && actor.mMovement.length2() == 0
