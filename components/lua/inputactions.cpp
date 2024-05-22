@@ -30,69 +30,6 @@ namespace LuaUtil
             }
         }
 
-        MultiTree::Node MultiTree::insert()
-        {
-            size_t nextId = size();
-            mChildren.push_back({});
-            mParents.push_back({});
-            return nextId;
-        }
-
-        bool MultiTree::validateTree() const
-        {
-            std::vector<bool> complete(size(), false);
-            traverse([&complete](Node node) { complete[node] = true; });
-            return std::find(complete.begin(), complete.end(), false) == complete.end();
-        }
-
-        template <typename Function>
-        void MultiTree::traverse(Function callback) const
-        {
-            std::queue<Node> nodeQueue;
-            std::vector<bool> complete(size(), false);
-            for (Node root = 0; root < size(); ++root)
-            {
-                if (!complete[root])
-                    nodeQueue.push(root);
-                while (!nodeQueue.empty())
-                {
-                    Node node = nodeQueue.back();
-                    nodeQueue.pop();
-
-                    bool isComplete = true;
-                    for (Node parent : mParents[node])
-                        isComplete = isComplete && complete[parent];
-                    complete[node] = isComplete;
-                    if (isComplete)
-                    {
-                        callback(node);
-                        for (Node child : mChildren[node])
-                            nodeQueue.push(child);
-                    }
-                }
-            }
-        }
-
-        bool MultiTree::multiEdge(Node target, const std::vector<Node>& source)
-        {
-            mParents[target].reserve(mParents[target].size() + source.size());
-            for (Node s : source)
-            {
-                mParents[target].push_back(s);
-                mChildren[s].push_back(target);
-            }
-            bool validTree = validateTree();
-            if (!validTree)
-            {
-                for (Node s : source)
-                {
-                    mParents[target].pop_back();
-                    mChildren[s].pop_back();
-                }
-            }
-            return validTree;
-        }
-
         namespace
         {
             bool validateActionValue(sol::object value, Type type)
@@ -124,7 +61,7 @@ namespace LuaUtil
             if (!validateActionValue(info.mDefaultValue, info.mType))
                 throw std::logic_error(Misc::StringUtils::format(
                     "Invalid value: \"%s\" for action \"%s\"", LuaUtil::toString(info.mDefaultValue), info.mKey));
-            Id id = mBindingTree.insert();
+            Id id = mBindingGraph.insert();
             mKeys.push_back(info.mKey);
             mIds[std::string(info.mKey)] = id;
             mInfo.push_back(info);
@@ -168,7 +105,7 @@ namespace LuaUtil
             dependencyIds.reserve(dependencies.size());
             for (std::string_view s : dependencies)
                 dependencyIds.push_back(safeIdByKey(s));
-            bool validEdge = mBindingTree.multiEdge(id, dependencyIds);
+            bool validEdge = mBindingGraph.multiEdge(id, dependencyIds);
             if (validEdge)
                 mBindings[id].push_back(Binding{
                     callback,
@@ -191,7 +128,9 @@ namespace LuaUtil
         void Registry::update(double dt)
         {
             std::vector<sol::object> dependencyValues;
-            mBindingTree.traverse([this, &dependencyValues, dt](Id node) {
+            std::vector<Id> orderedBindings = mBindingGraph.sequence();
+            for (Id node : orderedBindings)
+            {
                 sol::main_object newValue = mValues[node];
                 std::vector<Binding>& bindings = mBindings[node];
                 bindings.erase(std::remove_if(bindings.begin(), bindings.end(),
@@ -237,7 +176,7 @@ namespace LuaUtil
                                        }),
                         handlers.end());
                 }
-            });
+            }
         }
     }
 

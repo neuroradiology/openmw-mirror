@@ -10,29 +10,6 @@ namespace
     using namespace testing;
     using namespace TestingOpenMW;
 
-    TEST(LuaInputActionsTest, MultiTree)
-    {
-        {
-            LuaUtil::InputAction::MultiTree tree;
-            auto a = tree.insert();
-            auto b = tree.insert();
-            auto c = tree.insert();
-            auto d = tree.insert();
-            EXPECT_TRUE(tree.multiEdge(c, { a, b }));
-            EXPECT_TRUE(tree.multiEdge(a, { d }));
-            EXPECT_FALSE(tree.multiEdge(d, { c }));
-        }
-
-        {
-            LuaUtil::InputAction::MultiTree tree;
-            auto a = tree.insert();
-            auto b = tree.insert();
-            auto c = tree.insert();
-            EXPECT_TRUE(tree.multiEdge(b, { a }));
-            EXPECT_TRUE(tree.multiEdge(c, { a, b }));
-        }
-    }
-
     TEST(LuaInputActionsTest, Registry)
     {
         sol::state lua;
