@@ -5,11 +5,12 @@
 
 namespace Misc
 {
-    DependencyGraph::Node DependencyGraph::insert()
+    DependencyGraph::Node DependencyGraph::insert(Rating rating)
     {
         size_t nextId = size();
         mChildren.push_back({});
         mParents.push_back({});
+        mRatings.push_back(rating);
         return nextId;
     }
 
@@ -42,9 +43,31 @@ namespace Misc
         return validTree;
     }
 
+    bool DependencyGraph::multiEdge(const std::vector<Node>& target, Node source)
+    {
+        mChildren[source].reserve(mParents[source].size() + target.size());
+        for (Node t : target)
+        {
+            mParents[t].push_back(source);
+            mChildren[source].push_back(t);
+        }
+        bool validTree = validateTree();
+        if (!validTree)
+        {
+            for (Node t : target)
+            {
+                mParents[t].pop_back();
+                mChildren[source].pop_back();
+            }
+        }
+        return validTree;
+    }
+
     std::vector<DependencyGraph::Node> DependencyGraph::sequence() const
     {
         std::vector<Node> result;
+        if (size() == 0)
+            return result;
         result.reserve(size());
         std::deque<Node> nodeQueue;
         std::vector<bool> complete(size(), false);
@@ -55,6 +78,8 @@ namespace Misc
         }
         while (!nodeQueue.empty())
         {
+            std::partial_sort(nodeQueue.begin(), nodeQueue.begin()++, nodeQueue.end(),
+                [this](Node a, Node b) { return mRatings[a] - mRatings[b]; });
             Node node = nodeQueue.front();
             nodeQueue.pop_front();
 

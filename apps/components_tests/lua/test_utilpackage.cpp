@@ -190,4 +190,58 @@ namespace
         EXPECT_ERROR(lua.safe_script("t.y = 2"), "userdata value");
     }
 
+    TEST(LuaUtilPackageTest, DependencyGraph)
+    {
+        sol::state lua;
+        lua.open_libraries(sol::lib::base, sol::lib::math, sol::lib::string, sol::lib::table);
+        lua["util"] = LuaUtil::initUtilPackage(lua);
+        EXPECT_ERROR(lua.safe_script(R"(
+            local graph = {
+              {
+                key = 'a',
+                before = { 'c' },
+              },
+              {
+                key = 'b',
+                before = { 'c' },
+              },
+              {
+                key = 'c',
+              },
+              {
+                key = 'd',
+                before = { 'a' },
+                after = { 'c' },
+              },
+            }
+            local sequence = util.resolveDependencies(graph)
+            return table.concat(sequence)
+        )"),
+            "circular");
+        EXPECT_STREQ(lua.safe_script(R"(
+            local graph = {
+              {
+                key = 'a',
+                before = { 'c' },
+              },
+              {
+                key = 'b',
+                rating = 1,
+                before = { 'c' },
+              },
+              {
+                key = 'c',
+              },
+              {
+                key = 'd',
+                before = { 'a' },
+              },
+            }
+            local sequence = util.resolveDependencies(graph)
+            return table.concat(sequence)
+        )")
+                         .get<const char*>(),
+            "cabd");
+    }
+
 }

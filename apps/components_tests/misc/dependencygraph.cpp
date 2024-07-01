@@ -2,8 +2,7 @@
 #include <gtest/gtest.h>
 
 #include <components/misc/dependencygraph.hpp>
-
-#include "../testing_util.hpp"
+#include <components/testing/util.hpp>
 
 namespace
 {
