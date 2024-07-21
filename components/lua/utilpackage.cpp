@@ -5,8 +5,10 @@
 #include <iomanip>
 #include <limits>
 #include <sstream>
+#include <stdexcept>
 
 #include <components/misc/color.hpp>
+#include <components/misc/dependencygraph.hpp>
 #include <components/misc/mathutil.hpp>
 
 #include "luastate.hpp"
@@ -330,6 +332,68 @@ namespace LuaUtil
             newEnv[sol::metatable_key][sol::meta_function::new_index] = env;
             sol::set_environment(newEnv, fn);
             return fn;
+        };
+
+        util["resolveDependencies"] = [](const sol::table& input, sol::this_state lua) {
+            struct Item
+            {
+                std::string_view mKey;
+                double mRating;
+                sol::optional<sol::table> mBefore;
+                sol::optional<sol::table> mAfter;
+
+                static Item parse(sol::object object)
+                {
+                    sol::table input = LuaUtil::cast<sol::table>(object);
+                    Item result{ LuaUtil::cast<std::string_view>(LuaUtil::safeGet(input, "key")),
+                        LuaUtil::getValueOrDefault<double>(LuaUtil::safeGet(input, "rating"), 0.0),
+                        LuaUtil::getValueOrDefault<sol::optional<sol::table>>(
+                            LuaUtil::safeGet(input, "before"), sol::nullopt),
+                        LuaUtil::getValueOrDefault<sol::optional<sol::table>>(
+                            LuaUtil::safeGet(input, "after"), sol::nullopt) };
+                    return result;
+                }
+            };
+            Misc::DependencyGraph graph;
+            std::unordered_map<std::string_view, Misc::DependencyGraph::Node> keyMap;
+            std::vector<Item> items;
+            items.reserve(input.size());
+
+            for (size_t i = 0; i < input.size(); i++)
+            {
+                Item item = Item::parse(LuaUtil::safeGet(input, LuaUtil::toLuaIndex(i)));
+                graph.insert(item.mRating);
+                items.push_back(item);
+                keyMap[item.mKey] = i;
+            }
+
+            std::vector<Misc::DependencyGraph::Node> dependencies{};
+            auto readDependencies = [&](sol::optional<sol::table> dependencyTable) {
+                dependencies.clear();
+                if (!dependencyTable.has_value())
+                    return;
+                for (size_t i = 0; i < (*dependencyTable).size(); i++)
+                {
+                    std::string_view key
+                        = LuaUtil::cast<std::string_view>(LuaUtil::safeGet(*dependencyTable, LuaUtil::toLuaIndex(i)));
+                    dependencies.push_back(keyMap.at(key));
+                }
+            };
+            for (size_t i = 0; i < input.size(); i++)
+            {
+                Item item = items[i];
+                readDependencies(item.mBefore);
+                if (!graph.multiEdge(i, dependencies))
+                    throw std::domain_error(std::string("circular before dependencies for ") += item.mKey);
+                readDependencies(item.mAfter);
+                if (!graph.multiEdge(dependencies, i))
+                    throw std::domain_error(std::string("circular after dependencies for ") += item.mKey);
+            }
+            std::vector<Misc::DependencyGraph::Node> result = graph.sequence();
+            sol::table resultTable(lua, sol::create);
+            for (size_t i = 0; i < result.size(); i++)
+                resultTable[LuaUtil::toLuaIndex(i)] = items[result[i]].mKey;
+            return resultTable;
         };
 
         return util;

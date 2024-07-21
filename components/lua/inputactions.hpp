@@ -11,6 +11,7 @@
 #include <components/lua/asyncpackage.hpp>
 #include <components/lua/scriptscontainer.hpp>
 #include <components/misc/algorithm.hpp>
+#include <components/misc/dependencygraph.hpp>
 
 namespace LuaUtil::InputAction
 {
@@ -29,31 +30,6 @@ namespace LuaUtil::InputAction
         std::string mName;
         std::string mDescription;
         sol::main_object mDefaultValue;
-    };
-
-    class MultiTree
-    {
-    public:
-        using Node = size_t;
-
-        Node insert();
-        bool multiEdge(Node target, const std::vector<Node>& source);
-        size_t size() const { return mParents.size(); }
-
-        template <typename Function> // Function = void(Node)
-        void traverse(Function callback) const;
-
-        void clear()
-        {
-            mParents.clear();
-            mChildren.clear();
-        }
-
-    private:
-        std::vector<std::vector<Node>> mParents;
-        std::vector<std::vector<Node>> mChildren;
-
-        bool validateTree() const;
     };
 
     class Registry
@@ -81,11 +57,11 @@ namespace LuaUtil::InputAction
             mHandlers.clear();
             mBindings.clear();
             mValues.clear();
-            mBindingTree.clear();
+            mBindingGraph.clear();
         }
 
     private:
-        using Id = MultiTree::Node;
+        using Id = Misc::DependencyGraph::Node;
         Id safeIdByKey(std::string_view key);
         struct Binding
         {
@@ -98,7 +74,7 @@ namespace LuaUtil::InputAction
         std::vector<std::vector<LuaUtil::Callback>> mHandlers;
         std::vector<std::vector<Binding>> mBindings;
         std::vector<sol::object> mValues;
-        MultiTree mBindingTree;
+        Misc::DependencyGraph mBindingGraph;
     };
 }
 

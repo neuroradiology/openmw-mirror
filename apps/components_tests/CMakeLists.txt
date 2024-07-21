@@ -26,6 +26,7 @@ file(GLOB UNITTEST_SRC_FILES
     misc/test_resourcehelpers.cpp
     misc/progressreporter.cpp
     misc/compression.cpp
+    misc/dependencygraph.cpp
 
     nifloader/testbulletnifloader.cpp
 
