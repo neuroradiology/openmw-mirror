@@ -11,6 +11,7 @@
 
 #include <MyGUI_KeyCode.h>
 
+#include "../mwgui/mapwindow.hpp"
 #include "../mwgui/mode.hpp"
 
 #include <components/sdlutil/events.hpp>
@@ -237,6 +238,7 @@ namespace MWBase
         virtual void notifyInputActionBound() = 0;
 
         virtual void addVisitedLocation(const std::string& name, int x, int y) = 0;
+        virtual MWGui::CustomMarkerCollection::RangeType getCustomMarkers() const = 0;
 
         /// Hides dialog and schedules dialog to be deleted.
         virtual void removeDialog(std::unique_ptr<MWGui::Layout>&& dialog) = 0;

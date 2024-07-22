@@ -12,6 +12,7 @@
 #include "../mwworld/cell.hpp"
 #include "../mwworld/cellstore.hpp"
 #include "../mwworld/scene.hpp"
+#include "../mwworld/worldmodel.hpp"
 
 #include "luamanagerimp.hpp"
 #include "objectlists.hpp"
@@ -41,8 +42,28 @@ namespace
     }
 }
 
+namespace MWLua
+{
+    struct CustomMarker
+    {
+        bool mMutable = false;
+
+        float mWorldX;
+        float mWorldY;
+
+        LCell mCell;
+        std::string mNote;            
+
+    };
+}
+
 namespace sol
 {
+    template <>
+    struct is_automagical<MWLua::CustomMarker> : std::false_type
+    {
+    };
+
     template <>
     struct is_automagical<MWPhysics::RayCastingResult> : std::false_type
     {
@@ -184,6 +205,49 @@ namespace MWLua
         api["doors"] = LObjectList{ objectLists->getDoorsInScene() };
         api["items"] = LObjectList{ objectLists->getItemsInScene() };
         api["players"] = LObjectList{ objectLists->getPlayers() };
+        
+        // FIXME: Make `customMarkers` a dynamic property rather than property of `function` type
+        api["customMarkers"] = sol::readonly_property([context]() {
+            // FIXME: Performance and list caching
+            auto worldModel = MWBase::Environment::get().getWorldModel();
+            auto esmCustomMarkers = MWBase::Environment::get().getWindowManager()->getCustomMarkers();
+            auto luaCustomMarkers = sol::table(context.mLua->sol(), sol::create);
+            size_t i = 0;
+            for (auto& it = esmCustomMarkers.first; it != esmCustomMarkers.second; it++, i++)
+            {
+                auto& esmCustomMarker = it->second;
+
+                LCell cell{ nullptr };
+                if (esmCustomMarker.mCell.is<ESM::ESM3ExteriorCellRefId>())
+                {
+                    cell.mStore = &worldModel->getCell(esmCustomMarker.mCell);
+                }
+                else if (esmCustomMarker.mCell.is<ESM::StringRefId>())
+                {
+                    cell.mStore = worldModel->findInterior(esmCustomMarker.mCell.getRefIdString());
+                }
+                else
+                {
+                    // FIXME: Can it ever happen? What kind of error reporting to use?
+                }
+
+                luaCustomMarkers[i + 1] = CustomMarker{
+                    .mWorldX = esmCustomMarker.mWorldX,
+                    .mWorldY = esmCustomMarker.mWorldY,
+                    .mCell = std::move(cell),
+                    .mNote = esmCustomMarker.mNote,
+                };
+            }
+
+            return LuaUtil::makeReadOnly(luaCustomMarkers);
+        });
+
+        sol::usertype<CustomMarker> customMarkerType = context.mLua->sol().new_usertype<CustomMarker>("CustomMarker");
+        customMarkerType[sol::meta_function::to_string] = [](const CustomMarker& m) { return "CustomMarker[x=" + std::to_string(m.mWorldX) + ", y=" + std::to_string(m.mWorldY) + "]"; };
+        customMarkerType["worldX"] = sol::readonly_property([](const CustomMarker& m) { return m.mWorldX; });
+        customMarkerType["worldY"] = sol::readonly_property([](const CustomMarker& m) { return m.mWorldY; });
+        customMarkerType["cell"] = sol::readonly_property([](const CustomMarker& m) { return m.mCell; });
+        customMarkerType["note"] = sol::readonly_property([](const CustomMarker& m) { return m.mNote; });
 
         api["NAVIGATOR_FLAGS"]
             = LuaUtil::makeStrictReadOnly(context.mLua->tableFromPairs<std::string_view, DetourNavigator::Flag>({
