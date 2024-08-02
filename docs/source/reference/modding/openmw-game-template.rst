@@ -38,12 +38,16 @@ the extracted path for the rest of this page, but you can put it anywhere.
     and use the Template as a foundation for a standalone game.
 
 
-Run OpenMW Launcher
-*******************
+Run the game
+************
 
-After completing all the steps, run OpenMW Launcher and make sure the Template data is used::
+After the installation, create a shortcut (or alias) for OpenMW and make sure the Template data is used::
 
-	C:/openmw-launcher.exe --replace=config --config C:/example-suite --user-data C:/example-suite
+	# Windows
+        openmw.exe --replace=config --config C:/example-suite --user-data C:/example-suite
+
+        # Linux / macOS
+        openmw --replace=config --config /path/to/example-suite --user-data /path/to/example-suite
 
 Then, run the game and enjoy an empty island. It is not empty though! It is
 full of potential to start making your very own game on the OpenMW engine. Good luck! 
