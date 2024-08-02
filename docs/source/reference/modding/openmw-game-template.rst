@@ -28,6 +28,9 @@ instructions available at :doc:`mod-install`. It can be downloaded from
 `its repository <https://gitlab.com/OpenMW/example-suite/-/archive/master/example-suite-master.zip>`_
 and requires OpenMW 0.47 or later.
 
+Extract the zip archive somewhere on your disk. We'll use C:/example-suite as
+the extracted path for the rest of this page, but you can put it anywhere.
+
 .. note::
 
     It's adviseable to not put the Template files in the same folder as your
@@ -40,7 +43,7 @@ Run OpenMW Launcher
 
 After completing all the steps, run OpenMW Launcher and make sure the Template data is used::
 
-	openmw.exe --replace=config --config C:/example-suite --user-data C:/example-suite
+	C:/openmw-launcher.exe --replace=config --config C:/example-suite --user-data C:/example-suite
 
 Then, run the game and enjoy an empty island. It is not empty though! It is
 full of potential to start making your very own game on the OpenMW engine. Good luck! 
