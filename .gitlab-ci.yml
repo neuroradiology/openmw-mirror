@@ -777,16 +777,16 @@ Windows_MSBuild_CacheInit:
     targets: "get-version"
   when: manual
 
-.Ubuntu_AndroidNDK_arm64-v8a:
+Ubuntu_AndroidNDK_arm64-v8a:
   tags:
     - saas-linux-medium-amd64
-  image: psi29a/android-ndk:focal-ndk22
+  image: ubuntu:22.04
   rules:
     - if: $CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "merge_request_event"
   variables:
     CCACHE_SIZE: 3G
   cache:
-    key: Ubuntu__Focal_AndroidNDK_r22b_arm64-v8a.v2
+    key: Ubuntu__Focal_AndroidNDK_r26b_arm64-v8a.v3
     paths:
       - apt-cache/
       - ccache/
@@ -799,18 +799,22 @@ Windows_MSBuild_CacheInit:
     - export CCACHE_BASEDIR="`pwd`"
     - export CCACHE_DIR="`pwd`/ccache" && mkdir -pv "$CCACHE_DIR"
     - ccache -z -M "${CCACHE_SIZE}"
+    - export NDK_VERSION="r26b"
+    - export API="24"
+    - export LIBRARIES_DATE="20240812"
     - CI/before_install.android.sh
     - CI/before_script.android.sh
     - cd build
     - cmake --build . -- -j $(nproc)
-    # - cmake --install .  # no one uses builds anyway, disable until 'no space left' is resolved
+    - /android-ndk-${NDK_VERSION}/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip libopenmw.so
+    - cmake --install .
     - ccache -s
     - df -h
     - ls | grep -v -e '^extern$' -e '^install$' | xargs -I '{}' rm -rf './{}'
     - cd ..
     - df -h
     - du -sh build/
-    # - du -sh build/install/ # no install dir because it's commented out above
+    - du -sh build/install/
     - du -sh apt-cache/
     - du -sh ccache/
     - du -sh build/extern/fetched/

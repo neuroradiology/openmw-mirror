@@ -94,7 +94,7 @@ declare -rA GROUPED_DEPS=(
 
   [libasan6]="libasan6"
 
-  [android]="binutils build-essential cmake ccache curl unzip git pkg-config"
+  [android]="binutils build-essential cmake ccache curl unzip git pkg-config wget"
   
   [openmw-clang-format]="
     clang-format-14
