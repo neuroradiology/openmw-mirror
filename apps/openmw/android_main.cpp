@@ -1,4 +1,4 @@
-#ifndef stderr
+#if defined(stderr) && (!defined(__ANDROID_API__) || __ANDROID_API__ < 23)
 int stderr = 0; // Hack: fix linker error
 #endif
 
