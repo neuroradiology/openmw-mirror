@@ -3,7 +3,8 @@
 # Silence a git warning
 git config --global advice.detachedHead false
 
-mkdir -p build && cd build
+mkdir -p build
+cd build
 
 cmake ../ \
 -DANDROID_ABI=arm64-v8a \
