@@ -6,7 +6,7 @@ git config --global advice.detachedHead false
 mkdir -p build
 cd build
 
-cmake ../ \
+cmake \
 -DANDROID_ABI=arm64-v8a \
 -DANDROID_ALLOW_UNDEFINED_VERSION_SCRIPT_SYMBOLS=ON \
 -DANDROID_CPP_FEATURES= \
@@ -33,3 +33,4 @@ cmake ../ \
 -DOPENMW_USE_SYSTEM_SQLITE3=OFF \
 -DOPENMW_USE_SYSTEM_YAML_CPP=OFF \
 -DOSG_STATIC=TRUE
+..
