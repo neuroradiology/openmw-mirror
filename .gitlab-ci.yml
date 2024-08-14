@@ -785,8 +785,11 @@ Ubuntu_AndroidNDK_arm64-v8a:
     - if: $CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "merge_request_event"
   variables:
     CCACHE_SIZE: 3G
+    NDK_VERSION: r26b
+    API: 24
+    LIBRARIES_DATE: 20240812
   cache:
-    key: Ubuntu__Focal_AndroidNDK_r26b_arm64-v8a.v3
+    key: Ubuntu__Focal_AndroidNDK_${NDK_VERSION}
     paths:
       - apt-cache/
       - ccache/
@@ -799,9 +802,6 @@ Ubuntu_AndroidNDK_arm64-v8a:
     - export CCACHE_BASEDIR="`pwd`"
     - export CCACHE_DIR="`pwd`/ccache" && mkdir -pv "$CCACHE_DIR"
     - ccache -z -M "${CCACHE_SIZE}"
-    - export NDK_VERSION="r26b"
-    - export API="24"
-    - export LIBRARIES_DATE="20240812"
     - CI/before_install.android.sh
     - CI/before_script.android.sh
     - cd build
