@@ -3,9 +3,6 @@
 # Silence a git warning
 git config --global advice.detachedHead false
 
-# Elsids Android Library Patch
-wget -qO- https://gitlab.com/OpenMW/openmw/-/merge_requests/4221.patch | patch -d . -p1 -t -N
-
 mkdir -p build && cd build
 
 cmake ../ \
