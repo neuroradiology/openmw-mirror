@@ -15,7 +15,7 @@ cmake \
 -DCMAKE_BUILD_TYPE=RelWithDebInfo \
 -DCMAKE_C_COMPILER_LAUNCHER=ccache \
 -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
--DCMAKE_CXX_FLAGS="-fPIC -O3 -frtti -flto=thin" \
+-DCMAKE_CXX_FLAGS="-fPIC -frtti -flto=thin" \
 -DCMAKE_INSTALL_PREFIX=install \
 -DCMAKE_TOOLCHAIN_FILE=/android-ndk-${NDK_VERSION}/build/cmake/android.toolchain.cmake \
 -DBUILD_BSATOOL=0 \
