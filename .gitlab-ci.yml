@@ -794,7 +794,7 @@ Ubuntu_AndroidNDK_arm64-v8a:
       - apt-cache/
       - ccache/
       - build/extern/fetched/
-      - android-ndk-${NDK_VERSION}/
+      - /android-ndk-${NDK_VERSION}/
   before_script:
     - CI/install_debian_deps.sh android
   stage: build
