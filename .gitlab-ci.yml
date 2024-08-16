@@ -810,7 +810,6 @@ Ubuntu_AndroidNDK_arm64-v8a:
     - cmake --install .
     - cp /android-ndk-${NDK_VERSION}/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/{libopenal,libSDL2,libGL,libcollada-dom2.5-dp}.so install/bin/
     - tar -cJf install/bin/debug-symbols-$(date +%Y%m%d).tar.xz install/bin/*
-    - /android-ndk-${NDK_VERSION}/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip install/bin/*.so
     - ccache -s
     - df -h
     - ls | grep -v -e '^extern$' -e '^install$' | xargs -I '{}' rm -rf './{}'
