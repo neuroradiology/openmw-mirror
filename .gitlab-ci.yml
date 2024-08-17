@@ -791,7 +791,6 @@ Ubuntu_AndroidNDK_arm64-v8a:
   cache:
     key: Ubuntu__Focal_AndroidNDK_${NDK_VERSION}
     paths:
-      - apt-cache/
       - ccache/
       - /android-ndk-${NDK_VERSION}/
   before_script:
@@ -815,7 +814,6 @@ Ubuntu_AndroidNDK_arm64-v8a:
     - df -h
     - du -sh build/
     - du -sh build/install/
-    - du -sh apt-cache/
     - du -sh ccache/
   artifacts:
     paths:
