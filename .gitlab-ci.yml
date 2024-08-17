@@ -793,7 +793,6 @@ Ubuntu_AndroidNDK_arm64-v8a:
     paths:
       - apt-cache/
       - ccache/
-      - build/extern/fetched/
       - /android-ndk-${NDK_VERSION}/
   before_script:
     - CI/install_debian_deps.sh android
@@ -818,7 +817,6 @@ Ubuntu_AndroidNDK_arm64-v8a:
     - du -sh build/install/
     - du -sh apt-cache/
     - du -sh ccache/
-    - du -sh build/extern/fetched/
   artifacts:
     paths:
       - build/install/
