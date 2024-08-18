@@ -784,7 +784,7 @@ Ubuntu_AndroidNDK_arm64-v8a:
   rules:
     - if: $CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "merge_request_event"
   variables:
-    CCACHE_SIZE: 3G
+    CCACHE_SIZE: 2G
     NDK_VERSION: r26b
     API: 24
     LIBRARIES_DATE: 20240812
@@ -792,7 +792,6 @@ Ubuntu_AndroidNDK_arm64-v8a:
     key: Ubuntu__Focal_AndroidNDK_${NDK_VERSION}
     paths:
       - ccache/
-      - /android-ndk-${NDK_VERSION}/
   before_script:
     - CI/install_debian_deps.sh android
   stage: build
