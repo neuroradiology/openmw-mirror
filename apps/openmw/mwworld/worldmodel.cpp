@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cassert>
 #include <optional>
+#include <stdexcept>
+#include <string_view>
 
 #include <components/debug/debuglog.hpp>
 #include <components/esm/defs.hpp>
@@ -49,6 +51,15 @@ namespace MWWorld
                 return &emplaceCellStore(cell->mId, *cell, store, readers, cells);
             }
             return nullptr;
+        }
+
+        const ESM::Cell* createEsmInteriorCell(std::string_view name, ESMStore& store)
+        {
+            ESM::Cell record = {};
+            record.mData.mFlags = ESM::Cell::Interior;
+            record.mName = name;
+            record.updateId();
+            return store.insert(record);
         }
 
         const ESM::Cell* createEsmCell(ESM::ExteriorCellLocation location, ESMStore& store)
@@ -117,6 +128,23 @@ namespace MWWorld
             exteriors.emplace(location, cellStore);
             if (created && triggerEvent)
                 MWBase::Environment::get().getLuaManager()->exteriorCreated(*cellStore);
+            return cellStore;
+        }
+
+        CellStore* getOrCreateInterior(std::string_view name,
+            std::map<std::string, CellStore*, Misc::StringUtils::CiComp> interiors, ESMStore& store,
+            ESM::ReadersCache& readers, std::unordered_map<ESM::RefId, CellStore>& cells, bool triggerEvent)
+        {
+            if (const auto it = interiors.find(name); it != interiors.end())
+            {
+                assert(it->second != nullptr);
+                return it->second;
+            }
+            auto cell = Cell(*createEsmInteriorCell(name, store));
+            CellStore* const cellStore = emplaceInteriorCellStore(name, store, readers, cells);
+            interiors.emplace(name, cellStore);
+            if (triggerEvent)
+                MWBase::Environment::get().getLuaManager()->interiorCreated(*cellStore);
             return cellStore;
         }
     }
@@ -200,6 +228,18 @@ namespace MWWorld
 
         if (forceLoad && cellStore->getState() != CellStore::State_Loaded)
             cellStore->load();
+
+        return *cellStore;
+    }
+
+    CellStore& WorldModel::createInterior(std::string_view name, bool forceLoad) const
+    {
+        CellStore* cellStore = getOrCreateInterior(name, mInteriors, mStore, mReaders, mCells, true);
+
+        if (forceLoad && cellStore->getState() != CellStore::State_Loaded)
+            cellStore->load();
+
+        assert(findCell(cellStore->getCell()->getId()) != nullptr);
 
         return *cellStore;
     }
