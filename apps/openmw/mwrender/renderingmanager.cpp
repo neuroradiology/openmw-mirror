@@ -35,6 +35,7 @@
 
 #include <components/sceneutil/cullsafeboundsvisitor.hpp>
 #include <components/sceneutil/depth.hpp>
+#include <components/sceneutil/glextensions.hpp>
 #include <components/sceneutil/lightmanager.hpp>
 #include <components/sceneutil/positionattitudetransform.hpp>
 #include <components/sceneutil/rtt.hpp>
@@ -509,9 +510,19 @@ namespace MWRender
         rootNode->addCullCallback(mPerViewUniformStateUpdater);
 
         mPostProcessor = new PostProcessor(*this, viewer, mRootNode, resourceSystem->getVFS());
+
         resourceSystem->getSceneManager()->setOpaqueDepthTex(
-            mPostProcessor->getTexture(PostProcessor::Tex_OpaqueDepth, 0),
-            mPostProcessor->getTexture(PostProcessor::Tex_OpaqueDepth, 1));
+            mPostProcessor->getTexture(
+                osg::isGLExtensionSupported(SceneUtil::getGLExtensions().contextID, "GL_GL4ES_hint")
+                    ? PostProcessor::Tex_Depth
+                    : PostProcessor::Tex_OpaqueDepth,
+                0),
+            mPostProcessor->getTexture(
+                osg::isGLExtensionSupported(SceneUtil::getGLExtensions().contextID, "GL_GL4ES_hint")
+                    ? PostProcessor::Tex_Depth
+                    : PostProcessor::Tex_OpaqueDepth,
+                1));
+
         resourceSystem->getSceneManager()->setSoftParticles(Settings::shaders().mSoftParticles);
         resourceSystem->getSceneManager()->setSupportsNormalsRT(mPostProcessor->getSupportsNormalsRT());
         resourceSystem->getSceneManager()->setWeatherParticleOcclusion(Settings::shaders().mWeatherParticleOcclusion);
@@ -1572,7 +1583,8 @@ namespace MWRender
                 lightManager->processChangedSettings(Settings::shaders().mLightBoundsMultiplier,
                     Settings::shaders().mMaximumLightDistance, Settings::shaders().mLightFadeStart);
 
-                if (it->second == "max lights" && !lightManager->usingFFP())
+                if (it->second == "max lights" && !lightManager->usingFFP()
+                    && !osg::isGLExtensionSupported(SceneUtil::getGLExtensions().contextID, "GL_GL4ES_hint"))
                 {
                     mViewer->stopThreading();
 
