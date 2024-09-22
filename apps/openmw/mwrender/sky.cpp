@@ -648,7 +648,8 @@ namespace MWRender
         mRainParticleSystem->setFrozen(freeze);
     }
 
-    void SkyManager::switchUnderwaterSun() {
+    void SkyManager::switchUnderwaterSun()
+    {
         if (!mSun)
             return;
         bool underwater = mUnderwaterSwitch->isUnderwater();
