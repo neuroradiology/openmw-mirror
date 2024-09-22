@@ -113,6 +113,7 @@ namespace MWRender
     public:
         OcclusionCallback(
             osg::ref_ptr<osg::OcclusionQueryNode> oqnVisible, osg::ref_ptr<osg::OcclusionQueryNode> oqnTotal);
+        void setUnderwater(bool underwater);
 
     protected:
         float getVisibleRatio(osg::Camera* camera);
@@ -120,7 +121,7 @@ namespace MWRender
     private:
         osg::ref_ptr<osg::OcclusionQueryNode> mOcclusionQueryVisiblePixels;
         osg::ref_ptr<osg::OcclusionQueryNode> mOcclusionQueryTotalPixels;
-
+        bool mUnderwater;
         std::map<osg::observer_ptr<osg::Camera>, float> mLastRatio;
     };
 
@@ -249,7 +250,7 @@ namespace MWRender
 
         void setColor(const osg::Vec4f& color);
         void adjustTransparency(const float ratio) override;
-
+        void setUnderwater(bool underwater);
         void setDirection(const osg::Vec3f& direction);
         void setGlareTimeOfDayFade(float val);
         void setSunglare(bool enabled);

@@ -130,7 +130,13 @@ namespace MWRender
         osg::ref_ptr<osg::OcclusionQueryNode> oqnVisible, osg::ref_ptr<osg::OcclusionQueryNode> oqnTotal)
         : mOcclusionQueryVisiblePixels(std::move(oqnVisible))
         , mOcclusionQueryTotalPixels(std::move(oqnTotal))
+        , mUnderwater(false)
     {
+    }
+
+    void OcclusionCallback::setUnderwater(bool underwater)
+    {
+        mUnderwater = underwater;
     }
 
     float OcclusionCallback::getVisibleRatio(osg::Camera* camera)
@@ -139,19 +145,22 @@ namespace MWRender
         int total = mOcclusionQueryTotalPixels->getQueryGeometry()->getNumPixels(camera);
 
         float visibleRatio = 0.f;
-        if (total > 0)
-            visibleRatio = static_cast<float>(visible) / static_cast<float>(total);
+        if (!mUnderwater)
+        {
+            if (total > 0)
+                visibleRatio = static_cast<float>(visible) / static_cast<float>(total);
 
-        float dt = MWBase::Environment::get().getFrameDuration();
+            float dt = MWBase::Environment::get().getFrameDuration();
 
-        float lastRatio = mLastRatio[osg::observer_ptr<osg::Camera>(camera)];
+            float lastRatio = mLastRatio[osg::observer_ptr<osg::Camera>(camera)];
 
-        float change = dt * 10;
+            float change = dt * 5;
 
-        if (visibleRatio > lastRatio)
-            visibleRatio = std::min(visibleRatio, lastRatio + change);
-        else
-            visibleRatio = std::max(visibleRatio, lastRatio - change);
+            if (visibleRatio > lastRatio)
+                visibleRatio = std::min(visibleRatio, lastRatio + change);
+            else
+                visibleRatio = std::max(visibleRatio, lastRatio - change);
+        }
 
         mLastRatio[osg::observer_ptr<osg::Camera>(camera)] = visibleRatio;
 
@@ -827,6 +836,14 @@ namespace MWRender
             mSunGlareCallback->setGlareView(ratio);
         if (mSunFlashCallback)
             mSunFlashCallback->setGlareView(ratio);
+    }
+
+    void Sun::setUnderwater(bool underwater)
+    {
+        if (mSunFlashCallback)
+            mSunFlashCallback->setUnderwater(underwater);
+        if (mSunGlareCallback)
+            mSunGlareCallback->setUnderwater(underwater);
     }
 
     void Sun::setDirection(const osg::Vec3f& direction)

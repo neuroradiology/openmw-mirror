@@ -120,6 +120,7 @@ namespace MWRender
         void createRain();
         void destroyRain();
         void switchUnderwaterRain();
+        void switchUnderwaterSun();
         void updateRainParameters();
 
         Resource::SceneManager* mSceneManager;

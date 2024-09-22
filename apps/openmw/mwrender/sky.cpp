@@ -549,6 +549,7 @@ namespace MWRender
             return;
 
         switchUnderwaterRain();
+        switchUnderwaterSun();
 
         if (mIsStorm && mParticleNode)
         {
@@ -644,6 +645,13 @@ namespace MWRender
 
         bool freeze = mUnderwaterSwitch->isUnderwater();
         mRainParticleSystem->setFrozen(freeze);
+    }
+
+    void SkyManager::switchUnderwaterSun() {
+        if (!mSun)
+            return;
+        bool underwater = mUnderwaterSwitch->isUnderwater();
+        mSun->setUnderwater(underwater);
     }
 
     void SkyManager::setWeather(const WeatherResult& weather)
