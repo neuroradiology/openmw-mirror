@@ -113,16 +113,28 @@ namespace MWRender
     public:
         OcclusionCallback(
             osg::ref_ptr<osg::OcclusionQueryNode> oqnVisible, osg::ref_ptr<osg::OcclusionQueryNode> oqnTotal);
-        void setUnderwater(bool underwater);
+        float getVisibleRatio(osg::Camera* camera, bool smooth);
 
     protected:
-        float getVisibleRatio(osg::Camera* camera);
+        virtual float updateVisibleRatio(osg::Camera* camera);
 
     private:
         osg::ref_ptr<osg::OcclusionQueryNode> mOcclusionQueryVisiblePixels;
         osg::ref_ptr<osg::OcclusionQueryNode> mOcclusionQueryTotalPixels;
-        bool mUnderwater;
         std::map<osg::observer_ptr<osg::Camera>, float> mLastRatio;
+    };
+
+    class SunOcclusionCallback : public OcclusionCallback
+    {
+    public:
+        SunOcclusionCallback(
+            osg::ref_ptr<osg::OcclusionQueryNode> oqnVisible, osg::ref_ptr<osg::OcclusionQueryNode> oqnTotal);
+        virtual float updateVisibleRatio(osg::Camera* camera) override;
+        void setUnderwater(bool underwater);
+        bool isUnderwater();
+
+    private:
+        bool mUnderwater;
     };
 
     class AtmosphereUpdater : public SceneUtil::StateSetUpdater
