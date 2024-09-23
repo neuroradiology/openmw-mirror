@@ -129,6 +129,7 @@ namespace MWRender
     public:
         SunOcclusionCallback(
             osg::ref_ptr<osg::OcclusionQueryNode> oqnVisible, osg::ref_ptr<osg::OcclusionQueryNode> oqnTotal);
+        virtual ~SunOcclusionCallback();
         virtual float updateVisibleRatio(osg::Camera* camera) override;
         void setUnderwater(bool underwater);
         bool isUnderwater();

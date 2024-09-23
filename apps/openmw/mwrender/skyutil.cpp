@@ -173,6 +173,8 @@ namespace MWRender
     {
     }
 
+    SunOcclusionCallback::~SunOcclusionCallback() {}
+
     float SunOcclusionCallback::updateVisibleRatio(osg::Camera* camera)
     {
         if (mUnderwater)
@@ -204,6 +206,8 @@ namespace MWRender
             , mGlareView(1.f)
         {
         }
+
+        virtual ~SunFlashCallback() {}
 
         void operator()(osg::Node* node, osgUtil::CullVisitor* cv)
         {
@@ -288,6 +292,8 @@ namespace MWRender
             for (int i = 0; i < 3; ++i)
                 mColor[i] = std::min(1.f, mColor[i]);
         }
+
+        virtual ~SunGlareCallback() {}
 
         void operator()(osg::Node* node, osgUtil::CullVisitor* cv)
         {
