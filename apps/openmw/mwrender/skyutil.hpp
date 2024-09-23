@@ -114,6 +114,7 @@ namespace MWRender
         OcclusionCallback(
             osg::ref_ptr<osg::OcclusionQueryNode> oqnVisible, osg::ref_ptr<osg::OcclusionQueryNode> oqnTotal);
         float getVisibleRatio(osg::Camera* camera, bool smooth);
+        virtual ~OcclusionCallback();
 
     protected:
         virtual float updateVisibleRatio(osg::Camera* camera);

@@ -154,6 +154,8 @@ namespace MWRender
         return visibleRatio;
     }
 
+    OcclusionCallback::~OcclusionCallback() {}
+
     float OcclusionCallback::updateVisibleRatio(osg::Camera* camera)
     {
         int visible = mOcclusionQueryVisiblePixels->getQueryGeometry()->getNumPixels(camera);
