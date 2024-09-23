@@ -23,6 +23,7 @@ Programmers
     Aleksandar Jovanov
     Alex Haddad (rainChu)
     Alex McKibben
+    Alexander Booher (Sleepy_wade)
     alexanderkjall
     Alexander Nadeau (wareya)
     Alexander Olofsson (Ananace)
