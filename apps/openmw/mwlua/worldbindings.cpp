@@ -77,6 +77,10 @@ namespace MWLua
 
     static void addCellGetters(sol::table& api, const Context& context)
     {
+        api["createInteriorCell"] = [lua = context.mLua](std::string_view name, bool forceLoad) {
+            // TODO: should this handle worldspaces too?
+            return GCell{ &MWBase::Environment::get().getWorldModel()->createInterior(name, forceLoad) };
+        };
         api["getCellByName"] = [](std::string_view name) {
             return GCell{ &MWBase::Environment::get().getWorldModel()->getCell(name, /*forceLoad=*/false) };
         };

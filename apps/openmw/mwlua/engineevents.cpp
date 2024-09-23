@@ -86,6 +86,8 @@ namespace MWLua
 
         void operator()(const OnNewExterior& event) const { mGlobalScripts.onNewExterior(GCell{ &event.mCell }); }
 
+        void operator()(const OnNewInterior& event) const { mGlobalScripts.onNewInterior(GCell{ &event.mCell }); }
+
         void operator()(const OnAnimationTextKey& event) const
         {
             MWWorld::Ptr actor = getPtr(event.mActor);

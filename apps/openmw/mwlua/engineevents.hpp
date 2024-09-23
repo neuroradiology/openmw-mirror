@@ -51,6 +51,10 @@ namespace MWLua
         {
             MWWorld::CellStore& mCell;
         };
+        struct OnNewInterior
+        {
+            MWWorld::CellStore& mCell;
+        };
         struct OnAnimationTextKey
         {
             ESM::RefNum mActor;
@@ -70,8 +74,8 @@ namespace MWLua
             std::string mSkill;
             std::string mSource;
         };
-        using Event = std::variant<OnActive, OnInactive, OnConsume, OnActivate, OnUseItem, OnNewExterior, OnTeleported,
-            OnAnimationTextKey, OnSkillUse, OnSkillLevelUp>;
+        using Event = std::variant<OnActive, OnInactive, OnConsume, OnActivate, OnUseItem, OnNewExterior, OnNewInterior,
+            OnTeleported, OnAnimationTextKey, OnSkillUse, OnSkillLevelUp>;
 
         void clear() { mQueue.clear(); }
         void addToQueue(Event e) { mQueue.push_back(std::move(e)); }

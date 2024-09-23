@@ -75,6 +75,21 @@
 -- @return openmw.core#Cell
 
 ---
+-- Creates a new interior cell given its id
+-- @function [parent=#world] createInteriorCell
+-- @param #string name Name of the cell to create. This name can be then used with `getCellByName`.
+-- @param #boolean forceLoad Should the interior cell be force loaded?
+-- @return openmw.core#Cell
+-- @usage
+-- -- In a global script:
+-- local util = require 'openmw.util'
+-- local world = require 'openmw.world'
+--
+-- local newCell = world.createInteriorCell('new_cell_id', true)
+-- local obj = world.createObject('ex_t_rock_coastal_01')
+-- obj:teleport('new_cell_id', util.vector3(0, 0, 0))
+
+---
 -- Loads an exterior cell by grid indices
 -- @function [parent=#world] getExteriorCell
 -- @param #number gridX

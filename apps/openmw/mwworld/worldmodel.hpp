@@ -49,6 +49,8 @@ namespace MWWorld
 
         CellStore& getExterior(ESM::ExteriorCellLocation location, bool forceLoad = true) const;
 
+        CellStore& createInterior(std::string_view name, bool forceLoad) const;
+
         CellStore* findCell(ESM::RefId Id, bool forceLoad = true) const;
 
         CellStore& getCell(ESM::RefId Id, bool forceLoad = true) const;
