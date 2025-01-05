@@ -284,6 +284,35 @@ namespace MWLua
                 "removeVfxAction");
         };
 
+        api["addMesh"] = [context](const SelfObject& object, std::string_view model, std::string_view bonename,
+                             std::string_view meshId) {
+            context.mLuaManager->addAction(
+                [object = Object(object), model = std::string(model), bonename = std::string(bonename),
+                    meshId = std::string(meshId)] {
+                    MWRender::Animation* anim = getMutableAnimationOrThrow(object);
+                    anim->addCustomMesh(model, bonename, meshId);
+                },
+                "addMeshAction");
+        };
+
+        api["removeMesh"] = [context](const SelfObject& object, std::string_view meshId) {
+            context.mLuaManager->addAction(
+                [object = Object(object), meshId = std::string(meshId)] {
+                    MWRender::Animation* anim = getMutableAnimationOrThrow(object);
+                    anim->removeCustomMesh(meshId);
+                },
+                "removeMeshAction");
+        };
+
+        api["removeAllMeshes"] = [context](const SelfObject& object) {
+            context.mLuaManager->addAction(
+                [object = Object(object)] {
+                    MWRender::Animation* anim = getMutableAnimationOrThrow(object);
+                    anim->removeCustomMeshes();
+                },
+                "removeAllMeshesAction");
+        };
+
         return LuaUtil::makeReadOnly(api);
     }
 

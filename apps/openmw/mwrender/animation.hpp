@@ -210,6 +210,8 @@ namespace MWRender
 
         mutable NodeMap mNodeMap;
         mutable bool mNodeMapCreated;
+        mutable std::unordered_map<std::string, PartHolderPtr, Misc::StringUtils::CiHash, Misc::StringUtils::CiEqual>
+            mCustomMeshesMap;
 
         MWWorld::Ptr mPtr;
 
@@ -349,6 +351,10 @@ namespace MWRender
          */
         void addEffect(std::string_view model, std::string_view effectId, bool loop = false,
             std::string_view bonename = {}, std::string_view texture = {}, bool useAmbientLight = true);
+
+        void addCustomMesh(std::string_view model, std::string_view bonename, std::string_view meshId);
+        void removeCustomMesh(std::string_view meshId);
+        void removeCustomMeshes();
 
         void removeEffect(std::string_view effectId);
         void removeEffects();
