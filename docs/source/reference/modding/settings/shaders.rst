@@ -45,6 +45,24 @@ Leaving this option at its default makes the lighting compatible with Morrowind'
 but the lighting may appear dull and there might be colour shifts.
 Setting this option to 'false' results in more dynamic lighting.
 
+hdr lighting
+------------------------
+
+:Type:		boolean
+:Range:		True/False
+:Default:	False
+
+Whether or not to render to a floating point framebuffer allowing for true HDR lighting with eye adaption and tonemapping
+
+hdr tonemap
+------------------
+
+:Type:		string
+:Range:
+:Default:	default
+
+The type of tonemapper to use after HDR post processing. Accepted values are: `default`, `aces` and `aces_approx`
+
 auto use object normal maps
 ---------------------------
 

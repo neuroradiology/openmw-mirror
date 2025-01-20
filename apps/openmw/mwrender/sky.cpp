@@ -211,6 +211,9 @@ namespace
             , mEarlyRenderBinRoot(earlyRenderBinRoot)
         {
             setDepthBufferInternalFormat(GL_DEPTH24_STENCIL8);
+
+            if (Settings::shaders().mUseHDR)
+                setColorBufferInternalFormat(GL_RGB16F);
         }
 
         void setDefaults(osg::Camera* camera) override
