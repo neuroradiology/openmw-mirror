@@ -109,6 +109,14 @@ namespace fx
     {
         clear();
 
+        if (std::ranges::count(mFilePath.value(), '/') > 1)
+        {
+            Log(Debug::Error) << "Could not load technique, invalid location '" << mFilePath << "'";
+
+            mStatus = Status::File_Not_exists;
+            return false;
+        }
+
         if (!mVFS.exists(mFilePath))
         {
             Log(Debug::Error) << "Could not load technique, file does not exist '" << mFilePath << "'";
@@ -445,7 +453,8 @@ namespace fx
             else if (key == "source")
             {
                 expect<Lexer::String>();
-                auto image = mImageManager.getImage(std::string{ std::get<Lexer::String>(mToken).value }, is3D);
+                const osg::ref_ptr<osg::Image> image
+                    = mImageManager.getImage(VFS::Path::Normalized(std::get<Lexer::String>(mToken).value), is3D);
                 if constexpr (is1D)
                 {
                     type = Types::SamplerType::Texture_1D;

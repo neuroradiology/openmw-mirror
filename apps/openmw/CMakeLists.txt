@@ -126,7 +126,6 @@ add_library(openmw-lib STATIC
 if(BUILD_OPENMW)
     if (ANDROID)
         add_library(openmw SHARED
-            ${OPENMW_FILES}
             main.cpp
             android_main.cpp
         )
@@ -159,7 +158,7 @@ target_link_libraries(openmw-lib
     ${OSGDB_LIBRARIES}
     ${OSGUTIL_LIBRARIES}
     ${OSG_LIBRARIES}
-    ${Boost_PROGRAM_OPTIONS_LIBRARY}
+    Boost::program_options
     ${OPENAL_LIBRARY}
     ${FFmpeg_LIBRARIES}
     ${MyGUI_LIBRARIES}
