@@ -139,31 +139,6 @@ namespace MWLua
 
 namespace
 {
-    static ESM::IndexedENAMstruct tableToEffectParam(const sol::table& effectTable)
-    {
-        ESM::IndexedENAMstruct effect;
-        effect.blank();
-        if (effectTable["id"] != sol::nil)
-            effect.mData.mEffectID = ESM::MagicEffect::indexNameToIndex(effectTable["id"].get<std::string_view>());
-        if (effectTable["affectedSkill"] != sol::nil)
-            effect.mData.mSkill = ESM::Skill::refIdToIndex(
-                ESM::RefId::deserializeText(effectTable["affectedSkill"].get<std::string_view>()));
-        if (effectTable["affectedAttribute"] != sol::nil)
-            effect.mData.mAttribute = ESM::Attribute::refIdToIndex(
-                ESM::RefId::deserializeText(effectTable["affectedAttribute"].get<std::string_view>()));
-        if (effectTable["range"] != sol::nil)
-            effect.mData.mRange = effectTable["range"].get<int32_t>();
-        if (effectTable["area"] != sol::nil)
-            effect.mData.mArea = effectTable["area"].get<int32_t>();
-        if (effectTable["duration"] != sol::nil)
-            effect.mData.mDuration = effectTable["duration"].get<int32_t>();
-        if (effectTable["magnitudeMin"] != sol::nil)
-            effect.mData.mMagnMin = effectTable["magnitudeMin"].get<int32_t>();
-        if (effectTable["magnitudeMax"] != sol::nil)
-            effect.mData.mMagnMax = effectTable["magnitudeMax"].get<int32_t>();
-        return effect;
-    }
-
     // Populates an enchantment struct from a Lua table.
     ESM::Enchantment tableToEnchantment(const sol::table& rec)
     {
@@ -181,13 +156,13 @@ namespace
         if (rec["cost"] != sol::nil)
             enchantment.mData.mCost = rec["cost"];
         if (rec["effects"] != sol::nil)
-        { // Copied from tableToPotion, which should, i guess, work the same way.
+        {
             sol::table effectsTable = rec["effects"];
             size_t numEffects = effectsTable.size();
             enchantment.mEffects.mList.resize(numEffects);
             for (size_t i = 0; i < numEffects; ++i)
             {
-                enchantment.mEffects.mList[i] = tableToEffectParam(effectsTable[LuaUtil::toLuaIndex(i)]);
+                enchantment.mEffects.mList[i] = MWLua::tableToEffectParam(effectsTable[LuaUtil::toLuaIndex(i)]);
             }
             enchantment.mEffects.updateIndexes();
         }
@@ -228,13 +203,13 @@ namespace
         if (rec["name"] != sol::nil)
             spell.mName = rec["name"];
         if (rec["effects"] != sol::nil)
-        { // Copied from tableToPotion, which should, i guess, work the same way.
+        {
             sol::table effectsTable = rec["effects"];
             size_t numEffects = effectsTable.size();
             spell.mEffects.mList.resize(numEffects);
             for (size_t i = 0; i < numEffects; ++i)
             {
-                spell.mEffects.mList[i] = tableToEffectParam(effectsTable[LuaUtil::toLuaIndex(i)]);
+                spell.mEffects.mList[i] = MWLua::tableToEffectParam(effectsTable[LuaUtil::toLuaIndex(i)]);
             }
             spell.mEffects.updateIndexes();
         }
@@ -323,6 +298,71 @@ namespace MWLua
         for (size_t i = 0; i < effects.size(); ++i)
             res[LuaUtil::toLuaIndex(i)] = effects[i]; // ESM::IndexedENAMstruct (effect params)
         return res;
+    }
+
+    // Creates the IndexedENAMstruct based on the table, validating provided data and ignoring unrequired fields
+    ESM::IndexedENAMstruct tableToEffectParam(const sol::table& effectTable)
+    {
+        ESM::IndexedENAMstruct effect;
+        effect.blank();
+        if (effectTable["id"] == sol::nil)
+            throw std::runtime_error("Spell effect id expected");
+
+        int effectId = ESM::MagicEffect::indexNameToIndex(effectTable["id"].get<std::string_view>());
+        if (effectId == -1)
+            throw std::runtime_error("Invalid effect id provided: " + effectTable["id"].get<std::string>());
+        effect.mData.mEffectID = effectId;
+        const ESM::MagicEffect* const magicEffect = MWBase::Environment::get()
+            .getWorld() -> getStore()
+            .get<ESM::MagicEffect>()
+            .find(effectId);
+        if (magicEffect->mData.mFlags & ESM::MagicEffect::TargetSkill)
+        {
+            if (effectTable["affectedSkill"] == sol::nil)
+                throw std::runtime_error("Expected affectedSkill for " + effectTable["id"].get<std::string>());
+            int skillId = ESM::Skill::refIdToIndex(
+                ESM::RefId::deserializeText(effectTable["affectedSkill"].get<std::string_view>()));
+            if (skillId == -1)
+                throw std::runtime_error(
+                    "Invalid affectedSkill provided: " + effectTable["affectedSkill"].get<std::string>());
+            effect.mData.mSkill = skillId;
+        }
+        if (magicEffect->mData.mFlags & ESM::MagicEffect::TargetAttribute)
+        {
+            if (effectTable["affectedAttribute"] == sol::nil)
+                throw std::runtime_error("Expected affectedAttribute for " + effectTable["id"].get<std::string>());
+            int attributeId = ESM::Attribute::refIdToIndex(
+                ESM::RefId::deserializeText(effectTable["affectedAttribute"].get<std::string_view>()));
+            if (attributeId == -1)
+                throw std::runtime_error(
+                    "Invalid affectedAttribute provided: " + effectTable["affectedAttribute"].get<std::string>());
+            effect.mData.mAttribute = attributeId;
+        }
+        if (effectTable["range"] != sol::nil)
+        {
+            effect.mData.mRange = effectTable["range"].get<int32_t>();
+            if ((effect.mData.mRange == ESM::RT_Self) and !(magicEffect->mData.mFlags & ESM::MagicEffect::CastSelf))
+                throw std::runtime_error(effectTable["id"].get<std::string>() + " cannot be casted on self");
+            if ((effect.mData.mRange == ESM::RT_Touch) and !(magicEffect->mData.mFlags & ESM::MagicEffect::CastTouch))
+                throw std::runtime_error(effectTable["id"].get<std::string>() + " cannot be casted on touch");
+            if ((effect.mData.mRange == ESM::RT_Target) and !(magicEffect->mData.mFlags & ESM::MagicEffect::CastTarget))
+                throw std::runtime_error(effectTable["id"].get<std::string>() + " cannot be casted on target");
+        }
+        if (effectTable["area"] != sol::nil) // Should area be only available to Touch and or Target ?
+            effect.mData.mArea = effectTable["area"].get<int32_t>();
+        if (!(magicEffect->mData.mFlags & ESM::MagicEffect::NoDuration))
+            if (effectTable["duration"] != sol::nil)
+                effect.mData.mDuration = effectTable["duration"].get<int32_t>();
+        if (!(magicEffect->mData.mFlags & ESM::MagicEffect::NoMagnitude))
+        {
+            if (effectTable["magnitudeMin"] != sol::nil)
+                effect.mData.mMagnMin = effectTable["magnitudeMin"].get<int32_t>();
+            if (effectTable["magnitudeMax"] != sol::nil)
+                effect.mData.mMagnMax = effectTable["magnitudeMax"].get<int32_t>();
+            if (effect.mData.mMagnMax < effect.mData.mMagnMin)
+                throw std::runtime_error("magnitudeMax cannot be lower than magnitudeMin");
+        }
+        return effect;
     }
 
     sol::table initCoreMagicBindings(const Context& context)

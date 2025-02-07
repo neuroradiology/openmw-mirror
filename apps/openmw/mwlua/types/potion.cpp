@@ -2,6 +2,8 @@
 
 #include "modelproperty.hpp"
 
+#include "../magicbindings.hpp"
+
 #include <components/esm3/loadalch.hpp>
 #include <components/esm3/loadmgef.hpp>
 #include <components/lua/luastate.hpp>
@@ -57,32 +59,11 @@ namespace
                     potion.mEffects.mList[i]
                         = LuaUtil::cast<ESM::IndexedENAMstruct>(effectsTable[LuaUtil::toLuaIndex(i)]);
                 }
-                else // Recreate from a table
+                else // Recreates from a table
                 {
-                    ESM::IndexedENAMstruct effect;
-                    effect.blank();
-                    sol::table effectTable = effectsTable[LuaUtil::toLuaIndex(i)];
-                    if (effectTable["id"] != sol::nil)
-                        effect.mData.mEffectID = ESM::MagicEffect::indexNameToIndex(effectTable["id"].get<std::string_view>());
-                    if (effectTable["affectedSkill"] != sol::nil)
-                        effect.mData.mSkill = ESM::Skill::refIdToIndex(
-                            ESM::RefId::deserializeText(effectTable["affectedSkill"].get<std::string_view>()));
-                    if (effectTable["affectedAttribute"] != sol::nil)
-                        effect.mData.mAttribute = ESM::Attribute::refIdToIndex(
-                            ESM::RefId::deserializeText(effectTable["affectedAttribute"].get<std::string_view>()));
-                    if (effectTable["range"] != sol::nil)
-                        effect.mData.mRange = effectTable["range"].get<int32_t>();
-                    if (effectTable["area"] != sol::nil)
-                        effect.mData.mArea = effectTable["area"].get<int32_t>();
-                    if (effectTable["duration"] != sol::nil)
-                        effect.mData.mDuration = effectTable["duration"].get<int32_t>();
-                    if (effectTable["magnitudeMin"] != sol::nil)
-                        effect.mData.mMagnMin = effectTable["magnitudeMin"].get<int32_t>();
-                    if (effectTable["magnitudeMax"] != sol::nil)
-                        effect.mData.mMagnMax = effectTable["magnitudeMax"].get<int32_t>();
-                    potion.mEffects.mList[i] = effect;
+                    potion.mEffects.mList[i] = MWLua::tableToEffectParam(effectsTable[LuaUtil::toLuaIndex(i)]);
                 }
-            } // Indexes are updated automatically so we do not care when creating a new table
+            } // Updates the index in the IndexedENAMstruct
             potion.mEffects.updateIndexes();
         }
         return potion;
