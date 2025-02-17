@@ -52,7 +52,7 @@
 -- @return #number
 
 ---
--- Frame duration in seconds
+-- Frame duration in seconds. Not available in global scripts.
 -- @function [parent=#core] getRealFrameDuration
 -- @return #number
 
@@ -277,7 +277,7 @@
 -- money:split(50):moveInto(types.Container.content(cont))
 
 ---
--- The axis aligned bounding box in local coordinates.
+-- The axis aligned bounding box in world coordinates.
 -- @function [parent=#GameObject] getBoundingBox
 -- @param self
 -- @return openmw.util#Box
@@ -679,6 +679,7 @@
 -- @field #number cost
 -- @field #list<#MagicEffectWithParams> effects The effects (@{#MagicEffectWithParams}) of the spell
 -- @field #boolean alwaysSucceedFlag If set, the spell should ignore skill checks and always succeed.
+-- @field #boolean starterSpellFlag If set, the spell can be selected as a player's starting spell.
 -- @field #boolean autocalcFlag If set, the casting cost should be computed based on the effect list rather than read from the cost field
 
 ---
@@ -700,7 +701,7 @@
 -- @field #string castStatic Identifier of the vfx static used for casting
 -- @field #string hitStatic Identifier of the vfx static used on hit
 -- @field #string areaStatic Identifier of the vfx static used for AOE spells
--- @field #string boltStatic Identifier of the projectile vfx static used for ranged spells
+-- @field #string bolt Identifier of the projectile used for ranged spells
 -- @field #string castSound Identifier of the sound used for casting
 -- @field #string hitSound Identifier of the sound used on hit
 -- @field #string areaSound Identifier of the sound used for AOE spells
@@ -1141,25 +1142,5 @@
 -- @field #number primarySkillValue Primary skill value required to get this rank.
 -- @field #number favouredSkillValue Secondary skill value required to get this rank.
 -- @field #number factionReaction Reaction of faction members if player is in this faction.
-
---- @{#VFX}: Visual effects
--- @field [parent=#core] #VFX vfx
-
----
--- Spawn a VFX at the given location in the world
--- @function [parent=#VFX] spawn
--- @param #any static openmw.core#StaticRecord or #string ID
--- @param openmw.util#Vector3 location
--- @param #table options optional table of parameters. Can contain:
---
---   * `mwMagicVfx` - Boolean that if true causes the textureOverride parameter to only affect nodes with the Nif::RC_NiTexturingProperty property set. (default: true).
---   * `particleTextureOverride` - Name of a particle texture that should override this effect's default texture. (default: "")
---   * `scale` - A number that scales the size of the vfx (Default: 1)
---
--- @usage -- Spawn a sanctuary effect near the player
--- local effect = core.magic.effects.records[core.magic.EFFECT_TYPE.Sanctuary]
--- pos = self.position + util.vector3(0, 100, 0)
--- core.vfx.spawn(effect.castingStatic, pos)
---
 
 return nil

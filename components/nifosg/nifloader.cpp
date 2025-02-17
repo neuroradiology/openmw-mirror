@@ -33,7 +33,6 @@
 
 #include <osg/AlphaFunc>
 #include <osg/BlendFunc>
-#include <osg/Depth>
 #include <osg/FrontFace>
 #include <osg/Material>
 #include <osg/PolygonMode>
@@ -535,7 +534,7 @@ namespace NifOsg
             return nullptr;
         }
 
-        bool handleEffect(const Nif::NiAVObject* nifNode, osg::StateSet* stateset)
+        bool handleEffect(const Nif::NiAVObject* nifNode, osg::StateSet* stateset) const
         {
             if (nifNode->recType != Nif::RC_NiTextureEffect)
             {
@@ -592,7 +591,7 @@ namespace NifOsg
         }
 
         // Get a default dataVariance for this node to be used as a hint by optimization (post)routines
-        osg::ref_ptr<osg::Group> createNode(const Nif::NiAVObject* nifNode)
+        static osg::ref_ptr<osg::Group> createNode(const Nif::NiAVObject* nifNode)
         {
             osg::ref_ptr<osg::Group> node;
             osg::Object::DataVariance dataVariance = osg::Object::UNSPECIFIED;
@@ -863,7 +862,7 @@ namespace NifOsg
             return node;
         }
 
-        void handleMeshControllers(const Nif::NiAVObject* nifNode, osg::Node* node,
+        static void handleMeshControllers(const Nif::NiAVObject* nifNode, osg::Node* node,
             SceneUtil::CompositeStateSetUpdater* composite, const std::vector<unsigned int>& boundTextures,
             int animflags)
         {
@@ -891,7 +890,8 @@ namespace NifOsg
             }
         }
 
-        void handleNodeControllers(const Nif::NiAVObject* nifNode, osg::Node* node, int animflags, bool& isAnimated)
+        void handleNodeControllers(
+            const Nif::NiAVObject* nifNode, osg::Node* node, int animflags, bool& isAnimated) const
         {
             for (Nif::NiTimeControllerPtr ctrl = nifNode->mController; !ctrl.empty(); ctrl = ctrl->mNext)
             {
@@ -969,7 +969,7 @@ namespace NifOsg
         }
 
         void handleMaterialControllers(const Nif::NiProperty* materialProperty,
-            SceneUtil::CompositeStateSetUpdater* composite, int animflags, const osg::Material* baseMaterial)
+            SceneUtil::CompositeStateSetUpdater* composite, int animflags, const osg::Material* baseMaterial) const
         {
             for (Nif::NiTimeControllerPtr ctrl = materialProperty->mController; !ctrl.empty(); ctrl = ctrl->mNext)
             {
@@ -1022,12 +1022,13 @@ namespace NifOsg
             if (!mImageManager)
                 return nullptr;
 
-            std::string filename = Misc::ResourceHelpers::correctTexturePath(path, mImageManager->getVFS());
-            return mImageManager->getImage(filename);
+            return mImageManager->getImage(
+                VFS::Path::toNormalized(Misc::ResourceHelpers::correctTexturePath(path, mImageManager->getVFS())));
         }
 
-        osg::ref_ptr<osg::Texture2D> attachTexture(const std::string& name, osg::ref_ptr<osg::Image> image, bool wrapS,
-            bool wrapT, unsigned int uvSet, osg::StateSet* stateset, std::vector<unsigned int>& boundTextures) const
+        static osg::ref_ptr<osg::Texture2D> attachTexture(const std::string& name, osg::ref_ptr<osg::Image> image,
+            bool wrapS, bool wrapT, unsigned int uvSet, osg::StateSet* stateset,
+            std::vector<unsigned int>& boundTextures)
         {
             osg::ref_ptr<osg::Texture2D> texture2d = new osg::Texture2D(image);
             if (image)
@@ -1038,8 +1039,9 @@ namespace NifOsg
             if (stateset)
             {
                 stateset->setTextureAttributeAndModes(texUnit, texture2d, osg::StateAttribute::ON);
-                stateset->setTextureAttributeAndModes(
-                    texUnit, new SceneUtil::TextureType(name), osg::StateAttribute::ON);
+                osg::ref_ptr<SceneUtil::TextureType> textureType = new SceneUtil::TextureType(name);
+                textureType = shareAttribute(textureType);
+                stateset->setTextureAttributeAndModes(texUnit, textureType, osg::StateAttribute::ON);
             }
             boundTextures.emplace_back(uvSet);
             return texture2d;
@@ -1069,7 +1071,7 @@ namespace NifOsg
         }
 
         void handleTextureControllers(const Nif::NiProperty* texProperty,
-            SceneUtil::CompositeStateSetUpdater* composite, osg::StateSet* stateset, int animflags)
+            SceneUtil::CompositeStateSetUpdater* composite, osg::StateSet* stateset, int animflags) const
         {
             for (Nif::NiTimeControllerPtr ctrl = texProperty->mController; !ctrl.empty(); ctrl = ctrl->mNext)
             {
@@ -1121,7 +1123,7 @@ namespace NifOsg
 
         void handleParticlePrograms(Nif::NiParticleModifierPtr modifier, Nif::NiParticleModifierPtr collider,
             osg::Group* attachTo, osgParticle::ParticleSystem* partsys,
-            osgParticle::ParticleProcessor::ReferenceFrame rf)
+            osgParticle::ParticleProcessor::ReferenceFrame rf) const
         {
             osgParticle::ModularProgram* program = new osgParticle::ModularProgram;
             attachTo->addChild(program);
@@ -1188,7 +1190,7 @@ namespace NifOsg
 
         // Load the initial state of the particle system, i.e. the initial particles and their positions, velocity and
         // colors.
-        void handleParticleInitialState(
+        static void handleParticleInitialState(
             const Nif::NiAVObject* nifNode, ParticleSystem* partsys, const Nif::NiParticleSystemController* partctrl)
         {
             auto particleNode = static_cast<const Nif::NiParticles*>(nifNode);
@@ -1244,7 +1246,7 @@ namespace NifOsg
             partsys->setInitialBound(box);
         }
 
-        osg::ref_ptr<Emitter> handleParticleEmitter(const Nif::NiParticleSystemController* partctrl)
+        static osg::ref_ptr<Emitter> handleParticleEmitter(const Nif::NiParticleSystemController* partctrl)
         {
             std::vector<int> targets;
             if (partctrl->recType == Nif::RC_NiBSPArrayController && !partctrl->emitAtVertex())
@@ -1742,7 +1744,7 @@ namespace NifOsg
             parentNode->addChild(drawable);
         }
 
-        osg::BlendFunc::BlendFuncMode getBlendMode(int mode)
+        osg::BlendFunc::BlendFuncMode getBlendMode(int mode) const
         {
             switch (mode)
             {
@@ -1774,7 +1776,7 @@ namespace NifOsg
             }
         }
 
-        osg::AlphaFunc::ComparisonFunction getTestMode(int mode)
+        osg::AlphaFunc::ComparisonFunction getTestMode(int mode) const
         {
             switch (mode)
             {
@@ -1800,7 +1802,7 @@ namespace NifOsg
             }
         }
 
-        osg::Stencil::Function getStencilFunction(Nif::NiStencilProperty::TestFunc func)
+        osg::Stencil::Function getStencilFunction(Nif::NiStencilProperty::TestFunc func) const
         {
             using TestFunc = Nif::NiStencilProperty::TestFunc;
             switch (func)
@@ -1828,7 +1830,7 @@ namespace NifOsg
             }
         }
 
-        osg::Stencil::Operation getStencilOperation(Nif::NiStencilProperty::Action op)
+        osg::Stencil::Operation getStencilOperation(Nif::NiStencilProperty::Action op) const
         {
             using Action = Nif::NiStencilProperty::Action;
             switch (op)
@@ -2001,14 +2003,14 @@ namespace NifOsg
             return texEnv;
         }
 
-        void handleDepthFlags(osg::StateSet* stateset, bool depthTest, bool depthWrite)
+        static void handleDepthFlags(osg::StateSet* stateset, bool depthTest, bool depthWrite)
         {
             if (!depthWrite && !depthTest)
             {
                 stateset->setMode(GL_DEPTH_TEST, osg::StateAttribute::OFF);
                 return;
             }
-            osg::ref_ptr<osg::Depth> depth = new osg::Depth;
+            osg::ref_ptr<osg::Depth> depth = new SceneUtil::AutoDepth;
             depth->setWriteMask(depthWrite);
             if (!depthTest)
                 depth->setFunction(osg::Depth::ALWAYS);
@@ -2018,7 +2020,7 @@ namespace NifOsg
 
         void handleTextureProperty(const Nif::NiTexturingProperty* texprop, const std::string& nodeName,
             osg::StateSet* stateset, SceneUtil::CompositeStateSetUpdater* composite,
-            std::vector<unsigned int>& boundTextures, int animflags)
+            std::vector<unsigned int>& boundTextures, int animflags) const
         {
             // overriding a parent NiTexturingProperty, so remove what was previously bound
             clearBoundTextures(stateset, boundTextures);
@@ -2181,7 +2183,7 @@ namespace NifOsg
         }
 
         void handleShaderMaterialNodeProperties(
-            const Bgsm::MaterialFile* material, osg::StateSet* stateset, std::vector<unsigned int>& boundTextures)
+            const Bgsm::MaterialFile* material, osg::StateSet* stateset, std::vector<unsigned int>& boundTextures) const
         {
             const unsigned int uvSet = 0;
             const bool wrapS = material->wrapS();
@@ -2221,7 +2223,7 @@ namespace NifOsg
             handleDepthFlags(stateset, material->mDepthTest, material->mDepthWrite);
         }
 
-        void handleDecal(bool enabled, bool hasSortAlpha, osg::Node& node)
+        void handleDecal(bool enabled, bool hasSortAlpha, osg::Node& node) const
         {
             if (!enabled)
                 return;
@@ -2235,7 +2237,7 @@ namespace NifOsg
                 stateset->setRenderBinDetails(1, "SORT_BACK_TO_FRONT");
         }
 
-        void handleAlphaTesting(
+        static void handleAlphaTesting(
             bool enabled, osg::AlphaFunc::ComparisonFunction function, int threshold, osg::Node& node)
         {
             if (enabled)
@@ -2252,7 +2254,7 @@ namespace NifOsg
         }
 
         void handleAlphaBlending(
-            bool enabled, int sourceMode, int destMode, bool sort, bool& hasSortAlpha, osg::Node& node)
+            bool enabled, int sourceMode, int destMode, bool sort, bool& hasSortAlpha, osg::Node& node) const
         {
             if (enabled)
             {
@@ -2287,8 +2289,8 @@ namespace NifOsg
             }
         }
 
-        void handleShaderMaterialDrawableProperties(
-            const Bgsm::MaterialFile* shaderMat, osg::ref_ptr<osg::Material> mat, osg::Node& node, bool& hasSortAlpha)
+        void handleShaderMaterialDrawableProperties(const Bgsm::MaterialFile* shaderMat,
+            osg::ref_ptr<osg::Material> mat, osg::Node& node, bool& hasSortAlpha) const
         {
             mat->setAlpha(osg::Material::FRONT_AND_BACK, shaderMat->mTransparency);
             handleAlphaTesting(shaderMat->mAlphaTest, osg::AlphaFunc::GREATER, shaderMat->mAlphaTestThreshold, node);
@@ -2311,7 +2313,7 @@ namespace NifOsg
         }
 
         void handleTextureSet(const Nif::BSShaderTextureSet* textureSet, bool wrapS, bool wrapT,
-            const std::string& nodeName, osg::StateSet* stateset, std::vector<unsigned int>& boundTextures)
+            const std::string& nodeName, osg::StateSet* stateset, std::vector<unsigned int>& boundTextures) const
         {
             const unsigned int uvSet = 0;
 
@@ -2652,9 +2654,9 @@ namespace NifOsg
         // global sharing of State Attributes will reduce the number of GL calls as the osg::State will check by pointer
         // to see if state is the same
         template <class Attribute>
-        Attribute* shareAttribute(const osg::ref_ptr<Attribute>& attr)
+        static Attribute* shareAttribute(const osg::ref_ptr<Attribute>& attr)
         {
-            typedef std::set<osg::ref_ptr<Attribute>, CompareStateAttribute> Cache;
+            using Cache = std::set<osg::ref_ptr<Attribute>, CompareStateAttribute>;
             static Cache sCache;
             static std::mutex sMutex;
             std::lock_guard<std::mutex> lock(sMutex);

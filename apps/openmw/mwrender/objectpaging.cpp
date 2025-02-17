@@ -20,6 +20,7 @@
 #include <components/esm3/loaddoor.hpp>
 #include <components/esm3/loadstat.hpp>
 #include <components/esm3/readerscache.hpp>
+#include <components/misc/pathhelpers.hpp>
 #include <components/misc/resourcehelpers.hpp>
 #include <components/misc/rng.hpp>
 #include <components/resource/scenemanager.hpp>
@@ -132,10 +133,17 @@ namespace MWRender
         {
         public:
             bool mOptimizeBillboards = true;
+            bool mActiveGrid = false;
             LODRange mDistances = { 0.f, 0.f };
             osg::Vec3f mViewVector;
             osg::Node::NodeMask mCopyMask = ~0u;
             mutable std::vector<const osg::Node*> mNodePath;
+
+            CopyOp(bool activeGrid, osg::Node::NodeMask copyMask)
+                : mActiveGrid(activeGrid)
+                , mCopyMask(copyMask)
+            {
+            }
 
             void copy(const osg::Node* toCopy, osg::Group* attachTo)
             {
@@ -202,7 +210,8 @@ namespace MWRender
                 mNodePath.push_back(node);
 
                 osg::Node* cloned = static_cast<osg::Node*>(node->clone(*this));
-                cloned->setDataVariance(osg::Object::STATIC);
+                if (!mActiveGrid)
+                    cloned->setDataVariance(osg::Object::STATIC);
                 cloned->setUserDataContainer(nullptr);
                 cloned->setName("");
 
@@ -639,7 +648,7 @@ namespace MWRender
                 continue;
 
             const int type = store.findStatic(ref.mRefId);
-            std::string model = getModel(type, ref.mRefId, store);
+            VFS::Path::Normalized model = getModel(type, ref.mRefId, store);
             if (model.empty())
                 continue;
             model = Misc::ResourceHelpers::correctMeshPath(model);
@@ -647,10 +656,10 @@ namespace MWRender
             if (activeGrid && type != ESM::REC_STAT)
             {
                 model = Misc::ResourceHelpers::correctActorModelPath(model, mSceneManager->getVFS());
-                std::string kfname = Misc::StringUtils::lowerCase(model);
-                if (kfname.size() > 4 && kfname.ends_with(".nif"))
+                if (Misc::getFileExtension(model) == "nif")
                 {
-                    kfname.replace(kfname.size() - 4, 4, ".kf");
+                    VFS::Path::Normalized kfname = model;
+                    kfname.changeExtension("kf");
                     if (mSceneManager->getVFS()->exists(kfname))
                         continue;
                 }
@@ -667,7 +676,7 @@ namespace MWRender
                     model = mLODNameCache
                                 .emplace_hint(found, std::move(key),
                                     Misc::ResourceHelpers::getLODMeshName(world.getESMVersions()[refNum.mContentFile],
-                                        model, mSceneManager->getVFS(), lod))
+                                        model, *mSceneManager->getVFS(), lod))
                                 ->second;
             }
 
@@ -719,8 +728,7 @@ namespace MWRender
         osg::ref_ptr<osg::Group> mergeGroup = new osg::Group;
         osg::ref_ptr<Resource::TemplateMultiRef> templateRefs = new Resource::TemplateMultiRef;
         osgUtil::StateToCompile stateToCompile(0, nullptr);
-        CopyOp copyop;
-        copyop.mCopyMask = copyMask;
+        CopyOp copyop(activeGrid, copyMask);
         for (const auto& pair : nodes)
         {
             const osg::Node* cnode = pair.first;
