@@ -751,7 +751,11 @@ namespace MWPhysics
         }
 
         for (const auto& [ptr, pos] : mActorsPositions)
-            world->moveObject(ptr, pos, false, false);
+        {
+            osg::Vec3 adjustedPos = pos + osg::Vec3f(0.0f, 0.0f, 100.0f);
+            world->moveObject(ptr, adjustedPos, false, false);
+        }
+        
 
         if (player != nullptr)
             world->moveObject(player->getPtr(), player->getSimulationPosition(), false, false);
