@@ -27,6 +27,7 @@
 #include <components/misc/strings/conversion.hpp>
 #include <components/resource/bulletshapemanager.hpp>
 #include <components/resource/resourcesystem.hpp>
+#include <components/sceneutil/positionattitudetransform.hpp>
 #include <components/settings/values.hpp>
 
 #include "../mwbase/environment.hpp"
@@ -744,22 +745,88 @@ namespace MWPhysics
         mActorsPositions.clear();
         if (!mActors.empty())
             mActorsPositions.reserve(mActors.size() - 1);
+
         for (const auto& [ptr, physicActor] : mActors)
         {
-            if (physicActor.get() == player)
-                continue;
-            mActorsPositions.emplace_back(physicActor->getPtr(), physicActor->getSimulationPosition());
+            // if (physicActor.get() == player)
+            //     continue;
+
+            //// Handling visual vertical actor adjustments and leg IK
+            auto pos = physicActor->getSimulationPosition();
+            auto actptr = physicActor->getPtr();
+            osg::Vec3 adjustedPos = pos;
+
+            // Finding left leg bones
+            std::vector<osg::ref_ptr<osg::MatrixTransform>> leftLegBoneChain;
+            osg::ref_ptr<osg::MatrixTransform> leftFootBone;
+            std::vector<std::string> leftLegBoneChainNames = { "Bip01 L Thigh", "Bip01 L Calf" };
+            std::string leftFootBoneName = "Bip01 L Foot";
+
+            gatherMatchingBones(actptr.getRefData().getBaseNode()->asGroup(), leftLegBoneChainNames, leftFootBoneName,
+                leftLegBoneChain, leftFootBone);
+
+            // Finding right leg bones
+            std::vector<osg::ref_ptr<osg::MatrixTransform>> rightLegBoneChain;
+            osg::ref_ptr<osg::MatrixTransform> rightFootBone;
+            std::vector<std::string> rightLegBoneChainNames = { "Bip01 R Thigh", "Bip01 R Calf" };
+            std::string rightFootBoneName = "Bip01 R Foot";
+
+            gatherMatchingBones(actptr.getRefData().getBaseNode()->asGroup(), rightLegBoneChainNames, rightFootBoneName,
+                rightLegBoneChain, rightFootBone);
+
+            // Compute world transformation for left foot bone
+            osg::Matrix leftFootWorldMatrix;
+            if (leftFootBone)
+                leftFootWorldMatrix = osg::computeLocalToWorld(leftFootBone->getParentalNodePaths()[0]);
+            osg::Vec3f leftFootPos = leftFootBone ? static_cast<osg::Vec3f>(leftFootWorldMatrix.getTrans()) : pos;
+            auto leftRayCast = castRay(leftFootPos, leftFootPos - osg::Vec3f(0.0f, 0.0f, 50.0f), CollisionType_World);
+
+            // Compute world transformation for right foot bone
+            osg::Matrix rightFootWorldMatrix;
+            if (rightFootBone)
+                rightFootWorldMatrix = osg::computeLocalToWorld(rightFootBone->getParentalNodePaths()[0]);
+            osg::Vec3f rightFootPos = rightFootBone ? static_cast<osg::Vec3f>(rightFootWorldMatrix.getTrans()) : pos;
+            auto rightRayCast
+                = castRay(rightFootPos, rightFootPos - osg::Vec3f(0.0f, 0.0f, 50.0f), CollisionType_World);
+
+            // Determine the largest raycast distance and adjust the position accordingly
+            if (leftRayCast.mHit && rightRayCast.mHit)
+            {
+                if (leftRayCast.mHitPos.z() < rightRayCast.mHitPos.z())
+                {
+                    adjustedPos.z() = leftRayCast.mHitPos.z();
+                }
+                else
+                {
+                    adjustedPos.z() = rightRayCast.mHitPos.z();
+                }
+            }
+            else if (leftRayCast.mHit)
+            {
+                adjustedPos.z() = leftRayCast.mHitPos.z();
+            }
+            else if (rightRayCast.mHit)
+            {
+                adjustedPos.z() = rightRayCast.mHitPos.z();
+            }
+            //////////////////////////////////////////////
+
+            // For some reason player and actors supposed to be kept seprately
+            if (physicActor.get() != player)
+                mActorsPositions.emplace_back(physicActor->getPtr(), physicActor->getSimulationPosition());
+
+            // Finally adjust position based on raytraced data, this will adjust both player and actors
+            world->moveObject(actptr, adjustedPos, false, false);
         }
 
-        for (const auto& [ptr, pos] : mActorsPositions)
+        /*for (const auto& [ptr, pos] : mActorsPositions)
         {
-            osg::Vec3 adjustedPos = pos + osg::Vec3f(0.0f, 0.0f, 100.0f);
+
             world->moveObject(ptr, adjustedPos, false, false);
         }
-        
 
         if (player != nullptr)
-            world->moveObject(player->getPtr(), player->getSimulationPosition(), false, false);
+            world->moveObject(player->getPtr(), player->getSimulationPosition(), false, false);*/
     }
 
     void PhysicsSystem::updateAnimatedCollisionShape(const MWWorld::Ptr& object)
@@ -976,5 +1043,35 @@ namespace MWPhysics
     bool operator==(const LOSRequest& lhs, const LOSRequest& rhs) noexcept
     {
         return lhs.mRawActors == rhs.mRawActors;
+    }
+
+    void PhysicsSystem::gatherMatchingBones(osg::Group* parentNode, const std::vector<std::string>& boneChainNames,
+        const std::string& leafBoneName, std::vector<osg::ref_ptr<osg::MatrixTransform>>& boneChain,
+        osg::ref_ptr<osg::MatrixTransform>& leafBone)
+    {
+        if (!parentNode)
+            return;
+
+        for (unsigned int i = 0; i < parentNode->getNumChildren(); ++i)
+        {
+            osg::ref_ptr<osg::Node> child = parentNode->getChild(i);
+
+            // asMatrixTransform will break if its not a bone
+            if (std::find(boneChainNames.begin(), boneChainNames.end(), child->getName()) != boneChainNames.end())
+            {
+                boneChain.push_back(child->asTransform()->asMatrixTransform());
+            }
+
+            if (child->getName() == leafBoneName)
+            {
+                leafBone = child->asTransform()->asMatrixTransform();
+            }
+
+            osg::Group* group = child->asGroup();
+            if (group)
+            {
+                gatherMatchingBones(group, boneChainNames, leafBoneName, boneChain, leafBone);
+            }
+        }
     }
 }
