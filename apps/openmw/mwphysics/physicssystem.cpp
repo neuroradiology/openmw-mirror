@@ -19,6 +19,7 @@
 #include <LinearMath/btQuickprof.h>
 #include <LinearMath/btVector3.h>
 
+#include <components/debug/debugdraw.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/esm3/loadgmst.hpp>
 #include <components/esm3/loadmgef.hpp>
@@ -42,6 +43,8 @@
 #include "../mwworld/player.hpp"
 
 #include "../mwrender/bulletdebugdraw.hpp"
+#include "../mwrender/easyik.hpp"
+#include "../mwrender/renderingmanager.hpp"
 
 #include "../mwworld/class.hpp"
 
@@ -746,87 +749,164 @@ namespace MWPhysics
         if (!mActors.empty())
             mActorsPositions.reserve(mActors.size() - 1);
 
-        for (const auto& [ptr, physicActor] : mActors)
+        for (const auto& [ref, physicActor] : mActors)
         {
-            // if (physicActor.get() == player)
-            //     continue;
-
-            //// Handling visual vertical actor adjustments and leg IK
-            auto pos = physicActor->getSimulationPosition();
+            auto colliderPos = physicActor->getSimulationPosition();
             auto actptr = physicActor->getPtr();
-            osg::Vec3 adjustedPos = pos;
 
-            // Finding left leg bones
+            // Reset actor armature to collider's position before doing any additional adjustments
+            auto visualPos = actptr.getRefData().getBaseNode()->getPosition();
+            world->moveObject(actptr, colliderPos, false, false);
+
+            // IK config and variables
+            osg::Vec3 desiredPos = colliderPos;
+            float armatureZLerpSpeed = 5;
+            float maxVisualZDelta = physicActor.get()->getHalfExtents().z() * 2 / 4;
+            MWPhysics::RayCastingResult leftRayCast;
+            MWPhysics::RayCastingResult rightRayCast;
             std::vector<osg::ref_ptr<osg::MatrixTransform>> leftLegBoneChain;
-            osg::ref_ptr<osg::MatrixTransform> leftFootBone;
-            std::vector<std::string> leftLegBoneChainNames = { "Bip01 L Thigh", "Bip01 L Calf" };
-            std::string leftFootBoneName = "Bip01 L Foot";
-
-            gatherMatchingBones(actptr.getRefData().getBaseNode()->asGroup(), leftLegBoneChainNames, leftFootBoneName,
-                leftLegBoneChain, leftFootBone);
-
-            // Finding right leg bones
             std::vector<osg::ref_ptr<osg::MatrixTransform>> rightLegBoneChain;
+
+            float leftFootHeight
+                = estimateFootHeight(actptr.getRefData().getBaseNode()->asGroup(), "Bip01 L Foot", "Bip01 L Toe0");
+            float rightFootHeight
+                = estimateFootHeight(actptr.getRefData().getBaseNode()->asGroup(), "Bip01 R Foot", "Bip01 R Toe0");
+
+            osg::ref_ptr<osg::MatrixTransform> leftFootBone;
             osg::ref_ptr<osg::MatrixTransform> rightFootBone;
-            std::vector<std::string> rightLegBoneChainNames = { "Bip01 R Thigh", "Bip01 R Calf" };
-            std::string rightFootBoneName = "Bip01 R Foot";
 
-            gatherMatchingBones(actptr.getRefData().getBaseNode()->asGroup(), rightLegBoneChainNames, rightFootBoneName,
-                rightLegBoneChain, rightFootBone);
-
-            // Compute world transformation for left foot bone
-            osg::Matrix leftFootWorldMatrix;
-            if (leftFootBone)
-                leftFootWorldMatrix = osg::computeLocalToWorld(leftFootBone->getParentalNodePaths()[0]);
-            osg::Vec3f leftFootPos = leftFootBone ? static_cast<osg::Vec3f>(leftFootWorldMatrix.getTrans()) : pos;
-            auto leftRayCast = castRay(leftFootPos, leftFootPos - osg::Vec3f(0.0f, 0.0f, 50.0f), CollisionType_World);
-
-            // Compute world transformation for right foot bone
-            osg::Matrix rightFootWorldMatrix;
-            if (rightFootBone)
-                rightFootWorldMatrix = osg::computeLocalToWorld(rightFootBone->getParentalNodePaths()[0]);
-            osg::Vec3f rightFootPos = rightFootBone ? static_cast<osg::Vec3f>(rightFootWorldMatrix.getTrans()) : pos;
-            auto rightRayCast
-                = castRay(rightFootPos, rightFootPos - osg::Vec3f(0.0f, 0.0f, 50.0f), CollisionType_World);
-
-            // Determine the largest raycast distance and adjust the position accordingly
-            if (leftRayCast.mHit && rightRayCast.mHit)
+            // Cast rays from actor feet and pull the actor down to the ground
+            if (physicActor.get()->getOnGround())
             {
-                if (leftRayCast.mHitPos.z() < rightRayCast.mHitPos.z())
+                // Finding left leg bones
+                std::vector<std::string> leftLegBoneChainNames = { "Bip01 L Thigh", "Bip01 L Calf", "Bip01 L Foot" };
+                gatherMatchingBones(
+                    actptr.getRefData().getBaseNode()->asGroup(), leftLegBoneChainNames, leftLegBoneChain);
+
+                // Finding right leg bones
+                std::vector<std::string> rightLegBoneChainNames = { "Bip01 R Thigh", "Bip01 R Calf", "Bip01 R Foot" };
+                gatherMatchingBones(
+                    actptr.getRefData().getBaseNode()->asGroup(), rightLegBoneChainNames, rightLegBoneChain);
+
+                // Left foot stuff and ray cast
+                osg::Matrix leftFootWorldMatrix;
+                if (leftLegBoneChain.size() == leftLegBoneChainNames.size())
+                    leftFootBone = leftLegBoneChain.back();
+                if (leftFootBone)
+                    leftFootWorldMatrix = osg::computeLocalToWorld(leftFootBone->getParentalNodePaths()[0]);
+                osg::Vec3f leftFootPos
+                    = leftFootBone ? static_cast<osg::Vec3f>(leftFootWorldMatrix.getTrans()) : colliderPos;
+                leftRayCast = castRay(leftFootPos, leftFootPos - osg::Vec3f(0.0f, 0.0f, 50.0f),
+                    CollisionType_HeightMap + CollisionType_World);
+
+                // Right foot stuff and ray cast
+                osg::Matrix rightFootWorldMatrix;
+                if (rightLegBoneChain.size() == rightLegBoneChainNames.size())
+                    rightFootBone = rightLegBoneChain.back();
+                if (rightFootBone)
+                    rightFootWorldMatrix = osg::computeLocalToWorld(rightFootBone->getParentalNodePaths()[0]);
+                osg::Vec3f rightFootPos
+                    = rightFootBone ? static_cast<osg::Vec3f>(rightFootWorldMatrix.getTrans()) : colliderPos;
+                rightRayCast = castRay(rightFootPos, rightFootPos - osg::Vec3f(0.0f, 0.0f, 50.0f),
+                    CollisionType_HeightMap + CollisionType_World);
+
+                // Determine the largest raycast distance and adjust the position accordingly
+                if (leftRayCast.mHit && rightRayCast.mHit)
                 {
-                    adjustedPos.z() = leftRayCast.mHitPos.z();
+                    if (leftRayCast.mHitPos.z() < rightRayCast.mHitPos.z())
+                    {
+                        desiredPos.z() = leftRayCast.mHitPos.z();
+                    }
+                    else
+                    {
+                        desiredPos.z() = rightRayCast.mHitPos.z();
+                    }
                 }
-                else
+                else if (leftRayCast.mHit)
                 {
-                    adjustedPos.z() = rightRayCast.mHitPos.z();
+                    desiredPos.z() = leftRayCast.mHitPos.z();
+                }
+                else if (rightRayCast.mHit)
+                {
+                    desiredPos.z() = rightRayCast.mHitPos.z();
                 }
             }
-            else if (leftRayCast.mHit)
-            {
-                adjustedPos.z() = leftRayCast.mHitPos.z();
-            }
-            else if (rightRayCast.mHit)
-            {
-                adjustedPos.z() = rightRayCast.mHitPos.z();
-            }
-            //////////////////////////////////////////////
 
-            // For some reason player and actors supposed to be kept seprately
+            // Lerp actor Z position to smooth out sudden elevation transitions
+            // Note: current solution is bad, this smoothing results in actors lagging behind on downslopes,
+            // ideally only actual sudden jarring changes should be detected and smoothed out, but not slopes.
+            osg::Vec3 lerpedPos = desiredPos;
+            lerpedPos.z() = std::lerp(visualPos.z(), desiredPos.z(), mPhysicsDt * armatureZLerpSpeed);
+
+            // For some reason player and actors supposed to be kept separately, so we do that here
             if (physicActor.get() != player)
                 mActorsPositions.emplace_back(physicActor->getPtr(), physicActor->getSimulationPosition());
 
-            // Finally adjust position based on raytraced data, this will adjust both player and actors
-            world->moveObject(actptr, adjustedPos, false, false);
+            // Finally adjust position based on lerped data, this will adjust both player and actors
+            world->moveObject(actptr, lerpedPos, false, false);
+
+            // At this point actor is moved down (if necessary) under its collider to touch the ground level, one of its
+            // feet is most likely clipping through the ground, we raycast to detect that and use ik to bend the leg up
+
+            // Detecting righ leg clipping
+            MWPhysics::RayCastingResult rightRayUpCast;
+            MWPhysics::RayCastingResult leftRayUpCast;
+            if (rightFootBone)
+            {
+                auto rightFootWorldMatrix = osg::computeLocalToWorld(rightFootBone->getParentalNodePaths()[0]);
+                osg::Vec3f rightFootPos = static_cast<osg::Vec3f>(rightFootWorldMatrix.getTrans());
+                rightRayUpCast = castRay(rightFootPos, rightFootPos + osg::Vec3f(0.0f, 0.0f, 50.0f),
+                    CollisionType_HeightMap + CollisionType_World);
+            }
+
+            // IK-fixing the right leg
+            if (rightRayUpCast.mHit)
+            {
+
+                auto& debugRender = world->getRenderingManager()->getDebugDrawer();
+                /*debugRender.drawCube(rightRayCast.mHitPos, osg::Vec3(10.0, 10.0, 10.0), Debug::colorBlue);*/
+
+                if (rightLegBoneChain.size() > 0)
+                {
+                    // Note that its possible to provide a pole direction to specify in which direction a knee should
+                    // bend. Good guesstimate for bipedal actors might be providing actor facing direction (in world
+                    // space) as a pole direction (not done here, I haven't figured how to find actor facing direction)
+                    EasyIK rightLegIK(rightLegBoneChain,
+                        rightRayUpCast.mHitPos + osg::Vec3f(0.0f, 0.0f, rightFootHeight), 10, 0.05f, std::nullopt,
+                        &debugRender);
+                    rightLegIK.solveIK();
+                    rightLegIK.alignFoot(rightRayUpCast.mHitNormal * -1);
+                    if (mDebugDrawEnabled)
+                        rightLegIK.debugDraw();
+                }
+            }
+
+            // Detecting left leg clipping
+            if (leftFootBone)
+            {
+                auto leftFootWorldMatrix = osg::computeLocalToWorld(leftFootBone->getParentalNodePaths()[0]);
+                osg::Vec3f leftFootPos = static_cast<osg::Vec3f>(leftFootWorldMatrix.getTrans());
+                leftRayUpCast = castRay(leftFootPos, leftFootPos + osg::Vec3f(0.0f, 0.0f, 50.0f),
+                    CollisionType_HeightMap + CollisionType_World);
+            }
+
+            // IK-fixing the left leg
+            if (leftRayUpCast.mHit)
+            {
+                auto& debugRender = world->getRenderingManager()->getDebugDrawer();
+                /*debugRender.drawCube(leftRayCast.mHitPos, osg::Vec3(10.0, 10.0, 10.0), Debug::colorBlue);*/
+
+                if (leftLegBoneChain.size() > 0)
+                {
+                    EasyIK leftLegIK(leftLegBoneChain, leftRayUpCast.mHitPos + osg::Vec3f(0.0f, 0.0f, leftFootHeight),
+                        10, 0.05f, std::nullopt, &debugRender);
+                    leftLegIK.solveIK();
+                    leftLegIK.alignFoot(leftRayUpCast.mHitNormal * -1);
+                    if (mDebugDrawEnabled)
+                        leftLegIK.debugDraw();
+                }
+            }
         }
-
-        /*for (const auto& [ptr, pos] : mActorsPositions)
-        {
-
-            world->moveObject(ptr, adjustedPos, false, false);
-        }
-
-        if (player != nullptr)
-            world->moveObject(player->getPtr(), player->getSimulationPosition(), false, false);*/
     }
 
     void PhysicsSystem::updateAnimatedCollisionShape(const MWWorld::Ptr& object)
@@ -1046,8 +1126,7 @@ namespace MWPhysics
     }
 
     void PhysicsSystem::gatherMatchingBones(osg::Group* parentNode, const std::vector<std::string>& boneChainNames,
-        const std::string& leafBoneName, std::vector<osg::ref_ptr<osg::MatrixTransform>>& boneChain,
-        osg::ref_ptr<osg::MatrixTransform>& leafBone)
+        std::vector<osg::ref_ptr<osg::MatrixTransform>>& boneChain)
     {
         if (!parentNode)
             return;
@@ -1062,16 +1141,30 @@ namespace MWPhysics
                 boneChain.push_back(child->asTransform()->asMatrixTransform());
             }
 
-            if (child->getName() == leafBoneName)
-            {
-                leafBone = child->asTransform()->asMatrixTransform();
-            }
-
             osg::Group* group = child->asGroup();
             if (group)
             {
-                gatherMatchingBones(group, boneChainNames, leafBoneName, boneChain, leafBone);
+                gatherMatchingBones(group, boneChainNames, boneChain);
             }
         }
     }
+
+    float PhysicsSystem::estimateFootHeight(
+        osg::Group* parentNode, const std::string& footBoneName, const std::string& toeBoneName)
+    {
+        std::vector<std::string> boneNames = { footBoneName, toeBoneName };
+        std::vector<osg::ref_ptr<osg::MatrixTransform>> bones;
+        gatherMatchingBones(parentNode, boneNames, bones);
+
+        if (bones.size() == 2)
+        {
+            osg::Vec3f footPos = bones[0]->getMatrix().getTrans();
+            osg::Vec3f toePos = bones[1]->getMatrix().getTrans();
+            return std::abs(footPos.z() - toePos.z());
+        }
+
+        // Return a fixed constant value as a fallback
+        return 8.0f; // Adjust this value as needed
+    }
+
 }

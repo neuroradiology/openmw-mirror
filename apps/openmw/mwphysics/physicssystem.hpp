@@ -289,8 +289,10 @@ namespace MWPhysics
         void reportCollision(const btVector3& position, const btVector3& normal);
 
         void gatherMatchingBones(osg::Group* parentNode, const std::vector<std::string>& boneChainNames,
-            const std::string& leafBoneName, std::vector<osg::ref_ptr<osg::MatrixTransform>>& boneChain,
-            osg::ref_ptr<osg::MatrixTransform>& leafBone);
+            std::vector<osg::ref_ptr<osg::MatrixTransform>>& boneChain);
+
+        float estimateFootHeight(
+            osg::Group* parentNode, const std::string& footBoneName, const std::string& toeBoneName);
 
     private:
         void updateWater();

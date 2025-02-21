@@ -197,6 +197,9 @@ bool OMW::Engine::frame(unsigned frameNumber, float frametime)
 
     mEnvironment.setFrameDuration(frametime);
 
+    mViewer->eventTraversal();
+    mViewer->updateTraversal();
+
     try
     {
         // update input
@@ -285,16 +288,6 @@ bool OMW::Engine::frame(unsigned frameNumber, float frametime)
             }
         }
 
-        // update physics
-        {
-            ScopedProfile<UserStatsType::Physics> profile(frameStart, frameNumber, *timer, *stats);
-
-            if (mStateManager->getState() != MWBase::StateManager::State_NoGame)
-            {
-                mWorld->updatePhysics(frametime, paused, frameStart, frameNumber, *stats);
-            }
-        }
-
         // update world
         {
             ScopedProfile<UserStatsType::World> profile(frameStart, frameNumber, *timer, *stats);
@@ -302,6 +295,16 @@ bool OMW::Engine::frame(unsigned frameNumber, float frametime)
             if (mStateManager->getState() != MWBase::StateManager::State_NoGame)
             {
                 mWorld->update(frametime, paused);
+            }
+        }
+
+        // update physics
+        {
+            ScopedProfile<UserStatsType::Physics> profile(frameStart, frameNumber, *timer, *stats);
+
+            if (mStateManager->getState() != MWBase::StateManager::State_NoGame)
+            {
+                mWorld->updatePhysics(frametime, paused, frameStart, frameNumber, *stats);
             }
         }
 
@@ -338,9 +341,6 @@ bool OMW::Engine::frame(unsigned frameNumber, float frametime)
     }
 
     mStereoManager->updateSettings(Settings::camera().mNearClip, Settings::camera().mViewingDistance);
-
-    mViewer->eventTraversal();
-    mViewer->updateTraversal();
 
     // update GUI by world data
     {
