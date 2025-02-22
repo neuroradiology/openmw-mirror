@@ -117,6 +117,8 @@ namespace Shader
 
             bool mSoftParticles;
 
+            bool mTreeAnim;
+
             // the Node that requested these requirements
             osg::Node* mNode;
         };

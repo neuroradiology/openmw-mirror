@@ -1,10 +1,14 @@
 #include "shadowsbin.hpp"
+
+#include <unordered_set>
+
 #include <osg/AlphaFunc>
 #include <osg/Material>
 #include <osg/Program>
 #include <osg/StateSet>
 #include <osgUtil/StateGraph>
-#include <unordered_set>
+
+#include <components/shader/shadermanager.hpp>
 
 using namespace osgUtil;
 
@@ -115,6 +119,14 @@ namespace SceneUtil
                     state.mImportantState = true;
             }
 
+            auto dedicatedCastingStateSet
+                = dynamic_cast<const Shader::ShaderManager::ShadowCastingStateSet*>(ss->getUserData());
+
+            if (dedicatedCastingStateSet)
+            {
+                state.mShadowCastingStateSet = dedicatedCastingStateSet->mStateSet;
+            }
+
             if ((*itr) != sg && !state.interesting())
                 uninterestingCache.insert(*itr);
         }
@@ -132,24 +144,22 @@ namespace SceneUtil
             return nullptr;
         }
 
-        if (state.mAlphaBlend)
-        {
-            sg_new = sg->find_or_insert(mShaderAlphaTestStateSet);
+        auto find_or_insert = [&sg, &sg_new](const osg::StateSet* ss) {
+            sg_new = sg->find_or_insert(ss);
             sg_new->_leaves = std::move(sg->_leaves);
             for (RenderLeaf* leaf : sg_new->_leaves)
                 leaf->_parent = sg_new;
             sg = sg_new;
-        }
+        };
 
+        if (state.mAlphaBlend)
+            find_or_insert(mShaderAlphaTestStateSet);
+
+        if (state.mShadowCastingStateSet)
+            find_or_insert(state.mShadowCastingStateSet);
         // GL_ALWAYS is set by default by mwshadowtechnique
-        if (state.mAlphaFunc && state.mAlphaFunc->getFunction() != GL_ALWAYS)
-        {
-            sg_new = sg->find_or_insert(mAlphaFuncShaders[state.mAlphaFunc->getFunction() - GL_NEVER]);
-            sg_new->_leaves = std::move(sg->_leaves);
-            for (RenderLeaf* leaf : sg_new->_leaves)
-                leaf->_parent = sg_new;
-            sg = sg_new;
-        }
+        else if (state.mAlphaFunc && state.mAlphaFunc->getFunction() != GL_ALWAYS)
+            find_or_insert(mAlphaFuncShaders[state.mAlphaFunc->getFunction() - GL_NEVER]);
 
         return sg;
     }

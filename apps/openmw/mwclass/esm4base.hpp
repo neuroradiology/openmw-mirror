@@ -120,15 +120,6 @@ namespace MWClass
         }
     };
 
-    class ESM4Tree final : public MWWorld::RegisteredClass<ESM4Tree, ESM4Base<ESM4::Tree>>
-    {
-        friend MWWorld::RegisteredClass<ESM4Tree, ESM4Base<ESM4::Tree>>;
-        ESM4Tree()
-            : MWWorld::RegisteredClass<ESM4Tree, ESM4Base<ESM4::Tree>>(ESM4::Tree::sRecordId)
-        {
-        }
-    };
-
     // For records with `mFullName` that should be shown as a tooltip.
     // All objects with a tooltip can be activated (activation can be handled in Lua).
     template <typename Record>

@@ -48,6 +48,7 @@
 #include "esm4base.hpp"
 #include "esm4npc.hpp"
 #include "light4.hpp"
+#include "tree4.hpp"
 
 namespace MWClass
 {

@@ -50,6 +50,24 @@ namespace ESM4
 
         std::string mLeafTexture;
 
+        struct Params
+        {
+            float mTrunkFlexibility;
+            float mBranchFlexibility;
+            float mTrunkAmplitude;
+            float mFrontAmplitude;
+            float mBackAmplitude;
+            float mSideAmplitude;
+            float mFrontFrequency;
+            float mBackFrequency;
+            float mSideFrequency;
+            float mLeafFlexibility;
+            float mLeafAmplitude;
+            float mLeafFrequency;
+        };
+
+        Params mParams;
+
         void load(ESM4::Reader& reader);
         // void save(ESM4::Writer& writer) const;
 

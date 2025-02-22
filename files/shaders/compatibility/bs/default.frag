@@ -39,7 +39,6 @@ uniform float far;
 uniform float alphaRef;
 uniform float emissiveMult;
 uniform float specStrength;
-uniform bool useTreeAnim;
 uniform float distortionStrength;
 
 #include "lib/light/lighting.glsl"
@@ -53,6 +52,18 @@ uniform float distortionStrength;
 
 void main()
 {
+#if @shadowCasting
+#if @diffuseMap
+    gl_FragData[0] = texture2D(diffuseMap, diffuseMapUV);
+#endif
+
+    gl_FragData[0].a = alphaTest(gl_FragData[0].a, alphaRef);
+    if (gl_FragData[0].a <= 0.5)
+        discard;
+
+    return;
+#endif
+
 #if @diffuseMap
     gl_FragData[0] = texture2D(diffuseMap, diffuseMapUV);
 
@@ -70,8 +81,9 @@ void main()
 #endif
 
     vec4 diffuseColor = getDiffuseColor();
-    if (!useTreeAnim)
+#if !@treeAnim
         gl_FragData[0].a *= diffuseColor.a;
+#endif
     gl_FragData[0].a = alphaTest(gl_FragData[0].a, alphaRef);
 
     vec3 specularColor = getSpecularColor().xyz;

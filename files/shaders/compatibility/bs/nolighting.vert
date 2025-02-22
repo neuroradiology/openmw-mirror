@@ -9,6 +9,7 @@
 #endif
 
 #include "lib/core/vertex.h.glsl"
+#include "lib/nature/leaves.h.glsl"
 
 #if @diffuseMap
 varying vec2 diffuseMapUV;
@@ -22,6 +23,7 @@ varying float passFalloff;
 
 uniform bool useFalloff;
 uniform vec4 falloffParams;
+uniform vec2 leafParams;
 
 #include "lib/view/depth.glsl"
 
@@ -30,16 +32,29 @@ uniform vec4 falloffParams;
 
 void main(void)
 {
-    gl_Position = modelToClip(gl_Vertex);
+    vec4 vertex = gl_Vertex;
 
-    vec4 viewPos = modelToView(gl_Vertex);
-    gl_ClipVertex = viewPos;
-    euclideanDepth = length(viewPos.xyz);
-    linearDepth = getLinearDepth(gl_Position.z, viewPos.z);
+#if @treeAnim
+        vertex = transformLeafVertex(LeafParams(
+            leafParams.x,
+            leafParams.y
+        ), gl_Vertex, gl_Color, gl_Normal.xyz);
+#endif
 
 #if @diffuseMap
     diffuseMapUV = (gl_TextureMatrix[@diffuseMapUV] * gl_MultiTexCoord@diffuseMapUV).xy;
 #endif
+
+#if @shadowCasting
+    gl_Position = gl_ModelViewProjectionMatrix * vertex;
+    gl_ClipVertex = (gl_ModelViewMatrix * vertex);
+    return;
+#endif
+
+    vec4 viewPos = modelToView(vertex);
+    gl_ClipVertex = viewPos;
+    euclideanDepth = length(viewPos.xyz);
+    linearDepth = getLinearDepth(gl_Position.z, viewPos.z);
 
     passColor = gl_Color;
     passViewPos = viewPos.xyz;

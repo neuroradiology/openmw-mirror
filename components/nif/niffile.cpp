@@ -74,12 +74,12 @@ namespace Nif
             { "BSDistantObjectInstancedNode",
                 &construct<BSDistantObjectInstancedNode, RC_BSDistantObjectInstancedNode> },
             { "BSFadeNode", &construct<NiNode, RC_NiNode> },
-            { "BSLeafAnimNode", &construct<NiNode, RC_NiNode> },
+            { "BSLeafAnimNode", &construct<NiNode, RC_BSLeafAnimNode> },
             { "BSMasterParticleSystem", &construct<BSMasterParticleSystem, RC_NiNode> },
             { "BSMultiBoundNode", &construct<BSMultiBoundNode, RC_NiNode> },
             { "BSOrderedNode", &construct<BSOrderedNode, RC_NiNode> },
             { "BSRangeNode", &construct<BSRangeNode, RC_NiNode> },
-            { "BSTreeNode", &construct<BSTreeNode, RC_NiNode> },
+            { "BSTreeNode", &construct<BSTreeNode, RC_BSTreeNode> },
             { "BSValueNode", &construct<BSValueNode, RC_NiNode> },
 
             // Switch nodes, 4.0.0.2

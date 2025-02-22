@@ -53,11 +53,18 @@ void ESM4::Tree::load(ESM4::Reader& reader)
             case ESM::fourCC("MODB"):
                 reader.get(mBoundRadius);
                 break;
+            case ESM::fourCC("CNAM"):
+            {
+                if (subHdr.dataSize == 48) // tes5
+                {
+                    reader.get(mParams);
+                    break;
+                }
+            }
             case ESM::fourCC("MODT"): // Model data
             case ESM::fourCC("MODC"):
             case ESM::fourCC("MODS"):
             case ESM::fourCC("MODF"): // Model data end
-            case ESM::fourCC("CNAM"):
             case ESM::fourCC("BNAM"):
             case ESM::fourCC("SNAM"):
             case ESM::fourCC("FULL"):

@@ -258,6 +258,7 @@ namespace NifOsg
         bool mHasNightDayLabel = false;
         bool mHasHerbalismLabel = false;
         bool mHasStencilProperty = false;
+        bool mHasTreeRoot = false;
 
         const Nif::NiSortAdjustNode* mPushedSorter = nullptr;
         const Nif::NiSortAdjustNode* mLastAppliedNoInheritSorter = nullptr;
@@ -744,6 +745,11 @@ namespace NifOsg
                 node->setNodeMask(Loader::getIntersectionDisabledNodeMask());
                 // Don't let the optimizer mess with this node
                 node->setDataVariance(osg::Object::DYNAMIC);
+            }
+
+            if (nifNode->recType == Nif::RC_BSLeafAnimNode || nifNode->recType == Nif::RC_BSTreeNode)
+            {
+                mHasTreeRoot = true;
             }
 
             osg::ref_ptr<SceneUtil::CompositeStateSetUpdater> composite = new SceneUtil::CompositeStateSetUpdater;
@@ -2182,8 +2188,8 @@ namespace NifOsg
             }
         }
 
-        void handleShaderMaterialNodeProperties(
-            const Bgsm::MaterialFile* material, osg::StateSet* stateset, std::vector<unsigned int>& boundTextures) const
+        void handleShaderMaterialNodeProperties(osg::Node* node, const Bgsm::MaterialFile* material,
+            osg::StateSet* stateset, std::vector<unsigned int>& boundTextures) const
         {
             const unsigned int uvSet = 0;
             const bool wrapS = material->wrapS();
@@ -2202,8 +2208,8 @@ namespace NifOsg
                 if (bgsm->mGlowMapEnabled && !bgsm->mGlowMap.empty())
                     attachExternalTexture("emissiveMap", bgsm->mGlowMap, wrapS, wrapT, uvSet, stateset, boundTextures);
 
-                if (bgsm->mTree)
-                    stateset->addUniform(new osg::Uniform("useTreeAnim", true));
+                if (bgsm->mTree && mHasTreeRoot)
+                    node->setUserValue(Misc::OsgUserValues::sTreeAnim, true);
             }
             else if (material->mShaderType == Bgsm::ShaderType::Effect)
             {
@@ -2539,7 +2545,7 @@ namespace NifOsg
                     clearBoundTextures(stateset, boundTextures);
                     if (Bgsm::MaterialFilePtr material = getShaderMaterial(texprop->mName, mMaterialManager))
                     {
-                        handleShaderMaterialNodeProperties(material.get(), stateset, boundTextures);
+                        handleShaderMaterialNodeProperties(node, material.get(), stateset, boundTextures);
                         break;
                     }
                     if (!texprop->mTextureSet.empty())
@@ -2548,8 +2554,8 @@ namespace NifOsg
                     handleTextureControllers(texprop, composite, stateset, animflags);
                     if (texprop->doubleSided())
                         stateset->setMode(GL_CULL_FACE, osg::StateAttribute::OFF);
-                    if (texprop->treeAnim())
-                        stateset->addUniform(new osg::Uniform("useTreeAnim", true));
+                    if (texprop->treeAnim() && mHasTreeRoot)
+                        node->setUserValue(Misc::OsgUserValues::sTreeAnim, true);
                     handleDepthFlags(stateset, texprop->depthTest(), texprop->depthWrite());
                     if (texprop->refraction())
                         SceneUtil::setupDistortion(*node, texprop->mRefractionStrength);
@@ -2566,7 +2572,7 @@ namespace NifOsg
                     clearBoundTextures(stateset, boundTextures);
                     if (Bgsm::MaterialFilePtr material = getShaderMaterial(texprop->mName, mMaterialManager))
                     {
-                        handleShaderMaterialNodeProperties(material.get(), stateset, boundTextures);
+                        handleShaderMaterialNodeProperties(node, material.get(), stateset, boundTextures);
                         break;
                     }
                     if (!texprop->mSourceTexture.empty())

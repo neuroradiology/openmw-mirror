@@ -10,6 +10,8 @@ set(SHADER_FILES
     lib/water/fresnel.glsl
     lib/water/rain_ripples.glsl
     lib/water/ripples.glsl
+    lib/nature/leaves.glsl
+    lib/nature/leaves.h.glsl
     lib/view/depth.glsl
     lib/luminance/constants.glsl
     lib/particle/soft.glsl
