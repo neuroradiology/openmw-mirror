@@ -60,6 +60,11 @@ void ESM4::Tree::load(ESM4::Reader& reader)
                     reader.get(mParams);
                     break;
                 }
+                else
+                {
+
+                    [[fallthrough]];
+                }
             }
             case ESM::fourCC("MODT"): // Model data
             case ESM::fourCC("MODC"):
