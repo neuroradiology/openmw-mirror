@@ -1,12 +1,12 @@
 #include "tree4.hpp"
 
+#include <components/esm4/loadtree.hpp>
+#include <components/sceneutil/positionattitudetransform.hpp>
+
 #include "../mwrender/objects.hpp"
 #include "../mwrender/renderinginterface.hpp"
 #include "../mwrender/vismask.hpp"
 #include "../mwworld/ptr.hpp"
-
-#include <components/esm4/loadtree.hpp>
-#include <components/sceneutil/positionattitudetransform.hpp>
 
 namespace MWClass
 {
@@ -18,7 +18,6 @@ namespace MWClass
     void ESM4Tree ::insertObjectRendering(
         const MWWorld::Ptr& ptr, const std::string& model, MWRender::RenderingInterface& renderingInterface) const
     {
-
         if (!model.empty())
         {
             renderingInterface.getObjects().insertModel(ptr, model);

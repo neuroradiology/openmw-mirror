@@ -55,16 +55,16 @@ void ESM4::Tree::load(ESM4::Reader& reader)
                 break;
             case ESM::fourCC("CNAM"):
             {
-                if (subHdr.dataSize == 48) // tes5
+                switch (subHdr.dataSize)
                 {
-                    reader.get(mParams);
-                    break;
+                    case 48: // TES5
+                        reader.get(mParams);
+                        break;
+                    default:
+                        reader.skipSubRecordData();
+                        break;
                 }
-                else
-                {
-
-                    [[fallthrough]];
-                }
+                break;
             }
             case ESM::fourCC("MODT"): // Model data
             case ESM::fourCC("MODC"):
