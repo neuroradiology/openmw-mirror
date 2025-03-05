@@ -6,6 +6,7 @@
 
 #include <components/detournavigator/agentbounds.hpp>
 #include <components/lua/luastate.hpp>
+#include <components/sceneutil/positionattitudetransform.hpp>
 #include <components/settings/values.hpp>
 
 #include "apps/openmw/mwbase/environment.hpp"
@@ -226,9 +227,25 @@ namespace MWLua
                 throw std::runtime_error("Actor expected");
 
             std::optional<osg::Matrix> boneTransform
-                = findBoneWorldTransform(self.ptr().getRefData().getBaseNode()->asGroup(), boneName);
-            return boneTransform;
-            // return o.ptr().getRefData().getPosition().asVec3();
+                = findBoneWorldTransform(self.ptr().getRefData().getBaseNode(), boneName);
+
+            if (!boneTransform.has_value())
+                return sol::nil;
+
+            return boneTransform.value().getTrans();
+        };
+        actor["getBoneRotation"] = [](const SelfObject& self, std::string_view boneName) {
+            const MWWorld::Class& cls = self.ptr().getClass();
+            if (!cls.isActor())
+                throw std::runtime_error("Actor expected");
+
+            std::optional<osg::Matrix> boneTransform
+                = findBoneWorldTransform(self.ptr().getRefData().getBaseNode(), boneName);
+
+            if (!boneTransform.has_value())
+                return sol::nil;
+
+            return boneTransform.value().getRotate();
             // return Misc::Convert::makeOsgQuat(pos.rot);
         };
         actor["getStance"] = [](const Object& o) {
