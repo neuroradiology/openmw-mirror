@@ -177,14 +177,14 @@ namespace MWLua
         const osg::ref_ptr<osg::Node> parentNode, const std::string_view boneName)
     {
         if (!parentNode)
-            return;
-        const osg::Group* parentNodeGroup = parentNode->asGroup();
+            return std::nullopt;
+        osg::Group* parentNodeGroup = parentNode->asGroup();
         if (!parentNodeGroup)
-            return;
+            return std::nullopt;
 
         for (unsigned int i = 0; i < parentNodeGroup->getNumChildren(); ++i)
         {
-            osg::ref_ptr<const osg::Node> child = parentNodeGroup->getChild(i);
+            osg::ref_ptr<osg::Node> child = parentNodeGroup->getChild(i);
 
             // asMatrixTransform will break if its not a bone
             if (child->getName() == boneName)
@@ -192,8 +192,10 @@ namespace MWLua
                 return osg::computeLocalToWorld(child->getParentalNodePaths()[0]);
             }
 
-            findBoneWorldTransform(child, boneName);
+            return findBoneWorldTransform(child, boneName);
         }
+
+        return std::nullopt;
     }
 
     void addActorBindings(sol::table actor, const Context& context)
@@ -221,7 +223,7 @@ namespace MWLua
                 { "CarriedRight", MWWorld::InventoryStore::Slot_CarriedRight },
                 { "CarriedLeft", MWWorld::InventoryStore::Slot_CarriedLeft },
                 { "Ammunition", MWWorld::InventoryStore::Slot_Ammunition } }));
-        actor["getBonePosition"] = [](const SelfObject& self, std::string_view boneName) {
+        actor["getBonePosition"] = [](const SelfObject& self, std::string_view boneName) -> sol::optional<osg::Vec3d> {
             const MWWorld::Class& cls = self.ptr().getClass();
             if (!cls.isActor())
                 throw std::runtime_error("Actor expected");
@@ -230,11 +232,11 @@ namespace MWLua
                 = findBoneWorldTransform(self.ptr().getRefData().getBaseNode(), boneName);
 
             if (!boneTransform.has_value())
-                return sol::nil;
+                return sol::nullopt;
 
             return boneTransform.value().getTrans();
         };
-        actor["getBoneRotation"] = [](const SelfObject& self, std::string_view boneName) {
+        actor["getBoneRotation"] = [](const SelfObject& self, std::string_view boneName) -> sol::optional<osg::Quat> {
             const MWWorld::Class& cls = self.ptr().getClass();
             if (!cls.isActor())
                 throw std::runtime_error("Actor expected");
@@ -243,7 +245,7 @@ namespace MWLua
                 = findBoneWorldTransform(self.ptr().getRefData().getBaseNode(), boneName);
 
             if (!boneTransform.has_value())
-                return sol::nil;
+                return sol::nullopt;
 
             return boneTransform.value().getRotate();
             // return Misc::Convert::makeOsgQuat(pos.rot);
