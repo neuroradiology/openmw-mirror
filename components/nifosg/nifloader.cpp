@@ -747,7 +747,8 @@ namespace NifOsg
                 node->setDataVariance(osg::Object::DYNAMIC);
             }
 
-            if (nifNode->recType == Nif::RC_BSLeafAnimNode || nifNode->recType == Nif::RC_BSTreeNode)
+            // Root node must be a BSTreeNode or BSLeafAnimNode for tree/leaf related shader flags to apply
+            if (!parent && (nifNode->recType == Nif::RC_BSLeafAnimNode || nifNode->recType == Nif::RC_BSTreeNode))
             {
                 mHasTreeRoot = true;
             }
