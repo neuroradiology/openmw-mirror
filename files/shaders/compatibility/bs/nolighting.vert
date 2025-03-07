@@ -23,7 +23,10 @@ varying float passFalloff;
 
 uniform bool useFalloff;
 uniform vec4 falloffParams;
-uniform vec2 leafParams;
+
+#if @treeAnim
+attribute vec3 aLeafParams;
+#endif
 
 #include "lib/view/depth.glsl"
 
@@ -36,8 +39,9 @@ void main(void)
 
 #if @treeAnim
         vertex = transformLeafVertex(LeafParams(
-            leafParams.x,
-            leafParams.y
+            aLeafParams.x,
+            aLeafParams.y,
+            aLeafParams.z
         ), gl_Vertex, gl_Color, gl_Normal.xyz);
 #endif
 

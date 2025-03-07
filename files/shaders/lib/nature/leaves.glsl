@@ -5,21 +5,30 @@
 uniform float osg_SimulationTime;
 uniform float windSpeed;
 
-vec2 smoothstep_noclamp(vec2 x)
-{
-    return x * x * (3.0 - 2.0 * x);
-}
-
 vec4 transformLeafVertex(LeafParams params, vec4 position, vec4 color, vec3 normal)
 {
-    const vec2 axisFrequencyFactor = vec2(0.1, 0.25);
+    // Default constants for leaf/tree animation fading from the Skyrim.ini
+    const float fLeafAnimDampenDistEnd = 4600.0;
+    const float fLeafAnimDampenDistStart = 3600.0;
 
-    float wind = windSpeed * osg_SimulationTime * 100.0;
+    float distance = length(gl_ModelViewMatrix * position);
+
+    float fade = 1.0
+        - clamp((distance - fLeafAnimDampenDistStart) / (fLeafAnimDampenDistEnd - fLeafAnimDampenDistStart), 0.0, 1.0);
+
+    float amplitude = color.a * params.mLeafAmplitude * fade;
+
+    if (amplitude <= 0.f)
+        return position;
+
+    const vec2 axisFrequencyFactor = vec2(0.1, 0.25);
+    float gust = 0.5 * sin(0.15 * osg_SimulationTime * 6.136 + params.mTimeOffset) + 0.5;
+    float wind = sin(osg_SimulationTime * 10.0 + params.mTimeOffset) * windSpeed * gust;
     float spatialOffset = dot(position.xyz, vec3(1.0));
 
     vec2 phase = fract(axisFrequencyFactor * (wind * params.mLeafFrequency) + spatialOffset + 0.5);
-    vec2 leafMotion = smoothstep_noclamp(abs(2.0 * phase - 1.0));
-    float normalMultiplier = (leafMotion.x + 0.1 * leafMotion.y) * (color.a * params.mLeafAmplitude);
+    vec2 leafMotion = smoothstep(0.0, 1.0, abs(2.0 * phase - 1.0)) * 10.0;
+    float normalMultiplier = (leafMotion.x + 0.1 * leafMotion.y) * amplitude;
     position.xyz += normal.xyz * normalMultiplier;
 
     return position;

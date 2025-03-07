@@ -32,7 +32,9 @@ varying float linearDepth;
 varying vec3 passViewPos;
 varying vec3 passNormal;
 
-uniform vec2 leafParams;
+#if @treeAnim
+attribute vec3 aLeafParams;
+#endif
 
 #include "lib/light/lighting.glsl"
 #include "lib/view/depth.glsl"
@@ -47,8 +49,9 @@ void main(void)
 
 #if @treeAnim
     vertex = transformLeafVertex(LeafParams(
-        leafParams.x,
-        leafParams.y
+        aLeafParams.x,
+        aLeafParams.y,
+        aLeafParams.z
     ), gl_Vertex, gl_Color, gl_Normal.xyz);
 #endif
 

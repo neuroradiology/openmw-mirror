@@ -776,6 +776,7 @@ namespace Shader
         auto program = mShaderManager.getProgram(shaderPrefix, defineMap, mProgramTemplate);
         if (reqs.mTreeAnim)
         {
+            program->addBindAttribLocation("aLeafParams", 7);
             defineMap["shadowCasting"] = "1";
             osg::ref_ptr<osg::StateSet> shadowCastingStateSet = new osg::StateSet;
             auto shadowCastingProgram = mShaderManager.getProgram(shaderPrefix, defineMap, mProgramTemplate);
