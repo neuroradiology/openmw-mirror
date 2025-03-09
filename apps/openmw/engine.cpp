@@ -348,6 +348,10 @@ bool OMW::Engine::frame(unsigned frameNumber, float frametime)
         mWorld->updateWindowManager();
     }
 
+    // Synchronised update that can safely be used for scene modifications that affect rendering, without using a
+    // delayed action.
+    mLuaManager->preRenderSynchronizedUpdate();
+
     // if there is a separate Lua thread, it starts the update now
     mLuaWorker->allowUpdate(frameStart, frameNumber, *stats);
 

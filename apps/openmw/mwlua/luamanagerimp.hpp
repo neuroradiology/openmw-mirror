@@ -62,6 +62,12 @@ namespace MWLua
         // Can use the scene graph and applies the actions queued during update()
         void synchronizedUpdate();
 
+        // \brief Executes latency-critical and scene graph related Lua logic.
+        //
+        // Called by engine.cpp from the main thread between after the complete world update, right before rendering and
+        // onUpdate. Can use the scene graph
+        void preRenderSynchronizedUpdate();
+
         // Normally it is called by `synchronizedUpdate` every frame.
         // Additionally must be called before making a save to ensure that there are no pending delayed
         // actions and the world is in a consistent state.
@@ -159,6 +165,7 @@ namespace MWLua
         LuaUi::ResourceManager* uiResourceManager() { return &mUiResourceManager; }
 
         bool isProcessingInputEvents() const { return mProcessingInputEvents; }
+        bool isInPreRenderUpdate() const { return mInPreRenderUpdate; }
 
         void reportStats(unsigned int frameNumber, osg::Stats& stats) const;
         std::string formatResourceUsageStats() const override;
@@ -172,10 +179,12 @@ namespace MWLua
             std::optional<LuaUtil::ScriptIdsWithInitializationData> autoStartConf = std::nullopt);
         void reloadAllScriptsImpl();
         void synchronizedUpdateUnsafe();
+        void preRenderSynchronizedUpdateUnsafe();
 
         bool mInitialized = false;
         bool mGlobalScriptsStarted = false;
         bool mProcessingInputEvents = false;
+        bool mInPreRenderUpdate = false;
         bool mApplyingDelayedActions = false;
         bool mNewGameStarted = false;
         bool mReloadAllScriptsRequested = false;

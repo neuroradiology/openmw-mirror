@@ -239,6 +239,24 @@ namespace MWLua
         }
     }
 
+    void LuaManager::preRenderSynchronizedUpdate()
+    {
+        mLua.protectedCall([&](LuaUtil::LuaView&) { preRenderSynchronizedUpdateUnsafe(); });
+    }
+
+    void LuaManager::preRenderSynchronizedUpdateUnsafe()
+    {
+        mInPreRenderUpdate = true;
+
+        float frameDuration = MWBase::Environment::get().getFrameDuration();
+        for (LocalScripts* scripts : mActiveLocalScripts)
+            scripts->preRenderUpdate(frameDuration);
+        if (mGlobalScriptsStarted)
+            mGlobalScripts.preRenderUpdate(frameDuration);
+
+        mInPreRenderUpdate = false;
+    }
+
     void LuaManager::synchronizedUpdate()
     {
         mLua.protectedCall([&](LuaUtil::LuaView&) { synchronizedUpdateUnsafe(); });

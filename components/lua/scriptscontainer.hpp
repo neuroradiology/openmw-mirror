@@ -107,6 +107,10 @@ namespace LuaUtil
         // Handlers are called in the same order as scripts were added.
         void update(float dt) { callEngineHandlers(mUpdateHandlers, dt); }
 
+        // Calls `onUpdate` (if present) for every script in the container.
+        // Handlers are called in the same order as scripts were added.
+        void preRenderUpdate(float dt) { callEngineHandlers(mPreRenderUpdateHandlers, dt); }
+
         // Calls event handlers `eventName` (if present) for every script.
         // If several scripts register handlers for `eventName`, they are called in reverse order.
         // If some handler returns `false`, all remaining handlers are ignored. Any other return value
@@ -289,6 +293,7 @@ namespace LuaUtil
         LoadedData& ensureLoaded();
 
         EngineHandlerList mUpdateHandlers{ "onUpdate" };
+        EngineHandlerList mPreRenderUpdateHandlers{ "onPreRender" };
         std::map<std::string_view, EngineHandlerList*> mEngineHandlers;
         std::variant<UnloadedData, LoadedData> mData;
         int64_t mTemporaryCallbackCounter = 0;
