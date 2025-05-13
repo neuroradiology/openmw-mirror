@@ -653,8 +653,8 @@ namespace Resource
 
             if (isGltfFile)
             {
-                return GltfOsg::Loader::load(
-                    Files::pathToUnicodeString(vfs->getAbsoluteFileName(Files::pathFromUnicodeString(normalizedFilename.value()))),
+                return GltfOsg::Loader::load(Files::pathToUnicodeString(vfs->getAbsoluteFileName(
+                                                 Files::pathFromUnicodeString(normalizedFilename.value()))),
                     imageManager, nullptr);
             }
 

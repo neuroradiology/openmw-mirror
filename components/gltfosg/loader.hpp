@@ -33,8 +33,8 @@ namespace GltfOsg
     public:
         /// Create a scene graph for the given glTF file.
         /// Auto-detects when skinning is used and wraps the graph in a Skeleton if so.
-        static osg::ref_ptr<osg::Node> load(
-            const std::string& filename, Resource::ImageManager* imageManager, Resource::BgsmFileManager* materialManager);
+        static osg::ref_ptr<osg::Node> load(const std::string& filename, Resource::ImageManager* imageManager,
+            Resource::BgsmFileManager* materialManager);
 
         /// Set whether or not nodes marked as "MRK" should be shown.
         /// These should be hidden ingame, but visible in the editor.
