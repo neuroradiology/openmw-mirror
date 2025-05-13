@@ -172,7 +172,7 @@ option(OPENMW_OSX_DEPLOYMENT OFF)
 
 option(OPENMW_USE_SYSTEM_TINYGLTF "Use system TinyGLTF library instead of internal." ON)
 if(OPENMW_USE_SYSTEM_TINYGLTF)
-    find_package(tinygltf REQUIRED CONFIG)
+    find_package(TinyGLTF REQUIRED CONFIG)
 endif()
 
 if (MSVC)
