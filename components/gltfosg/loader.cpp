@@ -1,20 +1,19 @@
 #include "loader.hpp"
 
+#include <osg/Geometry>
 #include <osg/Group>
+#include <osg/Image>
+#include <osg/Material>
 #include <osg/MatrixTransform>
 #include <osg/Node>
-#include <osg/Texture2D>
-#include <osg/Geometry>
-#include <osg/Material>
 #include <osg/StateSet>
 #include <osg/Texture2D>
-#include <osg/Image>
 
 #include <components/debug/debuglog.hpp>
-#include <components/resource/imagemanager.hpp>
 #include <components/resource/bgsmfilemanager.hpp>
-#include <components/sceneutil/skeleton.hpp>
+#include <components/resource/imagemanager.hpp>
 #include <components/sceneutil/riggeometry.hpp>
+#include <components/sceneutil/skeleton.hpp>
 #include <components/vfs/pathutil.hpp>
 
 #include <tiny_gltf.h>
@@ -50,10 +49,8 @@ namespace GltfOsg
                 if (!node.translation.empty())
                 {
                     osg::Matrixf matrix;
-                    matrix.makeTranslate(
-                        static_cast<float>(node.translation[0]),
-                        static_cast<float>(node.translation[1]),
-                        static_cast<float>(node.translation[2]));
+                    matrix.makeTranslate(static_cast<float>(node.translation[0]),
+                        static_cast<float>(node.translation[1]), static_cast<float>(node.translation[2]));
                     osg::ref_ptr<osg::MatrixTransform> transform = new osg::MatrixTransform(matrix);
                     transform->addChild(group);
                     group = transform;
@@ -62,11 +59,8 @@ namespace GltfOsg
                 if (!node.rotation.empty())
                 {
                     osg::Matrixf matrix;
-                    matrix.makeRotate(
-                        static_cast<float>(node.rotation[3]),
-                        static_cast<float>(node.rotation[0]),
-                        static_cast<float>(node.rotation[1]),
-                        static_cast<float>(node.rotation[2]));
+                    matrix.makeRotate(static_cast<float>(node.rotation[3]), static_cast<float>(node.rotation[0]),
+                        static_cast<float>(node.rotation[1]), static_cast<float>(node.rotation[2]));
                     osg::ref_ptr<osg::MatrixTransform> transform = new osg::MatrixTransform(matrix);
                     transform->addChild(group);
                     group = transform;
@@ -75,9 +69,7 @@ namespace GltfOsg
                 if (!node.scale.empty())
                 {
                     osg::Matrixf matrix;
-                    matrix.makeScale(
-                        static_cast<float>(node.scale[0]),
-                        static_cast<float>(node.scale[1]),
+                    matrix.makeScale(static_cast<float>(node.scale[0]), static_cast<float>(node.scale[1]),
                         static_cast<float>(node.scale[2]));
                     osg::ref_ptr<osg::MatrixTransform> transform = new osg::MatrixTransform(matrix);
                     transform->addChild(group);
@@ -103,7 +95,8 @@ namespace GltfOsg
                     const tinygltf::Accessor& posAccessor = model.accessors[primitive.attributes.at("POSITION")];
                     const tinygltf::BufferView& posView = model.bufferViews[posAccessor.bufferView];
                     const tinygltf::Buffer& posBuffer = model.buffers[posView.buffer];
-                    const float* posData = reinterpret_cast<const float*>(&posBuffer.data[posView.byteOffset + posAccessor.byteOffset]);
+                    const float* posData
+                        = reinterpret_cast<const float*>(&posBuffer.data[posView.byteOffset + posAccessor.byteOffset]);
 
                     // Get vertex normals if present
                     const float* normalData = nullptr;
@@ -112,31 +105,36 @@ namespace GltfOsg
                         const tinygltf::Accessor& normalAccessor = model.accessors[primitive.attributes.at("NORMAL")];
                         const tinygltf::BufferView& normalView = model.bufferViews[normalAccessor.bufferView];
                         const tinygltf::Buffer& normalBuffer = model.buffers[normalView.buffer];
-                        normalData = reinterpret_cast<const float*>(&normalBuffer.data[normalView.byteOffset + normalAccessor.byteOffset]);
+                        normalData = reinterpret_cast<const float*>(
+                            &normalBuffer.data[normalView.byteOffset + normalAccessor.byteOffset]);
                     }
 
                     // Get texture coordinates if present
                     const float* texcoordData = nullptr;
                     if (primitive.attributes.find("TEXCOORD_0") != primitive.attributes.end())
                     {
-                        const tinygltf::Accessor& texcoordAccessor = model.accessors[primitive.attributes.at("TEXCOORD_0")];
+                        const tinygltf::Accessor& texcoordAccessor
+                            = model.accessors[primitive.attributes.at("TEXCOORD_0")];
                         const tinygltf::BufferView& texcoordView = model.bufferViews[texcoordAccessor.bufferView];
                         const tinygltf::Buffer& texcoordBuffer = model.buffers[texcoordView.buffer];
-                        texcoordData = reinterpret_cast<const float*>(&texcoordBuffer.data[texcoordView.byteOffset + texcoordAccessor.byteOffset]);
+                        texcoordData = reinterpret_cast<const float*>(
+                            &texcoordBuffer.data[texcoordView.byteOffset + texcoordAccessor.byteOffset]);
                     }
 
                     // Get indices
                     const tinygltf::Accessor& indexAccessor = model.accessors[primitive.indices];
                     const tinygltf::BufferView& indexView = model.bufferViews[indexAccessor.bufferView];
                     const tinygltf::Buffer& indexBuffer = model.buffers[indexView.buffer];
-                    const unsigned short* indexData = reinterpret_cast<const unsigned short*>(&indexBuffer.data[indexView.byteOffset + indexAccessor.byteOffset]);
+                    const unsigned short* indexData = reinterpret_cast<const unsigned short*>(
+                        &indexBuffer.data[indexView.byteOffset + indexAccessor.byteOffset]);
 
                     // Fill vertex data
                     for (size_t i = 0; i < posAccessor.count; ++i)
                     {
                         vertices->push_back(osg::Vec3f(posData[i * 3], posData[i * 3 + 1], posData[i * 3 + 2]));
                         if (normalData)
-                            normals->push_back(osg::Vec3f(normalData[i * 3], normalData[i * 3 + 1], normalData[i * 3 + 2]));
+                            normals->push_back(
+                                osg::Vec3f(normalData[i * 3], normalData[i * 3 + 1], normalData[i * 3 + 2]));
                         if (texcoordData)
                             texcoords->push_back(osg::Vec2f(texcoordData[i * 2], texcoordData[i * 2 + 1]));
                     }
@@ -149,7 +147,8 @@ namespace GltfOsg
                         geometry->setTexCoordArray(0, texcoords);
 
                     // Set indices
-                    osg::ref_ptr<osg::DrawElementsUShort> indices = new osg::DrawElementsUShort(osg::PrimitiveSet::TRIANGLES);
+                    osg::ref_ptr<osg::DrawElementsUShort> indices
+                        = new osg::DrawElementsUShort(osg::PrimitiveSet::TRIANGLES);
                     for (size_t i = 0; i < indexAccessor.count; ++i)
                         indices->push_back(indexData[i]);
                     geometry->addPrimitiveSet(indices);
@@ -180,11 +179,13 @@ namespace GltfOsg
                         // Add base color texture if present
                         if (material.pbrMetallicRoughness.baseColorTexture.index >= 0)
                         {
-                            const tinygltf::Texture& texture = model.textures[material.pbrMetallicRoughness.baseColorTexture.index];
+                            const tinygltf::Texture& texture
+                                = model.textures[material.pbrMetallicRoughness.baseColorTexture.index];
                             const tinygltf::Image& image = model.images[texture.source];
                             if (!image.uri.empty())
                             {
-                                osg::ref_ptr<osg::Image> osgImage = imageManager->getImage(VFS::Path::Normalized(image.uri));
+                                osg::ref_ptr<osg::Image> osgImage
+                                    = imageManager->getImage(VFS::Path::Normalized(image.uri));
                                 if (osgImage)
                                 {
                                     osg::ref_ptr<osg::Texture2D> osgTexture = new osg::Texture2D(osgImage);
@@ -301,4 +302,4 @@ namespace GltfOsg
     {
         return sHiddenNodeMask;
     }
-} 
+}

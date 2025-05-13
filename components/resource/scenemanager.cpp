@@ -24,9 +24,9 @@
 
 #include <components/debug/debuglog.hpp>
 
+#include <components/gltfosg/loader.hpp>
 #include <components/nifosg/controller.hpp>
 #include <components/nifosg/nifloader.hpp>
-#include <components/gltfosg/loader.hpp>
 
 #include <components/nif/niffile.hpp>
 
@@ -644,8 +644,8 @@ namespace Resource
 
     namespace
     {
-        osg::ref_ptr<osg::Node> loadNonNif(
-            VFS::Path::NormalizedView normalizedFilename, std::istream& model, Resource::ImageManager* imageManager, const VFS::Manager* vfs)
+        osg::ref_ptr<osg::Node> loadNonNif(VFS::Path::NormalizedView normalizedFilename, std::istream& model,
+            Resource::ImageManager* imageManager, const VFS::Manager* vfs)
         {
             const std::string_view ext = Misc::getFileExtension(normalizedFilename.value());
             const bool isColladaFile = ext == "dae";
@@ -659,9 +659,13 @@ namespace Resource
 
                 bool ret = false;
                 if (ext == "glb")
-                    ret = loader.LoadBinaryFromFile(&gltfModel, &err, &warn, Files::pathToUnicodeString(vfs->getAbsoluteFileName(Files::pathFromUnicodeString(normalizedFilename.value()))));
+                    ret = loader.LoadBinaryFromFile(&gltfModel, &err, &warn,
+                        Files::pathToUnicodeString(
+                            vfs->getAbsoluteFileName(Files::pathFromUnicodeString(normalizedFilename.value()))));
                 else
-                    ret = loader.LoadASCIIFromFile(&gltfModel, &err, &warn, Files::pathToUnicodeString(vfs->getAbsoluteFileName(Files::pathFromUnicodeString(normalizedFilename.value()))));
+                    ret = loader.LoadASCIIFromFile(&gltfModel, &err, &warn,
+                        Files::pathToUnicodeString(
+                            vfs->getAbsoluteFileName(Files::pathFromUnicodeString(normalizedFilename.value()))));
 
                 if (!warn.empty())
                     Log(Debug::Warning) << "tinygltf warning: " << warn;

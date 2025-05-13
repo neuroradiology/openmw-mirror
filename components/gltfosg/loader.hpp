@@ -1,11 +1,11 @@
 #ifndef OPENMW_COMPONENTS_GLTFOSG_LOADER
 #define OPENMW_COMPONENTS_GLTFOSG_LOADER
 
-#include <string>
-#include <osg/ref_ptr>
 #include <components/vfs/pathutil.hpp>
 #include <osg/Group>
 #include <osg/NodeVisitor>
+#include <osg/ref_ptr>
+#include <string>
 #include <tiny_gltf.h>
 
 namespace osg
@@ -28,10 +28,10 @@ namespace GltfOsg
     public:
         /// Create a scene graph for the given glTF file.
         /// Auto-detects when skinning is used and wraps the graph in a Skeleton if so.
-        static osg::ref_ptr<osg::Node> load(
-            const std::string& filename, Resource::ImageManager* imageManager, Resource::BgsmFileManager* materialManager);
-        static osg::ref_ptr<osg::Node> load(
-            const tinygltf::Model& model, Resource::ImageManager* imageManager, Resource::BgsmFileManager* materialManager = nullptr);
+        static osg::ref_ptr<osg::Node> load(const std::string& filename, Resource::ImageManager* imageManager,
+            Resource::BgsmFileManager* materialManager);
+        static osg::ref_ptr<osg::Node> load(const tinygltf::Model& model, Resource::ImageManager* imageManager,
+            Resource::BgsmFileManager* materialManager = nullptr);
 
         /// Set whether or not nodes marked as "MRK" should be shown.
         /// These should be hidden ingame, but visible in the editor.
@@ -47,4 +47,4 @@ namespace GltfOsg
     };
 }
 
-#endif 
+#endif
