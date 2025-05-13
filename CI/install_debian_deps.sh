@@ -88,7 +88,7 @@ declare -rA GROUPED_DEPS=(
     libswscale5
     libtinyxml2.6.2v5
     libyaml-cpp0.8
-    libtinygltf5d
+    libtinygltf1d
     python3-pip
     xvfb
   "
