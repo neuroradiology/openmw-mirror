@@ -171,7 +171,7 @@ option(OPENMW_LTO_BUILD "Build OpenMW with Link-Time Optimization (Needs ~2GB of
 option(OPENMW_OSX_DEPLOYMENT OFF)
 
 option(OPENMW_USE_SYSTEM_TINYGLTF "Use system TinyGLTF library instead of internal." ON)
-if(OPENMW_USE_SYSTEM_RECASTNAVIGATION)
+if(OPENMW_USE_SYSTEM_TINYGLTF)
     find_package(tinygltf REQUIRED CONFIG)
 endif()
 
