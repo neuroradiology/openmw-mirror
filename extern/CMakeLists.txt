@@ -202,6 +202,19 @@ if (NOT OPENMW_USE_SYSTEM_SQLITE3)
     set(SQLite3_LIBRARY sqlite3 PARENT_SCOPE)
 endif()
 
+if(NOT OPENMW_USE_SYSTEM_TINYGLTF)
+    include(FetchContent)
+    FetchContent_Declare(tinygltf
+        URL https://github.com/syoyo/tinygltf/archive/refs/tags/v2.9.5.tar.gz
+        URL_HASH SHA512=8eaf4d888ca96daef7c8cd638f5847e81febc3ce1f21668b98b345ad75dd00fbf91f3d75f0509a429db9985aa843f3379dc1515ce3a1b3d375f00e6b8af3b3f7
+        SOURCE_DIR fetched/tinygltf
+    )
+    FetchContent_MakeAvailableExcludeFromAll(tinygltf)
+
+    set(TINYGLTF_INCLUDE_DIRS ${tinygltf_SOURCE_DIR} PARENT_SCOPE)
+    set(TINYGLTF_LIBRARIES tinygltf PARENT_SCOPE)
+endif()
+
 add_subdirectory(smhasher)
 
 if (BUILD_BENCHMARKS AND NOT OPENMW_USE_SYSTEM_BENCHMARK)

@@ -26,6 +26,7 @@
 
 #include <components/nifosg/controller.hpp>
 #include <components/nifosg/nifloader.hpp>
+#include <components/gltfosg/loader.hpp>
 
 #include <components/nif/niffile.hpp>
 
@@ -644,10 +645,34 @@ namespace Resource
     namespace
     {
         osg::ref_ptr<osg::Node> loadNonNif(
-            VFS::Path::NormalizedView normalizedFilename, std::istream& model, Resource::ImageManager* imageManager)
+            VFS::Path::NormalizedView normalizedFilename, std::istream& model, Resource::ImageManager* imageManager, const VFS::Manager* vfs)
         {
             const std::string_view ext = Misc::getFileExtension(normalizedFilename.value());
             const bool isColladaFile = ext == "dae";
+            const bool isGltfFile = ext == "gltf" || ext == "glb";
+
+            if (isGltfFile)
+            {
+                tinygltf::Model gltfModel;
+                tinygltf::TinyGLTF loader;
+                std::string err, warn;
+
+                bool ret = false;
+                if (ext == "glb")
+                    ret = loader.LoadBinaryFromFile(&gltfModel, &err, &warn, Files::pathToUnicodeString(vfs->getAbsoluteFileName(Files::pathFromUnicodeString(normalizedFilename.value()))));
+                else
+                    ret = loader.LoadASCIIFromFile(&gltfModel, &err, &warn, Files::pathToUnicodeString(vfs->getAbsoluteFileName(Files::pathFromUnicodeString(normalizedFilename.value()))));
+
+                if (!warn.empty())
+                    Log(Debug::Warning) << "tinygltf warning: " << warn;
+                if (!err.empty())
+                    Log(Debug::Error) << "tinygltf error: " << err;
+                if (!ret)
+                    return nullptr;
+
+                return GltfOsg::Loader::load(gltfModel, imageManager);
+            }
+
             osgDB::ReaderWriter* reader = osgDB::Registry::instance()->getReaderWriterForExtension(std::string(ext));
             if (!reader)
             {
@@ -843,7 +868,7 @@ namespace Resource
             return new osg::Node();
         }
         else
-            return loadNonNif(normalizedFilename, *vfs->get(normalizedFilename), imageManager);
+            return loadNonNif(normalizedFilename, *vfs->get(normalizedFilename), imageManager, vfs);
     }
 
     class CanOptimizeCallback : public SceneUtil::Optimizer::IsOperationPermissibleForObjectCallback
@@ -968,7 +993,7 @@ namespace Resource
         }
         Files::IMemStream file(ErrorMarker::sValue.data(), ErrorMarker::sValue.size());
         constexpr VFS::Path::NormalizedView errorMarker("error_marker.osgt");
-        return loadNonNif(errorMarker, file, mImageManager);
+        return loadNonNif(errorMarker, file, mImageManager, mVFS);
     }
 
     osg::ref_ptr<osg::Node> SceneManager::cloneErrorMarker()

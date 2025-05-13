@@ -151,6 +151,10 @@ add_component_dir (nifosg
     nifloader controller particle matrixtransform fog
     )
 
+add_component_dir (gltfosg
+    loader
+    )
+
 add_component_dir (nifbullet
     bulletnifloader
     )
@@ -599,6 +603,7 @@ target_link_libraries(components
     RecastNavigation::Detour
     RecastNavigation::Recast
 
+    tinygltf
     Base64
     SQLite::SQLite3
     smhasher
