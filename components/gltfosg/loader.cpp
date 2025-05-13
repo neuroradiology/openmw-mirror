@@ -231,56 +231,9 @@ namespace GltfOsg
         if (!err.empty())
             Log(Debug::Error) << "tinygltf error: " << err;
         if (!ret)
-            return nullptr;
+            throw std::runtime_error("Failed to load glTF file: " + filename);
 
-        return load(model, imageManager, materialManager);
-    }
-
-    osg::ref_ptr<osg::Node> Loader::load(
-        const tinygltf::Model& model, Resource::ImageManager* imageManager, Resource::BgsmFileManager* materialManager)
-    {
-        osg::ref_ptr<osg::Group> root = new osg::Group;
-
-        // Process scenes
-        for (const auto& scene : model.scenes)
-        {
-            for (int nodeIndex : scene.nodes)
-            {
-                osg::ref_ptr<osg::Node> node = createNodeFromGltfNode(model, model.nodes[nodeIndex], imageManager);
-                if (node)
-                    root->addChild(node);
-            }
-        }
-
-        // Check if the model uses skinning
-        bool hasSkinning = false;
-        for (const auto& mesh : model.meshes)
-        {
-            for (const auto& primitive : mesh.primitives)
-            {
-                if (primitive.attributes.find("JOINTS_0") != primitive.attributes.end())
-                {
-                    hasSkinning = true;
-                    break;
-                }
-            }
-            if (hasSkinning)
-                break;
-        }
-
-        if (hasSkinning)
-        {
-            osg::ref_ptr<SceneUtil::Skeleton> skel = new SceneUtil::Skeleton;
-            skel->setStateSet(root->getStateSet());
-            skel->setName(root->getName());
-            skel->setUserDataContainer(root->getUserDataContainer());
-            for (unsigned int i = 0; i < root->getNumChildren(); ++i)
-                skel->addChild(root->getChild(i));
-            root->removeChildren(0, root->getNumChildren());
-            root = skel;
-        }
-
-        return root;
+        return createNodeFromGltfNode(model, model.nodes[0], imageManager);
     }
 
     void Loader::setShowMarkers(bool show)

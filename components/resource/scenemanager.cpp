@@ -653,28 +653,9 @@ namespace Resource
 
             if (isGltfFile)
             {
-                tinygltf::Model gltfModel;
-                tinygltf::TinyGLTF loader;
-                std::string err, warn;
-
-                bool ret = false;
-                if (ext == "glb")
-                    ret = loader.LoadBinaryFromFile(&gltfModel, &err, &warn,
-                        Files::pathToUnicodeString(
-                            vfs->getAbsoluteFileName(Files::pathFromUnicodeString(normalizedFilename.value()))));
-                else
-                    ret = loader.LoadASCIIFromFile(&gltfModel, &err, &warn,
-                        Files::pathToUnicodeString(
-                            vfs->getAbsoluteFileName(Files::pathFromUnicodeString(normalizedFilename.value()))));
-
-                if (!warn.empty())
-                    Log(Debug::Warning) << "tinygltf warning: " << warn;
-                if (!err.empty())
-                    Log(Debug::Error) << "tinygltf error: " << err;
-                if (!ret)
-                    return nullptr;
-
-                return GltfOsg::Loader::load(gltfModel, imageManager);
+                return GltfOsg::Loader::load(
+                    Files::pathToUnicodeString(vfs->getAbsoluteFileName(Files::pathFromUnicodeString(normalizedFilename.value()))),
+                    imageManager, nullptr);
             }
 
             osgDB::ReaderWriter* reader = osgDB::Registry::instance()->getReaderWriterForExtension(std::string(ext));
