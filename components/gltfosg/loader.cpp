@@ -17,6 +17,8 @@
 #include <components/vfs/pathutil.hpp>
 
 #include <tiny_gltf.h>
+#include <filesystem>
+#include <fstream>
 
 namespace GltfOsg
 {
@@ -25,8 +27,79 @@ namespace GltfOsg
         bool sShowMarkers = false;
         unsigned int sHiddenNodeMask = 0;
 
+        struct GltfFileLoaderContext {
+            std::filesystem::path basePath;
+            Resource::ImageManager* imageManager;
+            std::string vfsBasePath; // The VFS path of the GLTF file's directory
+        };
+
+        std::filesystem::path resolvePath(const std::string& filepath, const GltfFileLoaderContext* ctx)
+        {
+            std::filesystem::path path(filepath);
+            if (path.is_absolute())
+                return path;
+            
+            // Handle both forward and backward slashes
+            std::string normalized = filepath;
+            std::replace(normalized.begin(), normalized.end(), '\\', '/');
+            path = ctx->basePath / normalized;
+            
+            // Log the resolved path for debugging
+            Log(Debug::Verbose) << "Resolving path: " << filepath << " to " << path.string();
+            return path;
+        }
+
+        bool FileExists(const std::string& abs_filename, void* user_data)
+        {
+            auto* ctx = static_cast<GltfFileLoaderContext*>(user_data);
+            std::filesystem::path path = resolvePath(abs_filename, ctx);
+            bool exists = std::filesystem::exists(path);
+            if (!exists)
+                Log(Debug::Verbose) << "File not found: " << path.string();
+            return exists;
+        }
+
+        std::string ExpandFilePath(const std::string& filepath, void* user_data)
+        {
+            auto* ctx = static_cast<GltfFileLoaderContext*>(user_data);
+            return resolvePath(filepath, ctx).string();
+        }
+
+        bool ReadWholeFile(std::vector<unsigned char>* out, std::string* err,
+            const std::string& filepath, void* user_data)
+        {
+            try
+            {
+                auto* ctx = static_cast<GltfFileLoaderContext*>(user_data);
+                std::filesystem::path path = resolvePath(filepath, ctx);
+                std::ifstream file(path, std::ios::binary);
+                if (!file)
+                {
+                    if (err)
+                        *err = "Failed to open file: " + path.string();
+                    Log(Debug::Verbose) << "Failed to open file: " << path.string();
+                    return false;
+                }
+
+                file.seekg(0, std::ios::end);
+                size_t size = file.tellg();
+                file.seekg(0, std::ios::beg);
+
+                out->resize(size);
+                file.read(reinterpret_cast<char*>(out->data()), size);
+                return true;
+            }
+            catch (const std::exception& e)
+            {
+                if (err)
+                    *err = e.what();
+                Log(Debug::Verbose) << "Error reading file: " << e.what();
+                return false;
+            }
+        }
+
         osg::ref_ptr<osg::Node> createNodeFromGltfNode(
-            const tinygltf::Model& model, const tinygltf::Node& node, Resource::ImageManager* imageManager)
+            const tinygltf::Model& model, const tinygltf::Node& node, const GltfFileLoaderContext* ctx)
         {
             osg::ref_ptr<osg::Group> group = new osg::Group;
 
@@ -136,7 +209,7 @@ namespace GltfOsg
                             normals->push_back(
                                 osg::Vec3f(normalData[i * 3], normalData[i * 3 + 1], normalData[i * 3 + 2]));
                         if (texcoordData)
-                            texcoords->push_back(osg::Vec2f(texcoordData[i * 2], texcoordData[i * 2 + 1]));
+                            texcoords->push_back(osg::Vec2f(texcoordData[i * 2], 1.0f - texcoordData[i * 2 + 1]));
                     }
 
                     // Set vertex data
@@ -184,12 +257,19 @@ namespace GltfOsg
                             const tinygltf::Image& image = model.images[texture.source];
                             if (!image.uri.empty())
                             {
-                                osg::ref_ptr<osg::Image> osgImage
-                                    = imageManager->getImage(VFS::Path::Normalized(image.uri));
+                                // Use a VFS-relative path
+                                std::string vfsPath = "Meshes/" + image.uri;
+                                Log(Debug::Verbose) << "Loading texture from VFS path: " << vfsPath;
+                                
+                                osg::ref_ptr<osg::Image> osgImage = ctx->imageManager->getImage(VFS::Path::Normalized(vfsPath));
                                 if (osgImage)
                                 {
                                     osg::ref_ptr<osg::Texture2D> osgTexture = new osg::Texture2D(osgImage);
                                     stateSet->setTextureAttributeAndModes(0, osgTexture);
+                                }
+                                else
+                                {
+                                    Log(Debug::Warning) << "Failed to load texture: " << vfsPath;
                                 }
                             }
                         }
@@ -204,7 +284,7 @@ namespace GltfOsg
             // Add children
             for (int child : node.children)
             {
-                osg::ref_ptr<osg::Node> childNode = createNodeFromGltfNode(model, model.nodes[child], imageManager);
+                osg::ref_ptr<osg::Node> childNode = createNodeFromGltfNode(model, model.nodes[child], ctx);
                 if (childNode)
                     group->addChild(childNode);
             }
@@ -220,6 +300,23 @@ namespace GltfOsg
         tinygltf::TinyGLTF loader;
         std::string err, warn;
 
+        // Set up custom file loader context and callbacks
+        std::filesystem::path basePath = std::filesystem::path(filename).parent_path();
+        Log(Debug::Verbose) << "Loading GLTF file from: " << filename;
+        Log(Debug::Verbose) << "Base path for assets: " << basePath.string();
+
+        // Use a VFS-relative path
+        std::string vfsBasePath = "Meshes";
+        Log(Debug::Verbose) << "VFS base path: " << vfsBasePath;
+
+        GltfFileLoaderContext ctx{basePath, imageManager, vfsBasePath};
+        tinygltf::FsCallbacks callbacks;
+        callbacks.FileExists = FileExists;
+        callbacks.ExpandFilePath = ExpandFilePath;
+        callbacks.ReadWholeFile = ReadWholeFile;
+        callbacks.user_data = &ctx;
+        loader.SetFsCallbacks(callbacks);
+
         bool ret = false;
         if (filename.ends_with(".glb"))
             ret = loader.LoadBinaryFromFile(&model, &err, &warn, filename);
@@ -233,7 +330,7 @@ namespace GltfOsg
         if (!ret)
             throw std::runtime_error("Failed to load glTF file: " + filename);
 
-        return createNodeFromGltfNode(model, model.nodes[0], imageManager);
+        return createNodeFromGltfNode(model, model.nodes[0], &ctx);
     }
 
     void Loader::setShowMarkers(bool show)

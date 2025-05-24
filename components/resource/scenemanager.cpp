@@ -644,19 +644,10 @@ namespace Resource
 
     namespace
     {
-        osg::ref_ptr<osg::Node> loadNonNif(VFS::Path::NormalizedView normalizedFilename, std::istream& model,
-            Resource::ImageManager* imageManager, const VFS::Manager* vfs)
+        osg::ref_ptr<osg::Node> loadNonNif(VFS::Path::NormalizedView normalizedFilename, std::istream& model, Resource::ImageManager* imageManager)
         {
             const std::string_view ext = Misc::getFileExtension(normalizedFilename.value());
             const bool isColladaFile = ext == "dae";
-            const bool isGltfFile = ext == "gltf" || ext == "glb";
-
-            if (isGltfFile)
-            {
-                return GltfOsg::Loader::load(Files::pathToUnicodeString(vfs->getAbsoluteFileName(
-                                                 Files::pathFromUnicodeString(normalizedFilename.value()))),
-                    imageManager, nullptr);
-            }
 
             osgDB::ReaderWriter* reader = osgDB::Registry::instance()->getReaderWriterForExtension(std::string(ext));
             if (!reader)
@@ -852,8 +843,14 @@ namespace Resource
             Log(Debug::Warning) << "Ignoring SpeedTree data file " << normalizedFilename;
             return new osg::Node();
         }
+        else if (ext == "gltf" || ext == "glb")
+        {
+            return GltfOsg::Loader::load(Files::pathToUnicodeString(vfs->getAbsoluteFileName(
+                                             Files::pathFromUnicodeString(normalizedFilename.value()))),
+                imageManager, materialMgr);
+        }
         else
-            return loadNonNif(normalizedFilename, *vfs->get(normalizedFilename), imageManager, vfs);
+            return loadNonNif(normalizedFilename, *vfs->get(normalizedFilename), imageManager);
     }
 
     class CanOptimizeCallback : public SceneUtil::Optimizer::IsOperationPermissibleForObjectCallback
@@ -978,7 +975,7 @@ namespace Resource
         }
         Files::IMemStream file(ErrorMarker::sValue.data(), ErrorMarker::sValue.size());
         constexpr VFS::Path::NormalizedView errorMarker("error_marker.osgt");
-        return loadNonNif(errorMarker, file, mImageManager, mVFS);
+        return loadNonNif(errorMarker, file, mImageManager);
     }
 
     osg::ref_ptr<osg::Node> SceneManager::cloneErrorMarker()
