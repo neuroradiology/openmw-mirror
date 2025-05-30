@@ -465,6 +465,7 @@ namespace ESSImport
             if (!pnam.isMagic())
             {
                 ESM::ProjectileState out;
+                out.mProjectileId = ESM::RefId::stringRefId(pnam.mArrowId.toString());
                 convertBaseState(out, pnam);
 
                 out.mBowId = ESM::RefId::stringRefId(pnam.mBowId.toString());
@@ -478,6 +479,7 @@ namespace ESSImport
             else
             {
                 ESM::MagicBoltState out;
+                out.mProjectileId = ESM::RefId::stringRefId(pnam.mArrowId.toString());
                 convertBaseState(out, pnam);
 
                 auto it = std::find_if(mContext->mActiveSpells.begin(), mContext->mActiveSpells.end(),
@@ -503,7 +505,6 @@ namespace ESSImport
 
     void ConvertPROJ::convertBaseState(ESM::BaseProjectileState& base, const PROJ::PNAM& pnam)
     {
-        base.mProjectileId = ESM::RefId::stringRefId(pnam.mArrowId.toString());
         base.mPosition = pnam.mPosition;
 
         osg::Quat orient;

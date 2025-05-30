@@ -49,9 +49,6 @@ local function callHandlers(handlers, data)
 end
 
 local function getSkill(actor, skillId)
-    if not actor then print ('why') end
-    if not skillId then print ('why2') end
-    print(skillId)
     if Creature.objectIsInstance(actor) then
         local specialization = core.stats.Skill.record(skillId).specialization
         local creatureRecord = Creature.record(actor)

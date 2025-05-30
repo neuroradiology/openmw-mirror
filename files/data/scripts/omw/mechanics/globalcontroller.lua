@@ -106,7 +106,7 @@ return {
         LaunchProjectile = onLaunchProjectile,
         ModifyItemCharge = onModifyItemCharge,
         SpawnVfx = function(data)
-            core.vfx.spawn(data.static, data.position, data.options)
+            world.vfx.spawn(data.model, data.position, data.options)
         end,
         PlaySound3d = onPlaySound3d,
         ConsumeItem = onConsumeItem,

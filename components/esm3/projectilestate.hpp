@@ -23,7 +23,6 @@ namespace ESM
 
     struct BaseProjectileState
     {
-        RefId mProjectileId;
 
         Vector3 mPosition;
         Quaternion mOrientation;
@@ -36,6 +35,7 @@ namespace ESM
 
     struct MagicBoltState : public BaseProjectileState
     {
+        RefId mProjectileId;
         RefId mSpellId;
         float mSpeed;
         RefNum mItem;
@@ -46,6 +46,7 @@ namespace ESM
 
     struct ProjectileState : public BaseProjectileState
     {
+        RefId mProjectileId;
         RefId mBowId;
         Vector3 mVelocity;
         float mAttackStrength;
@@ -57,6 +58,7 @@ namespace ESM
     struct LuaProjectileState : public BaseProjectileState
     {
         RefId mId;
+        std::string mModel;
         Vector3 mVelocity;
         std::set<ESM::RefId> mSoundIds;
         bool mRemoveOnCasterDeath;

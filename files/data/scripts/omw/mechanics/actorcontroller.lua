@@ -58,15 +58,8 @@ local function getTouchTarget()
     local target = nil
     local hitPosition = nil
     local distance = nil
-    if I.ActorController.getFacedObject then
-        target, hitPosition = I.ActorController.getFacedObject()
-        distance = I.ActorController.getDistanceToFacedObject()
-        print('Faced object  : '..tostring(target))
-        print('Faced distance: '..tostring(distance))
-        print('Max distance  : '..tostring(maxActivationDistance))
-    else
-        print('no getFacedObject()')
-    end
+    target, hitPosition = I.ActorController.getFacedObject()
+    distance = I.ActorController.getDistanceToFacedObject()
     if not target or distance > maxActivationDistance then
         target, hitPosition = I.ActorController.getMeleeTarget()
         distance = (hitPosition - origin):length()

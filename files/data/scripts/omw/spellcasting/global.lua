@@ -52,7 +52,9 @@ local function inflict(spell, target, options)
         options.caster:sendEvent('ShowMessage', { message = '#{sMagicCannotRecast}' })
         return
     end
-    if #effectsFilter == 0 then return false end
+    if #effectsFilter == 0 then
+        return false
+    end
 
     local eventParams = {
         spell = spell:save(),
@@ -78,7 +80,7 @@ function explodeEffect(position, effect)
     -- Although we are in a global context, allowing us to call core.vfx.spawn directly,
     -- spawn an event to allow custom handlers.
     core.sendGlobalEvent('SpawnVfx', {
-        static = areaStatic,
+        model = types.Static.record(areaStatic).model,
         position = position,
         options = {
             particleTextureOverride = mgef.texture,
@@ -96,10 +98,8 @@ end
 
 local function explodeSpell(spell, position, options)
     -- Generates a list of affected actors and sends events their way
-    print('explodeSpell')
     local effects = spell:getEffectsByRange(options.range)
     if not effects or #effects == 0 then
-        print('no effects at range')
         return
     end
 
@@ -122,12 +122,10 @@ local function explodeSpell(spell, position, options)
         end
     end
     if #applicableEffects == 0 then
-        print('No applicable effect')
         return false
     end
 
     -- If maxArea == 0, this means there was no AOE so we can exit early.
-    print('maxArea: '..tostring(maxArea))
     if maxArea <= 0 then return end
 
     -- Get all objects within maxArea
@@ -186,7 +184,7 @@ function playEffects(target, type, effects)
             addedStatic[static] = true
             core.sendGlobalEvent('SpawnVfx', {
                 position = target.position,
-                static = static,
+                model = types.Static.record(static).model,
                 options = {
                     vfxId = mgef.id,
                     particleTextureOverride = mgef.texture,
@@ -270,12 +268,15 @@ local function onMagicBoltHit(data)
         if not (effect.area > 0 or haveValidTarget) then
             -- Non-aoe effects spawn a magical orb when the magic bolt misses
             local mgef = core.magic.effects.records[effect.id]
-            local vfxParams = { position = result.hitPos, static = mgef.areaStatic }
-            if vfxParams.static == nil or vfxParams.static == "" then
-                vfxParams.static = "VFX_DefaultArea"
+            local static = mgef.areaStatic
+            if static == nil or static == "" then
+                static = "VFX_DefaultArea"
             end
-            vfxParams.options = { particleTextureOverride = mgef.texture }
-            core.sendGlobalEvent('SpawnVfx', vfxParams)
+            core.sendGlobalEvent('SpawnVfx', {
+                model = types.Static.record(static).model,
+                position = result.hitPos,
+                options = { particleTextureOverride = mgef.texture }
+            })
         end
     end
 

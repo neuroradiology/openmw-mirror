@@ -73,9 +73,9 @@ namespace MWLua
             = lua.new_usertype<SelfObject>("SelfObject", sol::base_classes, sol::bases<LObject, Object>());
             
         using ActorMechanics = MWBase::LuaManager::ActorMechanics;
-        sol::usertype<ActorMechanics> mechanics = context.mLua->sol().new_usertype<ActorMechanics>("ActorMechanics");
+        sol::usertype<ActorMechanics> mechanics = lua.new_usertype<ActorMechanics>("ActorMechanics");
         mechanics["UPPER_BODY_STATE"]
-            = LuaUtil::makeStrictReadOnly(context.mLua->tableFromPairs<std::string_view, std::string_view>({
+            = LuaUtil::makeStrictReadOnly(LuaUtil::tableFromPairs<std::string_view, std::string_view>(lua, {
                 { "None", "none" },
                 { "Equipping", "equipping" },
                 { "Unequipping", "unequipping" },
@@ -86,7 +86,7 @@ namespace MWLua
                 { "Lua", "lua" },
             }));
         mechanics["CHARACTER_STATE"]
-            = LuaUtil::makeStrictReadOnly(context.mLua->tableFromPairs<std::string_view, std::string_view>({
+            = LuaUtil::makeStrictReadOnly(LuaUtil::tableFromPairs<std::string_view, std::string_view>(lua, {
                 { "None", "none" },
                 { "KnockBack", "knockback" },
                 { "KnockDown", "knockdown" },

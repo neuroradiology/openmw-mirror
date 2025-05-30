@@ -70,7 +70,7 @@ function Animation:create(groupName, params)
     local starttime = anim:getStartTime()
     local stoptime = anim:getStopTime()
 
-    if starttime < 0 or stoptime < 0 or stoptime < starttime then
+    if not starttime or not stoptime or starttime < 0 or stoptime < 0 or stoptime < starttime then
         print('Warning: animation has invalid start/stop keys startKey='..anim:getStartKey()..', stopKey='..anim:getStopKey()
             ..' with start times '..tostring(starttime)..' and '..tostring(stoptime)..' respectively')
         return nil
@@ -95,19 +95,11 @@ function Animation:getStopKey()
 end
 
 function Animation:getStartTime()
-    local time = animation.getTextKeyTime(selfObj, self.groupName..': '..self:getStartKey())
-    if time > 0 then
-        return time
-    end
-    return nil
+    return animation.getTextKeyTime(selfObj, self.groupName..': '..self:getStartKey())
 end
 
 function Animation:getStopTime()
-    local time = animation.getTextKeyTime(selfObj, self.groupName..': '..self:getStopKey())
-    if time > 0 then
-        return time
-    end
-    return nil
+    return animation.getTextKeyTime(selfObj, self.groupName..': '..self:getStopKey())
 end
 
 function Animation:hasKey(key)
@@ -128,7 +120,7 @@ function Animation:getTextKeyTimeRelative(key)
     local start = self:getStartTime()
     local stop = self:getStopTime()
     if time >= start and time <= stop then
-        return (time - start) / (time - stop)
+        return (time - start) / (stop - start)
     end
     return nil
 end
@@ -161,7 +153,7 @@ function Animation:isPlaying()
 end
 
 function Animation:cancel()
-    if self:isPlaying() then animation.cancel(selfObj, self.groupName) end
+    animation.cancel(selfObj, self.groupName)
     if self.callbacks then
         for key, callback in pairs(self.callbacks) do
             unsetTextKeyCallback(self.groupName, key, callback)
@@ -176,14 +168,12 @@ end
 
 function Animation:setCallback(key, callback)
 
-    print('adding a callback for key '..key)
     if self:hasKey(key) then
         if not self.callbacks then self.callbacks = {} end
         self:unsetCallback(key)
         self.callbacks[key] = callback
         return true
     end
-    print('failed to add key')
     return false
 end
 
@@ -238,8 +228,8 @@ function Animation:resume()
         -- value if there was one
         if not self.params then
             self.params = {
-				startPoint = self.state.completion
-			}
+                startPoint = self.state.completion
+            }
             self:play()
             self.params = nil
         else

@@ -47,12 +47,12 @@ namespace MWWorld
 
     struct LuaProjectileSpecification
     {
-        using Attachment = std::pair<std::string, ESM::RefId>;
+        using Attachment = std::pair<std::string, VFS::Path::Normalized>;
 
         // Obligatory params
         ESM::RefId mId;
         MWWorld::Ptr mCaster;
-        ESM::RefId mProjectileId;
+        VFS::Path::Normalized mModel;
         std::vector<Attachment> mAttachments;
         osg::Vec3f mOrigin;
         osg::Quat mOrientation;
@@ -122,7 +122,6 @@ namespace MWWorld
             MWWorld::Ptr getCaster();
 
             // MW-ids of a magic projectile
-            ESM::RefId mProjectileId;
             std::vector<LuaProjectileSpecification::Attachment> mAttachments;
 
             bool mToDelete;
@@ -143,6 +142,7 @@ namespace MWWorld
 
             std::vector<MWBase::Sound*> mSounds;
             std::set<ESM::RefId> mSoundIds;
+            ESM::RefId mProjectileId;
         };
 
         struct ProjectileState : public State
@@ -153,11 +153,13 @@ namespace MWWorld
             osg::Vec3f mVelocity;
             float mAttackStrength;
             bool mThrown;
+            ESM::RefId mProjectileId;
         };
 
         struct LuaProjectileState : public State
         {
             ESM::RefId mId;
+            VFS::Path::Normalized mModel;
             std::vector<MWBase::Sound*> mSounds;
             std::set<ESM::RefId> mSoundIds;
             osg::Vec3f mVelocity;
@@ -185,7 +187,7 @@ namespace MWWorld
         void moveMagicBolts(float dt);
         void moveLuaProjectiles(float dt);
 
-        VFS::Path::NormalizedView createModel(State& state, const osg::Vec3f& pos, const osg::Quat& orient, RotateCallback* rotate,
+        void createModel(State& state, VFS::Path::NormalizedView model, const osg::Vec3f& pos, const osg::Quat& orient, RotateCallback* rotate,
             std::optional<osg::Vec4> lightDiffuseColor, std::optional<osg::Vec4> glow,
             std::optional<std::string> texture = std::nullopt);
         void update(State& state, float duration);

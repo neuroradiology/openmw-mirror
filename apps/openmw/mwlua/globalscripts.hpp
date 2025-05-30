@@ -45,19 +45,21 @@ namespace MWLua
         void OnProjectileHit(std::string_view id, const GObject& target, const osg::Vec3f& hitPos,
             const osg::Vec3f& hitNormal, const osg::Vec3f& hitVelocity, bool hitWater)
         {
-            sol::table impactResult = mLua.newTable();
-            if (!target.ptrOrEmpty().isEmpty())
-            {
-                impactResult["hit"] = true;
-                impactResult["hitObject"] = target;
-            }
-            else
-                impactResult["hit"] = false;
-            impactResult["hitPos"] = hitPos;
-            impactResult["hitNormal"] = hitNormal;
-            impactResult["hitVelocity"] = hitVelocity;
-            impactResult["hitWater"] = hitWater;
-            callEngineHandlers(mOnProjectileHit, id, impactResult);
+            mLua.protectedCall([&](LuaUtil::LuaView& view) {
+                sol::table impactResult = view.newTable();
+                if (!target.ptrOrEmpty().isEmpty())
+                {
+                    impactResult["hit"] = true;
+                    impactResult["hitObject"] = target;
+                }
+                else
+                    impactResult["hit"] = false;
+                impactResult["hitPos"] = hitPos;
+                impactResult["hitNormal"] = hitNormal;
+                impactResult["hitVelocity"] = hitVelocity;
+                impactResult["hitWater"] = hitWater;
+                callEngineHandlers(mOnProjectileHit, id, impactResult);
+            });
         }
 
     private:

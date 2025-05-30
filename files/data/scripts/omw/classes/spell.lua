@@ -456,7 +456,7 @@ function Spell:playCastingEffects(actor)
     local lastEffect = effects[#effects]
     local effectRecord = core.magic.effects.records[lastEffect.id]
     local eventParams = {
-        static = 'VFX_Hands',
+        model = types.Static.record('VFX_Hands').model,
         options = {
             bonename = 'Bip01 L Hand',
             particuleTextureOverride = lastEffect.effect.particle,
@@ -563,6 +563,10 @@ local function calculateProjectileDiffuseColour(effects)
     return color / #effects
 end
 
+local function modelFromWeapon(id)
+    return Weapon.record(id).model
+end
+
 function Spell:getProjectileParams()
     local effects = self:getEffectsByRange(core.magic.RANGE.Target)
     if #effects == 0 then
@@ -574,7 +578,7 @@ function Spell:getProjectileParams()
     p.sounds = {}
     if #effects == 1 then
         local mgef = core.magic.effects.records[effects[1].id]
-        p.projectile = mgef.boltStatic
+        p.model = modelFromWeapon(mgef.bolt)
         if mgef.boltSound and mgef.boltSound ~= '' then
             p.sounds[#p.sounds+1] = mgef.boltSound
         else
@@ -582,16 +586,16 @@ function Spell:getProjectileParams()
         end
         --p.projectile = 'steel dart'
     else
-        p.projectile = 'VFX_Multiple'..tostring(#effects)
+        p.model = modelFromWeapon('VFX_Multiple'..tostring(#effects))
         p.attachments = {}
         for index, value in pairs(effects) do
             local key = string.format("Dummy%02d", index)
             local mgef = core.magic.effects.records[value.id]
-            local attachment = mgef.boltStatic
+            local attachment = mgef.bolt
             if not attachment or attachment == '' then
                 attachment = 'VFX_DefaultBolt'
             end
-            p.attachments[key] = attachment
+            p.attachments[key] = modelFromWeapon(attachment)
             if mgef.boltSound and mgef.boltSound ~= '' then
                 p.sounds[#p.sounds+1] = mgef.boltSound
             else

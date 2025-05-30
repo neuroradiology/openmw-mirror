@@ -1535,12 +1535,7 @@ namespace MWMechanics
                 {
                     mCurrentWeapon = chooseRandomAttackAnimation();
                 }
-                if (mWeaponType == ESM::Weapon::Spell)
-                    resetIdle = false;
-                                const VFS::Path::Normalized castStaticModel
-                                    = Misc::ResourceHelpers::correctMeshPath(VFS::Path::Normalized(castStatic->mModel));
-
-                else
+                if (mWeaponType != ESM::Weapon::Spell)
                 {
                     std::string startKey = "start";
                     std::string stopKey = "stop";

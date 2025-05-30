@@ -61,6 +61,13 @@
 
 namespace
 {
+    VFS::Path::Normalized getModelPath(const ESM::RefId& id)
+    {
+        MWWorld::ManualRef ref(*MWBase::Environment::get().getESMStore(), id);
+        MWWorld::Ptr ptr = ref.getPtr();
+        return ptr.getClass().getCorrectedModel(ptr);
+    }
+
     ESM::EffectList getMagicBoltData(ESM::RefId& projectileID,
         std::vector<MWWorld::LuaProjectileSpecification::Attachment>& attachments, std::set<ESM::RefId>& sounds,
         float& speed, std::string& texture, std::string& sourceName, const ESM::RefId& id)
@@ -130,10 +137,11 @@ namespace
         {
             for (size_t iter = 0; iter < projectileIDs.size(); iter++)
             {
+                auto model = getModelPath(projectileIDs[iter]);
                 std::ostringstream nodeName;
                 nodeName << "Dummy" << std::setw(2) << std::setfill('0') << (iter + 1);
                 attachments.emplace_back(
-                    MWWorld::LuaProjectileSpecification::Attachment(nodeName.str(), projectileIDs[iter]));
+                    MWWorld::LuaProjectileSpecification::Attachment(nodeName.str(), model));
             }
             projectileID = ESM::RefId::stringRefId("VFX_Multiple" + std::to_string(projectileIDs.size()));
         }
@@ -195,9 +203,9 @@ namespace MWWorld
         float mRotateSpeed;
     };
 
-    std::string ProjectileManager::createModel(State& state, const osg::Vec3f& pos, const osg::Quat& orient,
-        RotateCallback* rotate, std::optional<osg::Vec4> lightDiffuseColor, std::optional<osg::Vec4> glow,
-        std::optional<std::string> texture)
+    void ProjectileManager::createModel(State& state, VFS::Path::NormalizedView model, const osg::Vec3f& pos,
+        const osg::Quat& orient, RotateCallback* rotate, std::optional<osg::Vec4> lightDiffuseColor,
+        std::optional<osg::Vec4> glow, std::optional<std::string> texture)
     {
         state.mNode = new osg::PositionAttitudeTransform;
         state.mNode->setNodeMask(MWRender::Mask_Effect);
@@ -214,24 +222,14 @@ namespace MWWorld
             attachTo = rotateNode;
         }
 
-        ESM::RefId projId = state.mProjectileId;
-
-        MWWorld::ManualRef ref(*MWBase::Environment::get().getESMStore(), projId);
-        MWWorld::Ptr ptr = ref.getPtr();
-        auto model = ptr.getClass().getCorrectedModel(ptr);
-
         osg::ref_ptr<osg::Node> projectile = mResourceSystem->getSceneManager()->getInstance(model, attachTo);
 
         for (const auto& attachment : state.mAttachments)
         {
-            const ESM::Weapon* weapon
-                = MWBase::Environment::get().getESMStore()->get<ESM::Weapon>().find(attachment.second);
             SceneUtil::FindByNameVisitor findVisitor(attachment.first);
             attachTo->accept(findVisitor);
             if (findVisitor.mFoundNode)
-                mResourceSystem->getSceneManager()->getInstance(
-                        Misc::ResourceHelpers::correctMeshPath(VFS::Path::Normalized(weapon->mModel)),
-                        findVisitor.mFoundNode);
+                mResourceSystem->getSceneManager()->getInstance(attachment.second, findVisitor.mFoundNode);
         }
 
         if (lightDiffuseColor)
@@ -267,8 +265,6 @@ namespace MWWorld
 
         if (glow)
             SceneUtil::addEnchantedGlow(state.mNode, mResourceSystem, glow.value());
-
-        return model;
     }
 
     void ProjectileManager::update(State& state, float duration)
@@ -329,8 +325,8 @@ namespace MWWorld
             return;
 
         osg::Vec4 lightDiffuseColor = getMagicBoltLightDiffuseColor(state.mEffects);
-        VFS::Path::Normalized model = 
-            createModel(state, pos, orient, new RotateCallback, lightDiffuseColor, std::nullopt, texture);
+        VFS::Path::Normalized model = getModelPath(state.mProjectileId);
+        createModel(state, model, pos, orient, new RotateCallback, lightDiffuseColor, std::nullopt, texture);
 
         MWBase::SoundManager* sndMgr = MWBase::Environment::get().getSoundManager();
         for (const auto& soundid : state.mSoundIds)
@@ -362,7 +358,8 @@ namespace MWWorld
         if (!projectile.getClass().getEnchantment(projectile).empty())
             glow = projectile.getClass().getEnchantmentColor(projectile);
 
-        auto model = createModel(state, pos, orient, nullptr, std::nullopt, glow);
+        VFS::Path::Normalized model = getModelPath(state.mProjectileId);
+        createModel(state, model, pos, orient, nullptr, std::nullopt, glow);
 
         state.mPhysicsId = mPhysics->addProjectile(actor, pos, model, false);
         state.mToDelete = false;
@@ -389,13 +386,13 @@ namespace MWWorld
             state.mRotateSpeed = spec.mRotateSpeed;
         }
 
-        state.mProjectileId = spec.mProjectileId;
+        state.mModel = spec.mModel;
         state.mAttachments = spec.mAttachments;
         state.mLightDiffuseColor = spec.mLightDiffuseColor;
         state.mGlowColor = spec.mGlowColor;
         state.mTexture = spec.mTexture;
-        auto model = createModel(
-            state, spec.mOrigin, spec.mOrientation, rotate, spec.mLightDiffuseColor, spec.mGlowColor, spec.mTexture);
+        createModel(state, state.mModel, spec.mOrigin, spec.mOrientation, rotate, spec.mLightDiffuseColor,
+            spec.mGlowColor, spec.mTexture);
 
         MWBase::SoundManager* sndMgr = MWBase::Environment::get().getSoundManager();
         state.mSoundIds = spec.mSoundIds;
@@ -408,7 +405,7 @@ namespace MWWorld
         }
 
         state.mRadius = spec.mRadius;
-        state.mPhysicsId = mPhysics->addProjectile(spec.mCaster, spec.mOrigin, model, spec.mRadius);
+        state.mPhysicsId = mPhysics->addProjectile(spec.mCaster, spec.mOrigin, state.mModel, spec.mRadius);
         state.mToDelete = false;
         mLuaProjectiles.push_back(state);
     }
@@ -800,7 +797,7 @@ namespace MWWorld
             writer.startRecord(ESM::REC_LPRJ);
 
             ESM::LuaProjectileState state;
-            state.mProjectileId = projectile.mProjectileId;
+            state.mModel = projectile.mModel;
             state.mPosition = ESM::Vector3(osg::Vec3f(projectile.mNode->getPosition()));
             state.mOrientation = ESM::Quaternion(osg::Quat(projectile.mNode->getAttitude()));
             state.mActorId = projectile.mActorId;
@@ -850,8 +847,9 @@ namespace MWWorld
                 if (!ptr.getClass().getEnchantment(ptr).empty())
                     glow = ptr.getClass().getEnchantmentColor(ptr);
 
-                model = createModel(
-                    state, osg::Vec3f(esm.mPosition), osg::Quat(esm.mOrientation), nullptr, std::nullopt, std::nullopt);
+                VFS::Path::Normalized model = getModelPath(state.mProjectileId);
+                createModel(state, model, osg::Vec3f(esm.mPosition), osg::Quat(esm.mOrientation), nullptr, std::nullopt,
+                    std::nullopt);
                 state.mPhysicsId = mPhysics->addProjectile(state.getCaster(), osg::Vec3f(esm.mPosition), model, false);
             }
             catch (const std::exception& e)
@@ -898,7 +896,8 @@ namespace MWWorld
             try
             {
                 osg::Vec4 lightDiffuseColor = getMagicBoltLightDiffuseColor(state.mEffects);
-                model = createModel(state, osg::Vec3f(esm.mPosition), osg::Quat(esm.mOrientation), new RotateCallback,
+                VFS::Path::Normalized model = getModelPath(state.mProjectileId);
+                createModel(state, model, osg::Vec3f(esm.mPosition), osg::Quat(esm.mOrientation), new RotateCallback,
                     lightDiffuseColor, std::nullopt, texture);
             }
             catch (const std::exception& e)
@@ -928,7 +927,7 @@ namespace MWWorld
             esm.load(reader);
 
             LuaProjectileState state;
-            state.mProjectileId = esm.mProjectileId;
+            state.mModel = esm.mModel;
             state.mActorId = esm.mActorId;
             state.mToDelete = false;
             state.mId = esm.mId;
@@ -951,7 +950,7 @@ namespace MWWorld
             std::string model;
             try
             {
-                model = createModel(state, osg::Vec3f(esm.mPosition), osg::Quat(esm.mOrientation), rotate,
+                createModel(state, state.mModel, osg::Vec3f(esm.mPosition), osg::Quat(esm.mOrientation), rotate,
                     state.mLightDiffuseColor, state.mGlowColor, state.mTexture);
             }
             catch (...)
@@ -969,7 +968,7 @@ namespace MWWorld
             }
 
             state.mPhysicsId
-                = mPhysics->addProjectile(state.getCaster(), osg::Vec3f(esm.mPosition), model, state.mRadius);
+                = mPhysics->addProjectile(state.getCaster(), osg::Vec3f(esm.mPosition), state.mModel, state.mRadius);
             mLuaProjectiles.push_back(state);
             return true;
         }

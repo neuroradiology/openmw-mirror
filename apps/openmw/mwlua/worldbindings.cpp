@@ -243,16 +243,16 @@ namespace MWLua
             // if we want to return it to the lua script.
             spec.mId = MWBase::Environment::get().getESMStore()->generateId();
 
-            spec.mProjectileId = { ESM::RefId::deserializeText(options.get<std::string_view>("projectile")) };
+            spec.mModel = VFS::Path::Normalized(options.get<std::string_view>("model"));
             auto attachments = options.get<std::optional<sol::table>>("attachments");
             if (attachments)
             {
                 for (const auto& attachment : attachments.value())
                 {
                     std::string node = attachment.first.as<std::string>();
-                    std::string_view attachmentstr = attachment.second.as<std::string_view>();
-                    spec.mAttachments.push_back(MWWorld::LuaProjectileSpecification::Attachment(
-                        std::move(node), ESM::RefId::deserializeText(attachmentstr)));
+                    VFS::Path::Normalized attachmentModel = VFS::Path::Normalized(attachment.second.as<std::string>());
+                    spec.mAttachments.push_back(
+                        MWWorld::LuaProjectileSpecification::Attachment(std::move(node), std::move(attachmentModel)));
                 }
             }
             spec.mCaster = caster.ptr();

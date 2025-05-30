@@ -42,20 +42,26 @@ function Spellcast:enableAnimation(anim)
         self.animation = anim
     else
         local range =  self.spell:getEffects()[1].range
-        local groupName = I.ActorController.chooseAttackAnimation(Actor.STANCE.Spell)
+        if range == core.magic.RANGE.Touch then
+            range = 'touch'
+        elseif range == core.magic.RANGE.Target then
+            range = 'target'
+        else
+            range = 'self'
+        end
         local params = {
             startKey = range..' start',
             stopKey = range..' stop',
             releasekey = range..' release',
             priority = I.Classes.Animation.DefaultWeaponPriority,
         }
-        if not animation.getTextKeyTime(selfObj, groupName..': '..params.startKey)
-            or not animation.getTextKeyTime(selfObj, groupName..': '..params.stopKey)
+        if not animation.getTextKeyTime(selfObj, 'spellcast: '..params.startKey)
+            or not animation.getTextKeyTime(selfObj, 'spellcast: '..params.stopKey)
             then
             params.startKey = 'start'
             params.stopKey = 'stop'
         end
-        self.animation = I.Classes.Animation:create(groupName, params)
+        self.animation = I.Classes.Animation:create('spellcast', params)
     end
 end
 
@@ -79,9 +85,7 @@ end
 function Spellcast:rollChance()
     local chance = self.spell:getChance(selfObj)
     if chance then
-        if util.randIntUniform(0, 100) >= chance then
-            return false
-        end
+        return util.randIntUniform(0, 100) < chance
     end
 
     return true
@@ -209,7 +213,6 @@ function Spellcast:release()
         local touchTarget = nil
         local touchHitPosition = nil
         touchTarget, touchHitPosition = I.ActorController.getTouchTarget()
-
         local eventParams = {
             spell = self.spell:save(),
             options = {

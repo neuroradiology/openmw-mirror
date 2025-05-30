@@ -364,18 +364,8 @@ namespace MWLua
                       return id.serializeText();
                   return sol::nullopt;
               });
-        effectParamsT["range"] = sol::readonly_property([](const ESM::IndexedENAMstruct& params) -> std::string_view {
-            switch (params.mData.mRange)
-            {
-                case ESM::RangeType::RT_Self:
-                    return "self";
-                case ESM::RangeType::RT_Touch:
-                    return "touch";
-                case ESM::RangeType::RT_Target:
-                    return "target";
-            }
-            throw std::runtime_error("Unexpected range value: " + std::to_string(params.mData.mRange));
-        });
+        effectParamsT["range"]
+            = sol::readonly_property([](const ESM::IndexedENAMstruct& params) -> int { return params.mData.mRange; });
         effectParamsT["area"]
             = sol::readonly_property([](const ESM::IndexedENAMstruct& params) -> int { return params.mData.mArea; });
         effectParamsT["magnitudeMin"]

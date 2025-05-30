@@ -11,6 +11,12 @@ local Ingredient = types.Ingredient
 local Item = types.Item
 local isPlayer = types.Player.objectIsInstance(self)
 
+local godMode = function() return false end
+if isPlayer then
+    -- openmw.debug is only allowed on player scripts
+    godMode = function() return require('openmw.debug').isGodMode() end
+end
+
 local ui = nil
 if isPlayer then
     ui = require('openmw.ui')
@@ -28,8 +34,6 @@ local saveData = {}
 
 local function onApplyMagicEffects(data)
     if Actor.isDead(self) then return end
-
-    for k, v in pairs(data) do print('data['..tostring(k)..']: '..tostring(v)) end
 
     local spell = I.Classes.Spell:load(data.spell)
     local options = {
@@ -67,7 +71,7 @@ local function playMagicEffects(type, effects)
         if not addedStatic[static] then
             addedStatic[static] = true
             self:sendEvent('AddVfx', {
-                static = static,
+                model = types.Static.record(static).model,
                 options = {
                     vfxId = mgef.id,
                     particuleTextureOverride = mgef.particle,
@@ -120,7 +124,7 @@ local function castSpell(spell)
         cast:enableAnimation()
     end
 
-    cast.godMode = I.ActorController.isGodMode()
+    cast.godMode = godMode()
     self.mechanics.castingScriptedSpell = false
 
     -- TODO: Maybe replace this handler with ActorController onPlayActionHandlers ?
@@ -200,13 +204,13 @@ end
 local function onLoad(data, initData)
     initialize()
     if data then
-        saveData = data 
+        saveData = data
         if not saveData.powerLastUsed then saveData.powerLastUsed = {} end
     end
 end
 
 return {
-    engineHandlers = { 
+    engineHandlers = {
         onUpdate = onUpdate,
         onInit = onInit,
         onLoad = onLoad,
@@ -226,7 +230,7 @@ return {
         -- @function [parent=#SpellCasting] addOnSpellCastHandler
         -- @param #function handler The handler.
         addOnSpellCastHandler = function(handler)
-            onSpellCastHandlers[#onSpellCastHandlers+1] = handler 
+            onSpellCastHandlers[#onSpellCastHandlers+1] = handler
         end,
 
         --- Causes the attached actor to cast a spell.
@@ -261,7 +265,7 @@ return {
 
         --- When set to true, spell casting controls will not be processed and are free to be handled by another script.
         -- If you want to override the controls themselves, consider using the [Controls](interface_controls.html) interface instead.
-        -- @function [parent=#SpellCasting] spellcastingOverridden
+        -- @function [parent=#SpellCasting] overrideSpellcasting
         -- @param #boolean value
         overrideSpellcasting = function(v) spellcastingOverridden = v end,
 
