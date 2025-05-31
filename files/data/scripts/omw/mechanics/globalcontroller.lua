@@ -51,8 +51,7 @@ local function onModifyItemCharge(data)
     local amount = data.amount
     local item = data.item
     if item and amount and amount ~= 0 then
-        local spell = I.Classes.Spell:create(item)
-        local charge = spell:getItemCharge()
+        local charge = I.SpellCasting.getItemCharge(item)
         if amount < 0 and charge + amount < 0 then
             amount = -charge
             print('Warning: Tried to consume more charge than available to the item')

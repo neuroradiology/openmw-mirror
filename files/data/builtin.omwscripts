@@ -6,10 +6,6 @@ MENU: scripts/omw/settings/menu.lua
 PLAYER: scripts/omw/settings/player.lua
 GLOBAL: scripts/omw/settings/global.lua
 
-# Classes framework
-NPC,CREATURE,PLAYER: scripts/omw/classes/local.lua
-GLOBAL: scripts/omw/classes/global.lua
-
 # Mechanics
 GLOBAL: scripts/omw/activationhandlers.lua
 GLOBAL: scripts/omw/cellhandlers.lua

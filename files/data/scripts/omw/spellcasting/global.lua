@@ -9,6 +9,7 @@ local I = require('openmw.interfaces')
 local util = require('openmw.util')
 local world = require('openmw.world')
 local core = require('openmw.core')
+local common = require('scripts.omw.spellcasting.common')
 
 -- Settings
 local settings = require('scripts.omw.spellcasting.settings')
@@ -32,7 +33,7 @@ local function targetIsValid(target)
 end
 
 local function inflict(spell, target, options)
-    local effects = spell:getEffectsByRange(options.range)
+    local effects = common.getEffectsByRange(spell.id, options.range)
     if #effects == 0 or not targetIsValid(target) then
         return
     end
@@ -57,7 +58,7 @@ local function inflict(spell, target, options)
     end
 
     local eventParams = {
-        spell = spell:save(),
+        spell = spell,
         options = options
     }
     eventParams.options.effectsFilter = effectsFilter
@@ -98,7 +99,7 @@ end
 
 local function explodeSpell(spell, position, options)
     -- Generates a list of affected actors and sends events their way
-    local effects = spell:getEffectsByRange(options.range)
+    local effects = common.getEffectsByRange(spell.id, options.range)
     if not effects or #effects == 0 then
         return
     end
@@ -133,7 +134,7 @@ local function explodeSpell(spell, position, options)
 
     -- Make a template params table so we don't have to rebuilt all of it for each target
     local eventParams = {
-        spell = spell:save(),
+        spell = spell,
         options = {
             ignoreResistances = options.ignoreResistances,
             ignoreSpellAbsorption = options.ignoreSpellAbsorption,
@@ -198,13 +199,13 @@ end
 local function onApplyMagicEffects(data)
     -- Non-actors do not have an active spell store so we have to manually
     -- apply the effects of open/lock spells here.
-    local spell = I.Classes.Spell:load(data.spell)
+    local spell = data.spell
     local target = data.target
     if not target or not Lockable.objectIsInstance(target) then
         return
     end
 
-    local effects = spell:getEffects(data.effectsFilter)
+    local effects = common.getEffects(spell.id, data.effectsFilter)
 
     -- Lockables are only affected by Lock/Unlock spells
     local playEffects = {}
@@ -240,7 +241,9 @@ local function onApplyMagicEffects(data)
     for _, effect in pairs(playEffects) do
         local mgef = core.magic.effects.records[effect.id]
         vfxLocal[#vfxLocal + 1] = mgef.hitStatic
-        animation.addGlow(target, mgef.color, 1.5)
+        -- TODO: Need to add glow to target, but can't do it from global because
+        -- we cannot access animations from here.
+        --animation.addGlow(target, mgef.color, 1.5)
     end
 
     if #vfxTargets > 0 then
@@ -251,7 +254,7 @@ end
 local function onMagicBoltHit(data)
     local projectile = data.projectile
     local result = data.result
-    local spell = I.Classes.Spell:load(projectile.spell)
+    local spell = projectile.spell
     local options = projectile.options
 
     local target = result.hitObject
@@ -264,7 +267,7 @@ local function onMagicBoltHit(data)
         I.SpellCasting.inflict(spell, target, options)
     end
 
-    for _, effect in pairs(spell:getEffectsByRange(options.range)) do
+    for _, effect in pairs(common.getEffectsByRange(spell.id, options.range)) do
         if not (effect.area > 0 or haveValidTarget) then
             -- Non-aoe effects spawn a magical orb when the magic bolt misses
             local mgef = core.magic.effects.records[effect.id]
@@ -280,7 +283,7 @@ local function onMagicBoltHit(data)
         end
     end
 
-    if spell:hasAoe(options.range) then
+    if common.hasAoe(spell.id, options.range) then
         if haveValidTarget then
             options.ignore = { target }
         end
@@ -293,16 +296,17 @@ return {
     interface = {
         inflict = inflict,
         explodeSpell = explodeSpell,
+        getItemCharge = common.getItemEnchantmentCharge,
     },
 
     eventHandlers = {
         ExplodeSpell = function(data)
-            I.SpellCasting.explodeSpell(I.Classes.Spell:load(data.spell), data.position, data.options)
+            I.SpellCasting.explodeSpell(data.spell, data.position, data.options)
         end,
         ApplyMagicEffects =  onApplyMagicEffects,
         MagicBoltHit = onMagicBoltHit,
         Inflict = function(data)
-            I.SpellCasting.inflict(I.Classes.Spell:load(data.spell), data.target, data.options)
+            I.SpellCasting.inflict(data.spell, data.target, data.options)
         end,
     },
 }

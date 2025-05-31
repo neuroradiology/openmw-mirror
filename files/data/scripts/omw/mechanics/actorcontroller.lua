@@ -131,45 +131,6 @@ local function chooseAttackAnimation(stance)
     return ""
 end
 
-local action = nil
-local function isBusy()
-    return action ~= nil or (not self.mechanics.upperBodyState == self.mechanics.UPPER_BODY_STATE.WeaponEquipped)
-        and (not self.mechanics.upperBodyState == self.mechanics.UPPER_BODY_STATE.Unequipping)
-        and (not self.mechanics.upperBodyState == self.mechanics.UPPER_BODY_STATE.Equipping)
-        and (not self.mechanics.upperBodyState == self.mechanics.UPPER_BODY_STATE.None)
-end
-
-local function getAction()
-    return action
-end
-
-local function playAction(action_)
-    if not isBusy() and action_:play() then
-        action = action_
-        self.mechanics.upperBodyState = self.mechanics.UPPER_BODY_STATE.Lua
-    end
-end
-
-local function cancelAction()
-    if action then
-        action:cancel()
-    end
-end
-
-local function updateAction(dt)
-    if action then
-        if isIncapacitated() then
-            cancelAction()
-        end
-
-        local done = action:update(dt)
-        if done then
-            action = nil
-            self.mechanics.upperBodyState = self.mechanics.UPPER_BODY_STATE.WeaponEquipped
-        end
-    end
-end
-
 local function onSave()
     local saveData = {}
     if action and action.save then saveData.action = action:save() end
@@ -185,7 +146,6 @@ local function onLoad(data, initData)
 end
 
 local function onUpdate(dt)
-    updateAction(dt)
 end
 
 -- Player should update on onFrame() to react to player inputs on the same frame
@@ -294,27 +254,6 @@ return {
         -- @function [parent=#ActorController] isIncapacitated
         -- @return #boolean
         isIncapacitated = isIncapacitated,
-
-        --- Plays an action, marking the actor as busy
-        -- @function [parent=#ActorController] playAction
-        -- @param #any action any table or class that satisfies the following interface
-        --
-        --   * `play()` - Called when the action should be performed
-        --   * `cancel()` - Called when the action should be cancelled
-        --   * `update(dt) -> boolean` - Called every frame. Must return true if the action is complete.
-        --   * `save()` - (Optional, Classes only) Called on save
-        --   * `load()` - (Optional, Classes only) Called on load
-        --
-        playAction = playAction,
-
-        --- Get the current action of this actor.
-        -- @function [parent=#ActorController] getAction
-        -- @return #any The table or class representing the action, or nil if the actor is not busy with any action.
-        getAction = getAction,
-
-        --- Tries to cancel the current action by calling the cancel method.
-        -- @function [parent=#ActorController] cancelAction
-        cancelAction = cancelAction,
     },
 
     eventHandlers = {
