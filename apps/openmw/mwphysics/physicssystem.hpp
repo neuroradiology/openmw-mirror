@@ -165,7 +165,7 @@ namespace MWPhysics
             int collisionType = CollisionType_World);
         void addActor(const MWWorld::Ptr& ptr, VFS::Path::NormalizedView mesh);
 
-        int addProjectile(const MWWorld::Ptr& caster, const osg::Vec3f& position,  VFS::Path::NormalizedView mesh,
+        int addProjectile(const MWWorld::Ptr& caster, const osg::Vec3f& position, VFS::Path::NormalizedView mesh,
             std::optional<float> radius = std::nullopt);
         void setCaster(int projectileId, const MWWorld::Ptr& caster);
         void removeProjectile(const int projectileId);

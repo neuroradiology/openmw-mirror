@@ -588,8 +588,8 @@ namespace MWPhysics
         mActors.emplace(ptr.mRef, std::move(actor));
     }
 
-    int PhysicsSystem::addProjectile(
-        const MWWorld::Ptr& caster, const osg::Vec3f& position, VFS::Path::NormalizedView mesh, std::optional<float> radius)
+    int PhysicsSystem::addProjectile(const MWWorld::Ptr& caster, const osg::Vec3f& position,
+        VFS::Path::NormalizedView mesh, std::optional<float> radius)
     {
         osg::ref_ptr<Resource::BulletShapeInstance> shapeInstance = mShapeManager->getInstance(mesh);
         assert(shapeInstance);

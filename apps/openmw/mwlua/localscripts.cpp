@@ -71,29 +71,31 @@ namespace MWLua
 
         sol::usertype<SelfObject> selfAPI
             = lua.new_usertype<SelfObject>("SelfObject", sol::base_classes, sol::bases<LObject, Object>());
-            
+
         using ActorMechanics = MWBase::LuaManager::ActorMechanics;
         sol::usertype<ActorMechanics> mechanics = lua.new_usertype<ActorMechanics>("ActorMechanics");
         mechanics["UPPER_BODY_STATE"]
-            = LuaUtil::makeStrictReadOnly(LuaUtil::tableFromPairs<std::string_view, std::string_view>(lua, {
-                { "None", "none" },
-                { "Equipping", "equipping" },
-                { "Unequipping", "unequipping" },
-                { "WeaponEquipped", "weaponequipped" },
-                { "AttackWindUp", "attackwindup" },
-                { "AttackRelease", "attackrelease" },
-                { "AttackEnd", "attackend" },
-                { "Lua", "lua" },
-            }));
+            = LuaUtil::makeStrictReadOnly(LuaUtil::tableFromPairs<std::string_view, std::string_view>(lua,
+                {
+                    { "None", "none" },
+                    { "Equipping", "equipping" },
+                    { "Unequipping", "unequipping" },
+                    { "WeaponEquipped", "weaponequipped" },
+                    { "AttackWindUp", "attackwindup" },
+                    { "AttackRelease", "attackrelease" },
+                    { "AttackEnd", "attackend" },
+                    { "Lua", "lua" },
+                }));
         mechanics["CHARACTER_STATE"]
-            = LuaUtil::makeStrictReadOnly(LuaUtil::tableFromPairs<std::string_view, std::string_view>(lua, {
-                { "None", "none" },
-                { "KnockBack", "knockback" },
-                { "KnockDown", "knockdown" },
-                { "KnockOut", "knockout" },
-                { "Dying", "dying" },
-                { "Dead", "dead" },
-            }));
+            = LuaUtil::makeStrictReadOnly(LuaUtil::tableFromPairs<std::string_view, std::string_view>(lua,
+                {
+                    { "None", "none" },
+                    { "KnockBack", "knockback" },
+                    { "KnockDown", "knockdown" },
+                    { "KnockOut", "knockout" },
+                    { "Dying", "dying" },
+                    { "Dead", "dead" },
+                }));
 
 #define MECHANIC_STATE(FIELD)                                                                                          \
     sol::property([](const ActorMechanics& m) { return m.FIELD; },                                                     \

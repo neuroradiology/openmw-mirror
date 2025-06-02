@@ -174,12 +174,12 @@ namespace MWLua
                 ignoreActors = options->get_or("ignoreActors", false);
             }
 
-            context.mLuaManager->addAction([context, ignore = std::move(ignore),
-                                               callback = LuaUtil::Callback::fromLua(callback), from, to, ignorePlayer,
-                                               ignoreActors] {
+            context.mLuaManager->addAction(
+                [context, ignore = std::move(ignore), callback = LuaUtil::Callback::fromLua(callback), from, to,
+                    ignorePlayer, ignoreActors] {
                     MWPhysics::RayCastingResult res;
-                MWBase::Environment::get().getWorld()->castRenderingRay(
-                    res, from, to, ignorePlayer, ignoreActors, ignore);
+                    MWBase::Environment::get().getWorld()->castRenderingRay(
+                        res, from, to, ignorePlayer, ignoreActors, ignore);
                     context.mLuaManager->queueCallback(
                         callback, sol::main_object(context.mLua->unsafeState(), sol::in_place, res));
                 });

@@ -6,7 +6,7 @@ I.Settings.registerPage({
     key = 'OMWCamera',
     l10n = 'OMWCamera',
     name = 'Camera',
-    description = 'cameraSettingsPageDescription',
+    description = 'settingsPageDescription',
 })
 
 local thirdPersonGroup = 'SettingsOMWCameraThirdPerson'

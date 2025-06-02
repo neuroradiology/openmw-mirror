@@ -69,38 +69,7 @@ local function onApplyMagicEffects(data)
     Actor.activeSpells(self):add(options)
 
     local effects = common.filterByIndex(common.getEffects(spell.id), options.effectsFilter)
-    I.SpellCasting.playMagicEffects('hit', effects)
-end
-
-local function playMagicEffects(type, effects)
-    local addedStatic = {}
-    local addedSounds = {}
-    for _, effect in pairs(effects) do
-        local mgef = core.magic.effects.records[effect.id]
-        local school = core.stats.Skill.record(mgef.school).school
-
-        local sound = mgef[type..'Sound']
-        if not sound or sound == '' then sound = school[type..'Sound'] end
-        if not addedSounds[sound] then
-            addedSounds[sound] = true
-            self:sendEvent('PlaySound3d', {sound = sound})
-        end
-
-        local static = mgef[type..'Static']
-
-        if not static or static == '' then static = 'vfx_default'..type end
-        if not addedStatic[static] then
-            addedStatic[static] = true
-            self:sendEvent('AddVfx', {
-                model = types.Static.record(static).model,
-                options = {
-                    vfxId = mgef.id,
-                    particuleTextureOverride = mgef.particle,
-                    loop = false,
-                },
-            })
-        end
-    end
+    common.playEffects(self, 'hit', effects, true)
 end
 
 local function onSpellcastComplete(data)
@@ -309,8 +278,7 @@ local function releaseSpell()
 
         if common.hasEffectRange(cast.id, core.magic.RANGE.Self) then
             eventParams.options.range = core.magic.RANGE.Self
-            eventParams.target = self
-            core.sendGlobalEvent('Inflict', eventParams)
+            I.SpellCasting.inflict(spell, self, eventParams.options)
             if common.hasAoe(cast.id, core.magic.RANGE.Self) then
                 eventParams.position = self.position
                 eventParams.options.ignore = {self}
@@ -320,8 +288,7 @@ local function releaseSpell()
 
         if touchTarget and common.hasEffectRange(cast.id, core.magic.RANGE.Touch) then
             eventParams.options.range = core.magic.RANGE.Touch
-            eventParams.target = touchTarget
-            core.sendGlobalEvent('Inflict', eventParams)
+            I.SpellCasting.inflict(spell, touchTarget, eventParams.options)
             if common.hasAoe(cast.id, core.magic.RANGE.Touch) then
                 eventParams.position = touchHitPosition
                 eventParams.options.ignore = {touchTarget}
@@ -372,7 +339,7 @@ local function castSpell(itemOrId)
     end
     if cast.animation then
         I.SpellCasting.playCastingEffects(cast.id)
-        I.SpellCasting.playMagicEffects('cast', common.getEffects(cast.id))
+        common.playEffects(self, 'cast', common.getEffects(cast.id), true)
         local hasCallback = cast.animation:setCallback(cast.animation.params.releasekey, function()
             releaseSpell()
         end)
@@ -558,12 +525,6 @@ return {
         -- @param #boolean value
         overrideSpellcasting = function(v) spellcastingOverridden = v end,
 
-        --- Play magic VFX on this actor. This adds the vfx seen on the body when casting or hit by a spell
-        -- @function [parent=#SpellCasting] playMagicEffects
-        -- @param #string type What type of effect to play. Must be one of 'hit' or 'cast'.
-        -- @param #any effects list of @{openmw.core#MagicEffectWithParams} List of spell effects to play. FIXME: #list<openmw.core#MagicEffectWithParams> is being rejected as type here by lua docs, why?
-        playMagicEffects = playMagicEffects,
-
         --- Play casting magic VFX on this actor. This adds the vfx seen on the hands when casting a spell
         -- @function [parent=#SpellCasting] playCastingEffects
         -- @param #string id String id of the spell being cast. Can be any spell, enchantment, enchanted item, potion, or ingredient.
@@ -614,6 +575,8 @@ return {
         -- @param #gameObject
         -- @return #number The amount of charge left in the item
         getItemCharge = common.getItemEnchantmentCharge,
+
+        inflict = common.inflict,
     },
 
     eventHandlers = {

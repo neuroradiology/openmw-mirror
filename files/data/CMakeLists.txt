@@ -111,6 +111,7 @@ set(BUILTIN_DATA_FILES
     scripts/omw/spellcasting/common.lua
     scripts/omw/spellcasting/global.lua
     scripts/omw/spellcasting/local.lua
+    scripts/omw/spellcasting/lockable.lua
     scripts/omw/spellcasting/settings.lua
     scripts/omw/mwui/constants.lua
     scripts/omw/mwui/borders.lua

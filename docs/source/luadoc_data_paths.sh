@@ -2,7 +2,6 @@ paths=(
   openmw_aux/*lua
   scripts/omw/activationhandlers.lua
   scripts/omw/ai.lua
-  scripts/omw/classes/local.lua
   scripts/omw/input/playercontrols.lua
   scripts/omw/mechanics/actorcontroller.lua
   scripts/omw/mechanics/animationcontroller.lua

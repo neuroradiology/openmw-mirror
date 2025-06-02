@@ -140,8 +140,7 @@ namespace
                 auto model = getModelPath(projectileIDs[iter]);
                 std::ostringstream nodeName;
                 nodeName << "Dummy" << std::setw(2) << std::setfill('0') << (iter + 1);
-                attachments.emplace_back(
-                    MWWorld::LuaProjectileSpecification::Attachment(nodeName.str(), model));
+                attachments.emplace_back(MWWorld::LuaProjectileSpecification::Attachment(nodeName.str(), model));
             }
             projectileID = ESM::RefId::stringRefId("VFX_Multiple" + std::to_string(projectileIDs.size()));
         }

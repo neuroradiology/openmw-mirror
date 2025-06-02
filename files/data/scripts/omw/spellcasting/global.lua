@@ -1,6 +1,5 @@
 local async = require('openmw.async')
 local types = require('openmw.types')
-local animation = require('openmw.animation')
 local Actor = types.Actor
 local Player = types.Player
 local Lockable = types.Lockable
@@ -30,45 +29,6 @@ end
 
 local function targetIsValid(target)
     return target ~=nil and (Actor.objectIsInstance(target) or Lockable.objectIsInstance(target))
-end
-
-local function inflict(spell, target, options)
-    local effects = common.getEffectsByRange(spell.id, options.range)
-    if #effects == 0 or not targetIsValid(target) then
-        return
-    end
-
-    local targetIsActor = Actor.objectIsInstance(target)
-    local casterIsActor = options.caster and Actor.objectIsInstance(options.caster)
-
-    local effectsFilter = {}
-    local recastable = false
-    for _, effect in pairs(effects) do
-        recastable = recastable or not effect.effect.nonRecastable
-        if casterIsActor or not effect.casterLinked then
-            effectsFilter[#effectsFilter+1] = effect.index
-        end
-    end
-    if targetIsActor and not recastable and Actor.activeSpells(target):isSpellActive(spell.id) then
-        options.caster:sendEvent('ShowMessage', { message = '#{sMagicCannotRecast}' })
-        return
-    end
-    if #effectsFilter == 0 then
-        return false
-    end
-
-    local eventParams = {
-        spell = spell,
-        options = options
-    }
-    eventParams.options.effectsFilter = effectsFilter
-
-    if Actor.objectIsInstance(target) then
-        target:sendEvent('ApplyMagicEffects', eventParams)
-    else
-        eventParams.options.target = target
-        core.sendGlobalEvent('ApplyMagicEffects', eventParams)
-    end
 end
 
 function explodeEffect(position, effect)
@@ -196,61 +156,6 @@ function playEffects(target, type, effects)
     end
 end
 
-local function onApplyMagicEffects(data)
-    -- Non-actors do not have an active spell store so we have to manually
-    -- apply the effects of open/lock spells here.
-    local spell = data.spell
-    local target = data.target
-    if not target or not Lockable.objectIsInstance(target) then
-        return
-    end
-
-    local effects = common.getEffects(spell.id, data.effectsFilter)
-
-    -- Lockables are only affected by Lock/Unlock spells
-    local playEffects = {}
-    for _, effect in pairs(effects) do
-        if effect.id == core.magic.EFFECT_TYPE.Lock then
-            local magnitude = util.randIntUniformClosed(effect.magnitudeMin, effect.magnitudeMax)
-            local lockLevel = Lockable.getLockLevel(target)
-            if magnitude >= lockLevel or not Lockable.isLocked(target) then
-                playEffects[#playEffects + 1] = effect
-                Lockable.lock(target, magnitude)
-                core.sendGlobalEvent('PlaySound3d', {sound = 'Open Lock', position = target.position})
-                if data.caster then
-                    data.caster:sendEvent('ShowMessage', { message = '#{sMagicLockSuccess}' })
-                end
-            end
-        end
-        if effect.id == core.magic.EFFECT_TYPE.Open and Lockable.isLocked(target) then
-            local magnitude = util.randIntUniformClosed(effect.magnitudeMin, effect.magnitudeMax)
-            local lockLevel = Lockable.getLockLevel(target)
-            if magnitude >= lockLevel then
-                playEffects[#playEffects + 1] = effect
-                Lockable.unlock(target)
-                core.sendGlobalEvent('PlaySound3d', {sound = 'Open Lock', position = target.position})
-                if data.caster then
-                    data.caster:sendEvent('ShowMessage', { message = '#{sMagicOpenSuccess}' })
-                end
-            else
-                core.sendGlobalEvent('PlaySound3d', {sound = 'Open Lock Fail', position = target.position})
-            end
-        end
-    end
-
-    for _, effect in pairs(playEffects) do
-        local mgef = core.magic.effects.records[effect.id]
-        vfxLocal[#vfxLocal + 1] = mgef.hitStatic
-        -- TODO: Need to add glow to target, but can't do it from global because
-        -- we cannot access animations from here.
-        --animation.addGlow(target, mgef.color, 1.5)
-    end
-
-    if #vfxTargets > 0 then
-        playEffects(target, 'hit', playEffects)
-    end
-end
-
 local function onMagicBoltHit(data)
     local projectile = data.projectile
     local result = data.result
@@ -264,7 +169,7 @@ local function onMagicBoltHit(data)
     options.range = core.magic.RANGE.Target
 
     if haveValidTarget then
-        I.SpellCasting.inflict(spell, target, options)
+        common.inflict(spell, target, options)
     end
 
     for _, effect in pairs(common.getEffectsByRange(spell.id, options.range)) do
@@ -294,19 +199,15 @@ end
 return {
     interfaceName = 'SpellCasting',
     interface = {
-        inflict = inflict,
         explodeSpell = explodeSpell,
         getItemCharge = common.getItemEnchantmentCharge,
+        inflict = common.inflict,
     },
 
     eventHandlers = {
         ExplodeSpell = function(data)
             I.SpellCasting.explodeSpell(data.spell, data.position, data.options)
         end,
-        ApplyMagicEffects =  onApplyMagicEffects,
         MagicBoltHit = onMagicBoltHit,
-        Inflict = function(data)
-            I.SpellCasting.inflict(data.spell, data.target, data.options)
-        end,
     },
 }

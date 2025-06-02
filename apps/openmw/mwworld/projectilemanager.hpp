@@ -187,8 +187,8 @@ namespace MWWorld
         void moveMagicBolts(float dt);
         void moveLuaProjectiles(float dt);
 
-        void createModel(State& state, VFS::Path::NormalizedView model, const osg::Vec3f& pos, const osg::Quat& orient, RotateCallback* rotate,
-            std::optional<osg::Vec4> lightDiffuseColor, std::optional<osg::Vec4> glow,
+        void createModel(State& state, VFS::Path::NormalizedView model, const osg::Vec3f& pos, const osg::Quat& orient,
+            RotateCallback* rotate, std::optional<osg::Vec4> lightDiffuseColor, std::optional<osg::Vec4> glow,
             std::optional<std::string> texture = std::nullopt);
         void update(State& state, float duration);
 

@@ -109,5 +109,11 @@ return {
         end,
         PlaySound3d = onPlaySound3d,
         ConsumeItem = onConsumeItem,
+        Lock = function(data)
+            Lockable.lock(data.target, data.magnitude)
+        end,
+        Unlock = function(data)
+            Lockable.unlock(data.target)
+        end,
     },
 }

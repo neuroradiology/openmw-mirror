@@ -249,7 +249,9 @@ namespace MWLua
             return anim->getNode(bonename) != nullptr;
         };
 
-        api["addGlow"] = [context](const sol::object& object, Misc::Color color, float duration) {
+        api["addGlow"] = [context](const sol::object& object, const sol::table& options) {
+            Misc::Color color = options.get<Misc::Color>("color");
+            float duration = options.get<float>("duration");
             context.mLuaManager->addAction(
                 [object = ObjectVariant(object), color = osg::Vec4f(color.r(), color.g(), color.b(), color.a()),
                     duration = duration] {
@@ -258,7 +260,6 @@ namespace MWLua
                 },
                 "addGlowAction");
         };
-
         api["addVfx"] = [context](const SelfObject& object, std::string_view model, sol::optional<sol::table> options) {
             if (options)
             {
