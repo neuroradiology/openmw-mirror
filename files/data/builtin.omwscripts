@@ -24,6 +24,7 @@ PLAYER: scripts/omw/input/smoothmovement.lua
 PLAYER: scripts/omw/input/gamepadcontrols.lua
 NPC,CREATURE: scripts/omw/ai.lua
 GLOBAL: scripts/omw/mechanics/globalcontroller.lua
+GLOBAL: scripts/omw/mechanics/projectiles.lua
 CREATURE, NPC, PLAYER: scripts/omw/mechanics/actorcontroller.lua
 CREATURE, NPC, PLAYER: scripts/omw/spellcasting/local.lua
 DOOR, CONTAINER: scripts/omw/spellcasting/lockable.lua

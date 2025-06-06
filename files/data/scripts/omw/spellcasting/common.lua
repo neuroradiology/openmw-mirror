@@ -475,12 +475,17 @@ local function targetIsValid(target)
     return target ~=nil and (Actor.objectIsInstance(target) or Lockable.objectIsInstance(target))
 end
 
-local function inflict(spell, target, options)
+local function inflict(spellcast, target, range)
     if not targetIsValid(target) then
         return
     end
 
-    local effects = getEffectsByRange(spell.id, options.range)
+    local options = {}
+    for k, v in pairs(spellcast) do
+        options[k] = v
+    end
+
+    local effects = getEffectsByRange(options.id, range)
     if #effects == 0 or not targetIsValid(target) then
         return
     end
@@ -501,16 +506,12 @@ local function inflict(spell, target, options)
         return
     end
     if #effectsFilter == 0 then
-        return false
+        return
     end
 
-    local eventParams = {
-        spell = spell,
-        options = options
-    }
-    eventParams.options.effectsFilter = effectsFilter
+    options.effectsFilter = effectsFilter
 
-    target:sendEvent('ApplyMagicEffects', eventParams)
+    target:sendEvent('ApplyMagicEffects', options)
 end
 
 return {

@@ -27,6 +27,14 @@ local function tableHasValue(table, value)
     return false
 end
 
+local function copyTable(table)
+    local t = {}
+    for k, v in pairs(table) do
+        t[k] = v
+    end
+    return t
+end
+
 local function targetIsValid(target)
     return target ~=nil and (Actor.objectIsInstance(target) or Lockable.objectIsInstance(target))
 end
@@ -57,19 +65,29 @@ function explodeEffect(position, effect)
     core.sendGlobalEvent('PlaySound3d', {sound = areaSound, position = position})
 end
 
-local function explodeSpell(spell, position, options)
+local function explodeSpell(spellcast, options)
     -- Generates a list of affected actors and sends events their way
-    local effects = common.getEffectsByRange(spell.id, options.range)
+    local effects = common.getEffectsByRange(spellcast.id, options.range)
     if not effects or #effects == 0 then
         return
     end
 
-    local casterIsActor = options.caster and Actor.objectIsInstance(options.caster)
+    local position = options.position
+    if not position then
+        if spellcast.target then
+            position = spellcast.target.position
+        else
+            print('Warning: Tried to explode a spell with no target or position')
+            return
+        end
+    end
+
+    local casterIsActor = spellcast.caster and Actor.objectIsInstance(spellcast.caster)
 
     local ignore = options.ignore
-    if options.caster and not areaEffectsHitCaster then
+    if spellcast.caster and not areaEffectsHitCaster then
         if not ignore then ignore = {} end
-        ignore[#ignore + 1] = options.caster
+        ignore[#ignore + 1] = spellcast.caster
     end
 
     local applicableEffects = {}
@@ -92,18 +110,6 @@ local function explodeSpell(spell, position, options)
     -- Get all objects within maxArea
     local objectsInRange = world.getObjectsInRange(position, maxArea * util.constants.GameUnitsPerFoot)
 
-    -- Make a template params table so we don't have to rebuilt all of it for each target
-    local eventParams = {
-        spell = spell,
-        options = {
-            ignoreResistances = options.ignoreResistances,
-            ignoreSpellAbsorption = options.ignoreSpellAbsorption,
-            ignoreReflect = options.ignoreReflect,
-            caster = options.caster,
-            target = object,
-        },
-    }
-
     -- For each object compute each effect in range and apply
     for _, object in pairs(objectsInRange) do
         if not tableHasValue(ignore, object) then
@@ -114,12 +120,10 @@ local function explodeSpell(spell, position, options)
                     effectsFilter[#effectsFilter + 1] = effect.index
                 end
             end
-            eventParams.options.effectsFilter = effectsFilter
-            if Actor.objectIsInstance(object) then
-                object:sendEvent('ApplyMagicEffects', eventParams)
-            else
-                core.sendGlobalEvent('ApplyMagicEffects', eventParams)
-            end
+            object:sendEvent('ApplyMagicEffects', {
+                spellcast = spellcast,
+                effectsFilter = effectsFilter
+            })
         end
     end
 end
@@ -159,20 +163,21 @@ end
 local function onMagicBoltHit(data)
     local projectile = data.projectile
     local result = data.result
-    local spell = projectile.spell
-    local options = projectile.options
+    local spellcast = projectile.spellcast
 
     local target = result.hitObject
     local haveValidTarget = target and (Actor.objectIsInstance(target) or Lockable.objectIsInstance(target))
-
-    options.caster = projectile.actor
-    options.range = core.magic.RANGE.Target
+    local options = {
+        position = result.hitPos,
+        range = core.magic.RANGE.Target,
+        ignore = spellcast.ignore or {},
+    }
 
     if haveValidTarget then
-        common.inflict(spell, target, options)
+        common.inflict(spellcast, target, options.range)
     end
 
-    for _, effect in pairs(common.getEffectsByRange(spell.id, options.range)) do
+    for _, effect in pairs(common.getEffectsByRange(spellcast.id, options.range)) do
         if not (effect.area > 0 or haveValidTarget) then
             -- Non-aoe effects spawn a magical orb when the magic bolt misses
             local mgef = core.magic.effects.records[effect.id]
@@ -188,17 +193,18 @@ local function onMagicBoltHit(data)
         end
     end
 
-    if common.hasAoe(spell.id, options.range) then
+    if common.hasAoe(spellcast.id, options.range) then
         if haveValidTarget then
-            options.ignore = { target }
+            options.ignore[#options.ignore+1] = target
         end
-        I.SpellCasting.explodeSpell(spell, result.hitPos, options)
+        I.SpellCasting.explodeSpell(spellcast, options)
     end
 end
 
 return {
     interfaceName = 'SpellCasting',
     interface = {
+        version = 0,
         explodeSpell = explodeSpell,
         getItemCharge = common.getItemEnchantmentCharge,
         inflict = common.inflict,
@@ -206,7 +212,7 @@ return {
 
     eventHandlers = {
         ExplodeSpell = function(data)
-            I.SpellCasting.explodeSpell(data.spell, data.position, data.options)
+            I.SpellCasting.explodeSpell(data.spellcast, data.options)
         end,
         MagicBoltHit = onMagicBoltHit,
     },
