@@ -120,19 +120,28 @@ local function createAnimation(id)
     else
         range = 'self'
     end
-    local params = {
+    local options = {
         startKey = range..' start',
         stopKey = range..' stop',
-        releasekey = range..' release',
         priority = I.AnimationController.defaultWeaponPriority,
     }
-    if not animation.getTextKeyTime(self, 'spellcast: '..params.startKey)
-        or not animation.getTextKeyTime(self, 'spellcast: '..params.stopKey)
+    if not animation.getTextKeyTime(self, 'spellcast: '..options.startKey)
+        or not animation.getTextKeyTime(self, 'spellcast: '..options.stopKey)
         then
-        params.startKey = 'start'
-        params.stopKey = 'stop'
+        options.startKey = 'start'
+        options.stopKey = 'stop'
     end
-    return I.AnimationController.AnimationObject:create('spellcast', params)
+
+    local releaseKey = range..' release'
+    if not animation.getTextKeyTime(self, 'spellcast: '..releaseKey) then
+        releaseKey = nil
+    end
+    --return I.AnimationController.AnimationObject:create('spellcast', options)
+    return {
+        groupName = 'spellcast',
+        releaseKey = releaseKey,
+        options = options,
+    }
 end
 
 local function applyPower(cast)
@@ -238,16 +247,15 @@ local function startSpell(spellcast)
 end
 
 local function releaseSpell(spellcast)
-    if not spellcast then spellcast = saveData.currentCast end
+    if not spellcast then spellcast = saveData.spellcast end
     if not spellcast then
         print('Warning: Unexpected call to releaseSpell()')
         return
     end
-
     spellcast.released = true
+
     if not spellcast.failed and not spellcast.godMode then
         if not rollChance(spellcast) then
-            print('Rollfailed')
             cast.failed = true
             self:sendEvent('SpellcastFailed', {
                 message = '#{sMagicSkillFail}',
@@ -318,7 +326,7 @@ local function castSpell(itemOrId)
     end
 
     local spellcast = {}
-    saveData.currentCast = spellcast
+    saveData.spellcast = spellcast
 
     if type(itemOrId) == 'string' then
         spellcast.id = itemOrId
@@ -344,17 +352,19 @@ local function castSpell(itemOrId)
     self.mechanics.castingScriptedSpell = false
 
     if not onSpellCast(spellcast) or not I.SpellCasting.startSpell(spellcast) then
-        saveData.currentCast = nil
+        -- Spellcasting was stopped before any side effects were applied.
+        -- exit and do nothing.
+        saveData.spellcast = nil
         return
     end
-    if cast.animation then
+    if spellcast.animation then
         I.SpellCasting.playCastingEffects(spellcast.id)
-        common.playEffects(self, 'cast', common.getEffects(spellcast.id), true)
-        local hasCallback = cast.animation:setCallback(spellcast.animation.params.releasekey, function()
-            releaseSpell(spellcast)
-        end)
-        spellcast.animation:play()
-        if hasCallback then
+        I.AnimationController.playBlendedAnimation(spellcast.animation.groupName, spellcast.animation.options)
+        if spellcast.animation.releaseKey then
+            -- Release will wait until the releaseKey is seen in the animation (or the animation ends)
+            -- set these values aside to simplify the animation key check
+            saveData.releaseGroup = spellcast.animation.groupName
+            saveData.releaseKey = spellcast.animation.releaseKey
             return
         end
     end
@@ -375,45 +385,53 @@ local function castSelected()
 end
 
 local function cancelSpellcast(spellcast)
-    if not spellcast then spellcast = saveData.currentCast end
+    if not spellcast then spellcast = saveData.spellcast end
     if spellcast then
         if spellcast.animation then
-            spellcast.animation:cancel()
+            animation.cancel(self, spellcast.animation.groupName)
         end
 
         self.mechanics.upperBodyState = self.mechanics.UPPER_BODY_STATE.WeaponEquipped
     end
-    saveData.currentCast = nil
+    saveData.spellcast = nil
+    saveData.releaseKey = nil
+    saveData.releaseGroup = nil
 end
 
 local function completeSpell(spellcast)
-    if not spellcast then spellcast = saveData.currentCast end
+    if not spellcast then spellcast = saveData.spellcast end
     if not spellcast then
         print('Warning: Unexpected call to completeSpell()')
         return
     end
-    if spellcast then
-        if not spellcast.released then
-            releaseSpell(spellcast)
-        end
-        cancelSpellcast(spellcast)
+    if not spellcast.released then
+        I.SpellCasting.releaseSpell(spellcast)
     end
+    cancelSpellcast(spellcast)
 end
 
 local function updateSpellcast()
-    local spellcast = saveData.currentCast
+    local spellcast = saveData.spellcast
     if spellcast then
-        if not spellcast.animation then
-            completeSpell(spellcast)
-        else
-            spellcast.animation:update()
-            if not spellcast.animation:isPlaying() then
+        if spellcast.animation then
+            local gn = spellcast.animation.groupName
+            if not animation.isPlaying(self, gn) or animation.getCompletion(self, gn) >= 1 then
                 completeSpell(spellcast)
                 return
             end
+        else
+            completeSpell(spellcast)
         end
     end
 end
+
+I.AnimationController.addTextKeyHandler('', function(groupName, key)
+    if saveData.releaseGroup then
+        if saveData.releaseGroup == groupName and saveData.releaseKey == key then
+            I.SpellCasting.releaseSpell(saveData.spellcast)
+        end
+    end
+end)
 
 -- Note that we do not save usePowerInterval in onSave()/onLoad() because we want it to reset back to default
 -- if a mod that changed it gets removed
@@ -460,6 +478,7 @@ local function onUpdate(dt)
 end
 
 local function onSave()
+    -- TODO: Store animation time so we can resume mid animation
     return saveData
 end
 
@@ -501,12 +520,13 @@ return {
         -- @field #boolean failed If true, the spell has failed to cast and will have no effect
         -- @field #boolean godMode If set and true, ignore all casting conditions and costs and always succeed.
         -- @field #boolean breakInvisibility If set and true, breaks invisibility when cast
-        -- @field #table animation If set, the animation sequence will play when casting the spell. If animation includes a releaseKey, then the spell will be released when that key is seen in the animation and no sooner. The the spell does not include a release key, the spell will be release immediately (but the animation will still play). If a release key is set, but is never seen, then the spell is released when the animation ends.
+        -- @field #table animation If set, the animation sequence will play when casting the spell. Contains at least two values, groupName and options, passed as-is to I.AnimationController.playBlendedAnimation. If it includes a releaseKey value, then the spell will be released when that key is seen in the animation. If the spell does not include a release key, the spell will be release immediately (but the animation will still play). If a release key is set, but is never seen, then the spell is released when the animation ends.
         -- @field #string name If set, overrides the name displayed in the HUD list of active effects
         -- @field #boolean ignoreResistances If set and true, target's resistances will be ignored
         -- @field #boolean ignoreSpellAbsorption If set and true, target's spell absorption will be ignored
         -- @field #boolean ignoreReflect If set and true, target's reflect will be ignored
         -- @field #boolean stackable If set, overrides default stacking behavior. A spell is considered for stacking if it has identical spell ID, caster, and item instance.
+        -- @field #boolean released Indicates if this spellcast has already been released or not. Is set when calling releaseSpell(spellcast). Is used by completeSpellcast(spellcast) to determine whether the spell should be relased at that point.
         -- @field list<openmw.core#gameObject> ignore List of actors that will be ignored by aoe effects
 
         --- Add new spell cast handler for this actor. Called immediately before the actors casts a spell

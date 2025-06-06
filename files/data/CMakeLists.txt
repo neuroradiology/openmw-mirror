@@ -94,7 +94,6 @@ set(BUILTIN_DATA_FILES
     scripts/omw/console/menu.lua
     scripts/omw/mechanics/actorcontroller.lua
     scripts/omw/mechanics/animationcontroller.lua
-    scripts/omw/mechanics/animationobject.lua
     scripts/omw/mechanics/common.lua
     scripts/omw/mechanics/creaturecontroller.lua
     scripts/omw/mechanics/globalcontroller.lua

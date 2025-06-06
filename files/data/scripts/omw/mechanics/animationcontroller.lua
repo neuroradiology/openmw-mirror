@@ -311,8 +311,6 @@ return {
             [anim.BONE_GROUP.Torso] = anim.PRIORITY.Weapon,
             [anim.BONE_GROUP.LowerBody] = anim.PRIORITY.WeaponLowerBody
         },
-
-        AnimationObject = require('scripts.omw.mechanics.animationobject'),
     },
 
     eventHandlers = {
