@@ -938,12 +938,12 @@ namespace MWLua
                 bool ignoreReflect = options.get_or("ignoreReflect", false);
                 bool ignoreSpellAbsorption = options.get_or("ignoreSpellAbsorption", false);
                 bool ignoreResistances = options.get_or("ignoreResistances", false);
-                sol::table effectsFilter = options.get<sol::table>("effectsFilter");
+                sol::table effects = options.get<sol::table>("effects");
                 bool quiet = options.get_or("quiet", false);
-                if (effectsFilter.empty())
-                    throw std::runtime_error("Error:  Parameter 'effectsFilter': cannot be an empty list/table");
+                if (effects.empty())
+                    throw std::runtime_error("Error:  Parameter 'effects': cannot be an empty list/table");
                 const MWWorld::ESMStore& esmStore = *MWBase::Environment::get().getESMStore();
-                auto [name, enams] = getNameAndMagicEffects(spells.mActor.ptr(), id, effectsFilter, quiet);
+                auto [name, enams] = getNameAndMagicEffects(spells.mActor.ptr(), id, effects, quiet);
                 name = options.get_or<std::string_view>("name", name);
 
                 MWWorld::Ptr casterPtr;

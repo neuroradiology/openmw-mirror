@@ -45,20 +45,19 @@ local function playCastingEffects(id)
     local eventParams = {
         model = types.Static.record('VFX_Hands').model,
         options = {
-            bonename = 'Bip01 L Hand',
-            particuleTextureOverride = lastEffect.effect.particle,
-            spell = {id = id}
+            boneName = 'Bip01 L Hand',
+            particleTextureOverride = lastEffect.effect.particle,
         },
     }
     self:sendEvent('AddVfx', eventParams)
-    eventParams.options.bonename = 'Bip01 R Hand'
+    eventParams.options.boneName = 'Bip01 R Hand'
     self:sendEvent('AddVfx', eventParams)
 end
 
 local function onApplyMagicEffects(options)
     if Actor.isDead(self) then return end
     Actor.activeSpells(self):add(options)
-    local effects = common.filterByIndex(common.getEffects(options.id), options.effectsFilter)
+    local effects = common.filterByIndex(common.getEffects(options.id), options.effects)
     common.playEffects(self, 'hit', effects, true)
 end
 
@@ -359,6 +358,7 @@ local function castSpell(itemOrId)
     end
     if spellcast.animation then
         I.SpellCasting.playCastingEffects(spellcast.id)
+        common.playEffects(self, 'cast', common.getEffects(spellcast.id), true)
         I.AnimationController.playBlendedAnimation(spellcast.animation.groupName, spellcast.animation.options)
         if spellcast.animation.releaseKey then
             -- Release will wait until the releaseKey is seen in the animation (or the animation ends)

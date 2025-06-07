@@ -480,37 +480,35 @@ local function inflict(spellcast, target, range)
         return
     end
 
-    local options = {}
-    for k, v in pairs(spellcast) do
-        options[k] = v
-    end
-
-    local effects = getEffectsByRange(options.id, range)
-    if #effects == 0 or not targetIsValid(target) then
+    local enams = getEffectsByRange(spellcast.id, range)
+    if #enams == 0 or not targetIsValid(target) then
         return
     end
 
     local targetIsActor = Actor.objectIsInstance(target)
-    local casterIsActor = options.caster and Actor.objectIsInstance(options.caster)
+    local casterIsActor = spellcast.caster and Actor.objectIsInstance(spellcast.caster)
 
-    local effectsFilter = {}
+    local effects = {}
     local recastable = false
-    for _, effect in pairs(effects) do
-        recastable = recastable or not effect.effect.nonRecastable
-        if casterIsActor or not effect.casterLinked then
-            effectsFilter[#effectsFilter+1] = effect.index
+    for _, enam in pairs(enams) do
+        recastable = recastable or not enam.effect.nonRecastable
+        if casterIsActor or not enam.casterLinked then
+            effects[#effects+1] = enam.index
         end
     end
-    if targetIsActor and not recastable and Actor.activeSpells(target):isSpellActive(spell.id) then
-        options.caster:sendEvent('ShowMessage', { message = '#{sMagicCannotRecast}' })
+    if casterIsActor and targetIsActor and not recastable and Actor.activeSpells(target):isSpellActive(spellcast.id) then
+        spellcast.caster:sendEvent('ShowMessage', { message = '#{sMagicCannotRecast}' })
         return
     end
-    if #effectsFilter == 0 then
+    if #effects == 0 then
         return
     end
 
-    options.effectsFilter = effectsFilter
-
+    local options = {}
+    for k,v in pairs(spellcast) do
+        options[k] = v
+    end
+    options.effects = effects
     target:sendEvent('ApplyMagicEffects', options)
 end
 

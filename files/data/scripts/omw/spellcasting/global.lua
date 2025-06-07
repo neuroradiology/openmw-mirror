@@ -109,21 +109,21 @@ local function explodeSpell(spellcast, options)
 
     -- Get all objects within maxArea
     local objectsInRange = world.getObjectsInRange(position, maxArea * util.constants.GameUnitsPerFoot)
+    local options = copyTable(spellcast)
 
     -- For each object compute each effect in range and apply
     for _, object in pairs(objectsInRange) do
         if not tableHasValue(ignore, object) then
-            local effectsFilter = {}
+            local effects = {}
             local distance = (object.position - position):length() / util.constants.GameUnitsPerFoot
             for _, effect in pairs(applicableEffects) do
                 if distance < effect.area then
-                    effectsFilter[#effectsFilter + 1] = effect.index
+                    effects[#effects + 1] = effect.index
                 end
             end
-            object:sendEvent('ApplyMagicEffects', {
-                spellcast = spellcast,
-                effectsFilter = effectsFilter
-            })
+            options.effects = effects
+            object:sendEvent('ApplyMagicEffects', options)
+        else
         end
     end
 end
