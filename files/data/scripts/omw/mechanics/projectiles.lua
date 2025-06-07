@@ -12,7 +12,7 @@ local core = require('openmw.core')
 
 local projectiles = {}
 
-function calculateOriginAndOrientation(actor, target)
+local function calculateOriginAndOrientation(actor, target)
     local origin = actor.position
     if Actor.objectIsInstance(actor) then
         local halfExtentsZ = actor:getRenderingHalfExtents().z
@@ -42,8 +42,13 @@ local function launchProjectile(data)
     if id then
         projectiles[id] = data
     end
+
+    return id
 end
 
+--- Projectiles interface
+-- @module Projectiles
+-- @usage require('openmw.interfaces').Projectiles
 return {
     engineHandlers = {
         onProjectileHit = function(id, result)
@@ -72,7 +77,21 @@ return {
 
     interfaceName = 'Projectiles',
     interface = {
+        --- Interface version
+        -- @field [parent=#Projectiles] #number version
         version = 0,
+
+        --- Launch a new projectile
+        -- @function [parent=#Projectiles] addOnSpellStartHandler
+        -- @param #table options List of options.
+        --
+        --   * `actor` - The actor that should be consider as responsible for the projectile. The engine will not consider this actor for collisions.
+        --   * `options` - See @{openmw.world#ProjectileParams}
+        --   * `origin` - Spatial location where the projectile will be launched from.
+        --   * `orientation` - The direction the projectile should travel
+        --   * `target` - If set, and either origin or orientation is not, origin will be automatically calculatede based on the casting actor, and direction will be set to the direction of the target from the casting actor.
+        --
+        -- @return #string The ID of the newly generated lua projectile. Can be matched in the onProjectileHit engine handler and related events.
         launchProjectile = launchProjectile,
     },
 

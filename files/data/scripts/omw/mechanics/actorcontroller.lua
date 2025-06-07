@@ -175,13 +175,13 @@ return {
         -- @type Package
 
         --- Determines an appropriate attack animation based on the current stance of the actor
-        -- @function [parent=#AnimationController] chooseAttackAnimation
+        -- @function [parent=#ActorController] chooseAttackAnimation
         -- @return #string Animation groupName
         chooseAttackAnimation = chooseAttackAnimation,
         isGodMode = function() return false end,
 
         --- Add new spell start handler for this actor
-        -- @function [parent=#AnimationController] addOnSpellStartHandler
+        -- @function [parent=#ActorController] addOnSpellStartHandler
         -- @param #function handler The handler.
         addOnSpellStartHandler = function(handler)
             spellStartHandlers[#spellStartHandlers + 1] = handler

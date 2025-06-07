@@ -47,13 +47,7 @@ namespace MWLua
         {
             mLua.protectedCall([&](LuaUtil::LuaView& view) {
                 sol::table impactResult = view.newTable();
-                if (!target.ptrOrEmpty().isEmpty())
-                {
-                    impactResult["hit"] = true;
-                    impactResult["hitObject"] = target;
-                }
-                else
-                    impactResult["hit"] = false;
+                impactResult["hitObject"] = target;
                 impactResult["hitPos"] = hitPos;
                 impactResult["hitNormal"] = hitNormal;
                 impactResult["hitVelocity"] = hitVelocity;

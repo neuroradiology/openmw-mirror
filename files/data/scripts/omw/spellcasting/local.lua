@@ -516,18 +516,25 @@ return {
         -- @field openmw.core#GameObject item Enchanted item, potion, or ingredient. 1 item will be consumed from the stack for potions/ingredients, charge cost will be consumed from the enchanted item.
         -- @field openmw.core#GameObject target Target (Actor or Lockable)
         -- @field openmw.core#GameObject caster Caster, Will be charged the casting costs and held criminally liable for the consequences of the spellcast
-        -- @field openmw.world##ProjectileParams projectile Describes the projectile associated with this spellcast, if any (optional)
+        -- @field openmw.world#ProjectileParams projectile Describes the projectile associated with this spellcast, if any (optional)
         -- @field #boolean failed If true, the spell has failed to cast and will have no effect
         -- @field #boolean godMode If set and true, ignore all casting conditions and costs and always succeed.
         -- @field #boolean breakInvisibility If set and true, breaks invisibility when cast
-        -- @field #table animation If set, the animation sequence will play when casting the spell. Contains at least two values, groupName and options, passed as-is to I.AnimationController.playBlendedAnimation. If it includes a releaseKey value, then the spell will be released when that key is seen in the animation. If the spell does not include a release key, the spell will be release immediately (but the animation will still play). If a release key is set, but is never seen, then the spell is released when the animation ends.
+        -- @field #table animation If set, the animation sequence will play when casting the spell. Contains at least two values, groupName and options, passed as-is to I.AnimationController.playBlendedAnimation.
+        --
+        --   * `groupName` - Animation groupName, pass as-is to I.AnimationController.playBlendedAnimation.
+        --   * `options` - Animation options, pass as-is to I.AnimationController.playBlendedAnimation.
+        --
+        -- And may contain the following optional parameters:
+        --
+        --   * `releaseKey` - If present then the spell will be released when this textkey is seen in the animation. If not included, the spell will be release immediately (but the animation will still play). If a release key is set, but is never seen, then the spell is released when the animation ends.
         -- @field #string name If set, overrides the name displayed in the HUD list of active effects
         -- @field #boolean ignoreResistances If set and true, target's resistances will be ignored
         -- @field #boolean ignoreSpellAbsorption If set and true, target's spell absorption will be ignored
         -- @field #boolean ignoreReflect If set and true, target's reflect will be ignored
         -- @field #boolean stackable If set, overrides default stacking behavior. A spell is considered for stacking if it has identical spell ID, caster, and item instance.
         -- @field #boolean released Indicates if this spellcast has already been released or not. Is set when calling releaseSpell(spellcast). Is used by completeSpellcast(spellcast) to determine whether the spell should be relased at that point.
-        -- @field list<openmw.core#gameObject> ignore List of actors that will be ignored by aoe effects
+        -- @field #list<openmw.core#gameObject> ignore List of actors that will be ignored by aoe effects
 
         --- Add new spell cast handler for this actor. Called immediately before the actors casts a spell
         -- and allows modifying any detail of the spellcast. Handlers take a single parameter of type I.Classes.Spellcast

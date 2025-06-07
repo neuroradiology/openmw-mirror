@@ -19,9 +19,6 @@
 -- @field [parent=#interfaces] scripts.omw.camera.camera#scripts.omw.camera.camera Camera
 
 ---
--- @field [parent=#interfaces] scripts.omw.classes.local#scripts.omw.classes.local Classes
-
----
 -- @field [parent=#interfaces] scripts.omw.mwui.init#scripts.omw.mwui.init MWUI
 
 ---
@@ -38,6 +35,9 @@
 
 ---
 -- @field [parent=#interfaces] scripts.omw.spellcasting.local#scripts.omw.spellcasting.local SpellCasting
+
+---
+-- @field [parent=#interfaces] scripts.omw.spellcasting.local#scripts.omw.mechanics.projectiles Projectiles
 
 ---
 -- @field [parent=#interfaces] scripts.omw.crimes#scripts.omw.crimes Crimes

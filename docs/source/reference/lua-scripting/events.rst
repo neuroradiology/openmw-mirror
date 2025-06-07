@@ -89,33 +89,26 @@ Called when the actor failed to cast a spell. Contains failure message, sound, a
         if data.sound then
             core.sound.playSound3d(data.sound, self)
         end
-        if data.spell then
-            print(tostring(self)..' failed to cast spell '..data.spell.id)
-        end
     end
 
 **SpellcastComplete**
 
-Called when the actor has finished casting a spell, whether it failed or not. Contains information about the spell cast and whether it failed or not.
+Called when the actor has finished casting a spell, whether it failed or not. Contains information about the spellcast and whether it failed or not.
+Is used by the built-in scripts to handle skill progression when a spell is successfully cast.
 
 .. code-block:: Lua
 
     local function onSpellcastComplete(data)
         if I.SkillProgression and not data.failed then
-            local spell = I.Classes.load(data.spell)
-            if spell.spellType == 'ESM3_Spell' then
-                I.SkillProgression.skillUsed(spell:getSchool(self), {useType = I.SkillProgression.SKILL_USE_TYPES.Spellcast_Success})
-            elseif spell.spellType == 'ESM3_Enchant' then
-                I.SkillProgression.skillUsed('enchant', {useType = I.SkillProgression.SKILL_USE_TYPES.Enchant_UseMagicItem})
-            elseif spell.spellType == 'ESM3_Ingredient' then
-                I.SkillProgression.skillUsed('alchemy', {useType = I.SkillProgression.SKILL_USE_TYPES.Alchemy_UseIngredient})
-            end
+            local spellcast = data.spellcast
+            local spellid = spellcast.id
+            -- ...
         end
     end
 
 **ApplyMagicEffects**
 
-Used by built-in scripts to apply effects on other actors during spellcasting.
+Used by built-in scripts to apply effects on Lockables and other actors during spellcasting.
 
 UI events
 ---------
@@ -218,7 +211,6 @@ Modify a specified amount of enchantment charge of an item
     -- Reduce charge by 10
     core.sendGlobalEvent('ModifyItemCharge', {item = foobar, amount = -10})
 
-.. code-block:: Lua
 **ExplodeSpell**
 
 Used by built-in scripts to explode spell area effects

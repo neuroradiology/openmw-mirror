@@ -25,6 +25,9 @@
   * - :doc:`SpellCasting </reference/lua-scripting/interface_spellcasting>`
     - |bdg-ctx-local|
     - Allows to control, extend, and override spell casting
+  * - :doc:`Projectiles </reference/lua-scripting/interface_projectiles>`
+    - |bdg-ctx-global|
+    - Launch and react to Lua projectiles
     - Commit crimes.
   * - :doc:`GamepadControls </reference/lua-scripting/interface_gamepadcontrols>`
     - |bdg-ctx-player|
