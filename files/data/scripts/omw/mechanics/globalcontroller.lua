@@ -1,6 +1,5 @@
 local async = require('openmw.async')
 local types = require('openmw.types')
-local animation = require('openmw.animation')
 local Actor = types.Actor
 local Player = types.Player
 local Lockable = types.Lockable

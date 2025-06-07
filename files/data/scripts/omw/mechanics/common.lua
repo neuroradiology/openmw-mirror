@@ -1,6 +1,5 @@
 local util = require('openmw.util')
 local core = require('openmw.core')
-local animation = require('openmw.animation')
 local Actor = require('openmw.types').Actor
 local Player = require('openmw.types').Player
 local NPC = require('openmw.types').NPC
@@ -9,34 +8,6 @@ local Skill = core.stats.Skill
 
 local function feetToGameUnits(feet)
     return math.ceil(util.constants.GameUnitsPerFoot) * feet
-end
-
-local function chooseRandomGroup(obj, group)
-    local numGroups = 0
-    while animation.hasGroup(obj, group..tostring(numGroups + 1)) do
-        numGroups = numGroups + 1
-    end
-
-    local min = 1
-    if animation.hasGroup(obj, group) then
-        min = 0
-    end
-
-    local selected = util.randIntUniform(min, numGroups)
-
-    if selected == 0 then
-        return group
-    else
-        return group..tostring(selected)
-    end
-end
-
-local function chooseRandomAttackAnimation(obj)
-    local group = "attack"
-    if(Actor.isSwimming(obj)) then
-        group = "swimattack"
-    end
-    return chooseRandomGroup(obj, group)
 end
 
 local function callHandlers(handlers, data)
@@ -83,8 +54,6 @@ return {
         end
     end,
     feetToGameUnits = feetToGameUnits,
-    chooseRandomGroup = chooseRandomGroup,
-    chooseRandomAttackAnimation = chooseRandomAttackAnimation,
     callHandlers = callHandlers,
     getSkill = getSkill,
     getFatigueMultiplier = getFatigueMultiplier,

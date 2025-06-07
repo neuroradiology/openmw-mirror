@@ -15,8 +15,6 @@
 
 #include "../mwmechanics/character.hpp"
 
-#include "../mwworld/esmstore.hpp"
-
 #include "context.hpp"
 #include "luamanagerimp.hpp"
 #include "objectvariant.hpp"
@@ -249,11 +247,11 @@ namespace MWLua
             return anim->getNode(bonename) != nullptr;
         };
 
-        api["addGlow"] = [context](const sol::object& object, const sol::table& options) {
+        api["addGlow"] = [context](const SelfObject& object, const sol::table& options) {
             Misc::Color color = options.get<Misc::Color>("color");
             float duration = options.get<float>("duration");
             context.mLuaManager->addAction(
-                [object = ObjectVariant(object), color = osg::Vec4f(color.r(), color.g(), color.b(), color.a()),
+                [object = Object(object), color = osg::Vec4f(color.r(), color.g(), color.b(), color.a()),
                     duration = duration] {
                     MWRender::Animation* anim = getMutableAnimationOrThrow(object);
                     anim->addSpellCastGlow(color, duration);
@@ -305,8 +303,8 @@ namespace MWLua
         };
 
         api["getBoneTransform"]
-            = [](const sol::object& object, std::string_view nodeName) -> std::tuple<osg::Vec3f, LuaUtil::TransformQ> {
-            const MWRender::Animation* anim = getConstAnimationOrThrow(ObjectVariant(object));
+            = [](const LObject& object, std::string_view nodeName) -> std::tuple<osg::Vec3f, LuaUtil::TransformQ> {
+            const MWRender::Animation* anim = getConstAnimationOrThrow(object);
             auto* node = anim->getNode(nodeName);
             if (!node)
                 throw std::runtime_error("No such node: " + std::string(nodeName));

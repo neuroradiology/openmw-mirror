@@ -4,10 +4,39 @@ local animation = require('openmw.animation')
 local common = require('scripts.omw.mechanics.common')
 local baseInterface = nil
 
+
+local function chooseRandomGroup(obj, group)
+    local numGroups = 0
+    while animation.hasGroup(obj, group..tostring(numGroups + 1)) do
+        numGroups = numGroups + 1
+    end
+
+    local min = 1
+    if animation.hasGroup(obj, group) then
+        min = 0
+    end
+
+    local selected = util.randIntUniform(min, numGroups)
+
+    if selected == 0 then
+        return group
+    else
+        return group..tostring(selected)
+    end
+end
+
+local function chooseRandomAttackAnimation(obj)
+    local group = "attack"
+    if(Actor.isSwimming(obj)) then
+        group = "swimattack"
+    end
+    return chooseRandomGroup(obj, group)
+end
+
 function chooseAttackAnimation()
     local attackAnimation = baseInterface.chooseAttackAnimation()
     if not self.object.type.record(self).isBipedal and not animation.hasGroup(self, attackAnimation) then
-        return common.chooseRandomAttackAnimation(self)
+        return chooseRandomAttackAnimation(self)
     end
     return attackAnimation
 end
