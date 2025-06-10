@@ -37,7 +37,7 @@
 -- @field [parent=#interfaces] scripts.omw.spellcasting.local#scripts.omw.spellcasting.local SpellCasting
 
 ---
--- @field [parent=#interfaces] scripts.omw.spellcasting.local#scripts.omw.mechanics.projectiles Projectiles
+-- @field [parent=#interfaces] scripts.omw.mechanics.projectiles#scripts.omw.mechanics.projectiles Projectiles
 
 ---
 -- @field [parent=#interfaces] scripts.omw.crimes#scripts.omw.crimes Crimes
