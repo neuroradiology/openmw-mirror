@@ -115,7 +115,7 @@ namespace MWLua
 
         void operator()(const OnProjectileHit& event) const
         {
-            mGlobalScripts.OnProjectileHit(event.mId, GObject(event.mTarget), event.mHitPos, event.mHitNormal,
+            mGlobalScripts.onProjectileHit(event.mId, GObject(event.mTarget), event.mHitPos, event.mHitNormal,
                 event.mHitVelocity, event.mHitWater);
         }
 

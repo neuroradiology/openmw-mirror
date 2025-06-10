@@ -79,7 +79,7 @@ namespace MWBase
             const MWRender::AnimPriority& priority, int blendMask, bool autodisable, float speedmult,
             std::string_view start, std::string_view stop, float startpoint, uint32_t loops, bool loopfallback)
             = 0;
-        virtual void projectileHit(ESM::RefId id, const MWPhysics::Projectile* projectile, const osg::Vec3f& velocity)
+        virtual void projectileHit(ESM::RefId id, const MWPhysics::Projectile& projectile, const osg::Vec3f& velocity)
             = 0;
         virtual void skillLevelUp(const MWWorld::Ptr& actor, ESM::RefId skillId, std::string_view source) = 0;
         virtual void skillUse(const MWWorld::Ptr& actor, ESM::RefId skillId, int useType, float scale) = 0;

@@ -1110,18 +1110,4 @@ namespace MWLua
             effects.getStore()->modifyBase(key, value);
         };
     }
-
-    void addSelfMagicBindings(sol::usertype<SelfObject>& selfAPI, const Context& context)
-    {
-        selfAPI["_getSpellSchool"] = [](const SelfObject& o, const sol::object& spellOrId) -> std::string {
-            auto id = toSpellId(spellOrId);
-            return MWMechanics::getSpellSchool(id, o.ptr()).serializeText();
-        };
-
-        selfAPI["_getSpellSuccessChance"]
-            = [](const SelfObject& o, const sol::object& spellOrId, bool cap, bool checkMagica) -> float {
-            auto id = toSpellId(spellOrId);
-            return MWMechanics::getSpellSuccessChance(id, o.ptr(), nullptr, cap, checkMagica);
-        };
-    }
 }

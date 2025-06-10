@@ -675,7 +675,7 @@ namespace MWWorld
             if (projectile->isActive())
                 continue;
 
-            MWBase::Environment::get().getLuaManager()->projectileHit(state.mId, projectile, state.mVelocity);
+            MWBase::Environment::get().getLuaManager()->projectileHit(state.mId, *projectile, state.mVelocity);
 
             state.mToDelete = true;
         }

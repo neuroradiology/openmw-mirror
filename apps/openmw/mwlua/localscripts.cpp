@@ -280,8 +280,6 @@ namespace MWLua
             const MWWorld::Ptr& ptr = self.ptr();
             MWBase::Environment::get().getMechanicsManager()->enableLuaAnimations(ptr, enable);
         };
-
-        addSelfMagicBindings(selfAPI, context);
     }
 
     LocalScripts::LocalScripts(LuaUtil::LuaState* lua, const LObject& obj, LuaUtil::ScriptTracker* tracker)

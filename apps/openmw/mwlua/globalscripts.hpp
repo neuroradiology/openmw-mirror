@@ -42,7 +42,7 @@ namespace MWLua
             callEngineHandlers(mOnUseItemHandlers, obj, actor, force);
         }
         void onNewExterior(const GCell& cell) { callEngineHandlers(mOnNewExteriorHandlers, cell); }
-        void OnProjectileHit(std::string_view id, const GObject& target, const osg::Vec3f& hitPos,
+        void onProjectileHit(std::string_view id, const GObject& target, const osg::Vec3f& hitPos,
             const osg::Vec3f& hitNormal, const osg::Vec3f& hitVelocity, bool hitWater)
         {
             mLua.protectedCall([&](LuaUtil::LuaView& view) {

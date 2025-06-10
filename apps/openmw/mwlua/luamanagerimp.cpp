@@ -477,12 +477,12 @@ namespace MWLua
         });
     }
 
-    void LuaManager::projectileHit(ESM::RefId id, const MWPhysics::Projectile* projectile, const osg::Vec3f& velocity)
+    void LuaManager::projectileHit(ESM::RefId id, const MWPhysics::Projectile& projectile, const osg::Vec3f& velocity)
     {
-        bool hitWater = projectile->getHitWater();
-        auto target = projectile->getTarget();
-        auto hitPos = Misc::Convert::toOsg(projectile->getHitPosition());
-        auto hitNormal = Misc::Convert::toOsg(projectile->getHitNormal());
+        bool hitWater = projectile.getHitWater();
+        auto target = projectile.getTarget();
+        auto hitPos = Misc::Convert::toOsg(projectile.getHitPosition());
+        auto hitNormal = Misc::Convert::toOsg(projectile.getHitNormal());
         ESM::RefNum targetRefNum;
         if (!target.isEmpty())
             targetRefNum = getId(target);
