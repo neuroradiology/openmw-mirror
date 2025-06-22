@@ -24,6 +24,7 @@
 
 #include <components/debug/debuglog.hpp>
 
+#include <components/gltfosg/loader.hpp>
 #include <components/nifosg/controller.hpp>
 #include <components/nifosg/nifloader.hpp>
 
@@ -643,11 +644,11 @@ namespace Resource
 
     namespace
     {
-        osg::ref_ptr<osg::Node> loadNonNif(
-            VFS::Path::NormalizedView normalizedFilename, std::istream& model, Resource::ImageManager* imageManager)
+        osg::ref_ptr<osg::Node> loadNonNif(VFS::Path::NormalizedView normalizedFilename, std::istream& model, Resource::ImageManager* imageManager)
         {
             const std::string_view ext = Misc::getFileExtension(normalizedFilename.value());
             const bool isColladaFile = ext == "dae";
+
             osgDB::ReaderWriter* reader = osgDB::Registry::instance()->getReaderWriterForExtension(std::string(ext));
             if (!reader)
             {
@@ -841,6 +842,12 @@ namespace Resource
         {
             Log(Debug::Warning) << "Ignoring SpeedTree data file " << normalizedFilename;
             return new osg::Node();
+        }
+        else if (ext == "gltf" || ext == "glb")
+        {
+            return GltfOsg::Loader::load(Files::pathToUnicodeString(vfs->getAbsoluteFileName(
+                                             Files::pathFromUnicodeString(normalizedFilename.value()))),
+                imageManager, materialMgr);
         }
         else
             return loadNonNif(normalizedFilename, *vfs->get(normalizedFilename), imageManager);
