@@ -35,7 +35,7 @@ end
 
 function chooseAttackAnimation()
     local attackAnimation = baseInterface.chooseAttackAnimation()
-    if not self.object.type.record(self).isBipedal and not animation.hasGroup(self, attackAnimation) then
+    if not self.object.type.record(self).isBiped and not animation.hasGroup(self, attackAnimation) then
         return chooseRandomAttackAnimation(self)
     end
     return attackAnimation

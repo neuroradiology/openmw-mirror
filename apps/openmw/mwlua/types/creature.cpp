@@ -53,14 +53,6 @@ namespace MWLua
         record["magicSkill"] = sol::readonly_property([](const ESM::Creature& rec) -> int { return rec.mData.mMagic; });
         record["stealthSkill"]
             = sol::readonly_property([](const ESM::Creature& rec) -> int { return rec.mData.mStealth; });
-        record["isBipedal"] = sol::readonly_property(
-            [](const ESM::Creature& rec) -> bool { return rec.mFlags & ESM::Creature::Bipedal; });
-        record["flies"] = sol::readonly_property(
-            [](const ESM::Creature& rec) -> bool { return rec.mFlags & ESM::Creature::Flies; });
-        record["swims"] = sol::readonly_property(
-            [](const ESM::Creature& rec) -> bool { return rec.mFlags & ESM::Creature::Swims; });
-        record["walks"] = sol::readonly_property(
-            [](const ESM::Creature& rec) -> bool { return rec.mFlags & ESM::Creature::Walks; });
         record["attack"] = sol::readonly_property([lua = lua.lua_state()](const ESM::Creature& rec) -> sol::table {
             sol::table res(lua, sol::create);
             int index = 1;
