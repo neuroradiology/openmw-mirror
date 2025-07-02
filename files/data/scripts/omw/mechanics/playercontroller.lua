@@ -37,7 +37,7 @@ local function updateFacedObject()
         local cameraDistance = camera.getThirdPersonDistance()
         activationDistance = activationDistance + cameraDistance
         local targetPoint = origin + worldVector * activationDistance
-        facedObject = nearby.castRenderingRay(origin, targetPoint, {ignorePlayer = true})
+        facedObject = nearby.castRenderingRay(origin, targetPoint, {ignore = self})
         
         if facedObject and facedObject.hit then
             local hitVector = facedObject.hitPos - origin

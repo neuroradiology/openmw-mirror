@@ -149,17 +149,13 @@ namespace MWLua
             }
 
             std::vector<MWWorld::Ptr> ignore;
-            bool ignorePlayer = false;
-            bool ignoreActors = false;
             if (options.has_value())
             {
                 ignore = parseIgnoreList(*options);
-                ignorePlayer = options->get_or("ignorePlayer", false);
-                ignoreActors = options->get_or("ignoreActors", false);
             }
 
             MWPhysics::RayCastingResult res;
-            MWBase::Environment::get().getWorld()->castRenderingRay(res, from, to, ignorePlayer, ignoreActors, ignore);
+            MWBase::Environment::get().getWorld()->castRenderingRay(res, from, to, false, false, ignore);
             return res;
         };
         api["asyncCastRenderingRay"] = [context](const sol::table& callback, const osg::Vec3f& from,
