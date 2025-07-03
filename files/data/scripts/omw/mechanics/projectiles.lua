@@ -1,5 +1,6 @@
 local types = require('openmw.types')
 local Actor = types.Actor
+local NPC = types.NPC
 local I = require('openmw.interfaces')
 local util = require('openmw.util')
 local world = require('openmw.world')
@@ -7,17 +8,35 @@ local core = require('openmw.core')
 
 local projectiles = {}
 
+local function getCollisionHeightAdjustedForRenderingScale(actor)
+    local halfExtentsZ = actor:getCollisionBoundingBox().halfSize.z
+    if NPC.objectIsInstance(actor) then
+        -- collision shapes of NPC actors are not scaled by race/gender height.
+        -- but in this case we want to scale it
+        local npc = NPC.record(actor)
+        local race = NPC.races.record(npc.race)
+        local height = race.height
+        if npc.isMale then
+            print('Height['..tostring(actor)..'].m: '..tostring(height.male))
+            halfExtentsZ = halfExtentsZ * height.male
+        else
+            print('Height['..tostring(actor)..'].f: '..tostring(height.female))
+            halfExtentsZ = halfExtentsZ * height.female
+        end
+    end
+    return halfExtentsZ * 2
+end
+
 local function calculateOriginAndOrientation(actor, target)
     local origin = actor.position
     if Actor.objectIsInstance(actor) then
-        local halfExtentsZ = actor:getRenderingHalfExtents().z
-        origin = origin + util.vector3(0, 0, halfExtentsZ * 2 * util.constants.TorsoHeight)
+        origin = origin + util.vector3(0, 0, getCollisionHeightAdjustedForRenderingScale(actor) * util.constants.TorsoHeight)
     end
 
     local orientation = util.vector3(0,1,0)
     if target then
         local targetPos = target.position
-        targetPos = targetPos + util.vector3(0, 0, target:getHalfExtents().z)
+        targetPos = targetPos + util.vector3(0, 0, target:getCollisionBoundingBox().halfSize.z)
         orientation = util.transform.makeRotate(util.vector3(0, 1, 0), targetPos - origin)
     elseif Actor.objectIsInstance(actor) then
         orientation = actor.rotation

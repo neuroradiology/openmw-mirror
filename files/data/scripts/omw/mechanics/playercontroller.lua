@@ -52,8 +52,6 @@ local function getFacedObject()
     updateFacedObject()
     if(facedObject.hit) then
         return facedObject.hitObject, facedObject.hitPos
-    else
-        return nil
     end
 end
 

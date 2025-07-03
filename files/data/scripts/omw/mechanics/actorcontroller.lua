@@ -54,13 +54,18 @@ local function getTouchTarget()
     end
     local maxActivationDistance = core.getGMST('iMaxActivateDist')
 
-    -- Try the regular melee target first
     local target = nil
     local hitPosition = nil
     local distance = nil
-    target, hitPosition = I.ActorController.getFacedObject()
-    distance = I.ActorController.getDistanceToFacedObject()
+
+    if isPlayer then
+        -- Player should try faced object first
+        target, hitPosition = I.ActorController.getFacedObject()
+        distance = I.ActorController.getDistanceToFacedObject()
+    end
+
     if not target or distance > maxActivationDistance then
+        -- Try regular melee target
         target, hitPosition = I.ActorController.getMeleeTarget()
         distance = (hitPosition - origin):length()
         -- Melee target should not be used to target non-actors
@@ -71,16 +76,17 @@ local function getTouchTarget()
     end
 
     if target and distance <= maxActivationDistance then
+        -- -- Note: This comment is copied from the original engine code
         -- Touch explosion placement doesn't depend on where the target was "touched".
-        -- In Morrowind, it's at 0.7 of the actor's AABB height for actors
+        -- In Morrowind, it's at 0.7 of the actor's AABB (collision bounding box) height for actors
         -- or at 0.7 of the player's height for non-actors if the player is the caster
         -- This is probably meant to prevent the explosion from being too far above on large objects
         -- but it often puts the explosions way above small objects, so we'll deviate here
         -- and use the object's bounds when reasonable (it's $CURRENT_YEAR, we can afford that)
         -- Note collision object origin is intentionally not used
-        local targetHeight = target:getHalfExtents().z * 2
+        local targetHeight = target:getCollisionBoundingBox().halfSize.z * 2
         if isPlayer and not Actor.objectIsInstance(target) then
-            targetHeight = math.min(targetHeight, self:getHalfExtents().z * 2)
+            targetHeight = math.min(targetHeight, self:getCollisionBoundingBox().halfSize.z * 2)
         end
         return target, util.vector3(target.position.x, target.position.y, target.position.z + targetHeight * 0.7)
     end

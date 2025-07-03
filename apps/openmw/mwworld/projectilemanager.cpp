@@ -335,7 +335,7 @@ namespace MWWorld
             if (sound)
                 state.mSounds.push_back(sound);
         }
-        state.mPhysicsId = mPhysics->addProjectile(caster, pos, model, true);
+        state.mPhysicsId = mPhysics->addProjectile(caster, pos, model, std::nullopt);
         state.mToDelete = false;
         mMagicBolts.push_back(state);
     }
@@ -360,7 +360,7 @@ namespace MWWorld
         VFS::Path::Normalized model = getModelPath(state.mProjectileId);
         createModel(state, model, pos, orient, nullptr, std::nullopt, glow);
 
-        state.mPhysicsId = mPhysics->addProjectile(actor, pos, model, false);
+        state.mPhysicsId = mPhysics->addProjectile(actor, pos, model, 1.f);
         state.mToDelete = false;
         mProjectiles.push_back(state);
     }
@@ -849,7 +849,7 @@ namespace MWWorld
                 VFS::Path::Normalized model = getModelPath(state.mProjectileId);
                 createModel(state, model, osg::Vec3f(esm.mPosition), osg::Quat(esm.mOrientation), nullptr, std::nullopt,
                     std::nullopt);
-                state.mPhysicsId = mPhysics->addProjectile(state.getCaster(), osg::Vec3f(esm.mPosition), model, false);
+                state.mPhysicsId = mPhysics->addProjectile(state.getCaster(), osg::Vec3f(esm.mPosition), model, 1.f);
             }
             catch (const std::exception& e)
             {
@@ -906,7 +906,7 @@ namespace MWWorld
                 return true;
             }
 
-            state.mPhysicsId = mPhysics->addProjectile(state.getCaster(), osg::Vec3f(esm.mPosition), model, true);
+            state.mPhysicsId = mPhysics->addProjectile(state.getCaster(), osg::Vec3f(esm.mPosition), model, std::nullopt);
 
             MWBase::SoundManager* sndMgr = MWBase::Environment::get().getSoundManager();
             for (const auto& soundid : state.mSoundIds)
@@ -946,7 +946,6 @@ namespace MWWorld
             if (state.mRotateSpeed && state.mRotateAxis)
                 rotate = new RotateCallback(state.mRotateAxis.value(), state.mRotateSpeed.value());
 
-            std::string model;
             try
             {
                 createModel(state, state.mModel, osg::Vec3f(esm.mPosition), osg::Quat(esm.mOrientation), rotate,

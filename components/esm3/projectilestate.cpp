@@ -128,6 +128,6 @@ namespace ESM
         readOptv("GLOW", mGlowColor);
         auto txtr = esm.getHNOString("TXTR");
         if (txtr.length() > 0)
-            mTexture = txtr;
+            mTexture = std::move(txtr);
     }
 }

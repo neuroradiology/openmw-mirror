@@ -3648,6 +3648,11 @@ namespace MWWorld
             return mPhysics->getHalfExtents(object);
     }
 
+    osg::Vec3f World::getCollisionObjectPosition(const Ptr &ptr) const
+    {
+        return mPhysics->getCollisionObjectPosition(ptr);
+    }
+
     std::filesystem::path World::exportSceneGraph(const Ptr& ptr)
     {
         auto file = mUserDataPath / "openmw.osgt";
