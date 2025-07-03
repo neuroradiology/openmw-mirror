@@ -30,9 +30,6 @@ namespace MWMechanics
 
         void explodeSpell(const ESM::EffectList& effects, const MWWorld::Ptr& ignore, ESM::RangeType rangeType) const;
 
-        /// Launch a bolt with the given effects.
-        void launchMagicBolt() const;
-
     public:
         ESM::RefId mId; // ID of spell, potion, item etc
         std::string mSourceName; // Display name for spell, potion, etc

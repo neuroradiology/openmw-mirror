@@ -3075,12 +3075,6 @@ namespace MWWorld
         mProjectileManager->launchProjectile(actor, projectile, worldPos, orient, bow, speed, attackStrength);
     }
 
-    void World::launchMagicBolt(
-        const ESM::RefId& spellId, const MWWorld::Ptr& caster, const osg::Vec3f& fallbackDirection, ESM::RefNum item)
-    {
-        mProjectileManager->launchMagicBolt(spellId, caster, fallbackDirection, item);
-    }
-
     void World::launchLuaProjectile(const MWWorld::LuaProjectileSpecification& spec)
     {
         mProjectileManager->launchLuaProjectile(spec);

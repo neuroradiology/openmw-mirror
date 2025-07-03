@@ -124,22 +124,6 @@ namespace MWMechanics
         }
     }
 
-    void CastSpell::launchMagicBolt() const
-    {
-        osg::Vec3f fallbackDirection(0, 1, 0);
-        osg::Vec3f offset(0, 0, 0);
-        if (!mTarget.isEmpty() && mTarget.getClass().isActor())
-            offset.z() = MWBase::Environment::get().getWorld()->getHalfExtents(mTarget).z();
-
-        // Fall back to a "caster to target" direction if we have no other means of determining it
-        // (e.g. when cast by a non-actor)
-        if (!mTarget.isEmpty())
-            fallbackDirection = (mTarget.getRefData().getPosition().asVec3() + offset)
-                - (mCaster.getRefData().getPosition().asVec3());
-
-        MWBase::Environment::get().getWorld()->launchMagicBolt(mId, mCaster, fallbackDirection, mItem);
-    }
-
     void CastSpell::inflict(
         const MWWorld::Ptr& target, const ESM::EffectList& effects, ESM::RangeType range, bool exploded) const
     {
@@ -363,8 +347,6 @@ namespace MWMechanics
         if (isProjectile || !mTarget.isEmpty())
             inflict(mTarget, enchantment->mEffects, ESM::RT_Touch);
 
-        if (launchProjectile)
-            launchMagicBolt();
         else if (isProjectile || !mTarget.isEmpty())
             inflict(mTarget, enchantment->mEffects, ESM::RT_Target);
 
@@ -441,8 +423,6 @@ namespace MWMechanics
 
         if (!mTarget.isEmpty())
             inflict(mTarget, spell->mEffects, ESM::RT_Touch);
-
-        launchMagicBolt();
 
         return true;
     }

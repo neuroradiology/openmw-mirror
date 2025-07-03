@@ -76,12 +76,6 @@ namespace MWWorld
         ProjectileManager(osg::Group* parent, Resource::ResourceSystem* resourceSystem,
             MWRender::RenderingManager* rendering, MWPhysics::PhysicsSystem* physics);
 
-        /// If caster is an actor, the actor's facing orientation is used. Otherwise fallbackDirection is used.
-        void launchMagicBolt(const ESM::RefId& spellId, const MWWorld::Ptr& caster, const osg::Vec3f& fallbackDirection,
-            ESM::RefNum item);
-        void launchMagicBolt(const ESM::RefId& spellId, const MWWorld::Ptr& caster, const osg::Vec3f& pos,
-            osg::Quat orient, ESM::RefNum item);
-
         void launchProjectile(const MWWorld::Ptr& actor, const MWWorld::ConstPtr& projectile, const osg::Vec3f& pos,
             const osg::Quat& orient, const MWWorld::Ptr& bow, float speed, float attackStrength);
 
@@ -174,7 +168,6 @@ namespace MWWorld
             std::optional<std::string> mTexture;
         };
 
-        std::vector<MagicBoltState> mMagicBolts;
         std::vector<ProjectileState> mProjectiles;
         std::vector<LuaProjectileState> mLuaProjectiles;
 
@@ -184,7 +177,6 @@ namespace MWWorld
         void periodicCleanup(float dt);
 
         void moveProjectiles(float dt);
-        void moveMagicBolts(float dt);
         void moveLuaProjectiles(float dt);
 
         void createModel(State& state, VFS::Path::NormalizedView model, const osg::Vec3f& pos, const osg::Quat& orient,
