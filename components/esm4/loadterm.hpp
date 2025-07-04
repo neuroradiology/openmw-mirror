@@ -55,8 +55,10 @@ namespace ESM4
         std::string mEditorId;
         std::string mFullName;
         std::string mText;
+        std::string mDisplayText;
 
         std::string mModel;
+        std::string mShowImage;
 
         ESM::FormId mScriptId;
         ESM::FormId mPasswordNote;

@@ -68,7 +68,7 @@ void ESM4::Terminal::load(ESM4::Reader& reader)
             case ESM4::SUB_ITXT: // Menu Item
             {
                 ESM4::TerminalItem item;
-                reader.getString(item.mItemText);
+                reader.getLocalizedString(item.mItemText);
                 mItems.push_back(item);
                 break;
             }
@@ -76,7 +76,7 @@ void ESM4::Terminal::load(ESM4::Reader& reader)
                 reader.getFormId(mItems.back().mSubMenu);
                 break;
             case ESM4::SUB_RNAM: // Result Text
-                reader.getString(mItems.back().mResultText);
+                reader.getLocalizedString(mItems.back().mResultText);
                 break;
             case ESM4::SUB_INAM:
                 reader.getFormId(mItems.back().mDisplayNote);
@@ -115,7 +115,11 @@ void ESM4::Terminal::load(ESM4::Reader& reader)
             case ESM4::SUB_PRPS: // FO4
             case ESM4::SUB_PTRN: // FO4
             case ESM4::SUB_UNAM: // FO4
+                reader.getLocalizedString(mDisplayText);
+                break;
             case ESM4::SUB_VNAM: // FO4
+                reader.getLocalizedString(mShowImage);
+                break;
             case ESM4::SUB_WBDT: // FO4
             case ESM4::SUB_WNAM: // FO4
             case ESM4::SUB_XMRK: // FO4
