@@ -6,6 +6,8 @@
 #include <components/esm4/loadtree.hpp>
 #include <components/misc/strings/algorithm.hpp>
 
+#include "../mwbase/environment.hpp"
+
 #include "../mwgui/tooltips.hpp"
 
 #include "../mwworld/cellstore.hpp"
@@ -94,14 +96,14 @@ namespace MWClass
 
         std::string_view getName(const MWWorld::ConstPtr& ptr) const override { return {}; }
 
-        std::string getModel(const MWWorld::ConstPtr& ptr) const override
+        std::string_view getModel(const MWWorld::ConstPtr& ptr) const override
         {
-            std::string model = getClassModel<Record>(ptr);
+            std::string_view model = getClassModel<Record>(ptr);
 
             // Hide meshes meshes/marker/* and *LOD.nif in ESM4 cells. It is a temporarty hack.
             // Needed because otherwise LOD meshes are rendered on top of normal meshes.
             // TODO: Figure out a better way find markers and LOD meshes; show LOD only outside of active grid.
-            if (model.empty() || Misc::StringUtils::ciStartsWith(model, "meshes\\marker")
+            if (model.empty() || Misc::StringUtils::ciStartsWith(model, "marker")
                 || Misc::StringUtils::ciEndsWith(model, "lod.nif"))
                 return {};
 
@@ -138,17 +140,17 @@ namespace MWClass
         {
         }
 
-        bool hasToolTip(const MWWorld::ConstPtr& ptr) const override { return true; }
-
-        MWGui::ToolTipInfo getToolTipInfo(const MWWorld::ConstPtr& ptr, int count) const override
-        {
-            return ESM4Impl::getToolTipInfo(ptr.get<Record>()->mBase->mFullName, count);
-        }
-
         std::string_view getName(const MWWorld::ConstPtr& ptr) const override
         {
             return ptr.get<Record>()->mBase->mFullName;
         }
+
+        MWGui::ToolTipInfo getToolTipInfo(const MWWorld::ConstPtr& ptr, int count) const override
+        {
+            return ESM4Impl::getToolTipInfo(getName(ptr), count);
+        }
+
+        bool hasToolTip(const MWWorld::ConstPtr& ptr) const override { return !getName(ptr).empty(); }
     };
 }
 

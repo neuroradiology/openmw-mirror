@@ -4,12 +4,18 @@
 #define OPENMW_COMPONENTS_NIF_NIFFILE_HPP
 
 #include <atomic>
-#include <filesystem>
+#include <cstdint>
 #include <vector>
 
 #include <components/files/istreamptr.hpp>
+#include <components/vfs/pathutil.hpp>
 
 #include "record.hpp"
+
+namespace ToUTF8
+{
+    class StatelessUtf8Encoder;
+}
 
 namespace Nif
 {
@@ -40,7 +46,7 @@ namespace Nif
         std::uint32_t mBethVersion = 0;
 
         /// File name, used for error messages and opening the file
-        std::filesystem::path mPath;
+        VFS::Path::Normalized mPath;
         std::string mHash;
 
         /// Record list
@@ -51,7 +57,7 @@ namespace Nif
 
         bool mUseSkinning = false;
 
-        explicit NIFFile(const std::filesystem::path& path)
+        explicit NIFFile(VFS::Path::NormalizedView path)
             : mPath(path)
         {
         }
@@ -72,7 +78,7 @@ namespace Nif
         std::size_t numRoots() const { return mFile->mRoots.size(); }
 
         /// Get the name of the file
-        const std::filesystem::path& getFilename() const { return mFile->mPath; }
+        const std::string& getFilename() const { return mFile->mPath; }
 
         const std::string& getHash() const { return mFile->mHash; }
 
@@ -99,7 +105,7 @@ namespace Nif
         std::uint32_t& mBethVersion;
 
         /// File name, used for error messages and opening the file
-        std::filesystem::path& mFilename;
+        std::string_view mFilename;
         std::string& mHash;
 
         /// Record list
@@ -112,6 +118,7 @@ namespace Nif
         std::vector<std::string> mStrings;
 
         bool& mUseSkinning;
+        const ToUTF8::StatelessUtf8Encoder* mEncoder;
 
         static std::atomic_bool sLoadUnsupportedFiles;
         static std::atomic_bool sWriteNifDebugLog;
@@ -122,7 +129,7 @@ namespace Nif
 
     public:
         /// Open a NIF stream. The name is used for error messages.
-        explicit Reader(NIFFile& file);
+        explicit Reader(NIFFile& file, const ToUTF8::StatelessUtf8Encoder* encoder);
 
         /// Parse the file
         void parse(Files::IStreamPtr&& stream);
@@ -138,7 +145,7 @@ namespace Nif
         void setUseSkinning(bool skinning);
 
         /// Get the name of the file
-        std::filesystem::path getFilename() const { return mFilename; }
+        std::string_view getFilename() const { return mFilename; }
 
         /// Get the version of the NIF format used
         std::uint32_t getVersion() const { return mVersion; }

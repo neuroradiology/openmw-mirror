@@ -27,8 +27,8 @@ namespace MWRender
         clear();
     }
 
-    void EffectManager::addEffect(const std::string& model, std::string_view textureOverride,
-        const osg::Vec3f& worldPosition, float scale, bool isMagicVFX)
+    void EffectManager::addEffect(VFS::Path::NormalizedView model, std::string_view textureOverride,
+        const osg::Vec3f& worldPosition, float scale, bool isMagicVFX, bool useAmbientLight)
     {
         osg::ref_ptr<osg::Node> node = mResourceSystem->getSceneManager()->getInstance(model);
 
@@ -52,11 +52,20 @@ namespace MWRender
         node->accept(assignVisitor);
 
         if (isMagicVFX)
-            overrideFirstRootTexture(textureOverride, mResourceSystem, node);
+            overrideFirstRootTexture(textureOverride, mResourceSystem, *node);
         else
-            overrideTexture(textureOverride, mResourceSystem, node);
+            overrideTexture(textureOverride, mResourceSystem, *node);
 
         mParentNode->addChild(trans);
+
+        if (useAmbientLight)
+        {
+            // Morrowind has a white ambient light attached to the root VFX node of the scenegraph
+            node->getOrCreateStateSet()->setAttributeAndModes(
+                getVFXLightModelInstance(), osg::StateAttribute::ON | osg::StateAttribute::OVERRIDE);
+        }
+
+        mResourceSystem->getSceneManager()->setUpNormalsRTForStateSet(node->getOrCreateStateSet(), false);
 
         mEffects.push_back(std::move(effect));
     }

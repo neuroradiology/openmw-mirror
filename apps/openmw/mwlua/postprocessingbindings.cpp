@@ -1,10 +1,22 @@
 #include "postprocessingbindings.hpp"
 
+#include "MyGUI_LanguageManager.h"
+
+#include <components/lua/util.hpp>
+
 #include "../mwbase/environment.hpp"
 #include "../mwbase/world.hpp"
 #include "../mwrender/postprocessor.hpp"
 
 #include "luamanagerimp.hpp"
+
+namespace
+{
+    std::string getLocalizedMyGUIString(std::string_view unlocalized)
+    {
+        return MyGUI::LanguageManager::getInstance().replaceTags(std::string(unlocalized)).asUTF8();
+    }
+}
 
 namespace MWLua
 {
@@ -35,7 +47,7 @@ namespace MWLua
             if (!mShader)
                 return "Shader(nil)";
 
-            return Misc::StringUtils::format("Shader(%s, %s)", mShader->getName(), mShader->getFileName());
+            return Misc::StringUtils::format("Shader(%s, %s)", mShader->getName(), mShader->getFileName().value());
         }
 
         enum
@@ -78,14 +90,14 @@ namespace MWLua
 
             for (size_t i = 0; i < *targetSize; ++i)
             {
-                sol::object obj = table[i + 1];
+                sol::object obj = table[LuaUtil::toLuaIndex(i)];
                 if (!obj.is<T>())
                     throw std::runtime_error("Invalid type for uniform array");
                 values.push_back(obj.as<T>());
             }
 
             context.mLuaManager->addAction(
-                [=] {
+                [shader, name, values = std::move(values)] {
                     MWBase::Environment::get().getWorld()->getPostProcessor()->setUniform(shader.mShader, name, values);
                 },
                 "SetUniformShaderAction");
@@ -94,9 +106,10 @@ namespace MWLua
 
     sol::table initPostprocessingPackage(const Context& context)
     {
-        sol::table api(context.mLua->sol(), sol::create);
+        sol::state_view lua = context.sol();
+        sol::table api(lua, sol::create);
 
-        sol::usertype<Shader> shader = context.mLua->sol().new_usertype<Shader>("Shader");
+        sol::usertype<Shader> shader = lua.new_usertype<Shader>("Shader");
         shader[sol::meta_function::to_string] = [](const Shader& shader) { return shader.toString(); };
 
         shader["enable"] = [context](Shader& shader, sol::optional<int> optPos) {
@@ -136,6 +149,15 @@ namespace MWLua
             return MWBase::Environment::get().getWorld()->getPostProcessor()->isTechniqueEnabled(shader.mShader);
         };
 
+        shader["name"] = sol::readonly_property(
+            [](const Shader& shader) { return getLocalizedMyGUIString(shader.mShader->getName()); });
+        shader["author"] = sol::readonly_property(
+            [](const Shader& shader) { return getLocalizedMyGUIString(shader.mShader->getAuthor()); });
+        shader["description"] = sol::readonly_property(
+            [](const Shader& shader) { return getLocalizedMyGUIString(shader.mShader->getDescription()); });
+        shader["version"] = sol::readonly_property(
+            [](const Shader& shader) { return getLocalizedMyGUIString(shader.mShader->getVersion()); });
+
         shader["setBool"] = getSetter<bool>(context);
         shader["setFloat"] = getSetter<float>(context);
         shader["setInt"] = getSetter<int>(context);
@@ -155,10 +177,21 @@ namespace MWLua
             if (!shader.mShader || !shader.mShader->isValid())
                 throw std::runtime_error(Misc::StringUtils::format("Failed loading shader '%s'", name));
 
-            if (!shader.mShader->getDynamic())
-                throw std::runtime_error(Misc::StringUtils::format("Shader '%s' is not marked as dynamic", name));
-
             return shader;
+        };
+
+        api["getChain"] = [context]() {
+            sol::table chain(context.sol(), sol::create);
+
+            for (const auto& shader : MWBase::Environment::get().getWorld()->getPostProcessor()->getChain())
+            {
+                // Don't expose internal shaders to the API, they should be invisible to the user
+                if (shader->getInternal())
+                    continue;
+                chain.add(Shader(shader));
+            }
+
+            return chain;
         };
 
         return LuaUtil::makeReadOnly(api);

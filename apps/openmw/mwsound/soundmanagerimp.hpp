@@ -9,12 +9,13 @@
 
 #include <components/fallback/fallback.hpp>
 #include <components/misc/objectpool.hpp>
+#include <components/misc/strings/algorithm.hpp>
 #include <components/settings/settings.hpp>
 
 #include "../mwbase/soundmanager.hpp"
 
 #include "regionsoundselector.hpp"
-#include "sound_buffer.hpp"
+#include "soundbuffer.hpp"
 #include "type.hpp"
 #include "watersoundupdater.hpp"
 
@@ -36,8 +37,8 @@ namespace MWWorld
 
 namespace MWSound
 {
-    class Sound_Output;
-    struct Sound_Decoder;
+    class SoundOutput;
+    struct SoundDecoder;
     class SoundBase;
     class Sound;
     class Stream;
@@ -49,12 +50,7 @@ namespace MWSound
     {
         const VFS::Manager* mVFS;
 
-        std::unique_ptr<Sound_Output> mOutput;
-
-        // Caches available music tracks by <playlist name, (sound files) >
-        std::unordered_map<std::string, std::vector<std::string>> mMusicFiles;
-        std::unordered_map<std::string, std::vector<int>> mMusicToPlay; // A list with music files not yet played
-        std::string mLastPlayedMusic; // The music file that was last played
+        std::unique_ptr<SoundOutput> mOutput;
 
         WaterSoundUpdater mWaterSoundUpdater;
 
@@ -64,7 +60,7 @@ namespace MWSound
 
         Misc::ObjectPool<Stream> mStreams;
 
-        typedef std::pair<SoundPtr, Sound_Buffer*> SoundBufferRefPair;
+        typedef std::pair<SoundPtr, SoundBuffer*> SoundBufferRefPair;
         typedef std::vector<SoundBufferRefPair> SoundBufferRefPairList;
 
         struct ActiveSound
@@ -90,7 +86,7 @@ namespace MWSound
         TrackList mActiveTracks;
 
         StreamPtr mMusic;
-        std::string mCurrentPlaylist;
+        MusicType mMusicType;
 
         bool mListenerUnderwater;
         osg::Vec3f mListenerPos;
@@ -102,7 +98,7 @@ namespace MWSound
         Sound* mUnderwaterSound;
         Sound* mNearWaterSound;
 
-        std::string mNextMusic;
+        VFS::Path::Normalized mNextMusic;
         bool mPlaybackPaused;
 
         RegionSoundSelector mRegionSoundSelector;
@@ -113,27 +109,26 @@ namespace MWSound
 
         Sound* mCurrentRegionSound;
 
-        Sound_Buffer* insertSound(const std::string& soundId, const ESM::Sound* sound);
+        SoundBuffer* insertSound(const std::string& soundId, const ESM::Sound* sound);
 
         // returns a decoder to start streaming, or nullptr if the sound was not found
-        DecoderPtr loadVoice(const std::string& voicefile);
+        DecoderPtr loadVoice(VFS::Path::NormalizedView voicefile);
 
         SoundPtr getSoundRef();
         StreamPtr getStreamRef();
 
         StreamPtr playVoice(DecoderPtr decoder, const osg::Vec3f& pos, bool playlocal);
 
-        void streamMusicFull(const std::string& filename);
-        void advanceMusic(const std::string& filename, float fadeOut = 1.f);
-        void startRandomTitle();
+        void streamMusicFull(VFS::Path::NormalizedView filename);
+        void advanceMusic(VFS::Path::NormalizedView filename, float fadeOut = 1.f);
 
         void cull3DSound(SoundBase* sound);
 
         bool remove3DSoundAtDistance(PlayMode mode, const MWWorld::ConstPtr& ptr) const;
 
-        Sound* playSound(Sound_Buffer* sfx, float volume, float pitch, Type type = Type::Sfx,
+        Sound* playSound(SoundBuffer* sfx, float volume, float pitch, Type type = Type::Sfx,
             PlayMode mode = PlayMode::Normal, float offset = 0);
-        Sound* playSound3D(const MWWorld::ConstPtr& ptr, Sound_Buffer* sfx, float volume, float pitch, Type type,
+        Sound* playSound3D(const MWWorld::ConstPtr& ptr, SoundBuffer* sfx, float volume, float pitch, Type type,
             PlayMode mode, float offset);
 
         void updateSounds(float duration);
@@ -149,7 +144,7 @@ namespace MWSound
             PlaySound,
         };
 
-        std::pair<WaterSoundAction, Sound_Buffer*> getWaterSoundAction(
+        std::pair<WaterSoundAction, SoundBuffer*> getWaterSoundAction(
             const WaterSoundUpdate& update, const MWWorld::Cell* cell) const;
 
         SoundManager(const SoundManager& rhs);
@@ -157,9 +152,9 @@ namespace MWSound
 
     protected:
         DecoderPtr getDecoder();
-        friend class OpenAL_Output;
+        friend class OpenALOutput;
 
-        void stopSound(Sound_Buffer* sfx, const MWWorld::ConstPtr& ptr);
+        void stopSound(SoundBuffer* sfx, const MWWorld::ConstPtr& ptr);
         ///< Stop the given object from playing given sound buffer.
 
     public:
@@ -174,7 +169,9 @@ namespace MWSound
         void stopMusic() override;
         ///< Stops music if it's playing
 
-        void streamMusic(const std::string& filename, MWSound::MusicType type, float fade = 1.f) override;
+        MWSound::MusicType getMusicType() const override { return mMusicType; }
+
+        void streamMusic(VFS::Path::NormalizedView filename, MWSound::MusicType type, float fade = 1.f) override;
         ///< Play a soundifle
         /// \param filename name of a sound file in the data directory.
         /// \param type music type.
@@ -183,16 +180,11 @@ namespace MWSound
         bool isMusicPlaying() override;
         ///< Returns true if music is playing
 
-        void playPlaylist(const std::string& playlist) override;
-        ///< Start playing music from the selected folder
-        /// \param name of the folder that contains the playlist
-        /// Title music playlist is predefined
-
-        void say(const MWWorld::ConstPtr& reference, const std::string& filename) override;
+        void say(const MWWorld::ConstPtr& reference, VFS::Path::NormalizedView filename) override;
         ///< Make an actor say some text.
         /// \param filename name of a sound file in the VFS
 
-        void say(const std::string& filename) override;
+        void say(VFS::Path::NormalizedView filename) override;
         ///< Say some text, without an actor ref
         /// \param filename name of a sound file in the VFS
 

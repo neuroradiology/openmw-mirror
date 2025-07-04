@@ -24,7 +24,7 @@
 namespace Nif
 {
 
-    Reader::Reader(NIFFile& file)
+    Reader::Reader(NIFFile& file, const ToUTF8::StatelessUtf8Encoder* encoder)
         : mVersion(file.mVersion)
         , mUserVersion(file.mUserVersion)
         , mBethVersion(file.mBethVersion)
@@ -33,6 +33,7 @@ namespace Nif
         , mRecords(file.mRecords)
         , mRoots(file.mRoots)
         , mUseSkinning(file.mUseSkinning)
+        , mEncoder(encoder)
     {
     }
 
@@ -70,6 +71,8 @@ namespace Nif
             { "BSBlastNode", &construct<BSRangeNode, RC_NiNode> },
             { "BSDamageStage", &construct<BSRangeNode, RC_NiNode> },
             { "BSDebrisNode", &construct<BSRangeNode, RC_NiNode> },
+            { "BSDistantObjectInstancedNode",
+                &construct<BSDistantObjectInstancedNode, RC_BSDistantObjectInstancedNode> },
             { "BSFadeNode", &construct<NiNode, RC_NiNode> },
             { "BSLeafAnimNode", &construct<NiNode, RC_NiNode> },
             { "BSMasterParticleSystem", &construct<BSMasterParticleSystem, RC_NiNode> },
@@ -109,8 +112,7 @@ namespace Nif
             { "NiGeomMorpherController", &construct<NiGeomMorpherController, RC_NiGeomMorpherController> },
             { "NiKeyframeController", &construct<NiKeyframeController, RC_NiKeyframeController> },
             { "NiLookAtController", &construct<NiLookAtController, RC_NiLookAtController> },
-            // FIXME: NiLightColorController should have its own struct
-            { "NiLightColorController", &construct<NiMaterialColorController, RC_NiLightColorController> },
+            { "NiLightColorController", &construct<NiLightColorController, RC_NiLightColorController> },
             { "NiMaterialColorController", &construct<NiMaterialColorController, RC_NiMaterialColorController> },
             { "NiPathController", &construct<NiPathController, RC_NiPathController> },
             { "NiRollController", &construct<NiRollController, RC_NiRollController> },
@@ -156,11 +158,21 @@ namespace Nif
                 &construct<BSEffectShaderPropertyColorController, RC_BSLightingShaderPropertyColorController> },
             { "BSLightingShaderPropertyFloatController",
                 &construct<BSEffectShaderPropertyFloatController, RC_BSLightingShaderPropertyFloatController> },
+            { "BSLightingShaderPropertyUShortController",
+                &construct<BSEffectShaderPropertyFloatController, RC_BSLightingShaderPropertyUShortController> },
             { "bhkBlendController", &construct<bhkBlendController, RC_bhkBlendController> },
             { "NiBSBoneLODController", &construct<NiBoneLODController, RC_NiBoneLODController> },
             { "NiLightRadiusController", &construct<NiFloatInterpController, RC_NiLightRadiusController> },
 
             // Interpolators, Gamebryo
+            { "NiBSplineCompFloatInterpolator",
+                &construct<NiBSplineCompFloatInterpolator, RC_NiBSplineCompFloatInterpolator> },
+            { "NiBSplineCompPoint3Interpolator",
+                &construct<NiBSplineCompPoint3Interpolator, RC_NiBSplineCompPoint3Interpolator> },
+            { "NiBSplineCompTransformInterpolator",
+                &construct<NiBSplineCompTransformInterpolator, RC_NiBSplineCompTransformInterpolator> },
+            { "NiBSplineTransformInterpolator",
+                &construct<NiBSplineTransformInterpolator, RC_NiBSplineTransformInterpolator> },
             { "NiBlendBoolInterpolator", &construct<NiBlendBoolInterpolator, RC_NiBlendBoolInterpolator> },
             { "NiBlendFloatInterpolator", &construct<NiBlendFloatInterpolator, RC_NiBlendFloatInterpolator> },
             { "NiBlendPoint3Interpolator", &construct<NiBlendPoint3Interpolator, RC_NiBlendPoint3Interpolator> },
@@ -174,6 +186,10 @@ namespace Nif
             { "NiPathInterpolator", &construct<NiPathInterpolator, RC_NiPathInterpolator> },
             { "NiPoint3Interpolator", &construct<NiPoint3Interpolator, RC_NiPoint3Interpolator> },
             { "NiTransformInterpolator", &construct<NiTransformInterpolator, RC_NiTransformInterpolator> },
+
+            // Interpolators, Bethesda
+            { "BSRotAccumTransfInterpolator", &construct<NiTransformInterpolator, RC_BSRotAccumTransfInterpolator> },
+            { "BSTreadTransfInterpolator", &construct<BSTreadTransfInterpolator, RC_BSTreadTransfInterpolator> },
 
             // DATA
 
@@ -192,10 +208,14 @@ namespace Nif
             // Gamebryo
             { "NiAdditionalGeometryData", &construct<NiAdditionalGeometryData, RC_NiAdditionalGeometryData> },
             { "NiBoolData", &construct<NiBoolData, RC_NiBoolData> },
+            { "NiBSplineData", &construct<NiBSplineData, RC_NiBSplineData> },
+            { "NiBSplineBasisData", &construct<NiBSplineBasisData, RC_NiBSplineBasisData> },
             { "NiDefaultAVObjectPalette", &construct<NiDefaultAVObjectPalette, RC_NiDefaultAVObjectPalette> },
             { "NiTransformData", &construct<NiKeyframeData, RC_NiKeyframeData> },
 
             // Bethesda
+            { "BSAnimNote", &construct<BSAnimNote, RC_BSAnimNote> },
+            { "BSAnimNotes", &construct<BSAnimNotes, RC_BSAnimNotes> },
             { "BSPackedAdditionalGeometryData",
                 &construct<NiAdditionalGeometryData, RC_BSPackedAdditionalGeometryData> },
             { "BSShaderTextureSet", &construct<BSShaderTextureSet, RC_BSShaderTextureSet> },
@@ -246,6 +266,8 @@ namespace Nif
             { "BSBehaviorGraphExtraData", &construct<BSBehaviorGraphExtraData, RC_BSBehaviorGraphExtraData> },
             { "BSBoneLODExtraData", &construct<BSBoneLODExtraData, RC_BSBoneLODExtraData> },
             { "BSClothExtraData", &construct<BSClothExtraData, RC_BSClothExtraData> },
+            { "BSCollisionQueryProxyExtraData",
+                &construct<BSCollisionQueryProxyExtraData, RC_BSCollisionQueryProxyExtraData> },
             { "BSConnectPoint::Children", &construct<BSConnectPoint::Children, RC_BSConnectPointChildren> },
             { "BSConnectPoint::Parents", &construct<BSConnectPoint::Parents, RC_BSConnectPointParents> },
             { "BSDecalPlacementVectorExtraData",
@@ -254,6 +276,8 @@ namespace Nif
             { "BSDistantObjectLargeRefExtraData",
                 &construct<BSDistantObjectLargeRefExtraData, RC_BSDistantObjectLargeRefExtraData> },
             { "BSEyeCenterExtraData", &construct<BSEyeCenterExtraData, RC_BSEyeCenterExtraData> },
+            { "BSPackedCombinedSharedGeomDataExtra",
+                &construct<BSPackedCombinedSharedGeomDataExtra, RC_BSPackedCombinedSharedGeomDataExtra> },
             { "BSPositionData", &construct<BSPositionData, RC_BSPositionData> },
             { "BSWArray", &construct<BSWArray, RC_BSWArray> },
             { "BSXFlags", &construct<NiIntegerExtraData, RC_BSXFlags> },
@@ -280,6 +304,7 @@ namespace Nif
             { "BSLODTriShape", &construct<BSLODTriShape, RC_BSLODTriShape> },
             { "BSMeshLODTriShape", &construct<BSMeshLODTriShape, RC_BSMeshLODTriShape> },
             { "BSSegmentedTriShape", &construct<BSSegmentedTriShape, RC_BSSegmentedTriShape> },
+            { "BSSubIndexTriShape", &construct<BSSubIndexTriShape, RC_BSSubIndexTriShape> },
 
             // PARTICLES
 
@@ -303,6 +328,7 @@ namespace Nif
 
             // Modifiers, 4.0.0.2
             { "NiGravity", &construct<NiGravity, RC_NiGravity> },
+            { "NiParticleBomb", &construct<NiParticleBomb, RC_NiParticleBomb> },
             { "NiParticleColorModifier", &construct<NiParticleColorModifier, RC_NiParticleColorModifier> },
             { "NiParticleGrowFade", &construct<NiParticleGrowFade, RC_NiParticleGrowFade> },
             { "NiParticleRotation", &construct<NiParticleRotation, RC_NiParticleRotation> },
@@ -367,6 +393,7 @@ namespace Nif
             { "NiPSysInitialRotAngleCtlr", &construct<NiPSysModifierFloatCtlr, RC_NiPSysInitialRotAngleCtlr> },
             { "NiPSysInitialRotAngleVarCtlr", &construct<NiPSysModifierFloatCtlr, RC_NiPSysInitialRotAngleVarCtlr> },
             { "NiPSysModifierActiveCtlr", &construct<NiPSysModifierBoolCtlr, RC_NiPSysModifierActiveCtlr> },
+            { "NiPSysRotDampeningCtlr", &construct<NiPSysModifierFloatCtlr, RC_NiPSysRotDampeningCtlr> },
 
             // Modifier controllers, Bethesda
             { "BSPSysMultiTargetEmitterCtlr",
@@ -452,6 +479,13 @@ namespace Nif
             { "bhkLiquidAction", &construct<bhkLiquidAction, RC_bhkLiquidAction> },
             { "bhkOrientHingedBodyAction", &construct<bhkOrientHingedBodyAction, RC_bhkOrientHingedBodyAction> },
 
+            // Ragdoll template records
+            { "bhkRagdollTemplate", &construct<bhkRagdollTemplate, RC_bhkRagdollTemplate> },
+            { "bhkRagdollTemplateData", &construct<bhkRagdollTemplateData, RC_bhkRagdollTemplateData> },
+
+            // Other records
+            { "bhkPoseArray", &construct<bhkPoseArray, RC_bhkPoseArray> },
+
             // PROPERTIES
 
             // 4.0.0.2
@@ -504,10 +538,14 @@ namespace Nif
 
     void Reader::parse(Files::IStreamPtr&& stream)
     {
+        const bool writeDebug = sWriteNifDebugLog;
+        if (writeDebug)
+            Log(Debug::Verbose) << "NIF Debug: Reading file: '" << mFilename << "'";
+
         const std::array<std::uint64_t, 2> fileHash = Files::getHash(mFilename, *stream);
         mHash.append(reinterpret_cast<const char*>(fileHash.data()), fileHash.size() * sizeof(std::uint64_t));
 
-        NIFStream nif(*this, std::move(stream));
+        NIFStream nif(*this, std::move(stream), mEncoder);
 
         // Check the header string
         std::string head = nif.getVersionString();
@@ -530,15 +568,9 @@ namespace Nif
         };
         const bool supportedVersion
             = std::find(supportedVers.begin(), supportedVers.end(), mVersion) != supportedVers.end();
-        const bool writeDebugLog = sWriteNifDebugLog;
-        if (!supportedVersion)
-        {
-            if (!sLoadUnsupportedFiles)
-                throw Nif::Exception("Unsupported NIF version: " + versionToString(mVersion), mFilename);
-            if (writeDebugLog)
-                Log(Debug::Warning) << " NIFFile Warning: Unsupported NIF version: " << versionToString(mVersion)
-                                    << ". Proceed with caution! File: " << mFilename;
-        }
+
+        if (!supportedVersion && !sLoadUnsupportedFiles)
+            throw Nif::Exception("Unsupported NIF version: " + versionToString(mVersion), mFilename);
 
         const bool hasEndianness = mVersion >= NIFStream::generateVersion(20, 0, 0, 4);
         const bool hasUserVersion = mVersion >= NIFStream::generateVersion(10, 0, 1, 8);
@@ -593,6 +625,17 @@ namespace Nif
                 if (mBethVersion >= 103)
                     nif.getExportString(); // Max file path
             }
+        }
+
+        if (writeDebug)
+        {
+            std::stringstream versionInfo;
+            versionInfo << "NIF Debug: Version: " << versionToString(mVersion);
+            if (mUserVersion)
+                versionInfo << "\nUser version: " << mUserVersion;
+            if (mBethVersion)
+                versionInfo << "\nBSStream version: " << mBethVersion;
+            Log(Debug::Verbose) << versionInfo.str();
         }
 
         if (hasRecTypeListings)
@@ -650,13 +693,12 @@ namespace Nif
 
             r = entry->second();
 
-            if (!supportedVersion && writeDebugLog)
-                Log(Debug::Verbose) << "NIF Debug: Reading record of type " << rec << ", index " << i << " ("
-                                    << mFilename << ")";
+            if (writeDebug)
+                Log(Debug::Verbose) << "NIF Debug: Reading record of type " << rec << ", index " << i;
 
             assert(r != nullptr);
             assert(r->recType != RC_MISSING);
-            r->recName = rec;
+            r->recName = std::move(rec);
             r->recIndex = i;
             r->read(&nif);
             mRecords[i] = std::move(r);

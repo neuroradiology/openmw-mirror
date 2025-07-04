@@ -38,6 +38,13 @@ namespace MWMechanics
             return *result;
         }
 
+        /// \brief returns pointer to stored object in the desired type
+        template <class Derived>
+        Derived* getPtr() const
+        {
+            return dynamic_cast<Derived*>(mStorage.get());
+        }
+
         template <class Derived>
         void copy(DerivedClassStorage& destination) const
         {
@@ -52,12 +59,7 @@ namespace MWMechanics
             mStorage = std::make_unique<Derived>(payload);
         }
 
-        /// \brief takes ownership of the passed object
-        template <class Derived>
-        void moveIn(std::unique_ptr<Derived>&& storage)
-        {
-            mStorage = std::move(storage);
-        }
+        void reset() { mStorage.reset(); }
     };
 }
 

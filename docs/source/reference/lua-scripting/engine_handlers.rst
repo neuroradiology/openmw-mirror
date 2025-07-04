@@ -5,9 +5,20 @@ Engine handlers reference
 
 Engine handler is a function defined by a script, that can be called by the engine.
 
-
-
 **Can be defined by any script**
+
+|bdg-ctx-all|
+
+.. list-table::
+  :widths: 20 80
+
+  * - onInterfaceOverride(base)
+    - | Called if the current script has an interface and overrides an interface
+      | (``base``) of another script.
+
+**Can be defined by any non-menu script**
+
+|bdg-ctx-global| |bdg-ctx-local|
 
 .. list-table::
   :widths: 20 80
@@ -29,11 +40,10 @@ Engine handler is a function defined by a script, that can be called by the engi
       | Note that ``onLoad`` means loading a script rather than loading a game.
       | If a script did not exist when a game was saved onLoad will not be
       | called, but ``onInit`` will.
-  * - onInterfaceOverride(base)
-    - | Called if the current script has an interface and overrides an interface
-      | (``base``) of another script.
 
 **Only for global scripts**
+
+|bdg-ctx-global|
 
 .. list-table::
   :widths: 20 80
@@ -56,6 +66,8 @@ Engine handler is a function defined by a script, that can be called by the engi
     - A new exterior cell not defined by a content file has been generated.
 
 **Only for local scripts**
+
+|bdg-ctx-local|
 
 .. list-table::
   :widths: 20 80
@@ -80,7 +92,9 @@ Engine handler is a function defined by a script, that can be called by the engi
       | Similarly to onActivated, the item has already been removed
       | from the actor's inventory, and the count was set to zero.
 
-**Only for local scripts attached to a player**
+**Only menu scripts and local scripts attached to a player**
+
+|bdg-ctx-menu| |bdg-ctx-player|
 
 .. list-table::
   :widths: 20 80
@@ -94,8 +108,6 @@ Engine handler is a function defined by a script, that can be called by the engi
     - | `Key <openmw_input.html##(KeyboardEvent)>`_ is pressed.
       | Usage example:
       | ``if key.symbol == 'z' and key.withShift then ...``
-  * - onQuestUpdate(questId, stage)
-    - | Called when a quest is updated.
   * - onKeyRelease(key)
     - | `Key <openmw_input.html##(KeyboardEvent)>`_ is released.
       | Usage example:
@@ -109,7 +121,8 @@ Engine handler is a function defined by a script, that can be called by the engi
       | Usage example:
       | ``if id == input.CONTROLLER_BUTTON.LeftStick then ...``
   * - onInputAction(id)
-    - | `Game control <openmw_input.html##(ACTION)>`_ is pressed.
+    - | (DEPRECATED, use `registerActionHandler <openmw_input.html##(registerActionHandler)>`_)
+      | `Game control <openmw_input.html##(ACTION)>`_ is pressed.
       | Usage example:
       | ``if id == input.ACTION.ToggleWeapon then ...``
   * - onTouchPress(touchEvent)
@@ -121,8 +134,41 @@ Engine handler is a function defined by a script, that can be called by the engi
   * - onTouchMove(touchEvent)
     - | A finger moved on a touch device.
       | `Touch event <openmw_input.html##(TouchEvent)>`_.
+  * - onMouseButtonPress(button)
+    - | A mouse button was pressed
+      | Button id
+  * - onMouseButtonRelease(button)
+    - | A mouse button was released
+      | Button id
+  * - onMouseWheel(vertical, horizontal)
+    - | Mouse wheel was scrolled
+      | vertical and horizontal mouse wheel change
   * - | onConsoleCommand(
       |     mode, command, selectedObject)
     - | User entered `command` in in-game console. Called if either
       | `mode` is not default or `command` starts with prefix `lua`.
 
+**Only for local scripts attached to a player**
+
+|bdg-ctx-player|
+
+.. list-table::
+  :widths: 20 80
+
+  * - onKeyPress(key)
+    - | `Key <openmw_input.html##(KeyboardEvent)>`_ is pressed.
+      | Usage example:
+      | ``if key.symbol == 'z' and key.withShift then ...``
+  * - onQuestUpdate(questId, stage)
+    - | Called when a quest is updated.
+
+**Only for menu scripts**
+
+|bdg-ctx-menu|
+
+.. list-table::
+  :widths: 20 80
+
+  * - onStateChanged()
+    - | Called whenever the current game changes
+      | (i. e. the result of `getState <openmw_menu.html##(menu).getState>`_ changes)

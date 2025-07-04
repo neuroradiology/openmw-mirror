@@ -128,6 +128,8 @@ namespace Settings
 
     void Manager::clear()
     {
+        sInitialized.clear();
+        StaticValues::clear();
         mDefaultSettings.clear();
         mUserSettings.clear();
         mChangedSettings.clear();
@@ -499,6 +501,16 @@ namespace Settings
     void Manager::set(std::string_view setting, std::string_view category, HrtfMode value)
     {
         setInt(setting, category, toInt(value));
+    }
+
+    void Manager::set(std::string_view setting, std::string_view category, WindowMode value)
+    {
+        setInt(setting, category, static_cast<int>(value));
+    }
+
+    void Manager::set(std::string_view setting, std::string_view category, SDLUtil::VSyncMode value)
+    {
+        setInt(setting, category, static_cast<int>(value));
     }
 
     void Manager::recordInit(std::string_view setting, std::string_view category)

@@ -8,6 +8,8 @@
 
 #include "base.hpp"
 
+class btCollisionShape;
+
 namespace Nif
 {
 
@@ -146,6 +148,11 @@ namespace Nif
 
         void read(NIFStream* nif) override;
         void post(Reader& nif) override;
+
+        virtual std::unique_ptr<btCollisionShape> getCollisionShape() const
+        {
+            throw std::runtime_error("NiGeometry::getCollisionShape() called on base class");
+        }
     };
 
     // Abstract triangle-based geometry
@@ -155,6 +162,7 @@ namespace Nif
 
     struct NiTriShape : NiTriBasedGeom
     {
+        std::unique_ptr<btCollisionShape> getCollisionShape() const override;
     };
 
     struct BSSegmentedTriShape : NiTriShape
@@ -164,6 +172,8 @@ namespace Nif
             uint8_t mFlags;
             uint32_t mStartIndex;
             uint32_t mNumTriangles;
+
+            void read(NIFStream* nif);
         };
 
         std::vector<SegmentData> mSegments;
@@ -173,17 +183,20 @@ namespace Nif
 
     struct NiTriStrips : NiTriBasedGeom
     {
+        std::unique_ptr<btCollisionShape> getCollisionShape() const override;
     };
 
     struct NiLines : NiTriBasedGeom
     {
+        std::unique_ptr<btCollisionShape> getCollisionShape() const override;
     };
 
     struct NiParticles : NiGeometry
     {
+        std::unique_ptr<btCollisionShape> getCollisionShape() const override;
     };
 
-    struct BSLODTriShape : NiTriBasedGeom
+    struct BSLODTriShape : NiTriShape
     {
         std::array<uint32_t, 3> mLOD;
         void read(NIFStream* nif) override;
@@ -396,6 +409,61 @@ namespace Nif
         void read(NIFStream* nif) override;
     };
 
+    struct BSSubIndexTriShape : BSTriShape
+    {
+        struct SubSegment
+        {
+            uint32_t mStartIndex;
+            uint32_t mNumPrimitives;
+            uint32_t mArrayIndex;
+
+            void read(NIFStream* nif);
+        };
+
+        struct Segment
+        {
+            uint32_t mStartIndex;
+            uint32_t mNumPrimitives;
+            uint32_t mParentArrayIndex;
+            std::vector<SubSegment> mSubSegments;
+
+            void read(NIFStream* nif);
+        };
+
+        struct SubSegmentDataRecord
+        {
+            uint32_t mUserSlotID;
+            uint32_t mMaterial;
+            std::vector<float> mExtraData;
+
+            void read(NIFStream* nif);
+        };
+
+        struct SubSegmentData
+        {
+            std::vector<uint32_t> mArrayIndices;
+            std::vector<SubSegmentDataRecord> mDataRecords;
+            std::string mSSFFile;
+
+            void read(NIFStream* nif);
+        };
+
+        struct Segmentation
+        {
+            uint32_t mNumPrimitives;
+            uint32_t mNumTotalSegments;
+            std::vector<Segment> mSegments;
+            SubSegmentData mSubSegmentData;
+
+            void read(NIFStream* nif);
+        };
+
+        std::vector<BSSegmentedTriShape::SegmentData> mSegments; // SSE
+        Segmentation mSegmentation; // FO4
+
+        void read(NIFStream* nif) override;
+    };
+
     struct BSValueNode : NiNode
     {
         enum Flags
@@ -422,6 +490,38 @@ namespace Nif
     {
         uint8_t mMin, mMax;
         uint8_t mCurrent;
+
+        void read(NIFStream* nif) override;
+    };
+
+    struct BSResourceID
+    {
+        uint32_t mFileHash;
+        std::array<char, 4> mExtension;
+        uint32_t mDirectoryHash;
+
+        void read(NIFStream* nif);
+    };
+
+    struct BSDistantObjectInstance
+    {
+        BSResourceID mResourceID;
+        std::vector<osg::Matrixf> mTransforms;
+
+        void read(NIFStream* nif);
+    };
+
+    struct BSShaderTextureArray
+    {
+        std::vector<std::vector<std::string>> mTextureArrays;
+
+        void read(NIFStream* nif);
+    };
+
+    struct BSDistantObjectInstancedNode : BSMultiBoundNode
+    {
+        std::vector<BSDistantObjectInstance> mInstances;
+        std::array<BSShaderTextureArray, 3> mShaderTextureArrays;
 
         void read(NIFStream* nif) override;
     };

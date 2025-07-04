@@ -28,32 +28,32 @@ namespace CSMPrefs
         /// The shortcut class will do this automatically
         void removeShortcut(Shortcut* shortcut);
 
-        bool getSequence(const std::string& name, QKeySequence& sequence) const;
-        void setSequence(const std::string& name, const QKeySequence& sequence);
+        bool getSequence(std::string_view name, QKeySequence& sequence) const;
+        void setSequence(std::string_view name, const QKeySequence& sequence);
 
-        bool getModifier(const std::string& name, int& modifier) const;
-        void setModifier(const std::string& name, int modifier);
+        bool getModifier(std::string_view name, int& modifier) const;
+        void setModifier(std::string_view name, int modifier);
 
         std::string convertToString(const QKeySequence& sequence) const;
         std::string convertToString(int modifier) const;
 
         std::string convertToString(const QKeySequence& sequence, int modifier) const;
 
-        void convertFromString(const std::string& data, QKeySequence& sequence) const;
-        void convertFromString(const std::string& data, int& modifier) const;
+        void convertFromString(std::string_view data, QKeySequence& sequence) const;
+        void convertFromString(std::string_view data, int& modifier) const;
 
-        void convertFromString(const std::string& data, QKeySequence& sequence, int& modifier) const;
+        void convertFromString(std::string_view data, QKeySequence& sequence, int& modifier) const;
 
         /// Replaces "{sequence-name}" or "{modifier-name}" with the appropriate text
         QString processToolTip(const QString& toolTip) const;
 
     private:
         // Need a multimap in case multiple shortcuts share the same name
-        typedef std::multimap<std::string, Shortcut*> ShortcutMap;
-        typedef std::map<std::string, QKeySequence> SequenceMap;
-        typedef std::map<std::string, int> ModifierMap;
+        typedef std::multimap<std::string, Shortcut*, std::less<>> ShortcutMap;
+        typedef std::map<std::string, QKeySequence, std::less<>> SequenceMap;
+        typedef std::map<std::string, int, std::less<>> ModifierMap;
         typedef std::map<int, std::string> NameMap;
-        typedef std::map<std::string, int> KeyMap;
+        typedef std::map<std::string, int, std::less<>> KeyMap;
 
         ShortcutMap mShortcuts;
         SequenceMap mSequences;

@@ -101,8 +101,8 @@ namespace MWGui
         {
             MWBase::Environment::get().getMechanicsManager()->commitCrime(
                 player, mActor, MWBase::MechanicsManager::OT_Pickpocket, ESM::RefId(), 0, true);
-            MWBase::Environment::get().getWindowManager()->removeGuiMode(MWGui::GM_Container);
             mPickpocketDetected = true;
+            MWBase::Environment::get().getWindowManager()->removeGuiMode(MWGui::GM_Container);
         }
     }
 
@@ -129,12 +129,12 @@ namespace MWGui
         {
             MWBase::Environment::get().getMechanicsManager()->commitCrime(
                 player, mActor, MWBase::MechanicsManager::OT_Pickpocket, ESM::RefId(), 0, true);
-            MWBase::Environment::get().getWindowManager()->removeGuiMode(MWGui::GM_Container);
             mPickpocketDetected = true;
+            MWBase::Environment::get().getWindowManager()->removeGuiMode(MWGui::GM_Container);
             return false;
         }
         else
-            player.getClass().skillUsageSucceeded(player, ESM::Skill::Sneak, 1);
+            player.getClass().skillUsageSucceeded(player, ESM::Skill::Sneak, ESM::Skill::Sneak_PickPocket);
 
         return true;
     }

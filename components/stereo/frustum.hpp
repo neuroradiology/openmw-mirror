@@ -2,10 +2,7 @@
 #define STEREO_FRUSTUM_H
 
 #include <osg/BoundingBox>
-#include <osg/Camera>
 #include <osg/Matrix>
-#include <osg/StateSet>
-#include <osg/Vec3>
 
 #include <array>
 #include <map>
@@ -13,6 +10,7 @@
 
 namespace osg
 {
+    class Camera;
     class FrameBufferObject;
     class Texture2D;
     class Texture2DMultisample;
@@ -24,7 +22,7 @@ namespace osgViewer
     class Viewer;
 }
 
-namespace usgUtil
+namespace osgUtil
 {
     class CullVisitor;
 }
@@ -45,7 +43,7 @@ namespace Stereo
     class StereoFrustumManager
     {
     public:
-        StereoFrustumManager(osg::Camera* camera);
+        StereoFrustumManager(bool sharedShadowMaps, osg::Camera* camera);
         ~StereoFrustumManager();
 
         void update(std::array<osg::Matrix, 2> projections);

@@ -40,10 +40,11 @@ Allowed options)");
         bpo::notify(variables);
 
         Files::ConfigurationManager cfgManager(true);
+        cfgManager.processPaths(variables, std::filesystem::current_path());
         cfgManager.readConfiguration(variables, desc);
 
-        const auto essFile = variables["mwsave"].as<Files::MaybeQuotedPath>();
-        const auto outputFile = variables["output"].as<Files::MaybeQuotedPath>();
+        const auto& essFile = variables["mwsave"].as<Files::MaybeQuotedPath>();
+        const auto& outputFile = variables["output"].as<Files::MaybeQuotedPath>();
         std::string encoding = variables["encoding"].as<std::string>();
 
         ESSImport::Importer importer(essFile, outputFile, encoding);

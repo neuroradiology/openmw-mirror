@@ -2,6 +2,8 @@
 
 #include <span>
 
+#include <components/toutf8/toutf8.hpp>
+
 #include "niffile.hpp"
 
 namespace
@@ -58,6 +60,8 @@ namespace Nif
         size_t end = str.find('\0');
         if (end != std::string::npos)
             str.erase(end);
+        if (mEncoder)
+            str = mEncoder->getUtf8(str, ToUTF8::BufferAllocationPolicy::UseGrowFactor, mBuffer);
         return str;
     }
 
@@ -224,13 +228,17 @@ namespace Nif
     {
         if (getVersion() < generateVersion(4, 1, 0, 0))
         {
-            for (bool& value : std::span(dest, size))
-                value = get<int32_t>() != 0;
+            std::vector<int32_t> buf(size);
+            read(buf.data(), size);
+            for (size_t i = 0; i < size; ++i)
+                dest[i] = buf[i] != 0;
         }
         else
         {
-            for (bool& value : std::span(dest, size))
-                value = get<int8_t>() != 0;
+            std::vector<int8_t> buf(size);
+            read(buf.data(), size);
+            for (size_t i = 0; i < size; ++i)
+                dest[i] = buf[i] != 0;
         }
     }
 

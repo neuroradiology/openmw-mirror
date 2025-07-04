@@ -131,6 +131,7 @@ namespace NifOsg
                 case Nif::InterpolationType_Constant:
                     return fraction > 0.5f ? b.mValue : a.mValue;
                 case Nif::InterpolationType_Quadratic:
+                case Nif::InterpolationType_TCB:
                 {
                     // Using a cubic Hermite spline.
                     // b1(t) = 2t^3  - 3t^2 + 1
@@ -147,7 +148,6 @@ namespace NifOsg
                     const float b4 = t3 - t2;
                     return a.mValue * b1 + b.mValue * b2 + a.mOutTan * b3 + b.mInTan * b4;
                 }
-                // TODO: Implement TBC interpolation
                 default:
                     return a.mValue + ((b.mValue - a.mValue) * fraction);
             }
@@ -237,6 +237,8 @@ namespace NifOsg
 
         osg::Vec3f getTranslation(float time) const override;
         osg::Callback* getAsCallback() override { return this; }
+
+        KfTransform getCurrentTransformation(osg::NodeVisitor* nv) override;
 
         void operator()(NifOsg::MatrixTransform*, osg::NodeVisitor*);
 
@@ -347,7 +349,9 @@ namespace NifOsg
 
     private:
         Vec3Interpolator mData;
-        Nif::NiMaterialColorController::TargetColor mTargetColor;
+        Nif::NiMaterialColorController::TargetColor mTargetColor{
+            Nif::NiMaterialColorController::TargetColor::Ambient
+        };
         osg::ref_ptr<const osg::Material> mBaseMaterial;
     };
 

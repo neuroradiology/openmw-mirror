@@ -1,5 +1,5 @@
-#ifndef OPENMW_COMPONENTS_FX_PASS_H
-#define OPENMW_COMPONENTS_FX_PASS_H
+#ifndef OPENMW_COMPONENTS_FX_PASS_HPP
+#define OPENMW_COMPONENTS_FX_PASS_HPP
 
 #include <array>
 #include <optional>
@@ -72,7 +72,6 @@ namespace fx
         std::array<std::string, 3> mRenderTargets;
 
         std::string mTarget;
-        std::optional<osg::Vec4f> mClearColor;
 
         std::optional<osg::BlendFunc::BlendFuncMode> mBlendSource;
         std::optional<osg::BlendFunc::BlendFuncMode> mBlendDest;

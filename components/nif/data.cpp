@@ -290,6 +290,17 @@ namespace Nif
         }
     }
 
+    const Nif::NiSkinPartition* NiSkinInstance::getPartitions() const
+    {
+        const Nif::NiSkinPartition* partitions = nullptr;
+        if (!mPartitions.empty())
+            partitions = mPartitions.getPtr();
+        else if (!mData.empty() && !mData->mPartitions.empty())
+            partitions = mData->mPartitions.getPtr();
+
+        return partitions;
+    }
+
     void BSDismemberSkinInstance::read(NIFStream* nif)
     {
         NiSkinInstance::read(nif);
@@ -413,7 +424,7 @@ namespace Nif
         if (!hasPresenceFlags || nif->get<bool>())
             nif->readVector(mVertexMap, numVertices);
         if (!hasPresenceFlags || nif->get<bool>())
-            nif->readVector(mWeights, numVertices * bonesPerVertex);
+            nif->readVector(mWeights, static_cast<size_t>(numVertices) * bonesPerVertex);
         std::vector<unsigned short> stripLengths;
         nif->readVector(stripLengths, numStrips);
         if (!hasPresenceFlags || nif->get<bool>())
@@ -428,7 +439,7 @@ namespace Nif
                 nif->readVector(mTriangles, numTriangles * 3);
         }
         if (nif->get<uint8_t>() != 0)
-            nif->readVector(mBoneIndices, numVertices * bonesPerVertex);
+            nif->readVector(mBoneIndices, static_cast<size_t>(numVertices) * bonesPerVertex);
         if (nif->getBethVersion() > NIFFile::BethVersion::BETHVER_FO3)
         {
             nif->read(mLODLevel);
@@ -526,6 +537,17 @@ namespace Nif
         mKeyList->read(nif);
     }
 
+    void NiBSplineData::read(NIFStream* nif)
+    {
+        nif->readVector(mFloatControlPoints, nif->get<uint32_t>());
+        nif->readVector(mCompactControlPoints, nif->get<uint32_t>());
+    }
+
+    void NiBSplineBasisData::read(NIFStream* nif)
+    {
+        nif->read(mNumControlPoints);
+    }
+
     void NiAdditionalGeometryData::read(NIFStream* nif)
     {
         nif->read(mNumVertices);
@@ -590,6 +612,33 @@ namespace Nif
     void BSMultiBoundSphere::read(NIFStream* nif)
     {
         nif->read(mSphere);
+    }
+
+    void BSAnimNote::read(NIFStream* nif)
+    {
+        mType = static_cast<Type>(nif->get<uint32_t>());
+        nif->read(mTime);
+        if (mType == Type::GrabIK)
+        {
+            nif->read(mArm);
+        }
+        else if (mType == Type::LookIK)
+        {
+            nif->read(mGain);
+            nif->read(mState);
+        }
+    }
+
+    void BSAnimNotes::read(NIFStream* nif)
+    {
+        mList.resize(nif->get<uint16_t>());
+        for (auto& note : mList)
+            note.read(nif);
+    }
+
+    void BSAnimNotes::post(Reader& nif)
+    {
+        postRecordList(nif, mList);
     }
 
 } // Namespace
