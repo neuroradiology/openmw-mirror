@@ -685,8 +685,5 @@ return {
         ApplyMagicEffects = onApplyMagicEffects,
         SpellcastFailed = onSpellcastFailed,
         SpellcastComplete = onSpellcastComplete,
-        BreakInvisibility = function(data)
-            Actor.activeEffects(self):remove(core.magic.EFFECT_TYPE.Invisibility)
-        end,
     },
 }

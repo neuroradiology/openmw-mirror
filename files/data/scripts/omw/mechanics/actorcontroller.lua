@@ -273,6 +273,9 @@ return {
             else
                 core.sound.playSoundFile3d(data.file, self, data.options)
             end
-        end
+        end,
+        BreakInvisibility = function(data)
+            Actor.activeEffects(self):remove(core.magic.EFFECT_TYPE.Invisibility)
+        end,
     },
 }
