@@ -160,6 +160,10 @@ function playEffects(target, type, effects)
     end
 end
 
+local function breakInvisibility(actor)
+    Actor.activeEffects(actor):remove(core.magic.EFFECT_TYPE.Invisibility)
+end
+
 local function onMagicBoltHit(data)
     local projectile = data.projectile
     local result = data.result
@@ -208,6 +212,7 @@ return {
         explodeSpell = explodeSpell,
         getItemCharge = common.getItemEnchantmentCharge,
         inflict = common.inflict,
+        breakInvisibility = breakInvisibility,
     },
 
     eventHandlers = {

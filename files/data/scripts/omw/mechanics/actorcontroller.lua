@@ -275,7 +275,7 @@ return {
             end
         end,
         BreakInvisibility = function(data)
-            Actor.activeEffects(self):remove(core.magic.EFFECT_TYPE.Invisibility)
+            I.SpellCasting.breakInvisibility()
         end,
     },
 }

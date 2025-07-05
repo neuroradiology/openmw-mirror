@@ -237,7 +237,7 @@ local function startSpell(spellcast)
     self.mechanics.upperBodyState = self.mechanics.UPPER_BODY_STATE.Lua
 
     if spellcast.breakInvisibility then
-        self:sendEvent('BreakInvisibility')
+        I.SpellCasting.breakInvisibility()
     end
 
     spellcast.failed = not applyCosts(spellcast)
@@ -410,6 +410,10 @@ local function completeSpell(spellcast)
     cancelSpellcast(spellcast)
 end
 
+local function breakInvisibility()
+    Actor.activeEffects(self):remove(core.magic.EFFECT_TYPE.Invisibility)
+end
+
 local function updateSpellcast()
     local spellcast = saveData.spellcast
     if spellcast then
@@ -544,8 +548,12 @@ return {
             onSpellCastHandlers[#onSpellCastHandlers+1] = handler
         end,
 
+        --- Breaks invisibility. If used in local scope, always breaks invisibility on self. If used in global scope, an actor must be supplied.
+        -- @function [parent=#SpellCasting] breakInvisibility
+        -- @param openmw.core#GameObject actor The actor to break invisibility (ignore in local scope)
+        breakInvisibility = breakInvisibility,
+
         --- Causes the attached actor to cast a spell.
-        -- Creates a #Spellcast object from the provided magic source
         -- @function [parent=#SpellCasting] castSpell
         -- @param #any spell A #Spell class, a spell id, an enchanted item or id, a potion or id, or ingredient or id.
         castSpell = castSpell,
