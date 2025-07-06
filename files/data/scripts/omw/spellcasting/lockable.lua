@@ -10,7 +10,7 @@ local common = require('scripts.omw.spellcasting.common')
 local function onApplyMagicEffects(options)
     -- Non-actors do not have an active spell store so we have to manually
     -- apply the effects of open/lock spells here.
-    local effects = common.getEffects(options.id, options.effects)
+    local effects = common.getMagicRecord(options.id).effects
 
     -- Lockables are only affected by Lock/Unlock spells
     local playEffects = {}
@@ -49,7 +49,7 @@ local function onApplyMagicEffects(options)
     end
 
     if #playEffects > 0 then
-        common.playEffects(self, 'hit', playEffects, false)
+        common.playMagicEffects(self, 'hit', playEffects)
     end
 end
 

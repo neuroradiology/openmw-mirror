@@ -37,45 +37,23 @@ settings.spellcasting:subscribe(async:callback(updateSettings))
 local onSpellCastHandlers = {}
 local saveData = {}
 
-local function playCastingEffects(id)
-    -- Vanilla uses the last magic effect in the list to texture the vfx.
-    local effects = common.getEffects(id)
-    local lastEffect = effects[#effects]
-    local effectRecord = core.magic.effects.records[lastEffect.id]
-    local eventParams = {
-        model = types.Static.record('VFX_Hands').model,
-        options = {
-            boneName = 'Bip01 L Hand',
-            particleTextureOverride = lastEffect.effect.particle,
-        },
-    }
-    self:sendEvent('AddVfx', eventParams)
-    eventParams.options.boneName = 'Bip01 R Hand'
-    self:sendEvent('AddVfx', eventParams)
-end
-
 local function onApplyMagicEffects(options)
     if Actor.isDead(self) then return end
     Actor.activeSpells(self):add(options)
-    local effects = common.filterByIndex(common.getEffects(options.id), options.effects)
-    common.playEffects(self, 'hit', effects, true)
-end
-
-local function getSchool(id)
-    local _, school = common.calculateSpellSuccessChanceAndSchool(self, common.describeMagic(id).record)
-    return school
+    local effects = I.SpellCasting.utils.filterByIndex(I.SpellCasting.utils.getMagicRecord(options.id).effects, options.effects)
+    I.SpellCasting.utils.playMagicEffects(self, 'hit', effects)
 end
 
 local function onSpellcastComplete(data)
     if I.SkillProgression and not data.failed then
         local spellcast = data.spellcast
-        local desc = common.describeMagic(spellcast.id)
-        if desc.type == common.SPELL_TYPE.ESM3Spell then
+        local _, type = I.SpellCasting.utils.getMagicRecord(spellcast.id)
+        if type == I.SpellCasting.SPELL_TYPE.ESM3Spell then
             local school = I.SpellCasting.getSchool(spellcast.id)
             I.SkillProgression.skillUsed(school, {useType = I.SkillProgression.SKILL_USE_TYPES.Spellcast_Success})
-        elseif desc.type == common.SPELL_TYPE.ESM3Enchant then
+        elseif type == I.SpellCasting.SPELL_TYPE.ESM3Enchant then
             I.SkillProgression.skillUsed('enchant', {useType = I.SkillProgression.SKILL_USE_TYPES.Enchant_UseMagicItem})
-        elseif desc.type == common.SPELL_TYPE.ESM3Ingredient then
+        elseif type == I.SpellCasting.SPELL_TYPE.ESM3Ingredient then
             I.SkillProgression.skillUsed('alchemy', {useType = I.SkillProgression.SKILL_USE_TYPES.Alchemy_UseIngredient})
         end
     end
@@ -108,8 +86,8 @@ local function rollChance(spellcast)
     return true
 end
 
-local function createAnimation(id)
-    local effects = common.getEffects(id)
+local function createAnimation(record)
+    local effects = record.effects
     -- Animation is chosen based on the range of the first effect only
     local range = effects[1].range
     if range == core.magic.RANGE.Touch then
@@ -137,14 +115,14 @@ local function createAnimation(id)
     end
     --return I.AnimationController.AnimationObject:create('spellcast', options)
     return {
-        groupName = 'spellcast',
+        groupname = 'spellcast',
         releaseKey = releaseKey,
         options = options,
     }
 end
 
 local function applyPower(cast)
-    if common.isPower(cast.id) then
+    if I.SpellCasting.utils.isPower(cast.id) then
         if not I.SpellCasting.canUsePower(cast.id) then
             self:sendEvent('SpellcastFailed', { message = '#{sPowerAlreadyUsed}', spell = {id = cast.id}})
             return false
@@ -163,26 +141,6 @@ local function itemOrIdAsId(itemOrId)
     end
 end
 
-local function getCostCharge(itemOrId)
-    return common.getEnchantmentCastCost(itemOrIdAsId(itemOrId), self)
-end
-
-local function getCostFatigue(id)
-    return common.getFatigueCost(id, self)
-end
-
-local function getCostItem(id)
-    local desc = common.describeMagic(id)
-    if desc.type == common.SPELL_TYPE.ESM3Potion or desc.type == common.SPELL_TYPE.ESM3Ingredient then
-        return 1
-    end
-    return nil
-end
-
-local function getCostHealth(id)
-    return nil
-end
-
 local function applyCosts(spellcast)
     if spellcast.godMode then return true end
 
@@ -196,7 +154,7 @@ local function applyCosts(spellcast)
         if spellcast.item and costCharge <= I.SpellCasting.getItemCharge(spellcast.item) then
             core.sendGlobalEvent('ModifyItemCharge', {amount = -costCharge, item = spellcast.item})
         else
-            self:sendEvent('SpellcastFailed', {message = '#{sMagicInsufficientCharge}', sound = spell:getFailureSound()})
+            self:sendEvent('SpellcastFailed', {message = '#{sMagicInsufficientCharge}', sound = I.SpellCasting.utils.getFailureSound(spellcast.id)})
             return false
         end
     end
@@ -258,7 +216,7 @@ local function releaseSpell(spellcast)
             cast.failed = true
             self:sendEvent('SpellcastFailed', {
                 message = '#{sMagicSkillFail}',
-                sound = common.getFailureSound(spellcast.id, self),
+                sound = I.SpellCasting.utils.getFailureSound(spellcast.id),
                 spellcast = spellcast,
             })
         end
@@ -278,9 +236,10 @@ local function releaseSpell(spellcast)
             },
         }
 
-        if common.hasEffectRange(spellcast.id, core.magic.RANGE.Self) then
+        local record = I.SpellCasting.utils.getMagicRecord(spellcast.id)
+        if common.hasEffectRange(record.effects, core.magic.RANGE.Self) then
             I.SpellCasting.inflict(spellcast, self, core.magic.RANGE.Self)
-            if common.hasAoe(spellcast.id, core.magic.RANGE.Self) then
+            if common.hasAoe(record.effects, core.magic.RANGE.Self) then
                 core.sendGlobalEvent('ExplodeSpell', {
                     spellcast = spellcast,
                     options = {
@@ -291,9 +250,9 @@ local function releaseSpell(spellcast)
             end
         end
 
-        if touchTarget and common.hasEffectRange(spellcast.id, core.magic.RANGE.Touch) then
+        if touchTarget and common.hasEffectRange(record.effects, core.magic.RANGE.Touch) then
             I.SpellCasting.inflict(spellcast, touchTarget, core.magic.RANGE.Touch)
-            if common.hasAoe(spellcast.id, core.magic.RANGE.Touch) then
+            if common.hasAoe(record.effects, core.magic.RANGE.Touch) then
                 spellcast.ignore[#spellcast.ignore+1] = touchTarget
                 core.sendGlobalEvent('ExplodeSpell', {
                     spellcast = spellcast,
@@ -334,18 +293,19 @@ local function castSpell(itemOrId)
         spellcast.item = itemOrId
     end
 
-    local desc = common.describeMagic(spellcast.id)
-    if desc.type ~= common.SPELL_TYPE.ESM3Spell and not spellcast.item then
+    local record, type = I.SpellCasting.utils.getMagicRecord(spellcast.id)
+    if type ~= I.SpellCasting.SPELL_TYPE.ESM3Spell and not spellcast.item then
         print('Warning: Tried to cast item magic without an item')
         return
     end
 
-    if desc.type == common.SPELL_TYPE.ESM3Spell or (desc.type == common.SPELL_TYPE.ESM3Enchant and useMagicItemAnimation) then
-        spellcast.animation = createAnimation(spellcast.id)
+    if type == I.SpellCasting.SPELL_TYPE.ESM3Spell or (type == I.SpellCasting.SPELL_TYPE.ESM3Enchant and useMagicItemAnimation) then
+        spellcast.animation = createAnimation(record)
     end
 
     spellcast.godMode = godMode()
-    spellcast.projectile = common.getProjectileParams(spellcast.id)
+    spellcast.projectile = I.SpellCasting.getProjectileParams(
+        I.SpellCasting.utils.getEffectsByRange(record.effects, core.magic.RANGE.Target))
     spellcast.breakInvisibility = true
     spellcast.caster = self
     self.mechanics.castingScriptedSpell = false
@@ -357,13 +317,13 @@ local function castSpell(itemOrId)
         return
     end
     if spellcast.animation then
-        I.SpellCasting.playCastingEffects(spellcast.id)
-        common.playEffects(self, 'cast', common.getEffects(spellcast.id), true)
-        I.AnimationController.playBlendedAnimation(spellcast.animation.groupName, spellcast.animation.options)
+        I.SpellCasting.utils.playCastingEffects(record)
+        I.SpellCasting.utils.playMagicEffects(self, 'cast', record.effects)
+        I.AnimationController.playBlendedAnimation(spellcast.animation.groupname, spellcast.animation.options)
         if spellcast.animation.releaseKey then
             -- Release will wait until the releaseKey is seen in the animation (or the animation ends)
             -- set these values aside to simplify the animation key check
-            saveData.releaseGroup = spellcast.animation.groupName
+            saveData.releaseGroup = spellcast.animation.groupname
             saveData.releaseKey = spellcast.animation.releaseKey
             return
         end
@@ -388,7 +348,7 @@ local function cancelSpellcast(spellcast)
     if not spellcast then spellcast = saveData.spellcast end
     if spellcast then
         if spellcast.animation then
-            animation.cancel(self, spellcast.animation.groupName)
+            animation.cancel(self, spellcast.animation.groupname)
         end
 
         self.mechanics.upperBodyState = self.mechanics.UPPER_BODY_STATE.WeaponEquipped
@@ -418,7 +378,7 @@ local function updateSpellcast()
     local spellcast = saveData.spellcast
     if spellcast then
         if spellcast.animation then
-            local gn = spellcast.animation.groupName
+            local gn = spellcast.animation.groupname
             if not animation.isPlaying(self, gn) or animation.getCompletion(self, gn) >= 1 then
                 completeSpell(spellcast)
                 return
@@ -429,9 +389,9 @@ local function updateSpellcast()
     end
 end
 
-I.AnimationController.addTextKeyHandler('', function(groupName, key)
+I.AnimationController.addTextKeyHandler('', function(groupname, key)
     if saveData.releaseGroup then
-        if saveData.releaseGroup == groupName and saveData.releaseKey == key then
+        if saveData.releaseGroup == groupname and saveData.releaseKey == key then
             I.SpellCasting.releaseSpell(saveData.spellcast)
         end
     end
@@ -524,9 +484,9 @@ return {
         -- @field #boolean failed If true, the spell has failed to cast and will have no effect
         -- @field #boolean godMode If set and true, ignore all casting conditions and costs and always succeed.
         -- @field #boolean breakInvisibility If set and true, breaks invisibility when cast
-        -- @field #table animation If set, the animation sequence will play when casting the spell. Contains at least two values, groupName and options, passed as-is to I.AnimationController.playBlendedAnimation.
+        -- @field #table animation If set, the animation sequence will play when casting the spell. Contains at least two values, groupname and options, passed as-is to I.AnimationController.playBlendedAnimation.
         --
-        --   * `groupName` - Animation groupName, pass as-is to I.AnimationController.playBlendedAnimation.
+        --   * `groupname` - Animation groupname, pass as-is to I.AnimationController.playBlendedAnimation.
         --   * `options` - Animation options, pass as-is to I.AnimationController.playBlendedAnimation.
         --
         -- And may contain the following optional parameters:
@@ -550,7 +510,7 @@ return {
 
         --- Breaks invisibility. If used in local scope, always breaks invisibility on self. If used in global scope, an actor must be supplied.
         -- @function [parent=#SpellCasting] breakInvisibility
-        -- @param openmw.core#GameObject actor The actor to break invisibility (ignore in local scope)
+        -- @param openmw.core#GameObject actor The actor to break invisibility (ignored in local scope)
         breakInvisibility = breakInvisibility,
 
         --- Causes the attached actor to cast a spell.
@@ -592,68 +552,83 @@ return {
         -- @param #boolean value
         overrideSpellcasting = function(v) spellcastingOverridden = v end,
 
-        --- Play casting magic VFX on this actor. This adds the vfx seen on the hands when casting a spell
-        -- @function [parent=#SpellCasting] playCastingEffects
-        -- @param #string id String id of the spell being cast. Can be any spell, enchantment, enchanted item, potion, or ingredient.
-        playCastingEffects = playCastingEffects,
-
         --- Gets the enchantment charge casting cost of the given enchanted item.
         -- Only available in local or player context
         -- @function [parent=#SpellCasting] getCostCharge
         -- @param #any Item ID, enchantment ID, or enchanted item object.
+        -- @param openmw.core#GameObject caster The casting actor. Defaults to self in local scope.
         -- @return #number The cost
-        getCostCharge = getCostCharge,
+        getCostCharge = function(itemOrId, actor)
+            return common.getCostCharge(itemOrIdAsId(itemOrId), actor or self)
+        end,
 
         --- Gets the magicka casting cost of the given spell.
         -- Only available in local or player context
         -- @function [parent=#SpellCasting] getCostMagicka
         -- @param #string Spell ID
         -- @return #number The cost
-        getCostMagicka = common.getSpellCastCost,
+        getCostMagicka = common.getCostMagicka,
 
         --- Gets the fatigue casting cost of the given spell.
         -- Normally this is always 0, but can be affected by GMST values.
         -- Only available in local or player context
         -- @function [parent=#SpellCasting] getCostFatigue
         -- @param #string Spell ID
+        -- @param openmw.core#GameObject caster The casting actor. Defaults to self in local scope.
         -- @return #number The cost
-        getCostFatigue = getCostFatigue,
+        getCostFatigue = function(id, actor)
+            return common.getCostFatigue(id, actor or self)
+        end,
 
         --- Gets the item cost of the given spell.
         -- The default implementation always returns 1 for potions/ingredients, and nil for other spells.
         -- This interface function is provided for modding convenience.
         -- Only available in local or player context
-        -- @function [parent=#SpellCasting] getCostFatigue
+        -- @function [parent=#SpellCasting] getCostItem
         -- @param #string Spell ID
         -- @return #number The cost
-        getCostItem = getCostItem,
+        getCostItem = common.getCostItem,
 
         --- Gets the health cost of the given spell.
         -- The default implementation always returns nil.
         -- This interface function is provided for modding convenience.
         -- Only available in local or player context
-        -- @function [parent=#SpellCasting] getCostFatigue
+        -- @function [parent=#SpellCasting] getCostHealth
         -- @param #string Spell ID
         -- @return #number The cost
-        getCostHealth = getCostHealth,
+        getCostHealth = function(id)
+            return nil
+        end,
 
         --- Gets the current charge of the given item.
         -- @function [parent=#SpellCasting] getItemCharge
         -- @param #gameObject
         -- @return #number The amount of charge left in the item
-        getItemCharge = common.getItemEnchantmentCharge,
+        getItemCharge = common.getItemCharge,
 
         --- Gets the success chance of casting the given spell
         -- @function [parent=#SpellCasting] getChance
         -- @param #string id The string id of the spell.
+        -- @param openmw.core#GameObject caster The casting actor. Defaults to self in local scope.
         -- @return #number The % chance of success, or nil if chance does not apply (e.g. powers, potions, etc.)
-        getChance = function(id) common.getChance(id, self) end,
+        getChance = function(id, actor) common.getChance(id, actor or self) end,
 
         --- Gets the current school of the given spell
         -- @function [parent=#SpellCasting] getSchool
         -- @param #string id The string id of the spell or other magic record
+        -- @param openmw.core#GameObject caster The casting actor. Defaults to self in local scope.
         -- @return #string The school of the spell. May vary based on caster skill for spells that consist of effects from multiple schools.
-        getSchool = getSchool,
+        getSchool = function(id, actor)
+            local record = I.SpellCasting.utils.getMagicRecord(id)
+            local _, school = I.SpellCasting.formulas.calculateSpellBaseChanceAndSchool(record, actor or self)
+            return school
+        end,
+
+        --- Creates a @{openmw.world#ProjectileParams} from a spell
+        -- @function [parent=#SpellCasting] getProjectileParams
+        -- @param #string id String id of the spell.
+        -- @return openmw.world#ProjectileParams The parameters for creating a projectile from this spell, or nil if the spell has no ranged effects.
+        getProjectileParams = common.getProjectileParams,
 
         --- Apply all starting costs and conditions for casting a spell.
         -- This include magicka and charge costs, breaking invisibility, and consuming the daily power usage if the spell is a power.
@@ -667,7 +642,7 @@ return {
         --- Releases the spell, inflicting it upon applicable self and touch targets, and launching the projectile if applicable.
         -- This also awards the player character skill progress if applicable.
         -- This function is used internally when castSpell() is used and is offered as convenience for modders who are implementing a custom casting sequence.
-        -- @function [parent=#SpellCasting] getItemCharge
+        -- @function [parent=#SpellCasting] releaseSpell
         -- @param #SpellCast cast A table of spellcasting options
         -- @return #number The amount of charge left in the item
         releaseSpell = releaseSpell,
@@ -675,7 +650,7 @@ return {
         --- Completes spellcasting by canceling all ongoing animations from thsi spell and clearing the busy state by setting
         -- self.mechanics.upperBodyState back to self.mechanics.UPPER_BODY_STATE.WeaponReady
         -- This function is used internally when castSpell() is used and is offered as convenience for modders who are implementing a custom casting sequence.
-        -- @function [parent=#SpellCasting] getItemCharge
+        -- @function [parent=#SpellCasting] completeSpell
         -- @param #SpellCast cast A table of spellcasting options
         -- @return #number The amount of charge left in the item
         completeSpell = completeSpell,
@@ -687,6 +662,153 @@ return {
         -- @param #gameObject target The Actor or Lockable to inflict the spell on.
         -- @param openmw.core#SpellRange range The range used to filter effects. If nil, all effects are applied regardless of range.
         inflict = common.inflict,
+
+        --- @{#SpellCastFormulas}
+        -- @field [parent=#SpellCasting] #SpellCastFormulas formulas
+        formulas = {
+            --- Spellcast formulas.
+            -- These functions are used in computing spell costs, success changes, and similar.
+            -- These functions should not be used to get the final numbers, and are presented as
+            -- utilities for ease of modifying formulas by overriding these.
+            -- @type SpellCastFormulas
+
+            --- Calculates the base cast cost of an enchantment. This is the base cost, before adjusting for skill.
+            -- @function [parent=#SpellCastFormulas] calculateBaseEnchantmentCastCost
+            -- @param openmw.core#gameObject item Enchanted item
+            -- @return #number Base casting cost (not adjusted for skill)
+            calculateBaseEnchantmentCastCost = common.calculateBaseEnchantmentCastCost,
+
+            --- Calculates the base casting cost of the given spell or enchantment. Note that this is the base casting cost
+            -- and should not be used to get the end cost of a spell or enchantment.
+            -- @function [parent=#SpellCastFormulas] calculateBaseCastCost
+            -- @param #any castable Either a @{openmw.core#Spell} record or a @{openmw.core#Enchantment} record
+            -- @param #boolean isEnchantment Set this to true if the record is an enchantment.
+            -- @return #number Base casting cost
+            calculateBaseCastCost = common.calculateBaseCastCost,
+
+            --- Calculates the casting cost contribution of the given @{openmw.core#MagicEffectWithParams}
+            -- @function [parent=#SpellCastFormulas] calculateEffectCost
+            -- @param openmw.core#MagicEffectWithParams effect
+            -- @param #boolean isEnchantment Set this to true if the calculation is being done for an enchanted item
+            -- @param #boolean isSpellCreation Set this to true if the calculation is being done for spell creation
+            -- @return #number Total effect costs
+            calculateEffectCost = common.calculateEffectCost,
+
+            --- Calculates the diffuse color to use for a projectile made from the list of effects.
+            -- Note that this function assumes the effects are already filtered by range.
+            -- @function [parent=#SpellCastFormulas] calculateProjectileDiffuseColour
+            -- @param #list<openmw.core#MagicEffectWithParams> effects
+            -- @return openmw.utils#Vector4 The color
+            calculateProjectileDiffuseColour = common.calculateProjectileDiffuseColour,
+
+            --- Calculates the projectile speed for a projectile made from the list of effects.
+            -- Note that this function assumes the effects are already filtered by range.
+            -- @function [parent=#SpellCastFormulas] calculateProjectileSpeed
+            -- @param #list<openmw.core#MagicEffectWithParams> effects
+            -- @return #number The speed
+            calculateProjectileSpeed = function(effects, actor)
+                return common.calculateProjectileSpeed(effects, actor or self)
+            end,
+
+            --- Calculates the base spell success chance, and its school.
+            -- The reason success chance and school are wrapped into the same function, is that the formula for computing
+            -- them overlap.
+            -- @function [parent=#SpellCastFormulas] calculateSpellBaseChanceAndSchool
+            -- @param #any record Any magic record
+            -- @param openmw.core#GameObject caster The casting actor. Defaults to self in local scope.
+            -- @return #number,#string The success chance and the school
+            calculateSpellBaseChanceAndSchool = function(spellRecord, actor)
+                return common.calculateSpellBaseChanceAndSchool(spellRecord, actor or self)
+            end,
+
+            --- Calculates the effective spell success chance.
+            -- Note that this function differs from @{SpellCasting#getChance} in that it will compute a chance regardless of magic record type,
+            -- while @{SpellCasting#getChance} will only calculate a chance for @{SpellCasting#SpellType.ESM3Spell}.
+            -- @function [parent=#SpellCastFormulas] calculateSpellSuccessChance
+            -- @param #any record Any magic record
+            -- @param openmw.core#GameObject caster The casting actor. Defaults to self in local scope.
+            -- @return #number,#string The success chance and the school
+            calculateSpellSuccessChance = function(spellRecord, actor)
+                return common.calculateSpellSuccessChance(spellRecord, actor or self)
+            end,
+
+            --- Calculates the casting cost contribution of the given @{openmw.core#MagicEffectWithParams}
+            -- @function [parent=#SpellCastFormulas] calculateTotalEffectCost
+            -- @param #list<openmw.core#MagicEffectWithParams> effects
+            -- @param #boolean isEnchantment Set this to true if the calculation is being done for an enchanted item
+            -- @param #boolean isSpellCreation Set this to true if the calculation is being done for spell creation
+            -- @return #number Total effect costs
+            calculateTotalEffectCost = common.calculateTotalEffectCost,
+        },
+
+        --- @{#SpellCastUtils}
+        -- @field [parent=#SpellCasting] #SpellCastUtils utils
+        utils = {
+
+            --- Spellcast utility functions.
+            -- @type SpellCastUtils
+
+            --- Filters the list of effects by their index
+            -- @function [parent=#SpellCastUtils] filterByIndex
+            -- @param #string id String id of the spell.
+            -- @param #list<number> indexes List of numeric indexes
+            -- @return #list<openmw.core#MagicEffectWithParams> List of effects
+            filterByIndex = common.filterByIndex,
+
+            --- Filters the list of effects by range
+            -- @function [parent=#SpellCastUtils] getEffectsByRange
+            -- @param #list<openmw.core#MagicEffectWithParams> effects List of effects to filter
+            -- @param openmw.core#SpellRange range The range to get effects for
+            -- @return #list<openmw.core#MagicEffectWithParams> New table with a list of effects of the given range
+            getEffectsByRange = common.getEffectsByRange,
+
+            --- Gets the name of the appropriate sound to play on spell failure
+            -- @function [parent=#SpellCastUtils] getFailureSound
+            -- @param #string id String id of the spell.
+            -- @param openmw.core#GameObject caster The casting actor. Defaults to self in local scope.
+            -- @return #string String id of the sound.
+            getFailureSound = function(id, actor)
+                common.getFailureSound(id, actor or self)
+            end,
+
+            --- Translates any record id into a corresponding magic record, if there is one.
+            -- @function [parent=#SpellCastUtils] getMagicRecord
+            -- @param #string id String record id
+            -- @return #any,SpellCasting#SpellType The record, or nil if ther was none, and a @{SpellCasting#SpellType} corresponding to what kind of record was found.
+            getMagicRecord = common.getMagicRecord,
+
+            --- Play magic VFX on this actor. This adds the vfx for each effect passed.
+            -- @function [parent=#SpellCastUtils] playMagicEffects
+            -- @param openmw.core#gameObject target The object the VFX should be played on
+            -- @param #string type What type of VFX. This should be the string prefix of a vfx static field of a @{openmw.core#MagicEffect} record. E.g. to play hit effects (which uses @{openmw.core#MagicEffect.hitStatic}), pass 'hit'.
+            -- @param #list<openmw.core#MagicEffectWithParams> effects The list of magic effects to play vfx for.
+            playMagicEffects = common.playMagicEffects,
+
+            --- Convenience function for checking if a spell counts as a Power
+            -- @function [parent=#SpellCastUtils] isPower
+            -- @param #string id String id of the spell.
+            -- @return #boolean True if the spell is a power, false otherwise. Always false for enchantments/potions/ingredients.
+            isPower = common.isPower,
+
+            --- Play casting magic VFX on this actor. This adds the vfx seen on the hands when casting a spell
+            -- @function [parent=#SpellCastUtils] playCastingEffects
+            -- @param #string id String id of the spell being cast. Can be any spell, enchantment, enchanted item, potion, or ingredient.
+            -- @param openmw.core#GameObject caster The casting actor. Defaults to self in local scope.
+            playCastingEffects = function(id, actor)
+                common.playCastingEffects(id, actor or self)
+            end,
+        },
+
+        --- Enum used to describe what type of spell is being referenced.
+        -- @type SpellType
+        -- @field #string ESM3Spell
+        -- @field #string ESM3Enchant
+        -- @field #string ESM3Potion
+        -- @field #string ESM3Ingredient
+
+        --- @{#SpellType}
+        -- @field [parent=#SpellCasting] #SpellType SPELL_TYPE
+        SPELL_TYPE = common.SPELL_TYPE,
     },
 
     eventHandlers = {

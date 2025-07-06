@@ -30,10 +30,10 @@ local iMagicItemChargeUse= core.getGMST('iMagicItemChargeUse')
 local iMagicItemChargeConst= core.getGMST('iMagicItemChargeConst')
 
 local SPELL_TYPE = {
-    ESM3Spell = 'ESM3_Spell',
-    ESM3Enchant = 'ESM3_Enchant',
-    ESM3Potion = 'ESM3_Potion',
-    ESM3Ingredient = 'ESM3_Ingredient',
+    ESM3Spell = 'ESM3Spell',
+    ESM3Enchant = 'ESM3Enchant',
+    ESM3Potion = 'ESM3Potion',
+    ESM3Ingredient = 'ESM3Ingredient',
 }
 
 -- Translate the given ID into a magic record, meaning a record with an .effects member.
@@ -107,10 +107,10 @@ local function calculateEffectCost(effect, isEnchantment, isSpellCreation)
 end
 
 -- Calculates total effect costs by vanilla rules
-local function calculateTotalCost(effects, isEnchantment, isSpellCreation)
+local function calculateTotalEffectCost(effects, isEnchantment, isSpellCreation)
     local totalCost = 0
     for i = 1, #effects do
-        local effectCost = math.max(calculateEffectCost(effects[i], isEnchantment, isSpellCreation), 0)
+        local effectCost = math.max(I.SpellCasting.formulas.calculateEffectCost(effects[i], isEnchantment, isSpellCreation), 0)
         -- During spellmaking this factor is applied to the whole spell cost for each ranged effect,
         -- but is only applied on the effect itself in TES:CS.
         if effects[i].range == core.magic.RANGE.Target then
@@ -124,7 +124,7 @@ end
 -- Gets the current enchantment charge of an enchanted item
 -- Should be used instead of directly calling Item.getEnchantmentCharge to accurately
 -- calculate how much charge an uninitialized item should have.
-local function getItemEnchantmentCharge(enchantedItem)
+local function getItemCharge(enchantedItem)
     if not enchantedItem then return 0 end
     local charge = Item.getEnchantmentCharge(enchantedItem)
     if not charge or charge < 0 then
@@ -132,7 +132,7 @@ local function getItemEnchantmentCharge(enchantedItem)
         enchantment = core.magic.enchantments.records[enchantmentId]
         if enchantment then
             if enchantment.autocalcFlag then
-                local cost = math.floor(calculateTotalCost(enchantment.effects, true, false) + 0.5)
+                local cost = math.floor(I.SpellCasting.formulas.calculateTotalEffectCost(enchantment.effects, true, false) + 0.5)
                 if enchantment.type == core.magic.ENCHANTMENT_TYPE.CastOnStrike then
                     return cost * iMagicItemChargeStrike
                 elseif enchantment.type == core.magic.ENCHANTMENT_TYPE.CastOnUse then
@@ -150,26 +150,34 @@ local function getItemEnchantmentCharge(enchantedItem)
     return charge
 end
 
-local function getCastCost(castable, isEnchantment)
+local function calculateBaseCastCost(castable, isEnchantment)
     local cost = 0
     if castable.autocalcFlag then
-        cost = calculateTotalCost(castable.effects, isEnchantment, false)
+        cost = I.SpellCasting.formulas.calculateTotalEffectCost(castable.effects, isEnchantment, false)
     else
         cost = castable.cost
     end
     return cost
 end
 
-local function getSpellCastCost(id)
-    local cost = getCastCost(getMagicRecord(id), false)
+local function getCostMagicka(id)
+    local cost = I.SpellCasting.formulas.calculateBaseCastCost(I.SpellCasting.utils.getMagicRecord(id), false)
     return math.max(math.floor(cost + 0.5), 1)
 end
 
-local function calculateSpellBaseChanceAndSchool(caster, spell)
+local function getCostItem(id)
+    local record, type = I.SpellCasting.utils.getMagicRecord(id)
+    if type == I.SpellCasting.SPELL_TYPE.ESM3Potion or type == I.SpellCasting.SPELL_TYPE.ESM3Ingredient then
+        return 1
+    end
+    return nil
+end
+
+local function calculateSpellBaseChanceAndSchool(spellRecord, caster)
     local y = nil
     local school = ""
     local lowestSkill = 0
-    for _, effect in pairs(spell.effects) do
+    for _, effect in pairs(spellRecord.effects) do
         local mgef = core.magic.effects.records[effect.id]
         local duration = effect.duration
 
@@ -195,24 +203,24 @@ local function calculateSpellBaseChanceAndSchool(caster, spell)
     local willpower = Actor.stats.attributes.willpower(caster).modified
     local luck = Actor.stats.attributes.luck(caster).modified
 
-    local castChance = lowestSkill - getSpellCastCost(spell.id) + 0.2 * willpower + 0.1 * luck
+    local castChance = lowestSkill - I.SpellCasting.getCostMagicka(spellRecord.id) + 0.2 * willpower + 0.1 * luck
     return castChance, school
 end
 
-local function calculateSpellSuccessChanceAndSchool(caster, spell)
-    local chance, school = calculateSpellBaseChanceAndSchool (caster, spell)
+local function calculateSpellSuccessChance(spellRecord, caster)
+    local chance, school = I.SpellCasting.formulas.calculateSpellBaseChanceAndSchool (spellRecord, caster)
 
     local silence = Actor.activeEffects(caster):getEffect(core.magic.EFFECT_TYPE.Silence)
     if silence and silence.magnitude > 0 then return 0, school end
 
     local spells = Actor.spells(caster)
-    if spell.type == core.magic.SPELL_TYPE.Power and not spells:canUsePower(spell) then
+    if spellRecord.type == core.magic.SPELL_TYPE.Power and not I.SpellCasting.canUsePower(spellRecord.id) then
         return 0, school
     end
 
-    if spell.type ~= core.magic.SPELL_TYPE.Spell then return 100, school end
+    if spellRecord.type ~= core.magic.SPELL_TYPE.Spell then return 100, school end
 
-    if spell.alwaysSucceedFlag then return 100, school end
+    if spellRecord.alwaysSucceedFlag then return 100, school end
 
     local sound = Actor.activeEffects(caster):getEffect(core.magic.EFFECT_TYPE.Sound)
 
@@ -224,31 +232,12 @@ local function calculateSpellSuccessChanceAndSchool(caster, spell)
     return math.max(chance,0), school
 end
 
-local function getBaseEnchantmentCastCost(enchantedItem)
-    local cost = getCastCost(getMagicRecord(enchantedItem), true)
+local function calculateBaseEnchantmentCastCost(record)
+    local cost = I.SpellCasting.formulas.calculateBaseCastCost(record, true)
     return math.max(cost, 1)
 end
-
-local function describeMagic(id)
-    local record, type = getMagicRecord(id)
-    return {
-        record = record,
-        type = type,
-    }
-end
-
-local function getEffects(id)
-    local record = getMagicRecord(id)
-    if record then
-        return record.effects
-    else
-        print('Error: '..tostring(id)..' could not be resolved to a magic record')
-    end
-end
-
 --- Return effects filtered by range
-local function getEffectsByRange(id, range)
-    local effects = getEffects(id)
+local function getEffectsByRange(effects, range)
     if not range or not effects then return effects end
 
     local ret = {}
@@ -261,33 +250,33 @@ local function getEffectsByRange(id, range)
 end
 
 local function getFailureSound(id, actor)
-    local magic = describeMagic(id)
+    local record, type = I.SpellCasting.utils.getMagicRecord(id)
     local failureSound = nil
-    local _, school = calculateSpellSuccessChanceAndSchool(actor, magic.record)
-    if magic.type == SPELL_TYPE.ESM3Enchant then
+    local _, school = I.SpellCasting.getSchool(id, actor)
+    if type == I.SpellCasting.SPELL_TYPE.ESM3Enchant then
         return core.stats.Skill.record(school).school.failureSound
-    elseif magic.type == SPELL_TYPE.ESM3Spell then
+    elseif type == I.SpellCasting.SPELL_TYPE.ESM3Spell then
         return 'Spell Failure '..school
     end
     return nil
 end
 
 local function getChance(id, actor)
-    local desc = describeMagic(id)
-    if desc.type == SPELL_TYPE.ESM3Spell then
-        local chance = calculateSpellSuccessChanceAndSchool(actor, desc.record)
+    local record, type = I.SpellCasting.utils.getMagicRecord(id)
+    if type == I.SpellCasting.SPELL_TYPE.ESM3Spell then
+        local chance = I.SpellCasting.formulas.calculateSpellSuccessChance(record, actor)
         return math.min(chance, 100)
     end
     return nil
 end
 
-function hasEffectRange(id, range)
-    local effects = getEffectsByRange(id, range)
+function hasEffectRange(effects, range)
+    local effects = getEffectsByRange(effects, range)
     return #effects > 0
 end
 
-function hasAoe(id, range)
-    for _, effect in pairs(getEffectsByRange(id, range)) do
+function hasAoe(effects, range)
+    for _, effect in pairs(getEffectsByRange(effects, range)) do
         if effect.area > 0 then
             return true
         end
@@ -330,9 +319,8 @@ local function modelFromWeapon(id)
     return Weapon.record(id).model
 end
 
-local function getProjectileParams(id)
-    local effects = getEffectsByRange(id, core.magic.RANGE.Target)
-    if #effects == 0 then
+local function getProjectileParams(effects)
+    if not effects or #effects == 0 then
         -- Nothing to make a projectile from
         return nil
     end
@@ -367,7 +355,7 @@ local function getProjectileParams(id)
         end
     end
     p.actor = actor
-    p.speed = calculateProjectileSpeed(effects, actor)
+    p.speed = I.SpellCasting.formulas.calculateProjectileSpeed(effects, actor)
     p.diffuseColor = calculateProjectileDiffuseColour(effects)
     p.rotationSpeed = math.pi * 2
     p.rotationAxis = util.vector3(0, -1, 0)
@@ -401,8 +389,9 @@ local function filterByIndex(enams, filter)
     return enamsByIndex
 end
 
-local function getEnchantmentCastCost(id, actor)
-    local cost = getBaseEnchantmentCastCost(id)
+local function getCostCharge(id, actor)
+    local record = I.SpellCasting.utils.getMagicRecord(id)
+    local cost = I.SpellCasting.formulas.calculateBaseEnchantmentCastCost(record)
     if cost and cost > 0 and actor and Actor.objectIsInstance(actor) then
         local skillLevel = common.getSkill(actor, 'enchant')
         return math.max(0, cost - (cost / 100) * (skillLevel - 10))
@@ -410,7 +399,7 @@ local function getEnchantmentCastCost(id, actor)
     return cost or 0
 end
 
-local function getFatigueCost(id, actor)
+local function getCostFatigue(id, actor)
     if Actor.objectIsInstance(actor) then
         local costMagicka = I.SpellCasting.getCostMagicka(id)
         if costMagicka and costMagicka > 0 then
@@ -422,14 +411,14 @@ local function getFatigueCost(id, actor)
 end
 
 local function isPower(id)
-    local desc = describeMagic(id)
-    if desc.type == SPELL_TYPE.ESM3Spell then
-        return desc.record.type == core.magic.SPELL_TYPE.Power
+    local record, type = I.SpellCasting.utils.getMagicRecord(id)
+    if type == I.SpellCasting.SPELL_TYPE.ESM3Spell then
+        return record.type == core.magic.SPELL_TYPE.Power
     end
     return false
 end
 
-function playEffects(target, type, effects, onTarget)
+function playMagicEffects(target, type, effects)
     local addedStatic = {}
     local addedSounds = {}
     for _, effect in pairs(effects) do
@@ -440,7 +429,7 @@ function playEffects(target, type, effects, onTarget)
         if not sound or sound == '' then sound = school[type..'Sound'] end
         if not addedSounds[sound] then
             addedSounds[sound] = true
-            if onTarget then
+            if Actor.objectIsInstance(target) then
                 target:sendEvent('PlaySound3d', {sound = sound})
             else
                 core.sendGlobalEvent('PlaySound3d', {sound = sound, position = target.position})
@@ -460,7 +449,7 @@ function playEffects(target, type, effects, onTarget)
                     loop = false,
                 }
             }
-            if onTarget then
+            if Actor.objectIsInstance(target) then
                 target:sendEvent('AddVfx', eventParams)
             else
                 eventParams.position = target.position
@@ -480,7 +469,7 @@ local function inflict(spellcast, target, range)
         return
     end
 
-    local enams = getEffectsByRange(spellcast.id, range)
+    local enams = getEffectsByRange(I.SpellCasting.utils.getMagicRecord(spellcast.id).effects, range)
     if #enams == 0 or not targetIsValid(target) then
         return
     end
@@ -512,24 +501,47 @@ local function inflict(spellcast, target, range)
     target:sendEvent('ApplyMagicEffects', options)
 end
 
+local function playCastingEffects(record, target)
+    -- Vanilla uses the last magic effect in the list to texture the vfx.
+    local effects = record.effects
+    local lastEffect = effects[#effects]
+    local effectRecord = core.magic.effects.records[lastEffect.id]
+    local eventParams = {
+        model = types.Static.record('VFX_Hands').model,
+        options = {
+            boneName = 'Bip01 L Hand',
+            particleTextureOverride = lastEffect.effect.particle,
+        },
+    }
+    target:sendEvent('AddVfx', eventParams)
+    eventParams.options.boneName = 'Bip01 R Hand'
+    target:sendEvent('AddVfx', eventParams)
+end
+
 return {
-    calculateSpellSuccessChanceAndSchool = calculateSpellSuccessChanceAndSchool,
-    describeMagic = describeMagic,
+    calculateBaseEnchantmentCastCost = calculateBaseEnchantmentCastCost,
+    calculateBaseCastCost = calculateBaseCastCost,
+    calculateEffectCost = calculateEffectCost,
+    calculateProjectileSpeed = calculateProjectileSpeed,
+    calculateSpellBaseChanceAndSchool = calculateSpellBaseChanceAndSchool,
+    calculateSpellSuccessChance = calculateSpellSuccessChance,
+    calculateTotalEffectCost = calculateTotalEffectCost,
     filterByIndex = filterByIndex,
-    getBaseEnchantmentCastCost = getBaseEnchantmentCastCost,
     getChance = getChance,
-    getEffects = getEffects,
     getEffectsByRange = getEffectsByRange,
-    getEnchantmentCastCost = getEnchantmentCastCost,
+    getCostCharge = getCostCharge,
+    getCostFatigue = getCostFatigue,
+    getCostItem = getCostItem,
+    getCostMagicka = getCostMagicka,
     getFailureSound = getFailureSound,
-    getFatigueCost = getFatigueCost,
-    getItemEnchantmentCharge = getItemEnchantmentCharge,
+    getItemCharge = getItemCharge,
+    getMagicRecord = getMagicRecord,
     getProjectileParams = getProjectileParams,
-    getSpellCastCost = getSpellCastCost,
     hasAoe = hasAoe,
     hasEffectRange = hasEffectRange,
     inflict = inflict,
     isPower = isPower,
-    playEffects = playEffects,
+    playCastingEffects = playCastingEffects,
+    playMagicEffects = playMagicEffects,
     SPELL_TYPE = SPELL_TYPE,
 }

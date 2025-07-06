@@ -142,6 +142,13 @@ return {
             end
             handlers[#handlers + 1] = handler
         end,
+
+        defaultWeaponPriority = {
+            [anim.BONE_GROUP.RightArm] = anim.PRIORITY.Weapon,
+            [anim.BONE_GROUP.LeftArm] = anim.PRIORITY.Weapon,
+            [anim.BONE_GROUP.Torso] = anim.PRIORITY.Weapon,
+            [anim.BONE_GROUP.LowerBody] = anim.PRIORITY.WeaponLowerBody
+        },
     },
 
     eventHandlers = {

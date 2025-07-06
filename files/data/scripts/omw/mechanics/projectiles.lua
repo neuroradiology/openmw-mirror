@@ -17,10 +17,8 @@ local function getCollisionHeightAdjustedForRenderingScale(actor)
         local race = NPC.races.record(npc.race)
         local height = race.height
         if npc.isMale then
-            print('Height['..tostring(actor)..'].m: '..tostring(height.male))
             halfExtentsZ = halfExtentsZ * height.male
         else
-            print('Height['..tostring(actor)..'].f: '..tostring(height.female))
             halfExtentsZ = halfExtentsZ * height.female
         end
     end

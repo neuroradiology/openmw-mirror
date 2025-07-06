@@ -67,7 +67,8 @@ end
 
 local function explodeSpell(spellcast, options)
     -- Generates a list of affected actors and sends events their way
-    local effects = common.getEffectsByRange(spellcast.id, options.range)
+    local record = I.SpellCasting.utils.getMagicRecord(spellcast.id)
+    local effects = I.SpellCasting.utils.getEffectsByRange(record.effects, options.range)
     if not effects or #effects == 0 then
         return
     end
@@ -128,38 +129,6 @@ local function explodeSpell(spellcast, options)
     end
 end
 
-function playEffects(target, type, effects)
-    local addedStatic = {}
-    local addedSounds = {}
-    for _, effect in pairs(effects) do
-        local mgef = core.magic.effects.records[effect.id]
-        local school = core.stats.Skill.record(mgef.school).school
-
-        local sound = mgef[type..'Sound']
-        if not sound or sound == '' then sound = school[type..'Sound'] end
-        if not addedSounds[sound] then
-            addedSounds[sound] = true
-            core.sendGlobalEvent('PlaySound3d', {sound = sound, position = target.position})
-        end
-
-        local static = mgef[type..'Static']
-
-        if not static or static == '' then static = 'vfx_default'..type end
-        if not addedStatic[static] then
-            addedStatic[static] = true
-            core.sendGlobalEvent('SpawnVfx', {
-                position = target.position,
-                model = types.Static.record(static).model,
-                options = {
-                    vfxId = mgef.id,
-                    particleTextureOverride = mgef.texture,
-                    loop = false,
-                }
-            })
-        end
-    end
-end
-
 local function breakInvisibility(actor)
     Actor.activeEffects(actor):remove(core.magic.EFFECT_TYPE.Invisibility)
 end
@@ -178,10 +147,12 @@ local function onMagicBoltHit(data)
     }
 
     if haveValidTarget then
-        common.inflict(spellcast, target, options.range)
+        I.SpellCasting.inflict(spellcast, target, options.range)
     end
 
-    for _, effect in pairs(common.getEffectsByRange(spellcast.id, options.range)) do
+    local record = I.SpellCasting.utils.getMagicRecord(spellcast.id)
+    local effects = I.SpellCasting.utils.getEffectsByRange(record.effects, options.range)
+    for _, effect in pairs(effects) do
         if not (effect.area > 0 or haveValidTarget) then
             -- Non-aoe effects spawn a magical orb when the magic bolt misses
             local mgef = core.magic.effects.records[effect.id]
@@ -197,7 +168,7 @@ local function onMagicBoltHit(data)
         end
     end
 
-    if common.hasAoe(spellcast.id, options.range) then
+    if common.hasAoe(effects) then
         if haveValidTarget then
             options.ignore[#options.ignore+1] = target
         end
@@ -205,14 +176,51 @@ local function onMagicBoltHit(data)
     end
 end
 
+local function breakInvisibility()
+    Actor.activeEffects(self):remove(core.magic.EFFECT_TYPE.Invisibility)
+end
+
 return {
     interfaceName = 'SpellCasting',
     interface = {
         version = 0,
+        breakInvisibility = breakInvisibility,
         explodeSpell = explodeSpell,
-        getItemCharge = common.getItemEnchantmentCharge,
+        getCostItem = common.getCostItem,
+        getCostHealth = function(id)
+            return nil
+        end,
+        getItemCharge = common.getItemCharge,
+        getSchool = function(id, actor)
+            local record = I.SpellCasting.utils.getMagicRecord(id)
+            local _, school = I.SpellCasting.formulas.calculateSpellBaseChanceAndSchool(record, actor or self)
+            return school
+        end,
         inflict = common.inflict,
         breakInvisibility = breakInvisibility,
+        formulas = {
+            calculateBaseEnchantmentCastCost = common.calculateBaseEnchantmentCastCost,
+            calculateBaseCastCost = common.calculateBaseCastCost,
+            calculateEffectCost = common.calculateEffectCost,
+            calculateProjectileDiffuseColour = common.calculateProjectileDiffuseColour,
+            calculateProjectileSpeed = common.calculateProjectileSpeed,
+            calculateSpellBaseChanceAndSchool = common.calculateSpellBaseChanceAndSchool,
+            calculateSpellSuccessChance = common.calculateSpellSuccessChance,
+            calculateTotalEffectCost = common.calculateTotalEffectCost,
+        },
+
+        utils = {
+            filterByIndex = common.filterByIndex,
+            getEffectsByRange = common.getEffectsByRange,
+            getFailureSound = function(id, actor) common.getFailureSound(id, actor) end,
+            getMagicRecord = common.getMagicRecord,
+            getProjectileParams = common.getProjectileParams,
+            playMagicEffects = common.playMagicEffects,
+            isPower = common.isPower,
+            playCastingEffects = common.playCastingEffects,
+        },
+
+        SPELL_TYPE = common.SPELL_TYPE,
     },
 
     eventHandlers = {
