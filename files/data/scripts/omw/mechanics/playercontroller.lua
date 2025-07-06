@@ -161,7 +161,6 @@ I.SkillProgression.addSkillLevelUpHandler(skillLevelUpHandler)
 local interface = {
     getFacedObject = getFacedObject,
     getDistanceToFacedObject = getDistanceToFacedObject,
-    isGodMode = debug.isGodMode,
 }
 
 return {

@@ -94,7 +94,7 @@ return {
         version = 0,
 
         --- Launch a new projectile
-        -- @function [parent=#Projectiles] addOnSpellStartHandler
+        -- @function [parent=#Projectiles] launchProjectile
         -- @param #table options List of options.
         --
         --   * `actor` - The actor that should be consider as responsible for the projectile. The engine will not consider this actor for collisions.

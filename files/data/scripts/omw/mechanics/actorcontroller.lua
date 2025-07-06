@@ -184,15 +184,7 @@ return {
         -- @function [parent=#ActorController] chooseAttackAnimation
         -- @return #string Animation groupName
         chooseAttackAnimation = chooseAttackAnimation,
-        isGodMode = function() return false end,
 
-        --- Add new spell start handler for this actor
-        -- @function [parent=#ActorController] addOnSpellStartHandler
-        -- @param #function handler The handler.
-        addOnSpellStartHandler = function(handler)
-            spellStartHandlers[#spellStartHandlers + 1] = handler
-        end,
-        
         --- Get the base activation distance of this actor, unaffected by any active magic effects.
         -- @function [parent=#ActorController] getBaseActivationDistance
         -- @return #number
