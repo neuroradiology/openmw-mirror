@@ -15,7 +15,7 @@
 #include <MyGUI_UString.h>
 #include <MyGUI_Window.h>
 
-#include <SDL_video.h>
+#include <SDL3/SDL_video.h>
 
 #include <components/debug/debuglog.hpp>
 #include <components/l10n/manager.hpp>
@@ -353,24 +353,31 @@ namespace MWGui
             += MyGUI::newDelegate(this, &SettingsWindow::onResetDefaultBindings);
 
         // fill resolution list
-        const int screen = Settings::video().mScreen;
-        int numDisplayModes = SDL_GetNumDisplayModes(screen);
-        std::vector<std::pair<int, int>> resolutions;
-        for (int i = 0; i < numDisplayModes; i++)
+        const int screen = Settings::video().mScreen + 1;
+        int modesCount;
+        auto** modes = SDL_GetFullscreenDisplayModes(screen, &modesCount);
+        if (modes == nullptr)
         {
-            SDL_DisplayMode mode;
-            SDL_GetDisplayMode(screen, i, &mode);
-            resolutions.emplace_back(mode.w, mode.h);
+            Log(Debug::Error) << "Failed to get number of display modes: " << SDL_GetError();
         }
-        std::sort(resolutions.begin(), resolutions.end(), sortResolutions);
-        for (std::pair<int, int>& resolution : resolutions)
+        else
         {
-            std::string str = Misc::getResolutionText(resolution.first, resolution.second, "%i x %i (%i:%i)");
+            std::vector<std::pair<int, int>> resolutions;
+            for (int i = 0; i < modesCount; i++)
+            {
+                resolutions.emplace_back(modes[i]->w, modes[i]->h);
+            }
+            std::sort(resolutions.begin(), resolutions.end(), sortResolutions);
+            for (std::pair<int, int>& resolution : resolutions)
+            {
+                std::string str = Misc::getResolutionText(resolution.first, resolution.second, "%i x %i (%i:%i)");
 
-            if (mResolutionList->findItemIndexWith(str) == MyGUI::ITEM_NONE)
-                mResolutionList->addItem(str);
+                if (mResolutionList->findItemIndexWith(str) == MyGUI::ITEM_NONE)
+                    mResolutionList->addItem(str);
+            }
+            SDL_free(modes);
+            highlightCurrentResolution();
         }
-        highlightCurrentResolution();
 
         mTextureFilteringButton->setCaptionWithReplacing(
             textureFilteringToStr(Settings::general().mTextureMipmap, Settings::general().mTextureMinFilter));

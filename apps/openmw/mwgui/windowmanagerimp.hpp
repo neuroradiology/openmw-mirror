@@ -455,6 +455,7 @@ namespace MWGui
         PostProcessorHud* mPostProcessorHud;
         JailScreen* mJailScreen;
         ContainerWindow* mContainerWindow;
+        SDL_Window* mSdlWindow;
 
         std::vector<std::unique_ptr<WindowBase>> mWindows;
 

@@ -1,6 +1,6 @@
 #include "sdlgraphicswindow.hpp"
 
-#include <SDL_video.h>
+#include <SDL3/SDL_video.h>
 
 #ifdef OPENMW_GL4ES_MANUAL_INIT
 #include "gl4esinit.h"
@@ -9,12 +9,12 @@
 namespace SDLUtil
 {
 
-    GraphicsWindowSDL2::~GraphicsWindowSDL2()
+    GraphicsWindowSDL3::~GraphicsWindowSDL3()
     {
         close(true);
     }
 
-    GraphicsWindowSDL2::GraphicsWindowSDL2(osg::GraphicsContext::Traits* traits, VSyncMode vsyncMode)
+    GraphicsWindowSDL3::GraphicsWindowSDL3(osg::GraphicsContext::Traits* traits, VSyncMode vsyncMode)
         : mWindow(nullptr)
         , mContext(nullptr)
         , mValid(false)
@@ -25,7 +25,7 @@ namespace SDLUtil
         _traits = traits;
 
         init();
-        if (GraphicsWindowSDL2::valid())
+        if (GraphicsWindowSDL3::valid())
         {
             setState(new osg::State);
             getState()->setGraphicsContext(this);
@@ -42,16 +42,16 @@ namespace SDLUtil
         }
     }
 
-    bool GraphicsWindowSDL2::setWindowDecorationImplementation(bool flag)
+    bool GraphicsWindowSDL3::setWindowDecorationImplementation(bool flag)
     {
         if (!mWindow)
             return false;
 
-        SDL_SetWindowBordered(mWindow, flag ? SDL_TRUE : SDL_FALSE);
+        SDL_SetWindowBordered(mWindow, flag ? true : false);
         return true;
     }
 
-    bool GraphicsWindowSDL2::setWindowRectangleImplementation(int x, int y, int width, int height)
+    bool GraphicsWindowSDL3::setWindowRectangleImplementation(int x, int y, int width, int height)
     {
         if (!mWindow)
             return false;
@@ -59,14 +59,15 @@ namespace SDLUtil
         int w, h;
         SDL_GetWindowSize(mWindow, &w, &h);
         int dw, dh;
-        SDL_GL_GetDrawableSize(mWindow, &dw, &dh);
+        SDL_GetWindowSizeInPixels(mWindow, &dw, &dh);
 
         SDL_SetWindowPosition(mWindow, x, y);
         SDL_SetWindowSize(mWindow, width / (dw / w), height / (dh / h));
+        SDL_SyncWindow(mWindow);
         return true;
     }
 
-    void GraphicsWindowSDL2::setWindowName(const std::string& name)
+    void GraphicsWindowSDL3::setWindowName(const std::string& name)
     {
         if (!mWindow)
             return;
@@ -75,12 +76,12 @@ namespace SDLUtil
         _traits->windowName = name;
     }
 
-    void GraphicsWindowSDL2::setCursor(MouseCursor mouseCursor)
+    void GraphicsWindowSDL3::setCursor(MouseCursor mouseCursor)
     {
         _traits->useCursor = false;
     }
 
-    void GraphicsWindowSDL2::init()
+    void GraphicsWindowSDL3::init()
     {
         if (mValid)
             return;
@@ -167,11 +168,11 @@ namespace SDLUtil
         getEventQueue()->syncWindowRectangleWithGraphicsContext();
     }
 
-    bool GraphicsWindowSDL2::realizeImplementation()
+    bool GraphicsWindowSDL3::realizeImplementation()
     {
         if (mRealized)
         {
-            OSG_NOTICE << "GraphicsWindowSDL2::realizeImplementation() Already realized" << std::endl;
+            OSG_NOTICE << "GraphicsWindowSDL3::realizeImplementation() Already realized" << std::endl;
             return true;
         }
 
@@ -189,7 +190,7 @@ namespace SDLUtil
         return true;
     }
 
-    bool GraphicsWindowSDL2::makeCurrentImplementation()
+    bool GraphicsWindowSDL3::makeCurrentImplementation()
     {
         if (!mRealized)
         {
@@ -197,10 +198,10 @@ namespace SDLUtil
             return false;
         }
 
-        return SDL_GL_MakeCurrent(mWindow, mContext) == 0;
+        return SDL_GL_MakeCurrent(mWindow, mContext);
     }
 
-    bool GraphicsWindowSDL2::releaseContextImplementation()
+    bool GraphicsWindowSDL3::releaseContextImplementation()
     {
         if (!mRealized)
         {
@@ -208,13 +209,13 @@ namespace SDLUtil
             return false;
         }
 
-        return SDL_GL_MakeCurrent(nullptr, nullptr) == 0;
+        return SDL_GL_MakeCurrent(nullptr, nullptr);
     }
 
-    void GraphicsWindowSDL2::closeImplementation()
+    void GraphicsWindowSDL3::closeImplementation()
     {
         if (mContext)
-            SDL_GL_DeleteContext(mContext);
+            SDL_GL_DestroyContext(mContext);
         mContext = nullptr;
 
         if (mWindow && mOwnsWindow)
@@ -225,7 +226,7 @@ namespace SDLUtil
         mRealized = false;
     }
 
-    void GraphicsWindowSDL2::swapBuffersImplementation()
+    void GraphicsWindowSDL3::swapBuffersImplementation()
     {
         if (!mRealized)
             return;
@@ -233,13 +234,13 @@ namespace SDLUtil
         SDL_GL_SwapWindow(mWindow);
     }
 
-    void GraphicsWindowSDL2::setSyncToVBlank(bool on)
+    void GraphicsWindowSDL3::setSyncToVBlank(bool on)
     {
         throw std::runtime_error(
             "setSyncToVBlank with bool argument is not supported. Use the VSyncMode argument instead.");
     }
 
-    void GraphicsWindowSDL2::setSyncToVBlank(VSyncMode mode)
+    void GraphicsWindowSDL3::setSyncToVBlank(VSyncMode mode)
     {
         SDL_Window* oldWin = SDL_GL_GetCurrentWindow();
         SDL_GLContext oldCtx = SDL_GL_GetCurrentContext();
@@ -251,7 +252,7 @@ namespace SDLUtil
         SDL_GL_MakeCurrent(oldWin, oldCtx);
     }
 
-    void GraphicsWindowSDL2::setSwapInterval(VSyncMode mode)
+    void GraphicsWindowSDL3::setSwapInterval(VSyncMode mode)
     {
         mVSyncMode = mode;
 
@@ -277,7 +278,7 @@ namespace SDLUtil
         }
     }
 
-    void GraphicsWindowSDL2::raiseWindow()
+    void GraphicsWindowSDL3::raiseWindow()
     {
         SDL_RaiseWindow(mWindow);
     }

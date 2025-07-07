@@ -32,6 +32,12 @@ namespace Misc
             xaspect = 16;
             yaspect = 9;
         }
+        // 147:83 (used in 1176 x 664) is usually referred as 16:9
+        else if (xaspect == 147 && yaspect == 83)
+        {
+            xaspect = 16;
+            yaspect = 9;
+        }
         // 85:48 (used in 1360 x 768) is usually referred as 16:9
         else if (xaspect == 85 && yaspect == 48)
         {
@@ -49,6 +55,12 @@ namespace Misc
         {
             xaspect = 4;
             yaspect = 3;
+        }
+        // 25:16 (used in 1600 x 1024) is usually referred as 16:10
+        else if (xaspect == 25 && yaspect == 16)
+        {
+            xaspect = 16;
+            yaspect = 10;
         }
         // 8:5 (used in 1440 x 900) is usually referred as 16:10
         else if (xaspect == 8 && yaspect == 5)

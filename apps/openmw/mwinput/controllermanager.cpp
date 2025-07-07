@@ -3,7 +3,7 @@
 #include <MyGUI_Button.h>
 #include <MyGUI_InputManager.h>
 
-#include <SDL.h>
+#include <SDL3/SDL.h>
 
 #include <components/debug/debuglog.hpp>
 #include <components/esm/refid.hpp>
@@ -23,19 +23,21 @@
 
 namespace MWInput
 {
-    ControllerManager::ControllerManager(BindingsManager* bindingsManager, MouseManager* mouseManager,
-        const std::filesystem::path& userControllerBindingsFile, const std::filesystem::path& controllerBindingsFile)
+    ControllerManager::ControllerManager(SDL_Window* window, BindingsManager* bindingsManager,
+        MouseManager* mouseManager, const std::filesystem::path& userControllerBindingsFile,
+        const std::filesystem::path& controllerBindingsFile)
         : mBindingsManager(bindingsManager)
         , mMouseManager(mouseManager)
         , mGyroAvailable(false)
         , mGamepadGuiCursorEnabled(true)
         , mGuiCursorEnabled(true)
         , mJoystickLastUsed(false)
+        , mSdlWindow(window)
     {
         if (!controllerBindingsFile.empty())
         {
             const int result
-                = SDL_GameControllerAddMappingsFromFile(Files::pathToUnicodeString(controllerBindingsFile).c_str());
+                = SDL_AddGamepadMappingsFromFile(Files::pathToUnicodeString(controllerBindingsFile).c_str());
             if (result < 0)
                 Log(Debug::Error) << "Failed to add game controller mappings from file \"" << controllerBindingsFile
                                   << "\": " << SDL_GetError();
@@ -44,38 +46,45 @@ namespace MWInput
         if (!userControllerBindingsFile.empty())
         {
             const int result
-                = SDL_GameControllerAddMappingsFromFile(Files::pathToUnicodeString(userControllerBindingsFile).c_str());
+                = SDL_AddGamepadMappingsFromFile(Files::pathToUnicodeString(userControllerBindingsFile).c_str());
             if (result < 0)
                 Log(Debug::Error) << "Failed to add game controller mappings from user file \""
                                   << userControllerBindingsFile << "\": " << SDL_GetError();
         }
 
         // Open all presently connected sticks
-        const int numSticks = SDL_NumJoysticks();
-        if (numSticks < 0)
+        int numSticks = 0;
+        auto* joystickIds = SDL_GetJoysticks(&numSticks);
+        if (joystickIds == nullptr)
+        {
             Log(Debug::Error) << "Failed to get number of joysticks: " << SDL_GetError();
+            return;
+        }
 
         for (int i = 0; i < numSticks; i++)
         {
-            if (SDL_IsGameController(i))
+            if (SDL_IsGamepad(i))
             {
-                SDL_ControllerDeviceEvent evt;
-                evt.which = i;
+                SDL_GamepadDeviceEvent evt;
+                evt.which = joystickIds[i];
                 static const int fakeDeviceID = 1;
                 ControllerManager::controllerAdded(fakeDeviceID, evt);
-                if (const char* name = SDL_GameControllerNameForIndex(i))
+                if (const char* name = SDL_GetGamepadNameForID(joystickIds[i]))
                     Log(Debug::Info) << "Detected game controller: " << name;
                 else
                     Log(Debug::Warning) << "Detected game controller without a name: " << SDL_GetError();
             }
             else
             {
-                if (const char* name = SDL_JoystickNameForIndex(i))
+                if (const char* name = SDL_GetJoystickNameForID(joystickIds[i]))
                     Log(Debug::Info) << "Detected unusable controller: " << name;
                 else
                     Log(Debug::Warning) << "Detected unusable controller without a name: " << SDL_GetError();
             }
         }
+
+        if (joystickIds != nullptr)
+            SDL_free(joystickIds);
 
         mBindingsManager->setJoystickDeadZone(Settings::input().mJoystickDeadZone);
     }
@@ -121,7 +130,7 @@ namespace MWInput
         }
     }
 
-    void ControllerManager::buttonPressed(int deviceID, const SDL_ControllerButtonEvent& arg)
+    void ControllerManager::buttonPressed(int deviceID, const SDL_GamepadButtonEvent& arg)
     {
         if (!Settings::input().mEnableController || mBindingsManager->isDetectingBindingState())
             return;
@@ -138,7 +147,7 @@ namespace MWInput
             if (mGamepadGuiCursorEnabled)
             {
                 // Temporary mouse binding until keyboard controls are available:
-                if (arg.button == SDL_CONTROLLER_BUTTON_A) // We'll pretend that A is left click.
+                if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH) // We'll pretend that A is left click.
                 {
                     bool mousePressSuccess = mMouseManager->injectMouseButtonPress(SDL_BUTTON_LEFT);
                     if (MyGUI::InputManager::getInstance().getMouseFocusWidget())
@@ -165,7 +174,7 @@ namespace MWInput
             mBindingsManager->controllerButtonPressed(deviceID, arg);
     }
 
-    void ControllerManager::buttonReleased(int deviceID, const SDL_ControllerButtonEvent& arg)
+    void ControllerManager::buttonReleased(int deviceID, const SDL_GamepadButtonEvent& arg)
     {
         if (mBindingsManager->isDetectingBindingState())
         {
@@ -188,7 +197,7 @@ namespace MWInput
             if (mGamepadGuiCursorEnabled)
             {
                 // Temporary mouse binding until keyboard controls are available:
-                if (arg.button == SDL_CONTROLLER_BUTTON_A) // We'll pretend that A is left click.
+                if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH) // We'll pretend that A is left click.
                 {
                     bool mousePressSuccess = mMouseManager->injectMouseButtonRelease(SDL_BUTTON_LEFT);
                     if (mBindingsManager->isDetectingBindingState()) // If the player just triggered binding, don't let
@@ -209,7 +218,7 @@ namespace MWInput
         mBindingsManager->controllerButtonReleased(deviceID, arg);
     }
 
-    void ControllerManager::axisMoved(int deviceID, const SDL_ControllerAxisEvent& arg)
+    void ControllerManager::axisMoved(int deviceID, const SDL_GamepadAxisEvent& arg)
     {
         if (!Settings::input().mEnableController || MWBase::Environment::get().getInputManager()->controlsDisabled())
             return;
@@ -220,7 +229,7 @@ namespace MWInput
             gamepadToGuiControl(arg);
         }
         else if (mBindingsManager->actionIsActive(A_TogglePOV)
-            && (arg.axis == SDL_CONTROLLER_AXIS_TRIGGERRIGHT || arg.axis == SDL_CONTROLLER_AXIS_TRIGGERLEFT))
+            && (arg.axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER || arg.axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER))
         {
             // Preview Mode Gamepad Zooming; do not propagate to mBindingsManager
             return;
@@ -228,63 +237,63 @@ namespace MWInput
         mBindingsManager->controllerAxisMoved(deviceID, arg);
     }
 
-    void ControllerManager::controllerAdded(int deviceID, const SDL_ControllerDeviceEvent& arg)
+    void ControllerManager::controllerAdded(int deviceID, const SDL_GamepadDeviceEvent& arg)
     {
         mBindingsManager->controllerAdded(deviceID, arg);
         enableGyroSensor();
     }
 
-    void ControllerManager::controllerRemoved(const SDL_ControllerDeviceEvent& arg)
+    void ControllerManager::controllerRemoved(const SDL_GamepadDeviceEvent& arg)
     {
         mBindingsManager->controllerRemoved(arg);
     }
 
-    bool ControllerManager::gamepadToGuiControl(const SDL_ControllerButtonEvent& arg)
+    bool ControllerManager::gamepadToGuiControl(const SDL_GamepadButtonEvent& arg)
     {
         // Presumption of GUI mode will be removed in the future.
         // MyGUI KeyCodes *may* change.
         MyGUI::KeyCode key = MyGUI::KeyCode::None;
         switch (arg.button)
         {
-            case SDL_CONTROLLER_BUTTON_DPAD_UP:
+            case SDL_GAMEPAD_BUTTON_DPAD_UP:
                 key = MyGUI::KeyCode::ArrowUp;
                 break;
-            case SDL_CONTROLLER_BUTTON_DPAD_RIGHT:
+            case SDL_GAMEPAD_BUTTON_DPAD_RIGHT:
                 key = MyGUI::KeyCode::ArrowRight;
                 break;
-            case SDL_CONTROLLER_BUTTON_DPAD_DOWN:
+            case SDL_GAMEPAD_BUTTON_DPAD_DOWN:
                 key = MyGUI::KeyCode::ArrowDown;
                 break;
-            case SDL_CONTROLLER_BUTTON_DPAD_LEFT:
+            case SDL_GAMEPAD_BUTTON_DPAD_LEFT:
                 key = MyGUI::KeyCode::ArrowLeft;
                 break;
-            case SDL_CONTROLLER_BUTTON_A:
+            case SDL_GAMEPAD_BUTTON_SOUTH:
                 // If we are using the joystick as a GUI mouse, A must be handled via mouse.
                 if (mGamepadGuiCursorEnabled)
                     return false;
                 key = MyGUI::KeyCode::Space;
                 break;
-            case SDL_CONTROLLER_BUTTON_B:
+            case SDL_GAMEPAD_BUTTON_EAST:
                 if (MyGUI::InputManager::getInstance().isModalAny())
                     MWBase::Environment::get().getWindowManager()->exitCurrentModal();
                 else
                     MWBase::Environment::get().getWindowManager()->exitCurrentGuiMode();
                 return true;
-            case SDL_CONTROLLER_BUTTON_X:
+            case SDL_GAMEPAD_BUTTON_WEST:
                 key = MyGUI::KeyCode::Semicolon;
                 break;
-            case SDL_CONTROLLER_BUTTON_Y:
+            case SDL_GAMEPAD_BUTTON_NORTH:
                 key = MyGUI::KeyCode::Apostrophe;
                 break;
-            case SDL_CONTROLLER_BUTTON_LEFTSHOULDER:
+            case SDL_GAMEPAD_BUTTON_LEFT_SHOULDER:
                 MyGUI::InputManager::getInstance().injectKeyPress(MyGUI::KeyCode::LeftShift);
                 MWBase::Environment::get().getWindowManager()->injectKeyPress(MyGUI::KeyCode::Tab, 0, false);
                 MyGUI::InputManager::getInstance().injectKeyRelease(MyGUI::KeyCode::LeftShift);
                 return true;
-            case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER:
+            case SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER:
                 MWBase::Environment::get().getWindowManager()->injectKeyPress(MyGUI::KeyCode::Tab, 0, false);
                 return true;
-            case SDL_CONTROLLER_BUTTON_LEFTSTICK:
+            case SDL_GAMEPAD_BUTTON_LEFT_STICK:
                 mGamepadGuiCursorEnabled = !mGamepadGuiCursorEnabled;
                 MWBase::Environment::get().getWindowManager()->setCursorActive(mGamepadGuiCursorEnabled);
                 return true;
@@ -293,29 +302,29 @@ namespace MWInput
         }
 
         // Some keys will work even when Text Input windows/modals are in focus.
-        if (SDL_IsTextInputActive())
+        if (SDL_TextInputActive(mSdlWindow))
             return false;
 
         MWBase::Environment::get().getWindowManager()->injectKeyPress(key, 0, false);
         return true;
     }
 
-    bool ControllerManager::gamepadToGuiControl(const SDL_ControllerAxisEvent& arg)
+    bool ControllerManager::gamepadToGuiControl(const SDL_GamepadAxisEvent& arg)
     {
         switch (arg.axis)
         {
-            case SDL_CONTROLLER_AXIS_TRIGGERRIGHT:
+            case SDL_GAMEPAD_AXIS_RIGHT_TRIGGER:
                 if (arg.value == 32767) // Treat like a button.
                     MWBase::Environment::get().getWindowManager()->injectKeyPress(MyGUI::KeyCode::Minus, 0, false);
                 break;
-            case SDL_CONTROLLER_AXIS_TRIGGERLEFT:
+            case SDL_GAMEPAD_AXIS_LEFT_TRIGGER:
                 if (arg.value == 32767) // Treat like a button.
                     MWBase::Environment::get().getWindowManager()->injectKeyPress(MyGUI::KeyCode::Equals, 0, false);
                 break;
-            case SDL_CONTROLLER_AXIS_LEFTX:
-            case SDL_CONTROLLER_AXIS_LEFTY:
-            case SDL_CONTROLLER_AXIS_RIGHTX:
-            case SDL_CONTROLLER_AXIS_RIGHTY:
+            case SDL_GAMEPAD_AXIS_LEFTX:
+            case SDL_GAMEPAD_AXIS_LEFTY:
+            case SDL_GAMEPAD_AXIS_RIGHTX:
+            case SDL_GAMEPAD_AXIS_RIGHTY:
                 // If we are using the joystick as a GUI mouse, process mouse movement elsewhere.
                 if (mGamepadGuiCursorEnabled)
                     return false;
@@ -327,21 +336,21 @@ namespace MWInput
         return true;
     }
 
-    float ControllerManager::getAxisValue(SDL_GameControllerAxis axis) const
+    float ControllerManager::getAxisValue(SDL_GamepadAxis axis) const
     {
-        SDL_GameController* cntrl = mBindingsManager->getControllerOrNull();
+        SDL_Gamepad* cntrl = mBindingsManager->getControllerOrNull();
         constexpr int AXIS_MAX_ABSOLUTE_VALUE = 32768;
         if (cntrl)
-            return SDL_GameControllerGetAxis(cntrl, axis) / static_cast<float>(AXIS_MAX_ABSOLUTE_VALUE);
+            return SDL_GetGamepadAxis(cntrl, axis) / static_cast<float>(AXIS_MAX_ABSOLUTE_VALUE);
         else
             return 0;
     }
 
-    bool ControllerManager::isButtonPressed(SDL_GameControllerButton button) const
+    bool ControllerManager::isButtonPressed(SDL_GamepadButton button) const
     {
-        SDL_GameController* cntrl = mBindingsManager->getControllerOrNull();
+        SDL_Gamepad* cntrl = mBindingsManager->getControllerOrNull();
         if (cntrl)
-            return SDL_GameControllerGetButton(cntrl, button) > 0;
+            return SDL_GetGamepadButton(cntrl, button);
         else
             return false;
     }
@@ -349,19 +358,17 @@ namespace MWInput
     void ControllerManager::enableGyroSensor()
     {
         mGyroAvailable = false;
-#if SDL_VERSION_ATLEAST(2, 0, 14)
-        SDL_GameController* cntrl = mBindingsManager->getControllerOrNull();
+        SDL_Gamepad* cntrl = mBindingsManager->getControllerOrNull();
         if (!cntrl)
             return;
-        if (!SDL_GameControllerHasSensor(cntrl, SDL_SENSOR_GYRO))
+        if (!SDL_GamepadHasSensor(cntrl, SDL_SENSOR_GYRO))
             return;
-        if (const int result = SDL_GameControllerSetSensorEnabled(cntrl, SDL_SENSOR_GYRO, SDL_TRUE); result < 0)
+        if (!SDL_SetGamepadSensorEnabled(cntrl, SDL_SENSOR_GYRO, true))
         {
             Log(Debug::Error) << "Failed to enable game controller sensor: " << SDL_GetError();
             return;
         }
         mGyroAvailable = true;
-#endif
     }
 
     bool ControllerManager::isGyroAvailable() const
@@ -372,15 +379,12 @@ namespace MWInput
     std::array<float, 3> ControllerManager::getGyroValues() const
     {
         float gyro[3] = { 0.f };
-#if SDL_VERSION_ATLEAST(2, 0, 14)
-        SDL_GameController* cntrl = mBindingsManager->getControllerOrNull();
+        SDL_Gamepad* cntrl = mBindingsManager->getControllerOrNull();
         if (cntrl && mGyroAvailable)
         {
-            const int result = SDL_GameControllerGetSensorData(cntrl, SDL_SENSOR_GYRO, gyro, 3);
-            if (result < 0)
+            if (!SDL_GetGamepadSensorData(cntrl, SDL_SENSOR_GYRO, gyro, 3))
                 Log(Debug::Error) << "Failed to get game controller sensor data: " << SDL_GetError();
         }
-#endif
         return std::array<float, 3>({ gyro[0], gyro[1], gyro[2] });
     }
 

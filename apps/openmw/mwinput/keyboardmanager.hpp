@@ -10,7 +10,7 @@ namespace MWInput
     class KeyboardManager : public SDLUtil::KeyListener
     {
     public:
-        KeyboardManager(BindingsManager* bindingsManager);
+        KeyboardManager(SDL_Window* window, BindingsManager* bindingsManager);
 
         virtual ~KeyboardManager() = default;
 
@@ -20,6 +20,8 @@ namespace MWInput
 
     private:
         BindingsManager* mBindingsManager;
+
+        SDL_Window* mSdlWindow;
     };
 }
 #endif

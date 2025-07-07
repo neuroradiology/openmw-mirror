@@ -135,7 +135,7 @@ namespace MWInput
 
         input->setJoystickLastUsed(false);
         MWBase::Environment::get().getLuaManager()->inputEvent({ MWBase::LuaManager::InputEvent::MouseWheel,
-            MWBase::LuaManager::InputEvent::WheelChange{ arg.x, arg.y } });
+            MWBase::LuaManager::InputEvent::WheelChange{ static_cast<int>(arg.x), static_cast<int>(arg.y) } });
     }
 
     void MouseManager::mousePressed(const SDL_MouseButtonEvent& arg, Uint8 id)
