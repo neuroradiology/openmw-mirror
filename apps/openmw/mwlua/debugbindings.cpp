@@ -10,6 +10,7 @@
 #include "../mwrender/postprocessor.hpp"
 #include "../mwrender/renderingmanager.hpp"
 
+#include <components/resource/imagemanager.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/resource/scenemanager.hpp>
 #include <components/shader/shadermanager.hpp>
@@ -79,6 +80,13 @@ namespace MWLua
                     ->getShaderManager()
                     .triggerShaderReload();
                 world->getPostProcessor()->triggerShaderReload();
+            });
+        };
+
+        api["triggerTextureReload"] = [context]() {
+            context.mLuaManager->addAction([] {
+                auto imageManager = MWBase::Environment::get().getResourceSystem()->getImageManager();
+                imageManager->attemptGlobalReload();
             });
         };
 

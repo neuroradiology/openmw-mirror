@@ -33,6 +33,8 @@ namespace Resource
 
         void reportStats(unsigned int frameNumber, osg::Stats* stats) const override;
 
+        void attemptGlobalReload();
+
     private:
         osg::ref_ptr<osg::Image> mWarningImage;
         osg::ref_ptr<osgDB::Options> mOptions;
@@ -40,6 +42,7 @@ namespace Resource
 
         ImageManager(const ImageManager&);
         void operator=(const ImageManager&);
+        osg::ref_ptr<osg::Image> performLoad(VFS::Path::NormalizedView name, bool disableFlip = false);
     };
 
 }
