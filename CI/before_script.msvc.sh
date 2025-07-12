@@ -63,9 +63,10 @@ CONFIGURATIONS=()
 TEST_FRAMEWORK=""
 INSTALL_PREFIX="."
 BUILD_BENCHMARKS=""
+SKIP_VR=""
 USE_WERROR=""
 USE_CLANG_TIDY=""
-
+OSG_MULTIVIEW_BUILD=""
 ACTIVATE_MSVC=""
 SINGLE_CONFIG=""
 
@@ -136,6 +137,9 @@ while [ $# -gt 0 ]; do
 
 			T )
 				USE_CLANG_TIDY=true ;;
+
+            M )
+                OSG_MULTIVIEW_BUILD=true ;;
 
 			h )
 				cat <<EOF
@@ -547,6 +551,9 @@ QT_VER='6.6.3'
 AQT_VERSION='v3.1.15'
 
 VCPKG_TAG="2024-11-10"
+if [[ -n "$OSG_MULTIVIEW_BUILD" ]]; then
+    VCPKG_TAG="m1.0"
+fi
 VCPKG_PATH="vcpkg-x64-${VS_VERSION:?}-${VCPKG_TAG:?}"
 VCPKG_PDB_PATH="vcpkg-x64-${VS_VERSION:?}-pdb-${VCPKG_TAG:?}"
 VCPKG_MANIFEST="${VCPKG_PATH:?}.txt"
@@ -568,6 +575,9 @@ if [ -z $SKIP_DOWNLOAD ]; then
 	echo
 
 	DEPS_BASE_URL="https://gitlab.com/OpenMW/openmw-deps/-/raw/main/windows"
+    if [[ -n "$OSG_MULTIVIEW_BUILD" ]]; then
+        DEPS_BASE_URL="https://gitlab.com/madsbuvi/openmw-deps/-/raw/openmw-vr/windows"
+    fi
 
 	download "${VCPKG_MANIFEST:?}" \
 		"${DEPS_BASE_URL}/${VCPKG_MANIFEST:?}" \
@@ -744,6 +754,7 @@ if [ ! -z $CI ]; then
 				-DBUILD_MWINIIMPORTER=no \
 				-DBUILD_OPENCS=no \
 				-DBUILD_OPENMW=no \
+				-DBUILD_OPENMW_VR=no \
 				-DBUILD_WIZARD=no
 			;;
 		openmw )
@@ -760,12 +771,14 @@ if [ ! -z $CI ]; then
 				-DBUILD_LAUNCHER=no \
 				-DBUILD_MWINIIMPORTER=no \
 				-DBUILD_OPENMW=no \
+				-DBUILD_OPENMW_VR=no \
 				-DBUILD_WIZARD=no
 			;;
 		misc )
 			echo "  Building subprojects: Misc."
 			add_cmake_opts -DBUILD_OPENCS=no \
 				-DBUILD_OPENMW=no
+				-DBUILD_OPENMW_VR=no
 			;;
 	esac
 fi

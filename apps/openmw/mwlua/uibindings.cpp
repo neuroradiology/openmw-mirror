@@ -17,6 +17,7 @@
 
 #include "../mwbase/environment.hpp"
 #include "../mwbase/windowmanager.hpp"
+#include <MyGUI_InputManager.h>
 
 namespace MWLua
 {
@@ -37,47 +38,16 @@ namespace MWLua
             }
         }
 
-        const std::unordered_map<MWGui::GuiMode, std::string_view> modeToName{
-            { MWGui::GM_Inventory, "Interface" },
-            { MWGui::GM_Container, "Container" },
-            { MWGui::GM_Companion, "Companion" },
-            { MWGui::GM_MainMenu, "MainMenu" },
-            { MWGui::GM_Journal, "Journal" },
-            { MWGui::GM_Scroll, "Scroll" },
-            { MWGui::GM_Book, "Book" },
-            { MWGui::GM_Alchemy, "Alchemy" },
-            { MWGui::GM_Repair, "Repair" },
-            { MWGui::GM_Dialogue, "Dialogue" },
-            { MWGui::GM_Barter, "Barter" },
-            { MWGui::GM_Rest, "Rest" },
-            { MWGui::GM_SpellBuying, "SpellBuying" },
-            { MWGui::GM_Travel, "Travel" },
-            { MWGui::GM_SpellCreation, "SpellCreation" },
-            { MWGui::GM_Enchanting, "Enchanting" },
-            { MWGui::GM_Recharge, "Recharge" },
-            { MWGui::GM_Training, "Training" },
-            { MWGui::GM_MerchantRepair, "MerchantRepair" },
-            { MWGui::GM_Levelup, "LevelUp" },
-            { MWGui::GM_Name, "ChargenName" },
-            { MWGui::GM_Race, "ChargenRace" },
-            { MWGui::GM_Birth, "ChargenBirth" },
-            { MWGui::GM_Class, "ChargenClass" },
-            { MWGui::GM_ClassGenerate, "ChargenClassGenerate" },
-            { MWGui::GM_ClassPick, "ChargenClassPick" },
-            { MWGui::GM_ClassCreate, "ChargenClassCreate" },
-            { MWGui::GM_Review, "ChargenClassReview" },
-            { MWGui::GM_Loading, "Loading" },
-            { MWGui::GM_LoadingWallpaper, "LoadingWallpaper" },
-            { MWGui::GM_Jail, "Jail" },
-            { MWGui::GM_QuickKeysMenu, "QuickKeysMenu" },
-        };
-
-        const auto nameToMode = [] {
-            std::unordered_map<std::string_view, MWGui::GuiMode> res;
-            for (const auto& [mode, name] : modeToName)
-                res[name] = mode;
-            return res;
-        }();
+        const std::unordered_map<std::string_view, MWGui::GuiMode>& nameToMode()
+        {
+            static const auto ntm = [] {
+                std::unordered_map<std::string_view, MWGui::GuiMode> res;
+                for (const auto& [mode, name] : MWBase::Environment::get().getWindowManager()->guiModeToName())
+                    res[name] = mode;
+                return res;
+            }();
+            return ntm;
+        }
     }
 
     sol::table registerUiApi(const Context& context)
@@ -243,7 +213,7 @@ namespace MWLua
 
         api["_getAllUiModes"] = [](sol::this_state lua) {
             sol::table res(lua, sol::create);
-            for (const auto& [_, name] : modeToName)
+            for (const auto& [_, name] : MWBase::Environment::get().getWindowManager()->guiModeToName())
                 res[name] = name;
             return res;
         };
@@ -251,14 +221,14 @@ namespace MWLua
             sol::table res(lua, sol::create);
             int i = 1;
             for (MWGui::GuiMode m : windowManager->getGuiModeStack())
-                res[i++] = modeToName.at(m);
+                res[i++] = MWBase::Environment::get().getWindowManager()->guiModeToName().at(m);
             return res;
         };
         api["_setUiModeStack"]
             = [windowManager, luaManager = context.mLuaManager](sol::table modes, sol::optional<LObject> arg) {
                   std::vector<MWGui::GuiMode> newStack(modes.size());
                   for (unsigned i = 0; i < newStack.size(); ++i)
-                      newStack[i] = nameToMode.at(LuaUtil::cast<std::string_view>(modes[LuaUtil::toLuaIndex(i)]));
+                      newStack[i] = nameToMode().at(LuaUtil::cast<std::string_view>(modes[LuaUtil::toLuaIndex(i)]));
                   luaManager->addAction(
                       [windowManager, newStack = std::move(newStack), arg = std::move(arg)]() {
                           MWWorld::Ptr ptr;
@@ -287,7 +257,7 @@ namespace MWLua
         };
         api["_getAllowedWindows"] = [windowManager](sol::this_state lua, std::string_view mode) {
             sol::table res(lua, sol::create);
-            for (std::string_view name : windowManager->getAllowedWindowIds(nameToMode.at(mode)))
+            for (std::string_view name : windowManager->getAllowedWindowIds(nameToMode().at(mode)))
                 res[name] = name;
             return res;
         };
@@ -298,6 +268,24 @@ namespace MWLua
               };
         api["_isWindowVisible"]
             = [windowManager](std::string_view window) { return windowManager->isWindowVisible(window); };
+        api["_menuBack"]
+            = [windowManager]() { 
+                if (MyGUI::InputManager::getInstance().isModalAny())
+                {
+                    windowManager->exitCurrentModal();
+                }
+                else
+                {
+                    // Console/postprocessorhud do not respect the GUI stack
+                    // so i have to manually check for and close them.
+                    if (windowManager->isConsoleMode())
+                        windowManager->toggleConsole();
+                    else if (windowManager->isPostProcessorHudVisible())
+                        windowManager->togglePostProcessorHud();
+                    else
+                        windowManager->exitCurrentGuiMode();
+                }
+            };
 
         // TODO
         // api["_showMouseCursor"] = [](bool) {};

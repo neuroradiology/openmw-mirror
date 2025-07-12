@@ -87,6 +87,10 @@ namespace MWGui
     };
 
     struct TextColours;
+
+//## VR_PATCH BEGIN
+    class DragAndDrop;
+//## VR_PATCH END
 }
 
 namespace SFO
@@ -231,6 +235,15 @@ namespace MWBase
         virtual void showCrosshair(bool show) = 0;
         virtual bool setHudVisibility(bool show) = 0;
         virtual bool isHudVisible() const = 0;
+//## VR_PATCH BEGIN
+        virtual MWGui::DragAndDrop& getDragAndDrop(void) = 0;
+        virtual bool isPlayingVideo(void) const = 0;
+        virtual void update(float duration) = 0;
+        virtual void viewerTraversals() = 0;
+        // Disables the scene until exitVoid() is called
+        virtual void enterVoid() = 0;
+        virtual void exitVoid() = 0;
+//## VR_PATCH END
 
         virtual void disallowMouse() = 0;
         virtual void allowMouse() = 0;
@@ -387,6 +400,7 @@ namespace MWBase
         virtual bool isWindowVisible(std::string_view windowId) const = 0;
         virtual std::vector<std::string_view> getAllWindowIds() const = 0;
         virtual std::vector<std::string_view> getAllowedWindowIds(MWGui::GuiMode mode) const = 0;
+        virtual const std::map<MWGui::GuiMode, std::string_view>& guiModeToName() const = 0;
     };
 }
 

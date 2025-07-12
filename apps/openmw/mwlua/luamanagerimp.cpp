@@ -71,6 +71,15 @@ namespace MWLua
         LuaUi::clearSettings();
     }
 
+    void LuaManager::onVRFrame() 
+    {
+        mMenuScripts.onVRFrame();
+        PlayerScripts* playerScripts
+            = mPlayer.isEmpty() ? nullptr : dynamic_cast<PlayerScripts*>(mPlayer.getRefData().getLuaScripts());
+        if (playerScripts)
+            playerScripts->onVRFrame();
+    }
+
     void LuaManager::initConfiguration()
     {
         mConfiguration.init(MWBase::Environment::get().getESMStore()->getLuaScriptsCfg());
@@ -411,6 +420,16 @@ namespace MWLua
         PlayerScripts* playerScripts = dynamic_cast<PlayerScripts*>(mPlayer.getRefData().getLuaScripts());
         if (playerScripts)
             playerScripts->uiModeChanged(argId, false);
+    }
+
+    void LuaManager::vrRecentered(bool vertical, bool horizontal)
+    {
+        mMenuScripts.onVRRecenter(vertical, horizontal);
+        if (mPlayer.isEmpty())
+            return;
+        PlayerScripts* playerScripts = dynamic_cast<PlayerScripts*>(mPlayer.getRefData().getLuaScripts());
+        if (playerScripts)
+            playerScripts->onVRRecenter(vertical, horizontal);
     }
 
     void LuaManager::actorDied(const MWWorld::Ptr& actor)

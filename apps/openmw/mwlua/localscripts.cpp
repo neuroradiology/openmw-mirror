@@ -3,6 +3,7 @@
 #include <components/esm3/loadcell.hpp>
 #include <components/esm3/loadweap.hpp>
 #include <components/misc/strings/lower.hpp>
+#include <components/vr/vr.hpp>
 
 #include "../mwbase/environment.hpp"
 #include "../mwbase/mechanicsmanager.hpp"

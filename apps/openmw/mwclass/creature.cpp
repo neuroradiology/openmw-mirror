@@ -25,6 +25,7 @@
 #include "../mwmechanics/setbaseaisetting.hpp"
 
 #include "../mwbase/environment.hpp"
+#include "../mwbase/inputmanager.hpp"
 #include "../mwbase/mechanicsmanager.hpp"
 #include "../mwbase/soundmanager.hpp"
 #include "../mwbase/windowmanager.hpp"
@@ -220,11 +221,11 @@ namespace MWClass
         return ptr.getRefData().getCustomData()->asCreatureCustomData().mCreatureStats;
     }
 
-    bool Creature::evaluateHit(const MWWorld::Ptr& ptr, MWWorld::Ptr& victim, osg::Vec3f& hitPosition) const
+    // ## VR_PATCH BEGIN
+    //  split evaluateHit into evaluateHit and findMeleeVictim so VR realistic combat can provide
+    //  its victim as a parameter.
+    std::optional<std::pair<MWWorld::Ptr, osg::Vec3f>> Creature::findMeleeVictim(const MWWorld::Ptr& ptr) const
     {
-        victim = MWWorld::Ptr();
-        hitPosition = osg::Vec3f();
-
         // Get the weapon used (if hand-to-hand, weapon = inv.end())
         MWWorld::Ptr weapon;
         if (hasInventoryStore(ptr))
@@ -235,21 +236,36 @@ namespace MWClass
                 weapon = *weaponslot;
         }
 
-        MWBase::World* world = MWBase::Environment::get().getWorld();
-
         const float dist = MWMechanics::getMeleeWeaponReach(ptr, weapon);
         const std::pair<MWWorld::Ptr, osg::Vec3f> result = MWMechanics::getHitContact(ptr, dist);
         if (result.first.isEmpty()) // Didn't hit anything
-            return true;
-
-        // Note that earlier we returned true in spite of an apparent failure to hit anything alive.
-        // This is because hitting nothing is not a "miss" and should be handled as such character controller-side.
-        victim = result.first;
-        hitPosition = result.second;
-
-        float hitchance = MWMechanics::getHitChance(ptr, victim, ptr.get<ESM::Creature>()->mBase->mData.mCombat);
-        return Misc::Rng::roll0to99(world->getPrng()) < hitchance;
+            return std::nullopt;
+        return result;
     }
+
+    MWWorld::MeleeHit Creature::evaluateHit(
+        const MWWorld::Ptr& ptr, std::optional<std::pair<MWWorld::Ptr, osg::Vec3f>> victim) const
+    {
+        MWWorld::MeleeHit result = {
+            .mVictim = MWWorld::Ptr(),
+            .mHitPosition = osg::Vec3f(),
+            .mSuccess = true
+        };
+        if (!victim)
+            victim = findMeleeVictim(ptr);
+        // Note that we return true in spite of an apparent failure to hit anything alive.
+        // This is because hitting nothing is not a "miss" and should be handled as such character-controller-side.
+        if (!victim)
+            return result;
+        result.mVictim = victim->first;
+        result.mHitPosition = victim->second;
+
+        float hitchance = MWMechanics::getHitChance(ptr, victim->first, ptr.get<ESM::Creature>()->mBase->mData.mCombat);
+        MWBase::World* world = MWBase::Environment::get().getWorld();
+        result.mSuccess = Misc::Rng::roll0to99(world->getPrng()) < hitchance;
+        return result;
+    }
+    // ## VR_PATCH END
 
     void Creature::hit(const MWWorld::Ptr& ptr, float attackStrength, int type, const MWWorld::Ptr& victim,
         const osg::Vec3f& hitPosition, bool success) const
@@ -284,7 +300,7 @@ namespace MWClass
         if (!success)
         {
             victim.getClass().onHit(
-                victim, 0.0f, false, MWWorld::Ptr(), ptr, osg::Vec3f(), false, MWMechanics::DamageSourceType::Melee);
+                victim, 0.0f, false, MWWorld::Ptr(), ptr, osg::Vec3f(), false, -1, MWMechanics::DamageSourceType::Melee);
             MWMechanics::reduceWeaponCondition(0.f, false, weapon, ptr);
             return;
         }
@@ -343,12 +359,15 @@ namespace MWClass
         MWMechanics::diseaseContact(victim, ptr);
 
         victim.getClass().onHit(
-            victim, damage, healthdmg, weapon, ptr, hitPosition, true, MWMechanics::DamageSourceType::Melee);
+            victim, damage, healthdmg, weapon, ptr, hitPosition, true, attackStrength, MWMechanics::DamageSourceType::Melee);
     }
 
+//## VR_PATCH BEGIN
+// Add hitStrength to signature
     void Creature::onHit(const MWWorld::Ptr& ptr, float damage, bool ishealth, const MWWorld::Ptr& object,
-        const MWWorld::Ptr& attacker, const osg::Vec3f& hitPosition, bool successful,
+        const MWWorld::Ptr& attacker, const osg::Vec3f& hitPosition, bool successful, float hitStrength,
         const MWMechanics::DamageSourceType sourceType) const
+//## VR_PATCH END
     {
         MWMechanics::CreatureStats& stats = getCreatureStats(ptr);
 
@@ -450,6 +469,16 @@ namespace MWClass
                 stats.setFatigue(fatigue);
             }
         }
+//## VR_PATCH BEGIN
+        if (successful)
+        {
+            if (attacker == MWMechanics::getPlayer() && hitStrength > 0.f)
+            {
+                float hapticIntensity = std::max(0.25f, std::min(1.f, hitStrength));
+                MWBase::Environment::get().getInputManager()->applyHapticsRightHand(hapticIntensity);
+            }
+        }
+//## VR_PATCH END
     }
 
     std::unique_ptr<MWWorld::Action> Creature::activate(const MWWorld::Ptr& ptr, const MWWorld::Ptr& actor) const

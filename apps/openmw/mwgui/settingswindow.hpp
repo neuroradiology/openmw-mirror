@@ -79,6 +79,12 @@ namespace MWGui
         void onResolutionCancel();
         void highlightCurrentResolution();
 
+//## VR_PATCH BEGIN
+        MyGUI::ComboBox* mVRMirrorTextureEye;
+
+        void onVRMirrorTextureEyeChanged(MyGUI::ComboBox* _sender, size_t pos);
+//## VR_PATCH END
+
         void onRefractionButtonClicked(MyGUI::Widget* _sender);
         void onWaterTextureSizeChanged(MyGUI::ComboBox* _sender, size_t pos);
         void onWaterReflectionDetailChanged(MyGUI::ComboBox* _sender, size_t pos);
@@ -103,7 +109,9 @@ namespace MWGui
         void onKeyboardSwitchClicked(MyGUI::Widget* _sender);
         void onControllerSwitchClicked(MyGUI::Widget* _sender);
 
-        void onWindowResize(MyGUI::Window* _sender);
+//## VR_PATCH BEGIN
+        void onWindowResize(MyGUI::Window* _sender) override;
+//## VR_PATCH END
 
         void onScriptFilterChange(MyGUI::EditBox*);
         void onScriptListSelection(MyGUI::ListBox*, size_t index);

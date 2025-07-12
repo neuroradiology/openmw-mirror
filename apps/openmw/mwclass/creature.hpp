@@ -61,14 +61,24 @@ namespace MWClass
         MWMechanics::CreatureStats& getCreatureStats(const MWWorld::Ptr& ptr) const override;
         ///< Return creature stats
 
-        bool evaluateHit(const MWWorld::Ptr& ptr, MWWorld::Ptr& victim, osg::Vec3f& hitPosition) const override;
+        // ## VR_PATCH BEGIN
+        //  split evaluateHit into evaluateHit and findMeleeVictim so VR realistic combat can provide
+        //  its victim as a parameter.
+        std::optional<std::pair<MWWorld::Ptr, osg::Vec3f>> findMeleeVictim(const MWWorld::Ptr& ptr) const override;
+
+        MWWorld::MeleeHit evaluateHit(
+            const MWWorld::Ptr& ptr, std::optional<std::pair<MWWorld::Ptr, osg::Vec3f>> victim) const override;
+        // ## VR_PATCH END
 
         void hit(const MWWorld::Ptr& ptr, float attackStrength, int type, const MWWorld::Ptr& victim,
             const osg::Vec3f& hitPosition, bool success) const override;
 
         void onHit(const MWWorld::Ptr& ptr, float damage, bool ishealth, const MWWorld::Ptr& object,
             const MWWorld::Ptr& attacker, const osg::Vec3f& hitPosition, bool successful,
-            const MWMechanics::DamageSourceType sourceType) const override;
+//## VR_PATCH BEGIN
+// Add hitStrength to signature
+            float hitStrength, const MWMechanics::DamageSourceType sourceType) const override;
+//## VR_PATCH END
 
         std::unique_ptr<MWWorld::Action> activate(const MWWorld::Ptr& ptr, const MWWorld::Ptr& actor) const override;
         ///< Generate action for activation
