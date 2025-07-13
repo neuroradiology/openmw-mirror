@@ -913,20 +913,21 @@ Windows_MSBuild_CacheInit:
     targets: "get-version"
   when: manual
 
-.Ubuntu_AndroidNDK_arm64-v8a:
+Ubuntu_AndroidNDK_arm64-v8a:
   tags:
     - saas-linux-medium-amd64
-  image: psi29a/android-ndk:focal-ndk22
+  image: ubuntu:22.04
   rules:
     - if: $CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "merge_request_event"
   variables:
-    CCACHE_SIZE: 3G
+    CCACHE_SIZE: 2G
+    NDK_VERSION: r26b
+    API: 24
+    LIBRARIES_DATE: 20240812
   cache:
-    key: Ubuntu__Focal_AndroidNDK_r22b_arm64-v8a.v2
+    key: Ubuntu__Focal_AndroidNDK_${NDK_VERSION}
     paths:
-      - apt-cache/
       - ccache/
-      - build/extern/fetched/
   before_script:
     - CI/install_debian_deps.sh android
   stage: build
@@ -939,17 +940,16 @@ Windows_MSBuild_CacheInit:
     - CI/before_script.android.sh
     - cd build
     - cmake --build . -- -j $(nproc)
-    # - cmake --install .  # no one uses builds anyway, disable until 'no space left' is resolved
+    - cmake --install .
+    - cp /android-ndk-${NDK_VERSION}/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/{libopenal,libSDL2,libGL,libcollada-dom2.5-dp}.so install/bin/
     - ccache -s
     - df -h
     - ls | grep -v -e '^extern$' -e '^install$' | xargs -I '{}' rm -rf './{}'
     - cd ..
     - df -h
     - du -sh build/
-    # - du -sh build/install/ # no install dir because it's commented out above
-    - du -sh apt-cache/
+    - du -sh build/install/
     - du -sh ccache/
-    - du -sh build/extern/fetched/
   artifacts:
     paths:
       - build/install/
