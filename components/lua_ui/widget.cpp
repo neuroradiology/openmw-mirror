@@ -1,6 +1,6 @@
 #include "widget.hpp"
 
-#include <SDL_events.h>
+#include <SDL3/SDL_events.h>
 #include <components/sdlutil/sdlmappings.hpp>
 
 namespace LuaUi
@@ -176,10 +176,12 @@ namespace LuaUi
 
     sol::object WidgetExtension::keyEvent(MyGUI::KeyCode code) const
     {
-        auto keySym = SDL_Keysym();
+        SDLUtil::SDL_Keysym keySym{};
+        SDL_Keymod keyMod = SDL_GetModState();
+
         keySym.sym = SDLUtil::myGuiKeyToSdl(code);
-        keySym.scancode = SDL_GetScancodeFromKey(keySym.sym);
-        keySym.mod = SDL_GetModState();
+        keySym.mod = keyMod;
+        keySym.scancode = SDL_GetScancodeFromKey(keySym.sym, &keyMod);
         return sol::make_object(lua(), keySym);
     }
 

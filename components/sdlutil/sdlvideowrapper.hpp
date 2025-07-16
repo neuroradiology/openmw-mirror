@@ -3,7 +3,7 @@
 
 #include <osg/ref_ptr>
 
-#include <SDL_types.h>
+#include <SDL3/SDL.h>
 
 #include "vsyncmode.hpp"
 
@@ -21,6 +21,7 @@ namespace Settings
 
 namespace SDLUtil
 {
+    void SetExclusiveFullscreenMode(SDL_Window* window, int screen, int width, int height);
 
     class VideoWrapper
     {

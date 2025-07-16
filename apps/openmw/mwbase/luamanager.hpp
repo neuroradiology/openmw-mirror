@@ -5,11 +5,10 @@
 #include <string>
 #include <variant>
 
-#include <SDL_events.h>
-
 #include "../mwgui/mode.hpp"
 #include "../mwrender/animationpriority.hpp"
 #include <components/sdlutil/events.hpp>
+#include <components/sdlutil/sdlmappings.hpp>
 
 namespace MWWorld
 {
@@ -103,7 +102,7 @@ namespace MWBase
                 MouseButtonReleased,
                 MouseWheel,
             } mType;
-            std::variant<SDL_Keysym, int, SDLUtil::TouchEvent, WheelChange> mValue;
+            std::variant<SDLUtil::SDL_Keysym, int, SDLUtil::TouchEvent, WheelChange> mValue;
         };
         virtual void inputEvent(const InputEvent& event) = 0;
 

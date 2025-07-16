@@ -4,6 +4,8 @@
 #include <osg/ref_ptr>
 #include <osgViewer/ViewerEventHandlers>
 
+#include <SDL3/SDL.h>
+
 namespace osgViewer
 {
     class Viewer;
@@ -17,7 +19,7 @@ namespace MWInput
     class ActionManager
     {
     public:
-        ActionManager(BindingsManager* bindingsManager, osg::ref_ptr<osgViewer::Viewer> viewer,
+        ActionManager(SDL_Window* window, BindingsManager* bindingsManager, osg::ref_ptr<osgViewer::Viewer> viewer,
             osg::ref_ptr<osgViewer::ScreenCaptureHandler> screenCaptureHandler);
 
         void update(float dt);
@@ -49,6 +51,8 @@ namespace MWInput
         osg::ref_ptr<osgViewer::ScreenCaptureHandler> mScreenCaptureHandler;
 
         float mTimeIdle;
+
+        SDL_Window* mSdlWindow;
     };
 }
 #endif

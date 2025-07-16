@@ -5,7 +5,7 @@
 
 #include <MyGUI_KeyCode.h>
 
-#include <SDL_keycode.h>
+#include <SDL3/SDL_keycode.h>
 
 namespace MyGUI
 {
@@ -23,5 +23,12 @@ namespace SDLUtil
 
     MyGUI::KeyCode sdlKeyToMyGUI(SDL_Keycode code);
     SDL_Keycode myGuiKeyToSdl(MyGUI::KeyCode button);
+
+    typedef struct SDL_Keysym
+    {
+        SDL_Scancode scancode;
+        SDL_Keycode sym;
+        Uint16 mod;
+    } SDL_Keysym;
 }
 #endif // !SDLUTIL_SDLMAPPINGS

@@ -49,8 +49,8 @@ namespace MWInput
         bool mMouseLookEnabled;
         bool mGuiCursorEnabled;
 
-        int mMouseMoveX;
-        int mMouseMoveY;
+        float mMouseMoveX;
+        float mMouseMoveY;
     };
 }
 #endif

@@ -46,7 +46,7 @@ namespace SDLUtil
         int w, h;
         SDL_GetWindowSize(mSDLWindow, &w, &h);
         int dw, dh;
-        SDL_GL_GetDrawableSize(mSDLWindow, &dw, &dh);
+        SDL_GetWindowSizeInPixels(mSDLWindow, &dw, &dh);
         mScaleX = dw / w;
         mScaleY = dh / h;
     }
@@ -62,35 +62,23 @@ namespace SDLUtil
         if (windowEventsOnly)
         {
             // During loading, handle window events, discard button presses and mouse movement and keep others for later
-            while (SDL_PeepEvents(&evt, 1, SDL_GETEVENT, SDL_WINDOWEVENT, SDL_WINDOWEVENT) > 0)
+            while (SDL_PeepEvents(&evt, 1, SDL_GETEVENT, SDL_EVENT_WINDOW_FIRST, SDL_EVENT_WINDOW_LAST) > 0)
                 handleWindowEvent(evt);
 
-            SDL_FlushEvent(SDL_KEYDOWN);
-            SDL_FlushEvent(SDL_CONTROLLERBUTTONDOWN);
-            SDL_FlushEvent(SDL_MOUSEBUTTONDOWN);
-            SDL_FlushEvent(SDL_MOUSEMOTION);
-            SDL_FlushEvent(SDL_MOUSEWHEEL);
+            SDL_FlushEvent(SDL_EVENT_KEY_DOWN);
+            SDL_FlushEvent(SDL_EVENT_GAMEPAD_BUTTON_DOWN);
+            SDL_FlushEvent(SDL_EVENT_MOUSE_BUTTON_DOWN);
+            SDL_FlushEvent(SDL_EVENT_MOUSE_MOTION);
+            SDL_FlushEvent(SDL_EVENT_MOUSE_WHEEL);
 
             return;
         }
 
         while (SDL_PollEvent(&evt))
         {
-#if SDL_VERSION_ATLEAST(2, 30, 50)
-            // SDL2-compat may pass us SDL3 display and window events alongside the SDL2 events for funsies
-            // Until we are ready to move to SDL3, we'll want to prevent the noise
-
-            // Silence 0x151 to 0x1FF range
-            if (evt.type > SDL_DISPLAYEVENT && evt.type < SDL_WINDOWEVENT)
-                continue;
-
-            // Silence 0x202 to 0x2FF range
-            if (evt.type > SDL_SYSWMEVENT && evt.type < SDL_KEYDOWN)
-                continue;
-#endif
             switch (evt.type)
             {
-                case SDL_MOUSEMOTION:
+                case SDL_EVENT_MOUSE_MOTION:
                     // Ignore this if it happened due to a warp
                     if (!_handleWarpMotion(evt.motion))
                     {
@@ -103,135 +91,145 @@ namespace SDLUtil
                             _wrapMousePointer(evt.motion);
                     }
                     break;
-                case SDL_MOUSEWHEEL:
+                case SDL_EVENT_MOUSE_WHEEL:
                     mMouseListener->mouseMoved(_packageMouseMotion(evt));
                     mMouseListener->mouseWheelMoved(evt.wheel);
                     break;
-                case SDL_SENSORUPDATE:
+                case SDL_EVENT_SENSOR_UPDATE:
                     mSensorListener->sensorUpdated(evt.sensor);
                     break;
-                case SDL_MOUSEBUTTONDOWN:
+                case SDL_EVENT_MOUSE_BUTTON_DOWN:
                     mMouseListener->mousePressed(evt.button, evt.button.button);
                     break;
-                case SDL_MOUSEBUTTONUP:
+                case SDL_EVENT_MOUSE_BUTTON_UP:
                     mMouseListener->mouseReleased(evt.button, evt.button.button);
                     break;
-                case SDL_KEYDOWN:
+                case SDL_EVENT_KEY_DOWN:
                     mKeyboardListener->keyPressed(evt.key);
 
-                    if (!isModifierHeld(KMOD_ALT) && evt.key.keysym.sym >= SDLK_F1 && evt.key.keysym.sym <= SDLK_F12)
+                    if (!isModifierHeld(SDL_KMOD_ALT) && evt.key.key >= SDLK_F1 && evt.key.key <= SDLK_F12)
                     {
-                        mViewer->getEventQueue()->keyPress(
-                            osgGA::GUIEventAdapter::KEY_F1 + (evt.key.keysym.sym - SDLK_F1));
+                        mViewer->getEventQueue()->keyPress(osgGA::GUIEventAdapter::KEY_F1 + (evt.key.key - SDLK_F1));
                     }
 
                     break;
-                case SDL_KEYUP:
+                case SDL_EVENT_KEY_UP:
                     if (!evt.key.repeat)
                     {
                         mKeyboardListener->keyReleased(evt.key);
 
-                        if (!isModifierHeld(KMOD_ALT) && evt.key.keysym.sym >= SDLK_F1
-                            && evt.key.keysym.sym <= SDLK_F12)
+                        if (!isModifierHeld(SDL_KMOD_ALT) && evt.key.key >= SDLK_F1 && evt.key.key <= SDLK_F12)
                             mViewer->getEventQueue()->keyRelease(
-                                osgGA::GUIEventAdapter::KEY_F1 + (evt.key.keysym.sym - SDLK_F1));
+                                osgGA::GUIEventAdapter::KEY_F1 + (evt.key.key - SDLK_F1));
                     }
 
                     break;
-                case SDL_TEXTEDITING:
+                case SDL_EVENT_TEXT_EDITING:
                     break;
-                case SDL_TEXTINPUT:
+                case SDL_EVENT_TEXT_INPUT:
                     mKeyboardListener->textInput(evt.text);
                     break;
-                case SDL_KEYMAPCHANGED:
+                case SDL_EVENT_KEYMAP_CHANGED:
                     break;
-                case SDL_JOYHATMOTION: // As we manage everything with GameController, don't even bother with these.
-                case SDL_JOYAXISMOTION:
-                case SDL_JOYBUTTONDOWN:
-                case SDL_JOYBUTTONUP:
-                case SDL_JOYDEVICEADDED:
-                case SDL_JOYDEVICEREMOVED:
+                case SDL_EVENT_JOYSTICK_HAT_MOTION: // As we manage everything with GameController, don't even bother
+                                                    // with these.
+                case SDL_EVENT_JOYSTICK_AXIS_MOTION:
+                case SDL_EVENT_JOYSTICK_BUTTON_DOWN:
+                case SDL_EVENT_JOYSTICK_BUTTON_UP:
+                case SDL_EVENT_JOYSTICK_ADDED:
+                case SDL_EVENT_JOYSTICK_REMOVED:
                     break;
-                case SDL_CONTROLLERDEVICEADDED:
+                case SDL_EVENT_GAMEPAD_ADDED:
                     if (mConListener)
                         mConListener->controllerAdded(
-                            1, evt.cdevice); // We only support one joystick, so give everything a generic deviceID
+                            1, evt.gdevice); // We only support one joystick, so give everything a generic deviceID
                     break;
-                case SDL_CONTROLLERDEVICEREMOVED:
+                case SDL_EVENT_GAMEPAD_REMOVED:
                     if (mConListener)
-                        mConListener->controllerRemoved(evt.cdevice);
+                        mConListener->controllerRemoved(evt.gdevice);
                     break;
-                case SDL_CONTROLLERBUTTONDOWN:
+                case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
                     if (mConListener)
-                        mConListener->buttonPressed(1, evt.cbutton);
+                        mConListener->buttonPressed(1, evt.gbutton);
                     break;
-                case SDL_CONTROLLERBUTTONUP:
+                case SDL_EVENT_GAMEPAD_BUTTON_UP:
                     if (mConListener)
-                        mConListener->buttonReleased(1, evt.cbutton);
+                        mConListener->buttonReleased(1, evt.gbutton);
                     break;
-                case SDL_CONTROLLERAXISMOTION:
+                case SDL_EVENT_GAMEPAD_AXIS_MOTION:
                     if (mConListener)
-                        mConListener->axisMoved(1, evt.caxis);
+                        mConListener->axisMoved(1, evt.gaxis);
                     break;
-#if SDL_VERSION_ATLEAST(2, 0, 14)
-                case SDL_CONTROLLERSENSORUPDATE:
+                case SDL_EVENT_GAMEPAD_SENSOR_UPDATE:
                     // controller sensor data is received on demand
                     break;
-                case SDL_CONTROLLERTOUCHPADDOWN:
-                    mConListener->touchpadPressed(1, TouchEvent(evt.ctouchpad));
+                case SDL_EVENT_GAMEPAD_TOUCHPAD_DOWN:
+                    mConListener->touchpadPressed(1, TouchEvent(evt.gtouchpad));
                     break;
-                case SDL_CONTROLLERTOUCHPADMOTION:
-                    mConListener->touchpadMoved(1, TouchEvent(evt.ctouchpad));
+                case SDL_EVENT_GAMEPAD_TOUCHPAD_MOTION:
+                    mConListener->touchpadMoved(1, TouchEvent(evt.gtouchpad));
                     break;
-                case SDL_CONTROLLERTOUCHPADUP:
-                    mConListener->touchpadReleased(1, TouchEvent(evt.ctouchpad));
+                case SDL_EVENT_GAMEPAD_TOUCHPAD_UP:
+                    mConListener->touchpadReleased(1, TouchEvent(evt.gtouchpad));
                     break;
-#endif
-                case SDL_WINDOWEVENT:
+                case SDL_EVENT_WINDOW_SHOWN:
+                case SDL_EVENT_WINDOW_HIDDEN:
+                case SDL_EVENT_WINDOW_EXPOSED:
+                case SDL_EVENT_WINDOW_MOVED:
+                case SDL_EVENT_WINDOW_RESIZED:
+                case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
+                case SDL_EVENT_WINDOW_METAL_VIEW_RESIZED:
+                case SDL_EVENT_WINDOW_MINIMIZED:
+                case SDL_EVENT_WINDOW_MAXIMIZED:
+                case SDL_EVENT_WINDOW_RESTORED:
+                case SDL_EVENT_WINDOW_MOUSE_ENTER:
+                case SDL_EVENT_WINDOW_MOUSE_LEAVE:
+                case SDL_EVENT_WINDOW_FOCUS_GAINED:
+                case SDL_EVENT_WINDOW_FOCUS_LOST:
+                case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
+                case SDL_EVENT_WINDOW_HIT_TEST:
+                case SDL_EVENT_WINDOW_ICCPROF_CHANGED:
+                case SDL_EVENT_WINDOW_DISPLAY_CHANGED:
+                case SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED:
+                case SDL_EVENT_WINDOW_SAFE_AREA_CHANGED:
+                case SDL_EVENT_WINDOW_OCCLUDED:
+                case SDL_EVENT_WINDOW_ENTER_FULLSCREEN:
+                case SDL_EVENT_WINDOW_LEAVE_FULLSCREEN:
+                case SDL_EVENT_WINDOW_DESTROYED:
+                case SDL_EVENT_WINDOW_HDR_STATE_CHANGED:
                     handleWindowEvent(evt);
                     break;
-                case SDL_QUIT:
+                case SDL_EVENT_QUIT:
                     if (mWindowListener)
                         mWindowListener->windowClosed();
                     break;
-                case SDL_DISPLAYEVENT:
-                    switch (evt.display.event)
+                case SDL_EVENT_DISPLAY_ORIENTATION:
+                    if (mSensorListener && evt.display.displayID == static_cast<Uint32>(Settings::video().mScreen + 1))
                     {
-                        case SDL_DISPLAYEVENT_ORIENTATION:
-                            if (mSensorListener
-                                && evt.display.display == static_cast<Uint32>(Settings::video().mScreen))
-                            {
-                                mSensorListener->displayOrientationChanged();
-                            }
-                            break;
-                        default:
-                            break;
+                        mSensorListener->displayOrientationChanged();
                     }
                     break;
-                case SDL_CLIPBOARDUPDATE:
+                case SDL_EVENT_CLIPBOARD_UPDATE:
                     break; // We don't need this event, clipboard is retrieved on demand
 
-                case SDL_FINGERDOWN:
-                case SDL_FINGERUP:
-                case SDL_FINGERMOTION:
-                case SDL_DOLLARGESTURE:
-                case SDL_DOLLARRECORD:
-                case SDL_MULTIGESTURE:
+                case SDL_EVENT_FINGER_DOWN:
+                case SDL_EVENT_FINGER_UP:
+                case SDL_EVENT_FINGER_MOTION:
                     // No use for touch & gesture events
                     break;
 
-                case SDL_APP_WILLENTERBACKGROUND:
-                case SDL_APP_WILLENTERFOREGROUND:
-                case SDL_APP_DIDENTERBACKGROUND:
-                case SDL_APP_DIDENTERFOREGROUND:
+                case SDL_EVENT_WILL_ENTER_BACKGROUND:
+                case SDL_EVENT_WILL_ENTER_FOREGROUND:
+                case SDL_EVENT_DID_ENTER_BACKGROUND:
+                case SDL_EVENT_DID_ENTER_FOREGROUND:
                     // We do not need background/foreground switch event for mobile devices so far
                     break;
 
-                case SDL_APP_TERMINATING:
+                case SDL_EVENT_TERMINATING:
                     // There is nothing we can do here.
                     break;
 
-                case SDL_APP_LOWMEMORY:
+                case SDL_EVENT_LOW_MEMORY:
                     Log(Debug::Warning) << "System reports that free RAM on device is running low. You may encounter "
                                            "an unexpected behaviour.";
                     break;
@@ -245,23 +243,23 @@ namespace SDLUtil
 
     void InputWrapper::handleWindowEvent(const SDL_Event& evt)
     {
-        switch (evt.window.event)
+        switch (evt.window.type)
         {
-            case SDL_WINDOWEVENT_ENTER:
+            case SDL_EVENT_WINDOW_MOUSE_ENTER:
                 mMouseInWindow = true;
                 updateMouseSettings();
                 break;
-            case SDL_WINDOWEVENT_LEAVE:
+            case SDL_EVENT_WINDOW_MOUSE_LEAVE:
                 mMouseInWindow = false;
                 updateMouseSettings();
                 break;
-            case SDL_WINDOWEVENT_MOVED:
+            case SDL_EVENT_WINDOW_MOVED:
                 // I'm not sure what OSG is using the window position for, but I don't think it's needed,
                 // so we ignore window moved events (improves window movement performance)
                 break;
-            case SDL_WINDOWEVENT_SIZE_CHANGED:
+            case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
                 int w, h;
-                SDL_GL_GetDrawableSize(mSDLWindow, &w, &h);
+                SDL_GetWindowSizeInPixels(mSDLWindow, &w, &h);
                 int x, y;
                 SDL_GetWindowPosition(mSDLWindow, &x, &y);
 
@@ -280,27 +278,27 @@ namespace SDLUtil
 
                 break;
 
-            case SDL_WINDOWEVENT_RESIZED:
+            case SDL_EVENT_WINDOW_RESIZED:
                 // This should also fire SIZE_CHANGED, so no need to handle
                 break;
 
-            case SDL_WINDOWEVENT_FOCUS_GAINED:
+            case SDL_EVENT_WINDOW_FOCUS_GAINED:
                 mWindowHasFocus = true;
                 updateMouseSettings();
                 break;
-            case SDL_WINDOWEVENT_FOCUS_LOST:
+            case SDL_EVENT_WINDOW_FOCUS_LOST:
                 mWindowHasFocus = false;
                 updateMouseSettings();
                 break;
-            case SDL_WINDOWEVENT_CLOSE:
+            case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
                 break;
-            case SDL_WINDOWEVENT_SHOWN:
-            case SDL_WINDOWEVENT_RESTORED:
+            case SDL_EVENT_WINDOW_SHOWN:
+            case SDL_EVENT_WINDOW_RESTORED:
                 if (mWindowListener)
                     mWindowListener->windowVisibilityChange(true);
                 break;
-            case SDL_WINDOWEVENT_HIDDEN:
-            case SDL_WINDOWEVENT_MINIMIZED:
+            case SDL_EVENT_WINDOW_HIDDEN:
+            case SDL_EVENT_WINDOW_MINIMIZED:
                 if (mWindowListener)
                     mWindowListener->windowVisibilityChange(false);
                 break;
@@ -350,9 +348,13 @@ namespace SDLUtil
     void InputWrapper::updateMouseSettings()
     {
         mGrabPointer = mWantGrab && mMouseInWindow && mWindowHasFocus;
-        SDL_SetWindowGrab(mSDLWindow, mGrabPointer && mAllowGrab ? SDL_TRUE : SDL_FALSE);
+        SDL_SetWindowMouseGrab(mSDLWindow, mGrabPointer && mAllowGrab ? true : false);
 
-        SDL_ShowCursor(mWantMouseVisible || !mWindowHasFocus);
+        bool visible = mWantMouseVisible || !mWindowHasFocus;
+        if (visible)
+            SDL_ShowCursor();
+        else
+            SDL_HideCursor();
 
         bool relative = mWantRelative && mMouseInWindow && mWindowHasFocus;
         if (mMouseRelative == relative)
@@ -366,13 +368,13 @@ namespace SDLUtil
         // relative positioning natively
         // also use wrapping if no-grab was specified in options (SDL_SetRelativeMouseMode
         // appears to eat the mouse cursor when pausing in a debugger)
-        bool success = mAllowGrab && SDL_SetRelativeMouseMode(relative ? SDL_TRUE : SDL_FALSE) == 0;
+        bool success = mAllowGrab && SDL_SetWindowRelativeMouseMode(mSDLWindow, relative ? true : false) == 0;
         if (relative && !success)
             mWrapPointer = true;
 
         // now remove all mouse events using the old setting from the queue
         SDL_PumpEvents();
-        SDL_FlushEvent(SDL_MOUSEMOTION);
+        SDL_FlushEvent(SDL_EVENT_MOUSE_MOTION);
     }
 
     /// \brief Internal method for ignoring relative motions as a side effect
@@ -424,13 +426,13 @@ namespace SDLUtil
         pack_evt.y = mMouseY * mScaleY;
         pack_evt.z = mMouseZ;
 
-        if (evt.type == SDL_MOUSEMOTION)
+        if (evt.type == SDL_EVENT_MOUSE_MOTION)
         {
             pack_evt.x = mMouseX = evt.motion.x * mScaleX;
             pack_evt.y = mMouseY = evt.motion.y * mScaleY;
             pack_evt.xrel = evt.motion.xrel * mScaleX;
             pack_evt.yrel = evt.motion.yrel * mScaleY;
-            pack_evt.type = SDL_MOUSEMOTION;
+            pack_evt.type = SDL_EVENT_MOUSE_MOTION;
             if (mFirstMouseMove)
             {
                 // first event should be treated as non-relative, since there's no point of reference
@@ -439,11 +441,11 @@ namespace SDLUtil
                 mFirstMouseMove = false;
             }
         }
-        else if (evt.type == SDL_MOUSEWHEEL)
+        else if (evt.type == SDL_EVENT_MOUSE_WHEEL)
         {
             mMouseZ += pack_evt.zrel = (evt.wheel.y * 120);
             pack_evt.z = mMouseZ;
-            pack_evt.type = SDL_MOUSEWHEEL;
+            pack_evt.type = SDL_EVENT_MOUSE_WHEEL;
         }
         else
         {

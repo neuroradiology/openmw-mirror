@@ -8,7 +8,8 @@
 #include <osgDB/WriteFile>
 #include <osgViewer/ViewerEventHandlers>
 
-#include <SDL.h>
+#include <SDL3/SDL.h>
+#include <SDL3/SDL_main.h>
 
 #include <components/debug/debuglog.hpp>
 #include <components/debug/gldebug.hpp>
@@ -87,9 +88,9 @@
 
 namespace
 {
-    void checkSDLError(int ret)
+    void checkSDLError(bool success)
     {
-        if (ret != 0)
+        if (!success)
             Log(Debug::Error) << "SDL error: " << SDL_GetError();
     }
 
@@ -379,17 +380,12 @@ OMW::Engine::Engine(Files::ConfigurationManager& configurationManager)
     , mCfgMgr(configurationManager)
     , mGlMaxTextureImageUnits(0)
 {
-#if SDL_VERSION_ATLEAST(2, 24, 0)
     SDL_SetHint(SDL_HINT_MAC_OPENGL_ASYNC_DISPATCH, "1");
-#endif
-    SDL_SetHint(SDL_HINT_ACCELEROMETER_AS_JOYSTICK, "0"); // We use only gamepads
-
-    Uint32 flags
-        = SDL_INIT_VIDEO | SDL_INIT_NOPARACHUTE | SDL_INIT_GAMECONTROLLER | SDL_INIT_JOYSTICK | SDL_INIT_SENSOR;
+    Uint32 flags = SDL_INIT_VIDEO | SDL_INIT_GAMEPAD | SDL_INIT_JOYSTICK | SDL_INIT_SENSOR;
     if (SDL_WasInit(flags) == 0)
     {
         SDL_SetMainReady();
-        if (SDL_Init(flags) != 0)
+        if (SDL_Init(flags) == false)
         {
             throw std::runtime_error("Could not initialize SDL! " + std::string(SDL_GetError()));
         }
@@ -485,7 +481,7 @@ void OMW::Engine::setSkipMenu(bool skipMenu, bool newGame)
 
 void OMW::Engine::createWindow()
 {
-    const int screen = Settings::video().mScreen;
+    const int screen = Settings::video().mScreen + 1;
     const int width = Settings::video().mResolutionX;
     const int height = Settings::video().mResolutionY;
     const Settings::WindowMode windowMode = Settings::video().mWindowMode;
@@ -501,11 +497,9 @@ void OMW::Engine::createWindow()
         pos_y = SDL_WINDOWPOS_UNDEFINED_DISPLAY(screen);
     }
 
-    Uint32 flags = SDL_WINDOW_OPENGL | SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI;
-    if (windowMode == Settings::WindowMode::Fullscreen)
+    Uint32 flags = SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
+    if (windowMode == Settings::WindowMode::Fullscreen || windowMode == Settings::WindowMode::WindowedFullscreen)
         flags |= SDL_WINDOW_FULLSCREEN;
-    else if (windowMode == Settings::WindowMode::WindowedFullscreen)
-        flags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
 
     // Allows for Windows snapping features to properly work in borderless window
     SDL_SetHint("SDL_BORDERLESS_WINDOWED_STYLE", "1");
@@ -530,12 +524,23 @@ void OMW::Engine::createWindow()
         checkSDLError(SDL_GL_SetAttribute(SDL_GL_MULTISAMPLESAMPLES, antialiasing));
     }
 
-    osg::ref_ptr<SDLUtil::GraphicsWindowSDL2> graphicsWindow;
+    osg::ref_ptr<SDLUtil::GraphicsWindowSDL3> graphicsWindow;
     while (!graphicsWindow || !graphicsWindow->valid())
     {
         while (!mWindow)
         {
-            mWindow = SDL_CreateWindow("OpenMW", pos_x, pos_y, width, height, flags);
+            mWindow = SDL_CreateWindow("OpenMW", width, height, flags);
+            if (mWindow && windowMode == Settings::WindowMode::Fullscreen)
+            {
+                SDLUtil::SetExclusiveFullscreenMode(mWindow, screen, width, height);
+            }
+
+            if (mWindow)
+            {
+                SDL_SetWindowPosition(mWindow, pos_x, pos_y);
+                SDL_SyncWindow(mWindow);
+            }
+
             if (!mWindow)
             {
                 // Try with a lower AA
@@ -562,24 +567,25 @@ void OMW::Engine::createWindow()
         int w, h;
         SDL_GetWindowSize(mWindow, &w, &h);
         int dw, dh;
-        SDL_GL_GetDrawableSize(mWindow, &dw, &dh);
+        SDL_GetWindowSizeInPixels(mWindow, &dw, &dh);
         if (dw != w || dh != h)
         {
             SDL_SetWindowSize(mWindow, width / (dw / w), height / (dh / h));
+            SDL_SyncWindow(mWindow);
         }
 
         setWindowIcon();
 
         osg::ref_ptr<osg::GraphicsContext::Traits> traits = new osg::GraphicsContext::Traits;
         SDL_GetWindowPosition(mWindow, &traits->x, &traits->y);
-        SDL_GL_GetDrawableSize(mWindow, &traits->width, &traits->height);
+        SDL_GetWindowSizeInPixels(mWindow, &traits->width, &traits->height);
         traits->windowName = SDL_GetWindowTitle(mWindow);
         traits->windowDecoration = !(SDL_GetWindowFlags(mWindow) & SDL_WINDOW_BORDERLESS);
-        traits->screenNum = SDL_GetWindowDisplayIndex(mWindow);
+        traits->screenNum = SDL_GetDisplayForWindow(mWindow);
         traits->vsync = 0;
-        traits->inheritedWindowData = new SDLUtil::GraphicsWindowSDL2::WindowData(mWindow);
+        traits->inheritedWindowData = new SDLUtil::GraphicsWindowSDL3::WindowData(mWindow);
 
-        graphicsWindow = new SDLUtil::GraphicsWindowSDL2(traits, vsync);
+        graphicsWindow = new SDLUtil::GraphicsWindowSDL3(traits, vsync);
         if (!graphicsWindow->valid())
             throw std::runtime_error("Failed to create GraphicsContext");
 
@@ -932,10 +938,9 @@ void OMW::Engine::go()
     assert(!mContentFiles.empty());
 
     Log(Debug::Info) << "OSG version: " << osgGetVersion();
-    SDL_version sdlVersion;
-    SDL_GetVersion(&sdlVersion);
-    Log(Debug::Info) << "SDL version: " << (int)sdlVersion.major << "." << (int)sdlVersion.minor << "."
-                     << (int)sdlVersion.patch;
+    int sdlVersion = SDL_GetVersion();
+    Log(Debug::Info) << "SDL version: " << SDL_VERSIONNUM_MAJOR(sdlVersion) << "." << SDL_VERSIONNUM_MINOR(sdlVersion)
+                     << "." << SDL_VERSIONNUM_MICRO(sdlVersion);
 
     Misc::Rng::init(mRandomSeed);
 

@@ -18,8 +18,8 @@
 // For BT_NO_PROFILE
 #include <LinearMath/btQuickprof.h>
 
-#include <SDL_clipboard.h>
-#include <SDL_keyboard.h>
+#include <SDL3/SDL_clipboard.h>
+#include <SDL3/SDL_keyboard.h>
 
 #include <components/debug/debuglog.hpp>
 
@@ -182,6 +182,7 @@ namespace MWGui
         , mPostProcessorHud(nullptr)
         , mJailScreen(nullptr)
         , mContainerWindow(nullptr)
+        , mSdlWindow(window)
         , mTranslationDataStorage(translationDataStorage)
         , mInputBlocker(nullptr)
         , mHudEnabled(true)
@@ -202,7 +203,7 @@ namespace MWGui
         int w, h;
         SDL_GetWindowSize(window, &w, &h);
         int dw, dh;
-        SDL_GL_GetDrawableSize(window, &dw, &dh);
+        SDL_GetWindowSizeInPixels(window, &dw, &dh);
 
         mScalingFactor = Settings::gui().mScalingFactor * (dw / w);
         mGuiPlatform = std::make_unique<osgMyGUI::Platform>(viewer, guiRoot, resourceSystem->getImageManager(),
@@ -1701,9 +1702,9 @@ namespace MWGui
         LuaUi::WidgetExtension* luaWidget = dynamic_cast<LuaUi::WidgetExtension*>(widget);
         bool capturesInput = luaWidget ? luaWidget->isTextInput() : isEditBox;
         if (widget && capturesInput)
-            SDL_StartTextInput();
+            SDL_StartTextInput(mSdlWindow);
         else
-            SDL_StopTextInput();
+            SDL_StopTextInput(mSdlWindow);
     }
 
     void WindowManager::setEnemy(const MWWorld::Ptr& enemy)

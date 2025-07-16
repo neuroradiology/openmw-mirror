@@ -2,10 +2,10 @@
 
 #include <stdexcept>
 
-#include <SDL_endian.h>
-#include <SDL_hints.h>
-#include <SDL_mouse.h>
-#include <SDL_render.h>
+#include <SDL3/SDL_endian.h>
+#include <SDL3/SDL_hints.h>
+#include <SDL3/SDL_mouse.h>
+#include <SDL3/SDL_render.h>
 
 #include <osg/Geometry>
 #include <osg/GraphicsContext>
@@ -39,7 +39,7 @@ namespace SDLUtil
 
         while (curs_iter != mCursorMap.end())
         {
-            SDL_FreeCursor(curs_iter->second);
+            SDL_DestroyCursor(curs_iter->second);
             ++curs_iter;
         }
 
@@ -62,7 +62,7 @@ namespace SDLUtil
         // turn off hardware cursors
         else
         {
-            SDL_ShowCursor(SDL_FALSE);
+            SDL_HideCursor();
         }
     }
 
@@ -101,31 +101,26 @@ namespace SDLUtil
             for (int t = 0; t < height; ++t)
                 decompressedImage->setColor(source->getColor(s, t, 0), s, t, 0);
 
-        Uint32 redMask = 0x000000ff;
-        Uint32 greenMask = 0x0000ff00;
-        Uint32 blueMask = 0x00ff0000;
-        Uint32 alphaMask = useAlpha ? 0xff000000 : 0;
+        SDL_PixelFormat format
+            = useAlpha ? SDL_PixelFormat::SDL_PIXELFORMAT_ABGR8888 : SDL_PixelFormat::SDL_PIXELFORMAT_XBGR8888;
 
-        SDL_Surface* cursorSurface = SDL_CreateRGBSurfaceFrom(decompressedImage->data(), width, height,
-            decompressedImage->getPixelSizeInBits(), decompressedImage->getRowSizeInBytes(), redMask, greenMask,
-            blueMask, alphaMask);
+        SDL_Surface* cursorSurface = SDL_CreateSurfaceFrom(
+            width, height, format, decompressedImage->data(), decompressedImage->getRowSizeInBytes());
 
-        SDL_Surface* targetSurface
-            = SDL_CreateRGBSurface(0, cursorWidth, cursorHeight, 32, redMask, greenMask, blueMask, alphaMask);
+        SDL_Surface* targetSurface = SDL_CreateSurface(cursorWidth, cursorHeight, format);
         SDL_Renderer* renderer = SDL_CreateSoftwareRenderer(targetSurface);
 
         SDL_RenderClear(renderer);
 
-        SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "1");
         SDL_Texture* cursorTexture = SDL_CreateTextureFromSurface(renderer, cursorSurface);
 
-        SDL_RenderCopyEx(renderer, cursorTexture, nullptr, nullptr, -rotDegrees, nullptr, SDL_FLIP_VERTICAL);
+        SDL_RenderTextureRotated(renderer, cursorTexture, nullptr, nullptr, -rotDegrees, nullptr, SDL_FLIP_VERTICAL);
 
         SDL_DestroyTexture(cursorTexture);
-        SDL_FreeSurface(cursorSurface);
+        SDL_DestroySurface(cursorSurface);
         SDL_DestroyRenderer(renderer);
 
-        return SDLUtil::SurfaceUniquePtr(targetSurface, SDL_FreeSurface);
+        return SDLUtil::SurfaceUniquePtr(targetSurface, SDL_DestroySurface);
     }
 
     void SDLCursorManager::_createCursorFromResource(std::string_view name, int rotDegrees, osg::Image* image,
