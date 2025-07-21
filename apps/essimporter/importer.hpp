@@ -9,8 +9,8 @@ namespace ESSImport
     class Importer
     {
     public:
-        Importer(
-            const std::filesystem::path& essfile, const std::filesystem::path& outfile, const std::string& encoding);
+        Importer(const std::filesystem::path& essfile, const std::filesystem::path& outfile,
+            const std::string& encoding, const std::filesystem::path& datafilesPath);
 
         void run();
 
@@ -20,6 +20,7 @@ namespace ESSImport
         std::filesystem::path mEssFile;
         std::filesystem::path mOutFile;
         std::string mEncoding;
+        std::filesystem::path mDataFilesPath;
     };
 
 }

@@ -8,13 +8,9 @@
 #include <osgDB/ReadFile>
 
 #include <components/esm/defs.hpp>
+#include <components/esm3/cellid.hpp>
 #include <components/esm3/esmreader.hpp>
 #include <components/esm3/esmwriter.hpp>
-
-#include <components/esm3/player.hpp>
-#include <components/esm3/savedgame.hpp>
-
-#include <components/esm3/cellid.hpp>
 #include <components/esm3/loadalch.hpp>
 #include <components/esm3/loadarmo.hpp>
 #include <components/esm3/loadclot.hpp>
@@ -22,10 +18,13 @@
 #include <components/esm3/loadlevlist.hpp>
 #include <components/esm3/loadspel.hpp>
 #include <components/esm3/loadweap.hpp>
-
+#include <components/esm3/player.hpp>
+#include <components/esm3/savedgame.hpp>
+#include <components/loadinglistener/loadinglistener.hpp>
 #include <components/misc/constants.hpp>
-
 #include <components/toutf8/toutf8.hpp>
+
+#include "apps/openmw/mwworld/esmstore.hpp"
 
 #include "importercontext.hpp"
 
@@ -87,11 +86,12 @@ namespace
 namespace ESSImport
 {
 
-    Importer::Importer(
-        const std::filesystem::path& essfile, const std::filesystem::path& outfile, const std::string& encoding)
+    Importer::Importer(const std::filesystem::path& essfile, const std::filesystem::path& outfile,
+        const std::string& encoding, const std::filesystem::path& datafilesPath)
         : mEssFile(essfile)
         , mOutFile(outfile)
         , mEncoding(encoding)
+        , mDataFilesPath(datafilesPath)
     {
     }
 
@@ -259,12 +259,35 @@ namespace ESSImport
     {
         ToUTF8::Utf8Encoder encoder(ToUTF8::calculateEncoding(mEncoding));
         ESM::ESMReader esm;
-        esm.open(mEssFile);
         esm.setEncoder(&encoder);
-
-        Context context;
+        esm.open(mEssFile);
 
         const ESM::Header& header = esm.getHeader();
+
+        // Build the data store
+        MWWorld::ESMStore dataStore;
+        std::vector<std::string> contentFiles;
+        for (const auto& master : header.mMaster)
+        {
+            contentFiles.push_back(master.name);
+        }
+        static Loading::Listener dummyListener;
+
+        int index = 0;
+        ESM::Dialogue* dialogue = nullptr;
+        for (const auto& mContentFile : contentFiles)
+        {
+            ESM::ESMReader lEsm;
+            lEsm.setEncoder(&encoder);
+            lEsm.setIndex(index);
+            lEsm.open(mDataFilesPath.string() + "/" + mContentFile);
+            dataStore.load(lEsm, &dummyListener, dialogue);
+
+            ++index;
+        }
+        dataStore.setUp();
+
+        Context context;
         context.mPlayerCellName = header.mGameData.mCurrentCell.toString();
 
         const unsigned int recREFR = ESM::fourCC("REFR");
@@ -320,6 +343,7 @@ namespace ESSImport
         for (const auto& converter : converters)
         {
             converter.second->setContext(context);
+            converter.second->setDataStore(dataStore);
         }
 
         while (esm.hasMoreRecs())
