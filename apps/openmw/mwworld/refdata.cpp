@@ -20,7 +20,7 @@ namespace
                                    // can then be handled by a script.
         Flag_OnActivate = 2,
         Flag_ActivationBuffered = 4,
-        Flag_Resolved = 8,
+        Flag_Resolved = 8
     };
 }
 
@@ -134,7 +134,7 @@ namespace MWWorld
         try
         {
             copy(refData);
-            mFlags &= ~(Flag_SuppressActivate | Flag_OnActivate | Flag_ActivationBuffered);
+            mFlags &= ~(Flag_SuppressActivate | Flag_OnActivate | Flag_ActivationBuffered | Flag_Resolved);
         }
         catch (...)
         {

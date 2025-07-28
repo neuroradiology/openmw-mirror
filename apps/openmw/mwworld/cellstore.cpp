@@ -298,6 +298,11 @@ namespace
                         iter->mData.enable();
                         MWBase::Environment::get().getWorld()->disable(ptr);
                     }
+                    else
+                    {
+                        if (state.mVersion < ESM::OpenMW0_50SaveGameFormatVersion)
+                            iter->mData.flagAsResolved();
+                    }
                     MWBase::Environment::get().getWorldModel()->registerPtr(ptr);
                     return;
                 }
