@@ -236,6 +236,16 @@
 -- @param #number scale Scale desired in game.
 
 ---
+-- Moves object to given position.
+-- Can be called only from a global script.
+-- The effect is not immediate: the position will be updated only in the next
+-- frame. Can be called only from a global script.
+-- @function [parent=#GameObject] setPosition
+-- @param self
+-- @param openmw.util#Vector3 position New position.
+-- @param #boolean terrainClamp (optional, true by default) If true, actors will be limited to positions above the terrain.
+
+---
 -- Moves object to given cell and position.
 -- Can be called only from a global script.
 -- The effect is not immediate: the position will be updated only in the next

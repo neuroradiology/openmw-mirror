@@ -500,7 +500,7 @@ namespace MWLua
                             (*delayedRemovalFn)(oldPtr);
                     });
                 };
-                objectT["setPosition"] = [context](const GObject& object, const osg::Vec3f& newPos, bool terrainClamp) {
+                objectT["setPosition"] = [context](const GObject& object, const osg::Vec3f& newPos, bool terrainClamp = true) {
                     MWWorld::Ptr ptr = object.ptr();
                     if (ptr.getCellRef().getCount() == 0 || !ptr.isInCell())
                         throw std::runtime_error("Object is either removed or already in the process of teleporting");
