@@ -501,7 +501,7 @@ namespace MWLua
                     });
                 };
                 objectT["setTransform"] = [context](const GObject& object, const osg::Vec3f& newPos,
-                                              sol::object newRotObj, sol::optional<bool> terrainClampOpt) {
+                                              const sol::object& newRotObj, sol::optional<bool> terrainClampOpt) {
                     bool terrainClamp = terrainClampOpt.value_or(true);
                     MWWorld::Ptr ptr = object.ptr();
                     if (ptr.getCellRef().getCount() == 0 || !ptr.isInCell())
@@ -522,11 +522,7 @@ namespace MWLua
                             finalPos.z() = terrainHeight;
                     }
 
-                    osg::Vec3f rotVec = ptr.getRefData().getPosition().asRotationVec3();
-                    if (newRotObj != sol::nil)
-                    {
-                        rotVec = toEulerRotation(newRotObj, ptr.getClass().isActor());
-                    }
+                    osg::Vec3f rotVec = toEulerRotation(newRotObj, ptr.getClass().isActor());
 
                     context.mLuaManager->addAction(
                         [object, finalPos, rotVec] {
@@ -535,6 +531,50 @@ namespace MWLua
                             world->rotateObject(object.ptr(), rotVec, MWBase::RotationFlag_none);
                         },
                         "SetTransformAction");
+                };
+                objectT["setPosition"]
+                    = [context](const GObject& object, const osg::Vec3f& newPos, sol::optional<bool> terrainClampOpt) {
+                          bool terrainClamp = terrainClampOpt.value_or(true);
+                          MWWorld::Ptr ptr = object.ptr();
+                          if (ptr.getCellRef().getCount() == 0 || !ptr.isInCell())
+                              throw std::runtime_error("Object is either removed or in the process of teleporting");
+
+                          osg::Vec3f finalPos = newPos;
+
+                          if (terrainClamp && ptr.getClass().isActor())
+                          {
+                              float terrainHeight = -std::numeric_limits<float>::max();
+                              if (ptr.getCell()->isExterior())
+                              {
+                                  terrainHeight = MWBase::Environment::get().getWorld()->getTerrainHeightAt(
+                                      finalPos, ptr.getCell()->getCell()->getWorldSpace());
+                              }
+
+                              if (finalPos.z() < terrainHeight)
+                                  finalPos.z() = terrainHeight;
+                          }
+
+                          context.mLuaManager->addAction(
+                              [object, finalPos] {
+                                  auto world = MWBase::Environment::get().getWorld();
+                                  world->moveObject(object.ptr(), finalPos, true, false);
+                              },
+                              "SetPositionAction");
+                      };
+                objectT["setRotation"] = [context](const GObject& object, const sol::object& newRotObj) {
+                    MWWorld::Ptr ptr = object.ptr();
+                    if (ptr.getCellRef().getCount() == 0 || !ptr.isInCell())
+                        throw std::runtime_error("Object is either removed or in the process of teleporting");
+
+                    // newRotObj must always be valid
+                    osg::Vec3f rotVec = toEulerRotation(newRotObj, ptr.getClass().isActor());
+
+                    context.mLuaManager->addAction(
+                        [object, rotVec] {
+                            auto world = MWBase::Environment::get().getWorld();
+                            world->rotateObject(object.ptr(), rotVec, MWBase::RotationFlag_none);
+                        },
+                        "SetRotationAction");
                 };
                 objectT["teleport"] = [removeFn, context](const GObject& object, const sol::object& cellOrName,
                                           const osg::Vec3f& pos, const sol::object& options) {
