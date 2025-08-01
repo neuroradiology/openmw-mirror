@@ -500,7 +500,8 @@ namespace MWLua
                             (*delayedRemovalFn)(oldPtr);
                     });
                 };
-                objectT["setPosition"] = [context](const GObject& object, const osg::Vec3f& newPos, bool terrainClamp = true) {
+                objectT["setTransform"] = [context](const GObject& object, const osg::Vec3f& newPos,
+                                              const sol::object& newRotObj, bool terrainClamp = true) {
                     MWWorld::Ptr ptr = object.ptr();
                     if (ptr.getCellRef().getCount() == 0 || !ptr.isInCell())
                         throw std::runtime_error("Object is either removed or already in the process of teleporting");
@@ -520,11 +521,19 @@ namespace MWLua
                             finalPos.z() = terrainHeight;
                     }
 
+                    osg::Vec3f rotVec = ptr.getRefData().getPosition().asRotationVec3();
+                    if (newRotObj != sol::nil)
+                    {
+                        rotVec = toEulerRotation(newRotObj, ptr.getClass().isActor());
+                    }
+
                     context.mLuaManager->addAction(
-                        [object, finalPos] {
-                            MWBase::Environment::get().getWorld()->moveObject(object.ptr(), finalPos, true, false);
+                        [object, finalPos, rotVec] {
+                            auto world = MWBase::Environment::get().getWorld();
+                            world->moveObject(object.ptr(), finalPos, true, false);
+                            world->rotateObject(object.ptr(), rotVec, MWBase::RotationFlag_none);
                         },
-                        "SetPositionAction");
+                        "SetTransformAction");
                 };
                 objectT["teleport"] = [removeFn, context](const GObject& object, const sol::object& cellOrName,
                                           const osg::Vec3f& pos, const sol::object& options) {
