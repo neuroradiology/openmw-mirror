@@ -15,6 +15,7 @@
 #include <osg/Quat>
 #include <osg/Timer>
 #include <osg/ref_ptr>
+#include <osgAnimation/Bone>
 
 #include <components/vfs/pathutil.hpp>
 
@@ -286,6 +287,12 @@ namespace MWPhysics
 
         void reportStats(unsigned int frameNumber, osg::Stats& stats) const;
         void reportCollision(const btVector3& position, const btVector3& normal);
+
+        void gatherMatchingBones(osg::Group* parentNode, const std::vector<std::string>& boneChainNames,
+            std::vector<osg::ref_ptr<osg::MatrixTransform>>& boneChain);
+
+        float estimateFootHeight(
+            osg::Group* parentNode, const std::string& footBoneName, const std::string& toeBoneName);
 
     private:
         void updateWater();

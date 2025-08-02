@@ -146,6 +146,8 @@ namespace MWPhysics
 
         void setActive(bool value) { mActive = value; }
 
+        float mCurrentDeltaZ;
+
         DetourNavigator::CollisionShapeType getCollisionShapeType() const { return mCollisionShapeType; }
 
     private:

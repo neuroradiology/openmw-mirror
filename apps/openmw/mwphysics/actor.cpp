@@ -36,6 +36,7 @@ namespace MWPhysics
         , mExternalCollisionMode(true)
         , mActive(false)
         , mTaskScheduler(scheduler)
+        , mCurrentDeltaZ(0.0f)
     {
         // We can not create actor without collisions - he will fall through the ground.
         // In this case we should autogenerate collision box based on mesh shape
