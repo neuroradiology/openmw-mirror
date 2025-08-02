@@ -2,7 +2,10 @@
 
 #include "modelproperty.hpp"
 
+#include "../magicbindings.hpp"
+
 #include <components/esm3/loadalch.hpp>
+#include <components/esm3/loadmgef.hpp>
 #include <components/lua/luastate.hpp>
 #include <components/lua/util.hpp>
 #include <components/misc/resourcehelpers.hpp>
@@ -50,8 +53,17 @@ namespace
             potion.mEffects.mList.resize(numEffects);
             for (size_t i = 0; i < numEffects; ++i)
             {
-                potion.mEffects.mList[i] = LuaUtil::cast<ESM::IndexedENAMstruct>(effectsTable[LuaUtil::toLuaIndex(i)]);
-            }
+                sol::object element = effectsTable[LuaUtil::toLuaIndex(i)];
+                if (element.is<ESM::IndexedENAMstruct>()) // It can be casted (extracted from another magic thing)
+                {
+                    potion.mEffects.mList[i]
+                        = LuaUtil::cast<ESM::IndexedENAMstruct>(effectsTable[LuaUtil::toLuaIndex(i)]);
+                }
+                else // Recreates from a table
+                {
+                    potion.mEffects.mList[i] = MWLua::tableToEffectParam(effectsTable[LuaUtil::toLuaIndex(i)]);
+                }
+            } // Updates the index in the IndexedENAMstruct
             potion.mEffects.updateIndexes();
         }
         return potion;
