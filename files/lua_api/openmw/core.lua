@@ -236,6 +236,35 @@
 -- @param #number scale Scale desired in game.
 
 ---
+-- Moves and/or rotates an object to a given position and rotation.
+-- Can be called only from a global script.
+-- The effect is not immediate: the position and rotation will be updated only in the next frame.
+-- @function [parent=#GameObject] setTransform
+-- @param self
+-- @param openmw.util#Vector3 position New position.
+-- @param openmw.util#Transform rotation New rotation.
+-- @param #boolean terrainClamp (optional, true by default) If true, actors will be restricted to positions above the terrain.
+
+---
+-- Moves an object to a given position.
+-- Can be called only from a global script.
+-- The effect is not immediate: the position will be updated only in the next frame.
+-- If both rotation and position need to be updated, use setTransform.
+-- @function [parent=#GameObject] setPosition
+-- @param self
+-- @param openmw.util#Vector3 position New position.
+-- @param #boolean terrainClamp (optional, true by default) If true, actors will be restricted to positions above the terrain.
+
+---
+-- Rotates an object to a given rotation.
+-- Can be called only from a global script.
+-- The effect is not immediate: the rotation will be updated only in the next frame.
+-- If both rotation and position need to be updated, use setTransform.
+-- @function [parent=#GameObject] setRotation
+-- @param self
+-- @param openmw.util#Transform rotation New rotation.
+
+---
 -- Moves object to given cell and position.
 -- Can be called only from a global script.
 -- The effect is not immediate: the position will be updated only in the next
