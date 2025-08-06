@@ -36,6 +36,17 @@ namespace Shader
 
         typedef std::map<std::string, std::string> DefineMap;
 
+        class ShadowCastingStateSet : public osg::Referenced
+        {
+        public:
+            ShadowCastingStateSet(osg::ref_ptr<osg::StateSet>&& stateSet)
+                : mStateSet(std::move(stateSet))
+            {
+            }
+
+            osg::ref_ptr<osg::StateSet> mStateSet = nullptr;
+        };
+
         /// Create or retrieve a shader instance.
         /// @param templateName The path of the shader template.
         /// @param defines Define values that can be retrieved by the shader template.
@@ -49,6 +60,9 @@ namespace Shader
             const osg::Program* programTemplate = nullptr);
 
         osg::ref_ptr<osg::Program> getProgram(osg::ref_ptr<osg::Shader> vertexShader,
+            osg::ref_ptr<osg::Shader> fragmentShader, const osg::Program* programTemplate = nullptr);
+
+        osg::ref_ptr<osg::Program> createProgram(osg::ref_ptr<osg::Shader> vertexShader,
             osg::ref_ptr<osg::Shader> fragmentShader, const osg::Program* programTemplate = nullptr);
 
         const osg::Program* getProgramTemplate() const { return mProgramTemplate; }

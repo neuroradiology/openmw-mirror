@@ -189,6 +189,7 @@ namespace Shader
         , mReconstructNormalZ(false)
         , mTexStageRequiringTangents(-1)
         , mSoftParticles(false)
+        , mTreeAnim(false)
         , mNode(nullptr)
     {
     }
@@ -313,6 +314,10 @@ namespace Shader
         bool softEffect = false;
         if (node.getUserValue(Misc::OsgUserValues::sXSoftEffect, softEffect) && softEffect)
             mRequirements.back().mSoftParticles = true;
+
+        bool treeAnim = false;
+        if (node.getUserValue(Misc::OsgUserValues::sTreeAnim, treeAnim) && treeAnim)
+            mRequirements.back().mTreeAnim = true;
 
         // Make sure to disregard any state that came from a previous call to createProgram
         osg::ref_ptr<AddedState> addedState = getAddedState(*stateset);
@@ -743,6 +748,11 @@ namespace Shader
             addedState->addUniform("opaqueDepthTex");
         }
 
+        if (reqs.mTreeAnim)
+        {
+            defineMap["treeAnim"] = "1";
+        }
+
         if (writableStateSet->getMode(GL_ALPHA_TEST) != osg::StateAttribute::INHERIT
             && !previousAddedState->hasMode(GL_ALPHA_TEST))
             removedState->setMode(GL_ALPHA_TEST, writableStateSet->getMode(GL_ALPHA_TEST));
@@ -771,6 +781,16 @@ namespace Shader
             shaderPrefix = mDefaultShaderPrefix;
 
         auto program = mShaderManager.getProgram(shaderPrefix, defineMap, mProgramTemplate);
+        if (reqs.mTreeAnim)
+        {
+            program->addBindAttribLocation("aLeafParams", 7);
+            defineMap["shadowCasting"] = "1";
+            osg::ref_ptr<osg::StateSet> shadowCastingStateSet = new osg::StateSet;
+            auto shadowCastingProgram = mShaderManager.getProgram(shaderPrefix, defineMap, mProgramTemplate);
+            shadowCastingStateSet->setAttribute(shadowCastingProgram,
+                osg::StateAttribute::ON | osg::StateAttribute::PROTECTED | osg::StateAttribute::OVERRIDE);
+            writableStateSet->setUserData(new ShaderManager::ShadowCastingStateSet(std::move(shadowCastingStateSet)));
+        }
         writableStateSet->setAttributeAndModes(program, osg::StateAttribute::ON);
         addedState->setAttributeAndModes(std::move(program));
 
