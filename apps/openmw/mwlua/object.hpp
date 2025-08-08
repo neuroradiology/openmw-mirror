@@ -59,12 +59,12 @@ namespace MWLua
         }
 
         virtual bool allowsChanges() const { return false; }
-        virtual bool canToggleControlSwitches() const { return false; }
-        virtual bool canToggleTeleportation() const { return false; }
+        virtual bool canToggleControlSwitches() const { return true; }
+        virtual bool canToggleTeleportation() const { return true; }
         virtual bool canChangeCrimeLevel() const { return false; }
         virtual bool canCommitCrime() const { return false; }
         virtual bool canSetBirthSigns() const { return false; }
-        virtual bool canModifyOthers() const { return false; }
+        virtual bool canModifyOthers() const { return true; }
         virtual bool canSetOwnerOnOthers() const { return false; }
     };
 
@@ -86,6 +86,10 @@ namespace MWLua
         {
             return sol::make_object(lua, LCell{ &cell });
         }
+
+        bool canToggleControlSwitches() const override { return false; }
+        bool canToggleTeleportation() const override { return false; }
+        bool canModifyOthers() const override { return false; }
     };
 
     // Used only in global scripts
