@@ -33,6 +33,13 @@ namespace MWLua
                 throw std::runtime_error("Object is not available: " + id().toString());
             return res;
         }
+
+        virtual bool allowsQuestChanges() const { return false; }
+        virtual bool canToggleControlSwitches() const { return false; }
+        virtual bool canToggleTeleportation() const { return false; }
+        virtual bool canChangeCrimeLevel() const { return false; }
+        virtual bool canCommitCrime() const { return false; }
+        virtual bool canSetBirthSigns() const { return false; }
     };
 
     // Used only in local scripts
@@ -43,6 +50,9 @@ namespace MWLua
     class LObject : public Object
     {
         using Object::Object;
+
+        virtual bool canToggleControlSwitches() const override { return false; }
+        virtual bool canToggleTeleportation() const override { return false; }
     };
 
     // Used only in global scripts
@@ -53,6 +63,12 @@ namespace MWLua
     class GObject : public Object
     {
         using Object::Object;
+
+        virtual bool allowsQuestChanges() const override { return true; }
+        virtual bool canToggleControlSwitches() const override { return true; }
+        virtual bool canChangeCrimeLevel() const override { return true; }
+        virtual bool canCommitCrime() const override { return true; }
+        virtual bool canSetBirthSigns() const override { return true; };
     };
 
     using ObjectIdList = std::shared_ptr<std::vector<ObjectId>>;

@@ -84,9 +84,7 @@ namespace MWLua
 
         player["quests"] = [](const Object& player) {
             verifyPlayer(player);
-            bool allowChanges = dynamic_cast<const GObject*>(&player) != nullptr
-                || dynamic_cast<const SelfObject*>(&player) != nullptr;
-            return Quests{ .mMutable = allowChanges };
+            return Quests{ .mMutable = player.allowsQuestChanges() };
         };
         sol::state_view lua = context.sol();
         sol::usertype<Quests> quests = lua.new_usertype<Quests>("Quests");
@@ -182,7 +180,7 @@ namespace MWLua
         };
         player["setControlSwitch"] = [input](const Object& player, std::string_view key, bool v) {
             verifyPlayer(player);
-            if (dynamic_cast<const LObject*>(&player) && !dynamic_cast<const SelfObject*>(&player))
+            if (!player.canToggleControlSwitches())
                 throw std::runtime_error("Only player and global scripts can toggle control switches.");
             input->toggleControlSwitch(key, v);
         };
@@ -192,7 +190,7 @@ namespace MWLua
         };
         player["setTeleportingEnabled"] = [](const Object& player, bool state) {
             verifyPlayer(player);
-            if (dynamic_cast<const LObject*>(&player) && !dynamic_cast<const SelfObject*>(&player))
+            if (!player.canToggleTeleportation())
                 throw std::runtime_error("Only player and global scripts can toggle teleportation.");
             MWBase::Environment::get().getWorld()->enableTeleporting(state);
         };
@@ -223,7 +221,7 @@ namespace MWLua
         };
         player["setCrimeLevel"] = [](const Object& o, int amount) {
             verifyPlayer(o);
-            if (!dynamic_cast<const GObject*>(&o))
+            if (!o.canChangeCrimeLevel())
                 throw std::runtime_error("Only global scripts can change crime level");
             const MWWorld::Class& cls = o.ptr().getClass();
             cls.getNpcStats(o.ptr()).setBounty(amount);
@@ -247,7 +245,7 @@ namespace MWLua
             verifyPlayer(o);
             if (victim.has_value() && !victim->ptrOrEmpty().isEmpty())
                 verifyNpc(victim->ptrOrEmpty().getClass());
-            if (!dynamic_cast<const GObject*>(&o))
+            if (!o.canCommitCrime())
                 throw std::runtime_error("Only global scripts can commit crime");
             if (type < 0 || type > MWBase::MechanicsManager::OffenseType::OT_Pickpocket)
                 throw std::runtime_error("Invalid offense type");
@@ -271,7 +269,7 @@ namespace MWLua
         };
         player["setBirthSign"] = [](const Object& player, const sol::object& recordOrId) {
             verifyPlayer(player);
-            if (!dynamic_cast<const GObject*>(&player))
+            if (!player.canSetBirthSigns())
                 throw std::runtime_error("Only global scripts can change birth signs");
             MWBase::Environment::get().getWorld()->getPlayer().setBirthSign(toBirthSignId(recordOrId));
         };
