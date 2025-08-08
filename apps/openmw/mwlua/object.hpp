@@ -47,11 +47,15 @@ namespace MWLua
         //
         virtual sol::object makeLuaObjectOfSameClass(const sol::this_state& lua, const MWWorld::Ptr& ptr) const
         {
-            assert(false); // Unimplemented function for generic Object class --- Please look into this
+            throw std::logic_error(
+                "Unimplemented function for generic Object class"
+                " --- This should not happen, please file a bug report!");
         }
         virtual sol::object makeLuaCellObjectOfSameClass(const sol::this_state& lua, MWWorld::CellStore& cell) const
         {
-            assert(false); // Unimplemented function for generic Object class --- Please look into this
+            throw std::logic_error(
+                "Unimplemented function for generic Object class"
+                " --- This should not happen, please file a bug report!");
         }
 
         virtual bool allowsChanges() const { return false; }
