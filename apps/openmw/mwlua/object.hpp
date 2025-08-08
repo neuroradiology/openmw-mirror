@@ -44,11 +44,12 @@ namespace MWLua
          * Now you can do:
             return myObject.makeLuaObjectOfSameClass(lua, my_ptr);
          */
-        virtual sol::object makeLuaObjectOfSameClass(sol::this_state lua, MWWorld::Ptr ptr) const
+        virtual sol::object makeLuaObjectOfSameClass(const sol::this_state& lua, const MWWorld::Ptr& ptr) const
         {
             assert(false); // Unimplemented function for generic Object class --- Please look into this
         };
-        virtual sol::object makeLuaCellObjectOfSameClass(sol::this_state lua, MWWorld::CellStore& cell) const
+        virtual sol::object makeLuaCellObjectOfSameClass(
+            const sol::this_state& lua, const MWWorld::CellStore& cell) const
         {
             assert(false); // Unimplemented function for generic Object class --- Please look into this
         }
@@ -71,14 +72,15 @@ namespace MWLua
     {
         using Object::Object;
 
-        virtual sol::object makeLuaObjectOfSameClass(sol::this_state lua, MWWorld::Ptr ptr) const override
+        virtual sol::object makeLuaObjectOfSameClass(const sol::this_state& lua, const MWWorld::Ptr& ptr) const override
         {
             return sol::make_object(lua, LObject(ptr));
         };
 
-        virtual sol::object makeLuaCellObjectOfSameClass(sol::this_state lua, MWWorld::CellStore& cell) const override
+        virtual sol::object makeLuaCellObjectOfSameClass(
+            const sol::this_state& lua, const MWWorld::CellStore& cell) const override
         {
-            return sol::make_object(lua, LCell { &cell });
+            return sol::make_object(lua, LCell{ &cell });
         };
     };
 
@@ -97,14 +99,15 @@ namespace MWLua
         virtual bool canCommitCrime() const override { return true; }
         virtual bool canSetBirthSigns() const override { return true; };
 
-        virtual sol::object makeLuaObjectOfSameClass(sol::this_state lua, MWWorld::Ptr ptr) const override
+        virtual sol::object makeLuaObjectOfSameClass(const sol::this_state& lua, const MWWorld::Ptr& ptr) const override
         {
             return sol::make_object(lua, GObject(ptr));
         };
 
-        virtual sol::object makeLuaCellObjectOfSameClass(sol::this_state lua, MWWorld::CellStore& cell) const override
+        virtual sol::object makeLuaCellObjectOfSameClass(
+            const sol::this_state& lua, const MWWorld::CellStore& cell) const override
         {
-            return sol::make_object(lua, GCell { &cell });
+            return sol::make_object(lua, GCell{ &cell });
         };
     };
 
