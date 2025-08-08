@@ -73,13 +73,12 @@ namespace MWLua
     {
         using Object::Object;
 
-        virtual sol::object makeLuaObjectOfSameClass(const sol::this_state& lua, const MWWorld::Ptr& ptr) const override
+        sol::object makeLuaObjectOfSameClass(const sol::this_state& lua, const MWWorld::Ptr& ptr) const override
         {
             return sol::make_object(lua, LObject(ptr));
         }
 
-        virtual sol::object makeLuaCellObjectOfSameClass(
-            const sol::this_state& lua, MWWorld::CellStore& cell) const override
+        sol::object makeLuaCellObjectOfSameClass(const sol::this_state& lua, MWWorld::CellStore& cell) const override
         {
             return sol::make_object(lua, LCell{ &cell });
         }
@@ -94,19 +93,18 @@ namespace MWLua
     {
         using Object::Object;
 
-        virtual bool allowsChanges() const override { return true; }
-        virtual bool canToggleControlSwitches() const override { return true; }
-        virtual bool canChangeCrimeLevel() const override { return true; }
-        virtual bool canCommitCrime() const override { return true; }
-        virtual bool canSetBirthSigns() const override { return true; }
+        bool allowsChanges() const override { return true; }
+        bool canToggleControlSwitches() const override { return true; }
+        bool canChangeCrimeLevel() const override { return true; }
+        bool canCommitCrime() const override { return true; }
+        bool canSetBirthSigns() const override { return true; }
 
-        virtual sol::object makeLuaObjectOfSameClass(const sol::this_state& lua, const MWWorld::Ptr& ptr) const override
+        sol::object makeLuaObjectOfSameClass(const sol::this_state& lua, const MWWorld::Ptr& ptr) const override
         {
             return sol::make_object(lua, GObject(ptr));
         }
 
-        virtual sol::object makeLuaCellObjectOfSameClass(
-            const sol::this_state& lua, MWWorld::CellStore& cell) const override
+        sol::object makeLuaCellObjectOfSameClass(const sol::this_state& lua, MWWorld::CellStore& cell) const override
         {
             return sol::make_object(lua, GCell{ &cell });
         }
