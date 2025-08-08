@@ -69,9 +69,7 @@ namespace MWLua
             return doorIsIdle && !doorIsOpen;
         };
         door["activateDoor"] = [](const Object& o, sol::optional<bool> openState) {
-            bool allowChanges
-                = dynamic_cast<const GObject*>(&o) != nullptr || dynamic_cast<const SelfObject*>(&o) != nullptr;
-            if (!allowChanges)
+            if (!o.allowsChanges())
                 throw std::runtime_error("Can only be used in global scripts or in local scripts on self.");
 
             const MWWorld::Ptr& door = doorPtr(o);
@@ -95,10 +93,7 @@ namespace MWLua
             if (!cellRef.getTeleport())
                 return sol::nil;
             MWWorld::CellStore& cell = MWBase::Environment::get().getWorldModel()->getCell(cellRef.getDestCell());
-            if (dynamic_cast<const GObject*>(&o))
-                return sol::make_object(lua, GCell{ &cell });
-            else
-                return sol::make_object(lua, LCell{ &cell });
+            return o.makeLuaCellObjectOfSameClass(lua, cell);
         };
 
         addRecordFunctionBinding<ESM::Door>(door, context);
@@ -131,10 +126,7 @@ namespace MWLua
             if (!cellRef.getTeleport())
                 return sol::nil;
             MWWorld::CellStore& cell = MWBase::Environment::get().getWorldModel()->getCell(cellRef.getDestCell());
-            if (dynamic_cast<const GObject*>(&o))
-                return sol::make_object(lua, GCell{ &cell });
-            else
-                return sol::make_object(lua, LCell{ &cell });
+            return o.makeLuaCellObjectOfSameClass(lua, cell);
         };
 
         addRecordFunctionBinding<ESM4::Door>(door, context, "ESM4Door");

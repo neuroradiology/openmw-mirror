@@ -34,12 +34,32 @@ namespace MWLua
             return res;
         }
 
-        virtual bool allowsQuestChanges() const { return false; }
+        /*
+         * This allows us to avoid situations like these:
+            if (dynamic_cast<const GObject*>(&myObject))
+                return sol::make_object(lua, GObject(my_ptr));
+            else
+                return sol::make_object(lua, LObject(my_ptr));
+         *
+         * Now you can do:
+            return myObject.makeLuaObjectOfSameClass(lua, my_ptr);
+         */
+        virtual sol::object makeLuaObjectOfSameClass(sol::this_state lua, MWWorld::Ptr ptr) const
+        {
+            assert(false); // Unimplemented function for generic Object class --- Please look into this
+        };
+        virtual sol::object makeLuaCellObjectOfSameClass(sol::this_state lua, MWWorld::CellStore& cell) const
+        {
+            assert(false); // Unimplemented function for generic Object class --- Please look into this
+        }
+
+        virtual bool allowsChanges() const { return false; }
         virtual bool canToggleControlSwitches() const { return false; }
         virtual bool canToggleTeleportation() const { return false; }
         virtual bool canChangeCrimeLevel() const { return false; }
         virtual bool canCommitCrime() const { return false; }
         virtual bool canSetBirthSigns() const { return false; }
+        virtual bool canModifyOthers() const { return false; }
     };
 
     // Used only in local scripts
@@ -51,8 +71,15 @@ namespace MWLua
     {
         using Object::Object;
 
-        virtual bool canToggleControlSwitches() const override { return false; }
-        virtual bool canToggleTeleportation() const override { return false; }
+        virtual sol::object makeLuaObjectOfSameClass(sol::this_state lua, MWWorld::Ptr ptr) const override
+        {
+            return sol::make_object(lua, LObject(ptr));
+        };
+
+        virtual sol::object makeLuaCellObjectOfSameClass(sol::this_state lua, MWWorld::CellStore& cell) const override
+        {
+            return sol::make_object(lua, LCell { &cell });
+        };
     };
 
     // Used only in global scripts
@@ -64,11 +91,21 @@ namespace MWLua
     {
         using Object::Object;
 
-        virtual bool allowsQuestChanges() const override { return true; }
+        virtual bool allowsChanges() const override { return true; }
         virtual bool canToggleControlSwitches() const override { return true; }
         virtual bool canChangeCrimeLevel() const override { return true; }
         virtual bool canCommitCrime() const override { return true; }
         virtual bool canSetBirthSigns() const override { return true; };
+
+        virtual sol::object makeLuaObjectOfSameClass(sol::this_state lua, MWWorld::Ptr ptr) const override
+        {
+            return sol::make_object(lua, GObject(ptr));
+        };
+
+        virtual sol::object makeLuaCellObjectOfSameClass(sol::this_state lua, MWWorld::CellStore& cell) const override
+        {
+            return sol::make_object(lua, GCell { &cell });
+        };
     };
 
     using ObjectIdList = std::shared_ptr<std::vector<ObjectId>>;

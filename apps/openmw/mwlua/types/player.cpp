@@ -84,7 +84,7 @@ namespace MWLua
 
         player["quests"] = [](const Object& player) {
             verifyPlayer(player);
-            return Quests{ .mMutable = player.allowsQuestChanges() };
+            return Quests{ .mMutable = player.allowsChanges() };
         };
         sol::state_view lua = context.sol();
         sol::usertype<Quests> quests = lua.new_usertype<Quests>("Quests");

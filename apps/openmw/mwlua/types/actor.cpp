@@ -257,10 +257,7 @@ namespace MWLua
             if (it == store.end())
                 return sol::nil;
             MWBase::Environment::get().getWorldModel()->registerPtr(*it);
-            if (dynamic_cast<const GObject*>(&o))
-                return sol::make_object(lua, GObject(*it));
-            else
-                return sol::make_object(lua, LObject(*it));
+            return o.makeLuaObjectOfSameClass(lua, *it);
         };
         actor["setSelectedEnchantedItem"] = [context](const SelfObject& obj, const sol::object& item) {
             const MWWorld::Ptr& ptr = obj.ptr();
@@ -323,10 +320,7 @@ namespace MWLua
                 if (it == store.end())
                     continue;
                 MWBase::Environment::get().getWorldModel()->registerPtr(*it);
-                if (dynamic_cast<const GObject*>(&o))
-                    equipment[slot] = sol::make_object(lua, GObject(*it));
-                else
-                    equipment[slot] = sol::make_object(lua, LObject(*it));
+                equipment[slot] = o.makeLuaObjectOfSameClass(lua, *it);
             }
             return equipment;
         };
@@ -339,10 +333,7 @@ namespace MWLua
             if (it == store.end())
                 return sol::nil;
             MWBase::Environment::get().getWorldModel()->registerPtr(*it);
-            if (dynamic_cast<const GObject*>(&o))
-                return sol::make_object(lua, GObject(*it));
-            else
-                return sol::make_object(lua, LObject(*it));
+            return o.makeLuaObjectOfSameClass(lua, *it);
         };
         actor["getEquipment"] = sol::overload(getAllEquipment, getEquipmentFromSlot);
         actor["equipment"] = actor["getEquipment"]; // for compatibility; should be removed later

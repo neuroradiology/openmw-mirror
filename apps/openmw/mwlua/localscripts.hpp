@@ -53,10 +53,11 @@ namespace MWLua
         {
         }
 
-        virtual bool allowsQuestChanges() const override { return true; }
+        virtual bool allowsChanges() const override { return true; }
 
         virtual bool canToggleControlSwitches() const override { return true; }
         virtual bool canToggleTeleportation() const override { return true; }
+        virtual bool canModifyOthers() const override { return true; }
 
         MWBase::LuaManager::ActorControls mControls;
         std::map<CachedStat, sol::main_object> mStatsCache;
