@@ -35,6 +35,7 @@
 
 #include <components/sceneutil/cullsafeboundsvisitor.hpp>
 #include <components/sceneutil/depth.hpp>
+#include <components/sceneutil/glextensions.hpp>
 #include <components/sceneutil/lightmanager.hpp>
 #include <components/sceneutil/positionattitudetransform.hpp>
 #include <components/sceneutil/riggeometry.hpp>
@@ -331,6 +332,21 @@ namespace MWRender
 
         resourceSystem->getSceneManager()->setParticleSystemMask(MWRender::Mask_ParticleSystem);
 
+        osg::GLExtensions* exts = SceneUtil::glExtensionsReady() ? &SceneUtil::getGLExtensions() : nullptr;
+        const bool isHardwareSkinningSupported = exts && exts->isUniformBufferObjectSupported;
+        const bool hardwareSkinning = isHardwareSkinningSupported && Settings::shaders().mHardwareSkinning;
+        resourceSystem->getSceneManager()->setHardwareSkinning(hardwareSkinning);
+
+        if (Settings::shaders().mHardwareSkinning && !isHardwareSkinningSupported)
+        {
+            Log(Debug::Warning) << "Hardware skinning is not supported by your hardware: "
+                                << "falling back to software skinning ";
+        }
+        else
+        {
+            Log(Debug::Info) << (hardwareSkinning ? "Hardware" : "Software") << " skinning enabled";
+        }
+
         // Figure out which pipeline must be used by default and inform the user
         bool forceShaders = Settings::shaders().mForceShaders;
         {
@@ -587,6 +603,7 @@ namespace MWRender
         MWBase::Environment::get().getWindowManager()->setCullMask(mask);
         NifOsg::Loader::setHiddenNodeMask(Mask_UpdateVisitor);
         NifOsg::Loader::setIntersectionDisabledNodeMask(Mask_Effect);
+        NifOsg::Loader::setUseHardwareSkinning(hardwareSkinning);
         Nif::Reader::setLoadUnsupportedFiles(Settings::models().mLoadUnsupportedNifFiles);
 
         mStateUpdater->setFogEnd(mViewDistance);

@@ -11,8 +11,6 @@
 #include <components/debug/debuglog.hpp>
 #include <components/misc/strings/algorithm.hpp>
 #include <components/resource/scenemanager.hpp>
-#include <components/sceneutil/glextensions.hpp>
-#include <components/settings/values.hpp>
 
 #include "skeleton.hpp"
 #include "util.hpp"
@@ -20,13 +18,11 @@
 namespace SceneUtil
 {
 
-    RigGeometry::RigGeometry()
+    RigGeometry::RigGeometry(bool hardwareSkinning)
+        : mUseHardwareSkinning(hardwareSkinning)
     {
         setNumChildrenRequiringUpdateTraversal(1);
         // update done in accept(NodeVisitor&)
-
-        osg::GLExtensions* exts = SceneUtil::glExtensionsReady() ? &SceneUtil::getGLExtensions() : nullptr;
-        mUseHardwareSkinning = Settings::shaders().mHardwareSkinning && (exts && exts->isUniformBufferObjectSupported);
     }
 
     RigGeometry::RigGeometry(const RigGeometry& copy, const osg::CopyOp& copyop)
@@ -416,6 +412,15 @@ namespace SceneUtil
         mData->mBones = std::move(bones);
     }
 
+    void RigGeometry::pruneWeights(BoneWeights& weights)
+    {
+        // Sort weights in descending order of influence and retain only the top 4 weights
+        std::sort(weights.begin(), weights.end(), [](const auto& a, const auto& b) { return a.second > b.second; });
+
+        if (weights.size() > mMaxBonesPerVertex)
+            weights.resize(mMaxBonesPerVertex);
+    }
+
     void RigGeometry::setInfluences(const std::vector<VertexWeights>& influences)
     {
         if (!mData)
@@ -432,14 +437,9 @@ namespace SceneUtil
 
         if (mUseHardwareSkinning)
         {
-            // Sort weights in descending order of influence and retain only the top 4 weights
             for (auto& [vertex, weights] : vertexToInfluences)
             {
-                std::sort(
-                    weights.begin(), weights.end(), [](const auto& a, const auto& b) { return a.second > b.second; });
-
-                if (weights.size() > mMaxBonesPerVertex)
-                    weights.resize(mMaxBonesPerVertex);
+                pruneWeights(weights);
             }
         }
 
@@ -460,14 +460,9 @@ namespace SceneUtil
 
         if (mUseHardwareSkinning)
         {
-            // Sort weights in descending order of influence and retain only the top 4 weights
             for (auto& weights : prunedInfluences)
             {
-                std::sort(
-                    weights.begin(), weights.end(), [](const auto& a, const auto& b) { return a.second > b.second; });
-
-                if (weights.size() > mMaxBonesPerVertex)
-                    weights.resize(mMaxBonesPerVertex);
+                pruneWeights(weights);
             }
         }
 

@@ -30,7 +30,6 @@
 #include <components/sceneutil/texturetype.hpp>
 #include <components/sceneutil/util.hpp>
 #include <components/settings/settings.hpp>
-#include <components/settings/values.hpp>
 #include <components/stereo/stereomanager.hpp>
 #include <components/vfs/manager.hpp>
 
@@ -1006,20 +1005,19 @@ namespace Shader
                 applyStateSet(drawable.getStateSet(), drawable);
         }
 
-        if (Settings::shaders().mHardwareSkinning && dynamic_cast<SceneUtil::RigGeometry*>(&drawable))
-        {
-            mRequirements.back().mShaderRequired = true;
-            mRequirements.back().mSkinned = true;
-        }
-
         const ShaderRequirements& reqs = mRequirements.back();
-        createProgram(reqs);
 
         if (auto rig = dynamic_cast<SceneUtil::RigGeometry*>(&drawable))
         {
             osg::ref_ptr<osg::Geometry> sourceGeometry = rig->getSourceGeometry();
             if (sourceGeometry && adjustGeometry(*sourceGeometry, reqs))
                 rig->setSourceGeometry(std::move(sourceGeometry));
+
+            if (mHardwareSkinning)
+            {
+                mRequirements.back().mShaderRequired = true;
+                mRequirements.back().mSkinned = true;
+            }
         }
         else if (auto morph = dynamic_cast<SceneUtil::MorphGeometry*>(&drawable))
         {
@@ -1037,6 +1035,8 @@ namespace Shader
                 osgaRig->setSourceRigGeometry(std::move(sourceOsgaRigGeometry));
             }
         }
+
+        createProgram(reqs);
 
         if (needPop)
             popRequirements();

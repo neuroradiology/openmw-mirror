@@ -53,6 +53,8 @@ namespace Shader
 
         void setWeatherParticleOcclusion(bool value) { mWeatherParticleOcclusion = value; }
 
+        void setHardwareSkinning(bool value) { mHardwareSkinning = value; }
+
         void apply(osg::Node& node) override;
 
         void apply(osg::Drawable& drawable) override;
@@ -81,6 +83,7 @@ namespace Shader
 
         bool mSupportsNormalsRT;
         bool mWeatherParticleOcclusion = false;
+        bool mHardwareSkinning = false;
 
         ShaderManager& mShaderManager;
         Resource::ImageManager& mImageManager;

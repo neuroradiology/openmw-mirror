@@ -29,7 +29,7 @@ namespace SceneUtil
     class RigGeometry : public osg::Drawable
     {
     public:
-        RigGeometry();
+        RigGeometry(bool hardwareSkinning = false);
         RigGeometry(const RigGeometry& copy, const osg::CopyOp& copyop);
 
         META_Object(SceneUtil, RigGeometry)
@@ -94,6 +94,8 @@ namespace SceneUtil
         osg::ref_ptr<osg::Geometry> mGeometry[2];
         osg::Geometry* getGeometry(unsigned int frame) const;
 
+        void pruneWeights(BoneWeights& weights);
+
         struct GPUBoneInfo
         {
             std::array<osg::ref_ptr<osg::MatrixfArray>, 2> mPalette;
@@ -105,7 +107,7 @@ namespace SceneUtil
 
         const std::size_t mMaxBonesPerVertex = 4;
 
-        bool mUseHardwareSkinning = false;
+        const bool mUseHardwareSkinning = false;
 
         osg::ref_ptr<osg::Geometry> mSourceGeometry;
         osg::ref_ptr<const osg::Vec4Array> mSourceTangents;
