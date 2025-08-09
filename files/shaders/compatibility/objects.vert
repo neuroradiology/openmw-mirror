@@ -91,7 +91,6 @@ void main(void)
 
 #if @shadowCasting
     gl_Position = gl_ModelViewProjectionMatrix * position;
-    gl_Position = vec4(0.0);
     gl_ClipVertex = (gl_ModelViewMatrix * position);
     return;
 #endif

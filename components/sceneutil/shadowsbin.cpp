@@ -132,7 +132,7 @@ namespace SceneUtil
         if (!state.needShadows())
             return nullptr;
 
-        if (!state.needTexture() && !state.mImportantState)
+        if (!state.mShadowCastingStateSet && !state.needTexture() && !state.mImportantState)
         {
             for (RenderLeaf* leaf : sg->_leaves)
             {
