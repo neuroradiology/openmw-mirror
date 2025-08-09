@@ -1475,5 +1475,13 @@ to default Morrowind fonts. Check this box if you still prefer original fonts ov
         <source>Doppler Factor</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Enables hardware skinning when supported.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Hardware Skinning</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 </TS>

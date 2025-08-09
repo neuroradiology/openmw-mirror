@@ -1494,5 +1494,13 @@ de ordinarie fonterna i Morrowind. Bocka denna ruta om du ändå föredrar ordin
         <source>Doppler Factor</source>
         <translation>Dopplerfaktor</translation>
     </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Enables hardware skinning when supported.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Hardware Skinning</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 </TS>
