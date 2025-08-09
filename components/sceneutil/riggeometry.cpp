@@ -2,6 +2,8 @@
 
 #include <unordered_map>
 
+#include <osg/BufferIndexBinding>
+#include <osg/BufferObject>
 #include <osg/MatrixTransform>
 
 #include <osgUtil/CullVisitor>
@@ -9,6 +11,8 @@
 #include <components/debug/debuglog.hpp>
 #include <components/misc/strings/algorithm.hpp>
 #include <components/resource/scenemanager.hpp>
+#include <components/sceneutil/glextensions.hpp>
+#include <components/settings/values.hpp>
 
 #include "skeleton.hpp"
 #include "util.hpp"
@@ -20,10 +24,14 @@ namespace SceneUtil
     {
         setNumChildrenRequiringUpdateTraversal(1);
         // update done in accept(NodeVisitor&)
+
+        osg::GLExtensions* exts = SceneUtil::glExtensionsReady() ? &SceneUtil::getGLExtensions() : nullptr;
+        mUseHardwareSkinning = Settings::shaders().mHardwareSkinning && (exts && exts->isUniformBufferObjectSupported);
     }
 
     RigGeometry::RigGeometry(const RigGeometry& copy, const osg::CopyOp& copyop)
         : Drawable(copy, copyop)
+        , mUseHardwareSkinning(copy.mUseHardwareSkinning)
         , mData(copy.mData)
     {
         setSourceGeometry(copy.mSourceGeometry);
@@ -134,6 +142,47 @@ namespace SceneUtil
                 Log(Debug::Error) << "Error: RigGeometry did not find bone " << info.mName;
         }
 
+        if (mUseHardwareSkinning)
+        {
+            size_t maxVertex = 0;
+            for (const auto& [_, vertices] : mData->mInfluences)
+            {
+                if (!vertices.empty())
+                    maxVertex
+                        = std::max(maxVertex, static_cast<size_t>(*std::max_element(vertices.begin(), vertices.end())));
+            }
+
+            mGPUBoneInfo.mIndex = new osg::Vec4ubArray(maxVertex + 1);
+            mGPUBoneInfo.mWeight = new osg::Vec3Array(maxVertex + 1);
+
+            // Assign 4 most influential bones per vertex
+            for (const auto& [influences, vertices] : mData->mInfluences)
+            {
+                for (unsigned short _ : vertices)
+                {
+                    // Sort influences by weight, in descending order
+                    BoneWeights sortedInfluences(influences.begin(), influences.end());
+                    std::sort(sortedInfluences.begin(), sortedInfluences.end(),
+                        [](const auto& a, const auto& b) { return a.second > b.second; });
+
+                    for (unsigned short vertex : vertices)
+                    {
+                        for (size_t i = 0; i < mMaxBonesPerVertex; ++i)
+                        {
+                            if (i >= sortedInfluences.size())
+                                break;
+
+                            (*mGPUBoneInfo.mIndex)[vertex][i] = sortedInfluences[i].first;
+
+                            // 4th weight is calculated on GPU
+                            if (i < mMaxBonesPerVertex - 1)
+                                (*mGPUBoneInfo.mWeight)[vertex][i] = sortedInfluences[i].second;
+                        }
+                    }
+                }
+            }
+        }
+
         return true;
     }
 
@@ -162,25 +211,9 @@ namespace SceneUtil
 
         mSkeleton->updateBoneMatrices(traversalNumber);
 
-        // skinning
-        const osg::Vec3Array* positionSrc = static_cast<osg::Vec3Array*>(mSourceGeometry->getVertexArray());
-        const osg::Vec3Array* normalSrc = static_cast<osg::Vec3Array*>(mSourceGeometry->getNormalArray());
-        const osg::Vec4Array* tangentSrc = mSourceTangents;
-
-        osg::Vec3Array* positionDst = static_cast<osg::Vec3Array*>(geom.getVertexArray());
-        osg::Vec3Array* normalDst = static_cast<osg::Vec3Array*>(geom.getNormalArray());
-        osg::Vec4Array* tangentDst = static_cast<osg::Vec4Array*>(geom.getTexCoordArray(7));
-
         std::vector<osg::Matrixf> boneMatrices(mNodes.size());
         std::vector<Bone*>::const_iterator bone = mNodes.begin();
         std::vector<BoneInfo>::const_iterator boneInfo = mData->mBones.begin();
-        for (osg::Matrixf& boneMat : boneMatrices)
-        {
-            if (*bone != nullptr)
-                boneMat = boneInfo->mInvBindMatrix * (*bone)->mMatrixInSkeletonSpace;
-            ++bone;
-            ++boneInfo;
-        }
 
         osg::Matrixf transform;
         if (mSkinToSkelMatrix)
@@ -188,46 +221,96 @@ namespace SceneUtil
         else
             transform = mData->mTransform;
 
-        for (const auto& [influences, vertices] : mData->mInfluences)
+        if (mUseHardwareSkinning)
         {
-            osg::Matrixf resultMat(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1);
+            osg::MatrixfArray* buffer = mGPUBoneInfo.mPalette[mLastFrameNumber % 2];
 
-            for (const auto& [index, weight] : influences)
+            if (!buffer)
             {
-                if (mNodes[index] == nullptr)
-                    continue;
-                const float* boneMatPtr = boneMatrices[index].ptr();
-                float* resultMatPtr = resultMat.ptr();
-                for (int i = 0; i < 16; ++i, ++resultMatPtr, ++boneMatPtr)
-                    if (i % 4 != 3)
-                        *resultMatPtr += *boneMatPtr * weight;
+                osg::ref_ptr<osg::UniformBufferObject> ubo = new osg::UniformBufferObject;
+                mGPUBoneInfo.mPalette[mLastFrameNumber % 2] = new osg::MatrixfArray(sGPUBonePaletteSize);
+                mGPUBoneInfo.mPalette[mLastFrameNumber % 2]->setBufferObject(ubo);
+                buffer = mGPUBoneInfo.mPalette[mLastFrameNumber % 2];
+                osg::ref_ptr<osg::UniformBufferBinding> ubb
+                    = new osg::UniformBufferBinding(static_cast<int>(Resource::SceneManager::UBOBinding::BonePalette),
+                        mGPUBoneInfo.mPalette[mLastFrameNumber % 2], 0,
+                        mGPUBoneInfo.mPalette[mLastFrameNumber % 2]->getTotalDataSize());
+                geom.getOrCreateStateSet()->setAttributeAndModes(ubb);
             }
 
-            resultMat *= transform;
-
-            for (unsigned short vertex : vertices)
+            for (size_t i = 0; i < boneMatrices.size(); ++i)
             {
-                (*positionDst)[vertex] = resultMat.preMult((*positionSrc)[vertex]);
-                if (normalDst)
-                    (*normalDst)[vertex] = osg::Matrixf::transform3x3((*normalSrc)[vertex], resultMat);
+                if (*bone != nullptr)
+                    boneMatrices[i] = boneInfo->mInvBindMatrix * (*bone)->mMatrixInSkeletonSpace;
+                (*buffer)[i] = boneMatrices[i] * transform;
+                ++bone;
+                ++boneInfo;
+            }
+            buffer->dirty();
 
-                if (tangentDst)
+            geom.setVertexAttribArray(11, mGPUBoneInfo.mIndex.get(), osg::Array::BIND_PER_VERTEX);
+            geom.setVertexAttribArray(12, mGPUBoneInfo.mWeight.get(), osg::Array::BIND_PER_VERTEX);
+        }
+        else
+        {
+            // Software skinning
+            const osg::Vec3Array* positionSrc = static_cast<osg::Vec3Array*>(mSourceGeometry->getVertexArray());
+            const osg::Vec3Array* normalSrc = static_cast<osg::Vec3Array*>(mSourceGeometry->getNormalArray());
+            const osg::Vec4Array* tangentSrc = mSourceTangents;
+
+            osg::Vec3Array* positionDst = static_cast<osg::Vec3Array*>(geom.getVertexArray());
+            osg::Vec3Array* normalDst = static_cast<osg::Vec3Array*>(geom.getNormalArray());
+            osg::Vec4Array* tangentDst = static_cast<osg::Vec4Array*>(geom.getTexCoordArray(7));
+
+            for (osg::Matrixf& boneMat : boneMatrices)
+            {
+                if (*bone != nullptr)
+                    boneMat = boneInfo->mInvBindMatrix * (*bone)->mMatrixInSkeletonSpace;
+                ++bone;
+                ++boneInfo;
+            }
+
+            for (const auto& [influences, vertices] : mData->mInfluences)
+            {
+                osg::Matrixf resultMat(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1);
+
+                for (const auto& [index, weight] : influences)
                 {
-                    const osg::Vec4f& srcTangent = (*tangentSrc)[vertex];
-                    osg::Vec3f transformedTangent = osg::Matrixf::transform3x3(
-                        osg::Vec3f(srcTangent.x(), srcTangent.y(), srcTangent.z()), resultMat);
-                    (*tangentDst)[vertex] = osg::Vec4f(transformedTangent, srcTangent.w());
+                    if (mNodes[index] == nullptr)
+                        continue;
+                    const float* boneMatPtr = boneMatrices[index].ptr();
+                    float* resultMatPtr = resultMat.ptr();
+                    for (int i = 0; i < 16; ++i, ++resultMatPtr, ++boneMatPtr)
+                        if (i % 4 != 3)
+                            *resultMatPtr += *boneMatPtr * weight;
+                }
+
+                resultMat *= transform;
+
+                for (unsigned short vertex : vertices)
+                {
+                    (*positionDst)[vertex] = resultMat.preMult((*positionSrc)[vertex]);
+                    if (normalDst)
+                        (*normalDst)[vertex] = osg::Matrixf::transform3x3((*normalSrc)[vertex], resultMat);
+
+                    if (tangentDst)
+                    {
+                        const osg::Vec4f& srcTangent = (*tangentSrc)[vertex];
+                        osg::Vec3f transformedTangent = osg::Matrixf::transform3x3(
+                            osg::Vec3f(srcTangent.x(), srcTangent.y(), srcTangent.z()), resultMat);
+                        (*tangentDst)[vertex] = osg::Vec4f(transformedTangent, srcTangent.w());
+                    }
                 }
             }
+
+            positionDst->dirty();
+            if (normalDst)
+                normalDst->dirty();
+            if (tangentDst)
+                tangentDst->dirty();
+
+            geom.osg::Drawable::dirtyGLObjects();
         }
-
-        positionDst->dirty();
-        if (normalDst)
-            normalDst->dirty();
-        if (tangentDst)
-            tangentDst->dirty();
-
-        geom.osg::Drawable::dirtyGLObjects();
 
         nv->pushOntoNodePath(&geom);
         nv->apply(geom);
@@ -347,6 +430,19 @@ namespace SceneUtil
             index++;
         }
 
+        if (mUseHardwareSkinning)
+        {
+            // Sort weights in descending order of influence and retain only the top 4 weights
+            for (auto& [vertex, weights] : vertexToInfluences)
+            {
+                std::sort(
+                    weights.begin(), weights.end(), [](const auto& a, const auto& b) { return a.second > b.second; });
+
+                if (weights.size() > mMaxBonesPerVertex)
+                    weights.resize(mMaxBonesPerVertex);
+            }
+        }
+
         std::map<BoneWeights, VertexList> influencesToVertices;
         for (const auto& [vertex, weights] : vertexToInfluences)
             influencesToVertices[weights].emplace_back(vertex);
@@ -360,9 +456,24 @@ namespace SceneUtil
         if (!mData)
             mData = new InfluenceData;
 
+        std::vector<BoneWeights> prunedInfluences = influences;
+
+        if (mUseHardwareSkinning)
+        {
+            // Sort weights in descending order of influence and retain only the top 4 weights
+            for (auto& weights : prunedInfluences)
+            {
+                std::sort(
+                    weights.begin(), weights.end(), [](const auto& a, const auto& b) { return a.second > b.second; });
+
+                if (weights.size() > mMaxBonesPerVertex)
+                    weights.resize(mMaxBonesPerVertex);
+            }
+        }
+
         std::map<BoneWeights, VertexList> influencesToVertices;
-        for (size_t i = 0; i < influences.size(); i++)
-            influencesToVertices[influences[i]].emplace_back(static_cast<VertexList::value_type>(i));
+        for (size_t i = 0; i < prunedInfluences.size(); i++)
+            influencesToVertices[prunedInfluences[i]].emplace_back(static_cast<VertexList::value_type>(i));
 
         mData->mInfluences.reserve(influencesToVertices.size());
         mData->mInfluences.assign(influencesToVertices.begin(), influencesToVertices.end());

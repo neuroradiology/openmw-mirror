@@ -116,6 +116,18 @@ varying vec3 orthoDepthMapCoord;
 
 void main()
 {
+#if @shadowCasting
+    #if @diffuseMap
+        gl_FragData[0] = texture2D(diffuseMap, diffuseMapUV);
+    #endif
+
+    gl_FragData[0].a = alphaTest(gl_FragData[0].a, alphaRef);
+    if (gl_FragData[0].a <= 0.5)
+        discard;
+
+    return;
+#endif
+
 #if @particleOcclusion
     applyOcclusionDiscard(orthoDepthMapCoord, texture2D(orthoDepthMap, orthoDepthMapCoord.xy * 0.5 + 0.5).r);
 #endif

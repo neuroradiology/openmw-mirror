@@ -94,6 +94,7 @@ namespace Shader
             std::map<int, std::string> mTextures;
 
             bool mShaderRequired;
+            bool mSkinned;
 
             int mColorMode;
 

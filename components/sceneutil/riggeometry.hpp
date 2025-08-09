@@ -1,9 +1,10 @@
 #ifndef OPENMW_COMPONENTS_NIFOSG_RIGGEOMETRY_H
 #define OPENMW_COMPONENTS_NIFOSG_RIGGEOMETRY_H
 
+#include <array>
+
 #include <osg/Geometry>
 #include <osg/Matrixf>
-
 #include <string_view>
 
 namespace SceneUtil
@@ -84,12 +85,27 @@ namespace SceneUtil
             osg::BoundingSphere computeBound(const osg::Node&) const override { return boundingSphere; }
         };
 
+        static constexpr int sGPUBonePaletteSize = 256;
+
     private:
         void cull(osg::NodeVisitor* nv);
         void updateBounds(osg::NodeVisitor* nv);
 
         osg::ref_ptr<osg::Geometry> mGeometry[2];
         osg::Geometry* getGeometry(unsigned int frame) const;
+
+        struct GPUBoneInfo
+        {
+            std::array<osg::ref_ptr<osg::MatrixfArray>, 2> mPalette;
+            osg::ref_ptr<osg::Vec4ubArray> mIndex;
+            osg::ref_ptr<osg::Vec3Array> mWeight;
+        };
+
+        GPUBoneInfo mGPUBoneInfo;
+
+        const std::size_t mMaxBonesPerVertex = 4;
+
+        bool mUseHardwareSkinning = false;
 
         osg::ref_ptr<osg::Geometry> mSourceGeometry;
         osg::ref_ptr<const osg::Vec4Array> mSourceTangents;
