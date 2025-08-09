@@ -179,6 +179,7 @@ bool Launcher::SettingsPage::loadSettings()
             antialiasAlphaTestCheckBox->setCheckState(Qt::Unchecked);
         loadSettingBool(Settings::shaders().mAdjustCoverageForAlphaTest, *adjustCoverageForAlphaTestCheckBox);
         loadSettingBool(Settings::shaders().mWeatherParticleOcclusion, *weatherParticleOcclusionCheckBox);
+        loadSettingBool(Settings::shaders().mHardwareSkinning, *hardwareSkinningCheckBox);
         loadSettingBool(Settings::game().mUseMagicItemAnimations, *magicItemAnimationsCheckBox);
         connect(animSourcesCheckBox, &QCheckBox::toggled, this, &SettingsPage::slotAnimSourcesToggled);
         loadSettingBool(Settings::game().mUseAdditionalAnimSources, *animSourcesCheckBox);
@@ -390,6 +391,7 @@ void Launcher::SettingsPage::saveSettings()
         saveSettingBool(*antialiasAlphaTestCheckBox, Settings::shaders().mAntialiasAlphaTest);
         saveSettingBool(*adjustCoverageForAlphaTestCheckBox, Settings::shaders().mAdjustCoverageForAlphaTest);
         saveSettingBool(*weatherParticleOcclusionCheckBox, Settings::shaders().mWeatherParticleOcclusion);
+        saveSettingBool(*hardwareSkinningCheckBox, Settings::shaders().mHardwareSkinning);
         saveSettingBool(*magicItemAnimationsCheckBox, Settings::game().mUseMagicItemAnimations);
         saveSettingBool(*animSourcesCheckBox, Settings::game().mUseAdditionalAnimSources);
         saveSettingBool(*weaponSheathingCheckBox, Settings::game().mWeaponSheathing);
