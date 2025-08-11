@@ -154,13 +154,13 @@ namespace SceneUtil
             // Assign 4 most influential bones per vertex
             for (const auto& [influences, vertices] : mData->mInfluences)
             {
+                // Sort influences by weight, in descending order
+                BoneWeights sortedInfluences(influences.begin(), influences.end());
+                std::sort(sortedInfluences.begin(), sortedInfluences.end(),
+                    [](const auto& a, const auto& b) { return a.second > b.second; });
+
                 for (unsigned short _ : vertices)
                 {
-                    // Sort influences by weight, in descending order
-                    BoneWeights sortedInfluences(influences.begin(), influences.end());
-                    std::sort(sortedInfluences.begin(), sortedInfluences.end(),
-                        [](const auto& a, const auto& b) { return a.second > b.second; });
-
                     for (unsigned short vertex : vertices)
                     {
                         for (size_t i = 0; i < mMaxBonesPerVertex; ++i)
