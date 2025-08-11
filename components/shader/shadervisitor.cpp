@@ -789,13 +789,15 @@ namespace Shader
 
             program->addBindUniformBlock(
                 "BonePaletteBinding", static_cast<int>(Resource::SceneManager::UBOBinding::BonePalette));
-            program->addBindAttribLocation("aBoneIndex", 6);
-            program->addBindAttribLocation("aBoneWeight", 7);
+            program->addBindAttribLocation("aBoneIndex", SceneUtil::RigGeometry::sGPUIndexAttribArrayBinding);
+            program->addBindAttribLocation("aBoneWeight", SceneUtil::RigGeometry::sGPUWeightAttribArrayBinding);
 
             shadowCastingProgram->addBindUniformBlock(
                 "BonePaletteBinding", static_cast<int>(Resource::SceneManager::UBOBinding::BonePalette));
-            shadowCastingProgram->addBindAttribLocation("aBoneIndex", 6);
-            shadowCastingProgram->addBindAttribLocation("aBoneWeight", 7);
+            shadowCastingProgram->addBindAttribLocation(
+                "aBoneIndex", SceneUtil::RigGeometry::sGPUIndexAttribArrayBinding);
+            shadowCastingProgram->addBindAttribLocation(
+                "aBoneWeight", SceneUtil::RigGeometry::sGPUWeightAttribArrayBinding);
 
             writableStateSet->setUserData(new ShaderManager::ShadowCastingStateSet(std::move(shadowCastingStateSet)));
         }

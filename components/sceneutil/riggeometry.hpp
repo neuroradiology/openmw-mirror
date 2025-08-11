@@ -86,6 +86,8 @@ namespace SceneUtil
         };
 
         static constexpr int sGPUBonePaletteSize = 256;
+        static constexpr int sGPUIndexAttribArrayBinding = 6;
+        static constexpr int sGPUWeightAttribArrayBinding = 7;
 
     private:
         void cull(osg::NodeVisitor* nv);

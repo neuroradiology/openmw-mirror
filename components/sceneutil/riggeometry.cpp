@@ -244,8 +244,10 @@ namespace SceneUtil
             }
             buffer->dirty();
 
-            geom.setVertexAttribArray(11, mGPUBoneInfo.mIndex.get(), osg::Array::BIND_PER_VERTEX);
-            geom.setVertexAttribArray(12, mGPUBoneInfo.mWeight.get(), osg::Array::BIND_PER_VERTEX);
+            geom.setVertexAttribArray(
+                sGPUIndexAttribArrayBinding, mGPUBoneInfo.mIndex.get(), osg::Array::BIND_PER_VERTEX);
+            geom.setVertexAttribArray(
+                sGPUWeightAttribArrayBinding, mGPUBoneInfo.mWeight.get(), osg::Array::BIND_PER_VERTEX);
         }
         else
         {
