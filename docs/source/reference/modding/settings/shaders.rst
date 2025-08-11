@@ -226,3 +226,13 @@ Shaders Settings
    .. warning::
 
       Experimental and may cause visual oddities.
+
+.. omw-setting::
+   :title: hardware skinning
+   :type: boolean
+   :range: true, false
+   :default: false
+   :location: :bdg-success:`Launcher > Settings > Visuals > Shaders`
+
+   Use hardware (GPU) skinning when supported.
+   This offloads CPU intensive work to the GPU and should have no effect on visuals.

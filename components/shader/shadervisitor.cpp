@@ -22,6 +22,7 @@
 #include <components/misc/osguservalues.hpp>
 #include <components/misc/strings/algorithm.hpp>
 #include <components/resource/imagemanager.hpp>
+#include <components/resource/scenemanager.hpp>
 #include <components/sceneutil/glextensions.hpp>
 #include <components/sceneutil/morphgeometry.hpp>
 #include <components/sceneutil/riggeometry.hpp>
@@ -175,6 +176,7 @@ namespace Shader
 
     ShaderVisitor::ShaderRequirements::ShaderRequirements()
         : mShaderRequired(false)
+        , mSkinned(false)
         , mColorMode(0)
         , mMaterialOverridden(false)
         , mAlphaTestOverridden(false)
@@ -743,6 +745,11 @@ namespace Shader
             addedState->addUniform("opaqueDepthTex");
         }
 
+        if (reqs.mSkinned)
+        {
+            defineMap["skinned"] = "1";
+        }
+
         if (writableStateSet->getMode(GL_ALPHA_TEST) != osg::StateAttribute::INHERIT
             && !previousAddedState->hasMode(GL_ALPHA_TEST))
             removedState->setMode(GL_ALPHA_TEST, writableStateSet->getMode(GL_ALPHA_TEST));
@@ -771,6 +778,30 @@ namespace Shader
             shaderPrefix = mDefaultShaderPrefix;
 
         auto program = mShaderManager.getProgram(shaderPrefix, defineMap, mProgramTemplate);
+
+        if (reqs.mSkinned)
+        {
+            defineMap["shadowCasting"] = "1";
+            osg::ref_ptr<osg::StateSet> shadowCastingStateSet = new osg::StateSet;
+            auto shadowCastingProgram = mShaderManager.getProgram(shaderPrefix, defineMap, mProgramTemplate);
+            shadowCastingStateSet->setAttribute(shadowCastingProgram,
+                osg::StateAttribute::ON | osg::StateAttribute::PROTECTED | osg::StateAttribute::OVERRIDE);
+
+            program->addBindUniformBlock(
+                "BonePaletteBinding", static_cast<int>(Resource::SceneManager::UBOBinding::BonePalette));
+            program->addBindAttribLocation("aBoneIndex", SceneUtil::RigGeometry::sGPUIndexAttribArrayBinding);
+            program->addBindAttribLocation("aBoneWeight", SceneUtil::RigGeometry::sGPUWeightAttribArrayBinding);
+
+            shadowCastingProgram->addBindUniformBlock(
+                "BonePaletteBinding", static_cast<int>(Resource::SceneManager::UBOBinding::BonePalette));
+            shadowCastingProgram->addBindAttribLocation(
+                "aBoneIndex", SceneUtil::RigGeometry::sGPUIndexAttribArrayBinding);
+            shadowCastingProgram->addBindAttribLocation(
+                "aBoneWeight", SceneUtil::RigGeometry::sGPUWeightAttribArrayBinding);
+
+            writableStateSet->setUserData(new ShaderManager::ShadowCastingStateSet(std::move(shadowCastingStateSet)));
+        }
+
         writableStateSet->setAttributeAndModes(program, osg::StateAttribute::ON);
         addedState->setAttributeAndModes(std::move(program));
 
@@ -977,13 +1008,18 @@ namespace Shader
         }
 
         const ShaderRequirements& reqs = mRequirements.back();
-        createProgram(reqs);
 
         if (auto rig = dynamic_cast<SceneUtil::RigGeometry*>(&drawable))
         {
             osg::ref_ptr<osg::Geometry> sourceGeometry = rig->getSourceGeometry();
             if (sourceGeometry && adjustGeometry(*sourceGeometry, reqs))
                 rig->setSourceGeometry(std::move(sourceGeometry));
+
+            if (mHardwareSkinning)
+            {
+                mRequirements.back().mShaderRequired = true;
+                mRequirements.back().mSkinned = true;
+            }
         }
         else if (auto morph = dynamic_cast<SceneUtil::MorphGeometry*>(&drawable))
         {
@@ -1001,6 +1037,8 @@ namespace Shader
                 osgaRig->setSourceRigGeometry(std::move(sourceOsgaRigGeometry));
             }
         }
+
+        createProgram(reqs);
 
         if (needPop)
             popRequirements();

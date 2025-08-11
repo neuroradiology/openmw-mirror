@@ -144,7 +144,8 @@ namespace Resource
             // If we add more UBO's, we should probably assign their bindings dynamically according to the current count
             // of UBO's in the programTemplate
             LightBuffer,
-            PostProcessor
+            PostProcessor,
+            BonePalette,
         };
         void setLightingMethod(SceneUtil::LightingMethod method);
         SceneUtil::LightingMethod getLightingMethod() const;
@@ -235,6 +236,9 @@ namespace Resource
 
         void setWeatherParticleOcclusion(bool value) { mWeatherParticleOcclusion = value; }
 
+        void setHardwareSkinning(bool value) { mHardwareSkinning = value; }
+        bool getHardwareSkinning() const { return mHardwareSkinning; }
+
     private:
         osg::ref_ptr<Shader::ShaderVisitor> createShaderVisitor(const std::string& shaderPrefix = "objects");
         osg::ref_ptr<osg::Node> loadErrorMarker();
@@ -257,6 +261,7 @@ namespace Resource
         std::array<osg::ref_ptr<osg::Texture>, 2> mOpaqueDepthTex;
         bool mSoftParticles = false;
         bool mWeatherParticleOcclusion = false;
+        bool mHardwareSkinning = false;
 
         osg::ref_ptr<Resource::SharedStateManager> mSharedStateManager;
         mutable std::mutex mSharedStateMutex;

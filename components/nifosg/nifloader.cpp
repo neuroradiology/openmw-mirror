@@ -236,6 +236,18 @@ namespace NifOsg
         return sIntersectionDisabledNodeMask;
     }
 
+    bool Loader::sUseHardwareSkinning = false;
+
+    void Loader::setUseHardwareSkinning(bool enabled)
+    {
+        sUseHardwareSkinning = enabled;
+    }
+
+    bool Loader::getUseHardwareSkinning()
+    {
+        return sUseHardwareSkinning;
+    }
+
     class LoaderImpl
     {
     public:
@@ -1547,7 +1559,7 @@ namespace NifOsg
             auto niGeometry = static_cast<const Nif::NiGeometry*>(nifNode);
             if (!niGeometry->mSkin.empty())
             {
-                osg::ref_ptr<SceneUtil::RigGeometry> rig(new SceneUtil::RigGeometry);
+                osg::ref_ptr<SceneUtil::RigGeometry> rig(new SceneUtil::RigGeometry(Loader::getUseHardwareSkinning()));
                 rig->setSourceGeometry(geom);
 
                 const Nif::NiSkinInstance* skin = niGeometry->mSkin.getPtr();
@@ -1706,7 +1718,7 @@ namespace NifOsg
             if (!bsTriShape->mSkin.empty() && bsTriShape->mSkin->recType == Nif::RC_BSSkinInstance
                 && bsTriShape->mVertDesc.mFlags & Nif::BSVertexDesc::VertexAttribute::Skinned)
             {
-                osg::ref_ptr<SceneUtil::RigGeometry> rig(new SceneUtil::RigGeometry);
+                osg::ref_ptr<SceneUtil::RigGeometry> rig(new SceneUtil::RigGeometry(Loader::getUseHardwareSkinning()));
                 rig->setSourceGeometry(std::move(geometry));
 
                 const Nif::BSSkinInstance* skin = static_cast<const Nif::BSSkinInstance*>(bsTriShape->mSkin.getPtr());

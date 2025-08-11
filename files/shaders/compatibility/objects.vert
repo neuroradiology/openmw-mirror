@@ -81,22 +81,33 @@ uniform mat4 osg_ViewMatrixInverse;
 
 void main(void)
 {
-#if @particleOcclusion
-    mat4 model = osg_ViewMatrixInverse * gl_ModelViewMatrix;
-    orthoDepthMapCoord = ((depthSpaceMatrix * model) * vec4(gl_Vertex.xyz, 1.0)).xyz;
-#endif
-
-    gl_Position = modelToClip(gl_Vertex);
-
-    vec4 viewPos = modelToView(gl_Vertex);
-    gl_ClipVertex = viewPos;
-    passColor = gl_Color;
-    passViewPos = viewPos.xyz;
-    passNormal = gl_Normal.xyz;
-    normalToViewMatrix = gl_NormalMatrix;
+    vec4 position;
 
 #if @normalMap || @diffuseParallax
-    passTangent = gl_MultiTexCoord7.xyzw;
+    doSkinning(gl_Vertex, gl_Normal.xyz, gl_MultiTexCoord7.xyzw, position, passNormal, passTangent);
+#else
+    doSkinning(gl_Vertex, gl_Normal.xyz, position, passNormal);
+#endif
+
+#if @shadowCasting
+    gl_Position = gl_ModelViewProjectionMatrix * position;
+    gl_ClipVertex = (gl_ModelViewMatrix * position);
+    return;
+#endif
+
+#if @particleOcclusion
+    mat4 model = osg_ViewMatrixInverse * gl_ModelViewMatrix;
+    orthoDepthMapCoord = ((depthSpaceMatrix * model) * vec4(position.xyz, 1.0)).xyz;
+#endif
+
+    gl_Position = modelToClip(position);
+    vec4 viewPos = modelToView(position);
+    passColor = gl_Color;
+    passViewPos = viewPos.xyz;
+    normalToViewMatrix = gl_NormalMatrix;
+    gl_ClipVertex = viewPos;
+
+#if @normalMap || @diffuseParallax
     normalToViewMatrix *= generateTangentSpace(passTangent, passNormal);
 #endif
 

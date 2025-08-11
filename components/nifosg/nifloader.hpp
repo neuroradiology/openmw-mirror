@@ -55,10 +55,15 @@ namespace NifOsg
         static void setIntersectionDisabledNodeMask(unsigned int mask);
         static unsigned int getIntersectionDisabledNodeMask();
 
+        //  Set whether rig geometries should be set up to use hardware skinning
+        static void setUseHardwareSkinning(bool enabled);
+        static bool getUseHardwareSkinning();
+
     private:
         static unsigned int sHiddenNodeMask;
         static unsigned int sIntersectionDisabledNodeMask;
         static bool sShowMarkers;
+        static bool sUseHardwareSkinning;
     };
 
 }

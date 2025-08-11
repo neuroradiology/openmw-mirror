@@ -1,10 +1,14 @@
 #include "shadowsbin.hpp"
+
+#include <unordered_set>
+
 #include <osg/AlphaFunc>
 #include <osg/Material>
 #include <osg/Program>
 #include <osg/StateSet>
 #include <osgUtil/StateGraph>
-#include <unordered_set>
+
+#include <components/shader/shadermanager.hpp>
 
 using namespace osgUtil;
 
@@ -115,6 +119,12 @@ namespace SceneUtil
                     state.mImportantState = true;
             }
 
+            auto dedicatedCastingStateSet
+                = dynamic_cast<const Shader::ShaderManager::ShadowCastingStateSet*>(ss->getUserData());
+
+            if (dedicatedCastingStateSet)
+                state.mShadowCastingStateSet = dedicatedCastingStateSet->mStateSet;
+
             if ((*itr) != sg && !state.interesting())
                 uninterestingCache.insert(*itr);
         }
@@ -122,7 +132,7 @@ namespace SceneUtil
         if (!state.needShadows())
             return nullptr;
 
-        if (!state.needTexture() && !state.mImportantState)
+        if (!state.mShadowCastingStateSet && !state.needTexture() && !state.mImportantState)
         {
             for (RenderLeaf* leaf : sg->_leaves)
             {
@@ -132,24 +142,22 @@ namespace SceneUtil
             return nullptr;
         }
 
-        if (state.mAlphaBlend)
-        {
-            sgNew = sg->find_or_insert(mShaderAlphaTestStateSet);
+        auto find_or_insert = [&sg, &sgNew](const osg::StateSet* ss) {
+            sgNew = sg->find_or_insert(ss);
             sgNew->_leaves = std::move(sg->_leaves);
             for (RenderLeaf* leaf : sgNew->_leaves)
                 leaf->_parent = sgNew;
             sg = sgNew;
-        }
+        };
 
+        if (state.mAlphaBlend)
+            find_or_insert(mShaderAlphaTestStateSet);
+
+        if (state.mShadowCastingStateSet)
+            find_or_insert(state.mShadowCastingStateSet);
         // GL_ALWAYS is set by default by mwshadowtechnique
-        if (state.mAlphaFunc && state.mAlphaFunc->getFunction() != GL_ALWAYS)
-        {
-            sgNew = sg->find_or_insert(mAlphaFuncShaders[state.mAlphaFunc->getFunction() - GL_NEVER]);
-            sgNew->_leaves = std::move(sg->_leaves);
-            for (RenderLeaf* leaf : sgNew->_leaves)
-                leaf->_parent = sgNew;
-            sg = sgNew;
-        }
+        else if (state.mAlphaFunc && state.mAlphaFunc->getFunction() != GL_ALWAYS)
+            find_or_insert(mAlphaFuncShaders[state.mAlphaFunc->getFunction() - GL_NEVER]);
 
         return sg;
     }

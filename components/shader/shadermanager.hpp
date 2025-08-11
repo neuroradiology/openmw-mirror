@@ -1,7 +1,9 @@
+
 #ifndef OPENMW_COMPONENTS_SHADERMANAGER_H
 #define OPENMW_COMPONENTS_SHADERMANAGER_H
 
 #include <array>
+#include <filesystem>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -9,11 +11,10 @@
 #include <string>
 #include <vector>
 
-#include <osg/ref_ptr>
-
-#include <filesystem>
 #include <osg/Program>
 #include <osg/Shader>
+#include <osg/StateSet>
+#include <osg/ref_ptr>
 
 namespace osgViewer
 {
@@ -35,6 +36,17 @@ namespace Shader
         void setShaderPath(const std::filesystem::path& path);
 
         typedef std::map<std::string, std::string> DefineMap;
+
+        class ShadowCastingStateSet : public osg::Referenced
+        {
+        public:
+            ShadowCastingStateSet(osg::ref_ptr<osg::StateSet>&& stateSet)
+                : mStateSet(std::move(stateSet))
+            {
+            }
+
+            osg::ref_ptr<osg::StateSet> mStateSet = nullptr;
+        };
 
         /// Create or retrieve a shader instance.
         /// @param templateName The path of the shader template.
