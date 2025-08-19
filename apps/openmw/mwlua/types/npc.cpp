@@ -262,7 +262,7 @@ namespace MWLua
         };
 
         npc["setBaseDisposition"] = [](Object& o, const Object& player, int value) {
-            if (dynamic_cast<LObject*>(&o) && !dynamic_cast<SelfObject*>(&o))
+            if (!o.canModifyOthers())
                 throw std::runtime_error("Local scripts can modify only self");
 
             const MWWorld::Class& cls = o.ptr().getClass();
@@ -272,7 +272,7 @@ namespace MWLua
         };
 
         npc["modifyBaseDisposition"] = [](Object& o, const Object& player, int value) {
-            if (dynamic_cast<LObject*>(&o) && !dynamic_cast<SelfObject*>(&o))
+            if (!o.canModifyOthers())
                 throw std::runtime_error("Local scripts can modify only self");
 
             const MWWorld::Class& cls = o.ptr().getClass();
@@ -306,7 +306,7 @@ namespace MWLua
         };
 
         npc["setFactionRank"] = [](Object& actor, std::string_view faction, int value) {
-            if (dynamic_cast<LObject*>(&actor) && !dynamic_cast<SelfObject*>(&actor))
+            if (!actor.canModifyOthers())
                 throw std::runtime_error("Local scripts can modify only self");
 
             const MWWorld::Ptr ptr = actor.ptr();
@@ -336,7 +336,7 @@ namespace MWLua
         };
 
         npc["modifyFactionRank"] = [](Object& actor, std::string_view faction, int value) {
-            if (dynamic_cast<LObject*>(&actor) && !dynamic_cast<SelfObject*>(&actor))
+            if (!actor.canModifyOthers())
                 throw std::runtime_error("Local scripts can modify only self");
 
             if (value == 0)
@@ -382,7 +382,7 @@ namespace MWLua
         };
 
         npc["joinFaction"] = [](Object& actor, std::string_view faction) {
-            if (dynamic_cast<LObject*>(&actor) && !dynamic_cast<SelfObject*>(&actor))
+            if (!actor.canModifyOthers())
                 throw std::runtime_error("Local scripts can modify only self");
 
             const MWWorld::Ptr ptr = actor.ptr();
@@ -401,7 +401,7 @@ namespace MWLua
         };
 
         npc["leaveFaction"] = [](Object& actor, std::string_view faction) {
-            if (dynamic_cast<LObject*>(&actor) && !dynamic_cast<SelfObject*>(&actor))
+            if (!actor.canModifyOthers())
                 throw std::runtime_error("Local scripts can modify only self");
 
             const MWWorld::Ptr ptr = actor.ptr();
@@ -424,7 +424,7 @@ namespace MWLua
         };
 
         npc["setFactionReputation"] = [](Object& actor, std::string_view faction, int value) {
-            if (dynamic_cast<LObject*>(&actor) && !dynamic_cast<SelfObject*>(&actor))
+            if (!actor.canModifyOthers())
                 throw std::runtime_error("Local scripts can modify only self");
 
             const MWWorld::Ptr ptr = actor.ptr();
@@ -434,7 +434,7 @@ namespace MWLua
         };
 
         npc["modifyFactionReputation"] = [](Object& actor, std::string_view faction, int value) {
-            if (dynamic_cast<LObject*>(&actor) && !dynamic_cast<SelfObject*>(&actor))
+            if (!actor.canModifyOthers())
                 throw std::runtime_error("Local scripts can modify only self");
 
             const MWWorld::Ptr ptr = actor.ptr();
@@ -446,7 +446,7 @@ namespace MWLua
         };
 
         npc["expel"] = [](Object& actor, std::string_view faction) {
-            if (dynamic_cast<LObject*>(&actor) && !dynamic_cast<SelfObject*>(&actor))
+            if (!actor.canModifyOthers())
                 throw std::runtime_error("Local scripts can modify only self");
 
             const MWWorld::Ptr ptr = actor.ptr();
@@ -454,7 +454,7 @@ namespace MWLua
             ptr.getClass().getNpcStats(ptr).expell(factionId, false);
         };
         npc["clearExpelled"] = [](Object& actor, std::string_view faction) {
-            if (dynamic_cast<LObject*>(&actor) && !dynamic_cast<SelfObject*>(&actor))
+            if (!actor.canModifyOthers())
                 throw std::runtime_error("Local scripts can modify only self");
 
             const MWWorld::Ptr ptr = actor.ptr();
