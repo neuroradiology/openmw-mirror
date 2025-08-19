@@ -80,6 +80,9 @@ namespace SceneUtil
             mShadowTechnique->enableDebugHUD();
         else
             mShadowTechnique->disableDebugHUD();
+
+        // Configure experimental shadow pacing via user setting (replaces prior env toggles)
+        mShadowTechnique->setShadowPacingEnabled(settings.mEnableShadowPacing);
     }
 
     void ShadowManager::disableShadowsForStateSet(osg::StateSet& stateset) const

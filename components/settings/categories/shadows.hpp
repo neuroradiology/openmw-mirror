@@ -19,6 +19,10 @@ namespace Settings
         using WithIndex::WithIndex;
 
         SettingValue<bool> mEnableShadows{ mIndex, "Shadows", "enable shadows" };
+        // Experimental: reduce shadow map update cost by pacing updates across frames.
+        // When enabled, the engine will update shadow cascades less frequently with guardrails
+        // to maintain visual stability. This can noticeably improve performance in heavy scenes.
+        SettingValue<bool> mEnableShadowPacing{ mIndex, "Shadows", "enable shadow pacing" };
         SettingValue<int> mNumberOfShadowMaps{ mIndex, "Shadows", "number of shadow maps",
             makeClampSanitizerInt(1, 8) };
         SettingValue<float> mMaximumShadowMapDistance{ mIndex, "Shadows", "maximum shadow map distance" };

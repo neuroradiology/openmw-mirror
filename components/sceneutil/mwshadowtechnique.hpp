@@ -90,6 +90,12 @@ namespace SceneUtil {
 
         virtual void setupCastingShader(Shader::ShaderManager &shaderManager);
 
+        // Configuration for experimental shadow update pacing
+        void setShadowPacingEnabled(bool enabled);
+        // Kept for ABI/source compatibility with recent branches; now just proxies to setShadowPacingEnabled
+        void configureShadowPacingDefaults();
+        void clearShadowPacing();
+
         class ComputeLightSpaceBounds : public osg::NodeVisitor, public osg::CullStack
         {
         public:
@@ -198,6 +204,9 @@ namespace SceneUtil {
             unsigned int                        _sm_i;
             osg::ref_ptr<osg::Texture2D>        _texture;
             osg::ref_ptr<osg::Camera>           _camera;
+
+            // Experimental pacing: last traversal number when this cascade actually rendered
+            unsigned int                        _lastUpdateTraversal = 0;
         };
 
         typedef std::list< osg::ref_ptr<ShadowData> > ShadowDataList;
@@ -308,6 +317,14 @@ namespace SceneUtil {
         float                                   _shadowFadeStart = 0.0;
 
         unsigned int                            _worldMask = ~0u;
+
+        // --- Experimental: shadow update pacing (single toggle with internal constants)
+        bool                                    mShadowPacingEnabled = false;
+        // Runtime state only
+        unsigned int                            mRotateActiveCountdown = 0;
+        osg::Vec3d                               mLastEye = osg::Vec3d();
+        osg::Vec3d                               mLastDir = osg::Vec3d();
+        bool                                     mLastPoseValid = false;
 
         class DebugHUD final : public osg::Referenced
         {

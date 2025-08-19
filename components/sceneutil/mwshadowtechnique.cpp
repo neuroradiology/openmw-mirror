@@ -25,6 +25,9 @@
 #include <osg/io_utils>
 #include <osg/Depth>
 #include <osg/ClipControl>
+#include <osg/Math>
+#include <cstdlib>
+#include <cmath>
 
 #include <sstream>
 #include <vector>
@@ -33,6 +36,37 @@
 #include "shadowsbin.hpp"
 
 // NOLINTBEGIN(readability-identifier-naming)
+
+// File-scope constants for shadow pacing thresholds and heuristics.
+namespace {
+    // Pacing cadence and starvation guard
+    static constexpr int kUpdateCadence = 3;                 // update all cascades every 3rd frame
+    static constexpr unsigned int kMaxSkipFrames = 12;       // starvation guard per cascade
+
+    // Overlap bias to hide seams while pacing
+    static constexpr double kOverlapBiasPaced = 0.4;         // extra overlap while pacing to hide seams
+
+    // Rotation guardrails
+    static const double kRotateEpsRad = osg::DegreesToRadians(0.1);  // tiny epsilon to detect slow pans
+    static const double kForceRotateRad = osg::DegreesToRadians(1.5); // stronger rotate guard
+    static const double kSmallRotateRad = osg::DegreesToRadians(0.5); // small threshold to treat slow mouse-look as rotate
+    static constexpr unsigned int kRotateBurstFrames = 4;     // short burst window after rotation
+
+    // Precomputed cosines to avoid acos per-frame
+    static const double kCosRotateEps = std::cos(kRotateEpsRad);
+    static const double kCosForceRotate = std::cos(kForceRotateRad);
+    static const double kCosSmallRotate = std::cos(kSmallRotateRad);
+
+    // Translation thresholds (world units per frame)
+    static constexpr double kBackwardEps = 0.02;             // motion threshold (any direction)
+    static constexpr double kBackwardFastEps = 0.15;         // higher-speed threshold for bursts (any direction)
+    static const double kBackwardEps2 = kBackwardEps * kBackwardEps;
+    static const double kBackwardFastEps2 = kBackwardFastEps * kBackwardFastEps;
+    static constexpr unsigned int kTranslateBurstFrames = 2; // brief burst when moving fast
+
+    // Shared forward vector (view space -Z axis)
+    static const osg::Vec3d kViewForward(0.0, 0.0, -1.0);
+}
 
 namespace {
 
@@ -934,6 +968,29 @@ void SceneUtil::MWShadowTechnique::setupCastingShader(Shader::ShaderManager & sh
     }
 }
 
+void SceneUtil::MWShadowTechnique::setShadowPacingEnabled(bool enabled)
+{
+    mShadowPacingEnabled = enabled;
+    if (!enabled)
+    {
+        // reset runtime state
+        mRotateActiveCountdown = 0;
+        mLastPoseValid = false;
+    }
+}
+
+void SceneUtil::MWShadowTechnique::configureShadowPacingDefaults()
+{
+    // Backward compatibility shim: enabling defaults equals enabling pacing
+    setShadowPacingEnabled(true);
+}
+
+void SceneUtil::MWShadowTechnique::clearShadowPacing()
+{
+    // Backward compatibility shim: disabling clears runtime state
+    setShadowPacingEnabled(false);
+}
+
 MWShadowTechnique::ViewDependentData* MWShadowTechnique::createViewDependentData(osgUtil::CullVisitor* /*cv*/)
 {
     return new ViewDependentData(this);
@@ -1069,6 +1126,9 @@ void MWShadowTechnique::cull(osgUtil::CullVisitor& cv)
     Uniforms& vddUniforms = vdd->_uniforms[cv.getTraversalNumber() % 2];
 
     ShadowSettings* settings = getShadowedScene()->getShadowSettings();
+    const bool debugDraw = settings->getDebugDraw();
+    const bool isCascaded = settings->getMultipleShadowMapHint() == ShadowSettings::CASCADED;
+    const bool isParallelSplit = settings->getMultipleShadowMapHint() == ShadowSettings::PARALLEL_SPLIT;
 
     OSG_INFO<<"cv->getProjectionMatrix()="<<*cv.getProjectionMatrix()<<std::endl;
 
@@ -1201,6 +1261,80 @@ void MWShadowTechnique::cull(osgUtil::CullVisitor& cv)
     previous_sdl.swap(sdl);
 
     unsigned int numShadowMapsPerLight = settings->getNumShadowMapsPerLight();
+
+    // Experimental pacing: decide whether this frame should fully update shadows
+    const unsigned int traversalNumber = cv.getTraversalNumber();
+
+    bool forceFullUpdate = true;
+    if (mShadowPacingEnabled)
+        forceFullUpdate = (kUpdateCadence <= 1) || (traversalNumber % static_cast<unsigned int>(kUpdateCadence) == 0);
+
+    // Movement/rotation guardrails: when pacing enabled, check rotation to force updates
+    bool movingTranslate = false; // track motion to keep the next cascade fresher
+    bool movingTranslateFast = false; // track high-speed movement in any direction (along/lateral)
+    if (mShadowPacingEnabled && !forceFullUpdate)
+    {
+        osg::Matrix invMV = osg::Matrix::inverse(*cv.getModelViewMatrix());
+        osg::Vec3d eye = osg::Vec3d(0,0,0) * invMV;
+        // Derive and normalize a forward direction from the model-view matrix (negative Z axis in view space)
+        osg::Vec3d fwd = osg::Matrix::transform3x3(kViewForward, invMV);
+        osg::Vec3d fwdNorm = fwd; fwdNorm.normalize();
+        if (mLastPoseValid)
+        {
+            // Detect translation magnitude along the view and lateral to the view
+            osg::Vec3d delta = eye - mLastEye;
+            double along = delta * fwdNorm;
+            osg::Vec3d perp = delta - fwdNorm * along;
+            double lateral2 = perp.length2();
+            movingTranslate = (std::fabs(along) > kBackwardEps) || (lateral2 > kBackwardEps2);
+            movingTranslateFast = (std::fabs(along) > kBackwardFastEps) || (lateral2 > kBackwardFastEps2);
+
+            // Compare dot product against cosine thresholds (avoid acos)
+            const double dotDir = osg::clampBetween(mLastDir * fwdNorm, -1.0, 1.0);
+            bool turned = (dotDir <= kCosForceRotate);
+            // Stronger protection for mouse-look: even small rotation can shimmer; force if above a small threshold
+            bool forcedRotate = false;
+            if (!forcedRotate)
+            {
+                // Treat any small rotation as mouse-look; use a tiny epsilon ~0.5°
+                forcedRotate = (dotDir <= kCosSmallRotate);
+            }
+            // Rotation burst: on any tiny rotation, force a few full updates to eliminate slow-pan flicker
+            if (kRotateBurstFrames > 0 && kRotateEpsRad > 0.0)
+            {
+                if (dotDir <= kCosRotateEps)
+                {
+                    mRotateActiveCountdown = kRotateBurstFrames;
+                }
+            }
+            // Translation burst: when moving fast, briefly force full updates
+            if (movingTranslateFast && kTranslateBurstFrames > 0)
+            {
+                if (mRotateActiveCountdown < static_cast<int>(kTranslateBurstFrames))
+                    mRotateActiveCountdown = kTranslateBurstFrames;
+            }
+            forceFullUpdate = turned || forcedRotate;
+        }
+        mLastEye = eye; mLastDir = fwdNorm; mLastPoseValid = true;
+    }
+
+    // If burst is active, force full updates and decrement countdown
+    if (mShadowPacingEnabled && !forceFullUpdate && mRotateActiveCountdown > 0)
+    {
+        forceFullUpdate = true;
+        --mRotateActiveCountdown;
+    }
+
+    // If round-robin is enabled and we're not forcing a full update, select a single cascade index this frame
+    int rrCascadeIndex = -1;
+    if (mShadowPacingEnabled && !forceFullUpdate && numShadowMapsPerLight > 0)
+    {
+        // If stationary, favor keeping cascade 0 fresh and rely on starvation guard for deeper cascades
+        if (!movingTranslate && mRotateActiveCountdown == 0)
+            rrCascadeIndex = 0;
+        else
+            rrCascadeIndex = static_cast<int>(traversalNumber % numShadowMapsPerLight);
+    }
 
     LightDataList& pll = vdd->getLightDataList();
     for(LightDataList::iterator itr = pll.begin();
@@ -1364,27 +1498,58 @@ void MWShadowTechnique::cull(osgUtil::CullVisitor& cv)
 
             osg::ref_ptr<osg::Camera> camera = sd->_camera;
 
-            camera->setProjectionMatrix(projectionMatrix);
-            camera->setViewMatrix(viewMatrix);
-
-            if (settings->getDebugDraw())
+            // Decide whether to render/update this cascade this traversal
+            bool renderThisCascade = true;
+            if (mShadowPacingEnabled && !forceFullUpdate)
             {
-                camera->getViewport()->x() = pos_x;
-                pos_x += static_cast<unsigned int>(camera->getViewport()->width()) + 40;
+                // Round-robin: update only one cascade this frame unless forced
+                renderThisCascade = (static_cast<int>(sm_i) == rrCascadeIndex);
+                // Ensure we don't starve a cascade: force if skipped too long
+                if (!renderThisCascade && kMaxSkipFrames > 0)
+                {
+                    if (traversalNumber - sd->_lastUpdateTraversal >= kMaxSkipFrames)
+                        renderThisCascade = true;
+                }
+                // Always keep the nearest cascade fresh to avoid shimmer during camera pans
+                if (sm_i == 0)
+                    renderThisCascade = true;
+                // When moving, also refresh the next cascade to keep the seam in sync
+                if (!renderThisCascade && movingTranslate && sm_i == 1)
+                    renderThisCascade = true;
+                // At high speeds, also refresh the second cascade if present
+                if (!renderThisCascade && movingTranslateFast && sm_i == 2)
+                    renderThisCascade = true;
             }
 
-            // transform polytope in model coords into light spaces eye coords.
-            osg::Matrixd invertModelView;
-            invertModelView.invert(camera->getViewMatrix());
+            if (renderThisCascade)
+            {
+                camera->setProjectionMatrix(projectionMatrix);
+                camera->setViewMatrix(viewMatrix);
 
-            osg::Polytope local_polytope(polytope);
-            local_polytope.transformProvidingInverse(invertModelView);
+                if (debugDraw)
+                {
+                    camera->getViewport()->x() = pos_x;
+                    pos_x += static_cast<unsigned int>(camera->getViewport()->width()) + 40;
+                }
+            }
 
             double cascaseNear = reducedNear;
             double cascadeFar = reducedFar;
-            if (numShadowMapsPerLight>1)
+
+            // Local polytope used by both PARALLEL_SPLIT plane clipping and CASCADED cropping
+            osg::Polytope local_polytope;
+
+            if (renderThisCascade)
             {
-                // compute the start and end range in non-dimensional coords
+                // transform polytope in model coords into light space eye coords once
+                osg::Matrixd invertModelView;
+                invertModelView.invert(camera->getViewMatrix());
+                local_polytope = polytope;
+                local_polytope.transformProvidingInverse(invertModelView);
+
+                // compute the start and end range in non-dimensional coords if using multiple shadow maps
+                if (numShadowMapsPerLight>1)
+                {
 #if 0
                 double r_start = (sm_i==0) ? -1.0 : (double(sm_i)/double(numShadowMapsPerLight)*2.0-1.0);
                 double r_end = (sm_i+1==numShadowMapsPerLight) ? 1.0 : (double(sm_i+1)/double(numShadowMapsPerLight)*2.0-1.0);
@@ -1433,90 +1598,119 @@ void MWShadowTechnique::cull(osgUtil::CullVisitor& cv)
                     r_end = lightSpacePos.y();
                 }
 #endif
-                // for all by the last shadowmap shift the r_end so that it overlaps slightly with the next shadowmap
-                // to prevent a seam showing through between the shadowmaps
-                if (sm_i+1<numShadowMapsPerLight) r_end+=0.01;
+                    // for all but the last shadowmap shift the r_end so that it overlaps with the next shadowmap
+                    // to prevent a seam showing through between the shadowmaps; increase overlap slightly when pacing
+                    double cascadeOverlapBias = (!forceFullUpdate ? osg::maximum(0.0, kOverlapBiasPaced) : 0.01);
+                    if (!forceFullUpdate && movingTranslate)
+                        cascadeOverlapBias *= (movingTranslateFast ? 2.0 : 1.5); // more overlap when moving fast
+                    if (sm_i + 1 < numShadowMapsPerLight) r_end += cascadeOverlapBias;
 
+                    // We can't add these clipping planes with cascaded shadow maps as they wouldn't be parallel to the light direction.
+                    bool planesPushed = false;
+                    if (isParallelSplit && sm_i>0)
+                    {
+                        // not the first shadowmap so insert a polytope to clip the scene from before r_start
+                        osg::Plane plane(0.0,1.0,0.0,-r_start);
+                        plane.transformProvidingInverse(projectionMatrix);
+                        local_polytope.getPlaneList().push_back(plane);
+                        planesPushed = true;
+                    }
 
-                // We can't add these clipping planes with cascaded shadow maps as they wouldn't be parallel to the light direction.
+                    if (isParallelSplit && sm_i+1<numShadowMapsPerLight)
+                    {
+                        // not the last shadowmap so insert a polytope to clip the scene from beyond r_end
+                        osg::Plane plane(0.0,-1.0,0.0,r_end);
+                        plane.transformProvidingInverse(projectionMatrix);
+                        local_polytope.getPlaneList().push_back(plane);
+                        planesPushed = true;
+                    }
 
-                if (settings->getMultipleShadowMapHint() == ShadowSettings::PARALLEL_SPLIT && sm_i>0)
-                {
-                    // not the first shadowmap so insert a polytope to clip the scene from before r_start
+                    if (planesPushed)
+                        local_polytope.setupMask();
 
-                    // plane in clip space coords
-                    osg::Plane plane(0.0,1.0,0.0,-r_start);
+                    if (isParallelSplit)
+                    {
+                        double mid_r = (r_start + r_end)*0.5;
+                        double range_r = (r_end - r_start);
 
-                    // transform into eye coords
-                    plane.transformProvidingInverse(projectionMatrix);
-                    local_polytope.getPlaneList().push_back(plane);
-
-                    //OSG_NOTICE<<"Adding r_start plane "<<plane<<std::endl;
-
-                }
-
-                if (settings->getMultipleShadowMapHint() == ShadowSettings::PARALLEL_SPLIT && sm_i+1<numShadowMapsPerLight)
-                {
-                    // not the last shadowmap so insert a polytope to clip the scene from beyond r_end
-
-                    // plane in clip space coords
-                    osg::Plane plane(0.0,-1.0,0.0,r_end);
-
-                    // transform into eye coords
-                    plane.transformProvidingInverse(projectionMatrix);
-                    local_polytope.getPlaneList().push_back(plane);
-
-                    //OSG_NOTICE<<"Adding r_end plane "<<plane<<std::endl;
-                }
-
-                local_polytope.setupMask();
-
-                if (settings->getMultipleShadowMapHint() == ShadowSettings::PARALLEL_SPLIT)
-                {
-                    // OSG_NOTICE<<"Need to adjust RTT camera projection and view matrix here, r_start="<<r_start<<", r_end="<<r_end<<std::endl;
-                    // OSG_NOTICE<<"  textureUnit = "<<textureUnit<<std::endl;
-
-                    double mid_r = (r_start + r_end)*0.5;
-                    double range_r = (r_end - r_start);
-
-                    // OSG_NOTICE<<"  mid_r = "<<mid_r<<", range_r = "<<range_r<<std::endl;
-
-                    camera->setProjectionMatrix(
-                        camera->getProjectionMatrix() *
-                        osg::Matrixd::translate(osg::Vec3d(0.0,-mid_r,0.0)) *
-                        osg::Matrixd::scale(osg::Vec3d(1.0,2.0/range_r,1.0)));
-                    
+                        camera->setProjectionMatrix(
+                            camera->getProjectionMatrix() *
+                            osg::Matrixd::translate(osg::Vec3d(0.0,-mid_r,0.0)) *
+                            osg::Matrixd::scale(osg::Vec3d(1.0,2.0/range_r,1.0)));
+                    }
                 }
             }
 
-            std::vector<osg::Plane> extraPlanes;
-            if (settings->getMultipleShadowMapHint() == ShadowSettings::CASCADED)
+            osg::ref_ptr<VDSMCameraCullCallback> vdsmCallback;
+            if (renderThisCascade)
             {
-                cropShadowCameraToMainFrustum(frustum, camera, cascaseNear, cascadeFar, extraPlanes);
-                for (const auto& plane : extraPlanes)
-                    local_polytope.getPlaneList().push_back(plane);
-                local_polytope.setupMask();
-            }
-            else
-                cropShadowCameraToMainFrustum(frustum, camera, reducedNear, reducedFar, extraPlanes);
+                std::vector<osg::Plane> extraPlanes;
+                extraPlanes.reserve(6);
+                bool planesPushed = false;
+                if (isCascaded)
+                {
+                    cropShadowCameraToMainFrustum(frustum, camera, cascaseNear, cascadeFar, extraPlanes);
+                    for (const auto& plane : extraPlanes)
+                        local_polytope.getPlaneList().push_back(plane);
+                    planesPushed = !extraPlanes.empty();
+                    if (planesPushed)
+                        local_polytope.setupMask();
+                }
+                else
+                {
+                    cropShadowCameraToMainFrustum(frustum, camera, reducedNear, reducedFar, extraPlanes);
+                }
 
-            osg::ref_ptr<VDSMCameraCullCallback> vdsmCallback = new VDSMCameraCullCallback(this, local_polytope);
-            camera->setCullCallback(vdsmCallback.get());
+                // Texel snapping for the nearest cascade only (directional light), to stabilize during motion
+                if (sm_i == 0 && pl.directionalLight)
+                {
+                    const osg::Viewport* vp = camera->getViewport();
+                    const double texW = vp ? static_cast<double>(vp->width()) : static_cast<double>(settings->getTextureSize().x());
+                    const double texH = vp ? static_cast<double>(vp->height()) : static_cast<double>(settings->getTextureSize().y());
+                    if (texW > 0.0 && texH > 0.0)
+                    {
+                        osg::Vec3d clipCenter = frustum.center * camera->getViewMatrix() * camera->getProjectionMatrix();
+                        const double ndcX = clipCenter.x();
+                        const double ndcY = clipCenter.y();
+                        const double u = (ndcX * 0.5 + 0.5) * texW;
+                        const double v = (ndcY * 0.5 + 0.5) * texH;
+                        const double uSnap = std::round(u);
+                        const double vSnap = std::round(v);
+                        const double du = (uSnap - u) / texW; // in [0..1]
+                        const double dv = (vSnap - v) / texH;
+                        const double ndcOffX = du * 2.0;
+                        const double ndcOffY = dv * 2.0;
+                        if (std::fabs(ndcOffX) > 0.0 || std::fabs(ndcOffY) > 0.0)
+                        {
+                            camera->setProjectionMatrix(
+                                camera->getProjectionMatrix() *
+                                osg::Matrixd::translate(osg::Vec3d(ndcOffX, ndcOffY, 0.0)));
+                        }
+                    }
+                }
+
+                vdsmCallback = new VDSMCameraCullCallback(this, local_polytope);
+                camera->setCullCallback(vdsmCallback.get());
+
+                // Optional: we can revisit texel snapping if needed; disabled for now to avoid extra math cost
+            }
 
             // 4.3 traverse RTT camera
             //
 
-            cv.pushStateSet(_shadowCastingStateSet.get());
+            if (renderThisCascade)
+            {
+                cv.pushStateSet(_shadowCastingStateSet.get());
+                cullShadowCastingScene(&cv, camera.get());
+                cv.popStateSet();
+                sd->_lastUpdateTraversal = traversalNumber;
+            }
 
-            cullShadowCastingScene(&cv, camera.get());
-
-            cv.popStateSet();
-
-            if (!orthographicViewFrustum && settings->getShadowMapProjectionHint()==ShadowSettings::PERSPECTIVE_SHADOW_MAP)
+            if (renderThisCascade && !orthographicViewFrustum && settings->getShadowMapProjectionHint()==ShadowSettings::PERSPECTIVE_SHADOW_MAP)
             {
                 assignValidRegionSettings(cv, camera, sm_i, vddUniforms);
 
-                if (settings->getMultipleShadowMapHint() == ShadowSettings::CASCADED)
+                if (isCascaded)
                     adjustPerspectiveShadowMapCameraSettings(vdsmCallback->getRenderStage(), frustum, pl, camera.get(), cascaseNear, cascadeFar);
                 else
                     adjustPerspectiveShadowMapCameraSettings(vdsmCallback->getRenderStage(), frustum, pl, camera.get(), reducedNear, reducedFar);
@@ -1528,6 +1722,7 @@ void MWShadowTechnique::cull(osgUtil::CullVisitor& cv)
  
             // 4.4 compute main scene graph TexGen + uniform settings + setup state
             //
+            if (renderThisCascade)
             {
                 assignShadowStateSettings(cv, camera, sm_i, vddUniforms);
             }
@@ -1545,7 +1740,7 @@ void MWShadowTechnique::cull(osgUtil::CullVisitor& cv)
             ++textureUnit;
             ++numValidShadows ;
 
-            if (_debugHud)
+            if (renderThisCascade && _debugHud)
                 _debugHud->draw(sd->_texture, sm_i, camera->getViewMatrix() * camera->getProjectionMatrix(), cv);
         }
     }
