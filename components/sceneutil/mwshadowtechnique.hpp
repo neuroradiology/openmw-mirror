@@ -23,6 +23,7 @@
 #include <array>
 #include <mutex>
 #include <string>
+#include <limits>
 
 #include <osg/Camera>
 #include <osg/Material>
@@ -90,11 +91,10 @@ namespace SceneUtil {
 
         virtual void setupCastingShader(Shader::ShaderManager &shaderManager);
 
-        // Configuration for experimental shadow update pacing
-        void setShadowPacingEnabled(bool enabled);
-        // Kept for ABI/source compatibility with recent branches; now just proxies to setShadowPacingEnabled
-        void configureShadowPacingDefaults();
-        void clearShadowPacing();
+        // Experimental: enable parallel shadow preparation/culling
+        void setParallelShadowCullingEnabled(bool enabled) { mParallelShadowCullingEnabled = enabled; }
+        // Experimental: enable parallel per-cascade RTT traversal
+        void setParallelShadowTraversalEnabled(bool enabled) { mParallelShadowTraversalEnabled = enabled; }
 
         class ComputeLightSpaceBounds : public osg::NodeVisitor, public osg::CullStack
         {
@@ -204,9 +204,6 @@ namespace SceneUtil {
             unsigned int                        _sm_i;
             osg::ref_ptr<osg::Texture2D>        _texture;
             osg::ref_ptr<osg::Camera>           _camera;
-
-            // Experimental pacing: last traversal number when this cascade actually rendered
-            unsigned int                        _lastUpdateTraversal = 0;
         };
 
         typedef std::list< osg::ref_ptr<ShadowData> > ShadowDataList;
@@ -281,6 +278,7 @@ namespace SceneUtil {
         void setWorldMask(unsigned int worldMask) { _worldMask = worldMask; }
 
         osg::ref_ptr<osg::StateSet> getOrCreateShadowsBinStateSet();
+        osg::StateSet* getCastingStateSet() const { return _shadowCastingStateSet.get(); }
 
     protected:
         virtual ~MWShadowTechnique();
@@ -318,13 +316,8 @@ namespace SceneUtil {
 
         unsigned int                            _worldMask = ~0u;
 
-        // --- Experimental: shadow update pacing (single toggle with internal constants)
-        bool                                    mShadowPacingEnabled = false;
-        // Runtime state only
-        unsigned int                            mRotateActiveCountdown = 0;
-        osg::Vec3d                               mLastEye = osg::Vec3d();
-        osg::Vec3d                               mLastDir = osg::Vec3d();
-        bool                                     mLastPoseValid = false;
+        bool                                    mParallelShadowCullingEnabled = false;
+        bool                                    mParallelShadowTraversalEnabled = false;
 
         class DebugHUD final : public osg::Referenced
         {
