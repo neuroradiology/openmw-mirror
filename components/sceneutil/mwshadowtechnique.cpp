@@ -295,7 +295,9 @@ void VDSMCameraCullCallback::operator()(osg::Node* node, osg::NodeVisitor* nv)
     }
     // Push casting state and shadows bin while traversing the RTT camera
     if (auto* cast = _vdsm->getCastingStateSet())
+    {
         cv->pushStateSet(cast);
+    }
     // bin has to go inside camera cull or the rendertexture stage will override it
     cv->pushStateSet(_vdsm->getOrCreateShadowsBinStateSet());
     if (_vdsm->getShadowedScene())
@@ -303,7 +305,9 @@ void VDSMCameraCullCallback::operator()(osg::Node* node, osg::NodeVisitor* nv)
         _vdsm->getShadowedScene()->osg::Group::traverse(*nv);
     }
     cv->popStateSet(); // pop shadows bin stateset
-    if (_vdsm->getCastingStateSet()) cv->popStateSet();
+    if (_vdsm->getCastingStateSet()){
+        cv->popStateSet();
+    }
     if (!_polytope.empty())
     {
         auto& stack = cv->getProjectionCullingStack();
