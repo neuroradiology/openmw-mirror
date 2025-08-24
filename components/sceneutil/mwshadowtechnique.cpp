@@ -1631,10 +1631,8 @@ void MWShadowTechnique::cull(osgUtil::CullVisitor& cv)
                 const auto mainComputeNF = cv.getComputeNearFarMode();
                 const auto mainTraversalNumber = cv.getTraversalNumber();
                 osg::ref_ptr<const osg::FrameStamp> mainFrameStamp = cv.getFrameStamp();
-                const double adjNear = isCascaded ? cascaseNear : reducedNear;
-                const double adjFar = isCascaded ? cascadeFar : reducedFar;
 
-                parallelCullTasks.emplace_back(std::async(std::launch::async, [taskCamera, taskCb, taskSd, castsMask, mainComputeNF, mainTraversalNumber, mainFrameStamp, sm_i, computedRStart, computedREnd, adjNear, adjFar]() mutable {
+                parallelCullTasks.emplace_back(std::async(std::launch::async, [taskCamera, taskCb, taskSd, castsMask, mainComputeNF, mainTraversalNumber, mainFrameStamp, sm_i, computedRStart, computedREnd]() mutable {
                     CascadeCullResult res; res.sd = taskSd; res.camera = taskCamera; res.cb = taskCb; res.sm_i = sm_i; res.rendered = false; res.rStart = computedRStart; res.rEnd = computedREnd;
                     osg::ref_ptr<osgUtil::CullVisitor> localCv = new osgUtil::CullVisitor();
                     localCv->reset();
