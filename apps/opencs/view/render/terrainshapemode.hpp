@@ -137,7 +137,7 @@ namespace CSVRender
 
         /// Do a single height alteration for transient shape edit map
         void alterHeight(const CSMWorld::CellCoordinates& cellCoords, int inCellX, int inCellY, float alteredHeight,
-            bool useTool = true);
+            bool useTool = true, bool useAndAlterAdjacentCell = true);
 
         /// Do a single smoothing height alteration for transient shape edit map
         void smoothHeight(const CSMWorld::CellCoordinates& cellCoords, int inCellX, int inCellY, int toolStrength);
@@ -149,19 +149,15 @@ namespace CSVRender
         /// Do a single equalize alteration for transient shape edit map
         void equalizeHeight(const CSMWorld::CellCoordinates& cellCoords, int inCellX, int inCellY, int targetHeight);
 
-        /// Get altered height values around one vertex
+        /// Get altered height values around one vertex. Default to value of this height for height out of this cell,
+        /// with 0 for altered height.
         void updateKeyHeightValues(const CSMWorld::CellCoordinates& cellCoords, int inCellX, int inCellY,
             float* thisHeight, float* thisAlteredHeight, float* leftHeight, float* leftAlteredHeight, float* upHeight,
             float* upAlteredHeight, float* rightHeight, float* rightAlteredHeight, float* downHeight,
             float* downAlteredHeight);
 
-        /// Limit steepness based on either X or Y and return false if steepness is limited
-        void compareAndLimit(const CSMWorld::CellCoordinates& cellCoords, int inCellX, int inCellY,
-            float* limitedAlteredHeightXAxis, float* limitedAlteredHeightYAxis, bool* steepnessIsWithinLimits);
-
-        /// Check that the edit doesn't break save format limits, fix if necessary, return true if slope steepness is
-        /// within limits
-        bool limitAlteredHeights(const CSMWorld::CellCoordinates& cellCoords, bool reverseMode = false);
+        /// Check that the edit doesn't break save format limits, fix if necessary
+        void limitAlteredHeights(const CSMWorld::CellCoordinates& cellCoords);
 
         /// Check if global selection coordinate belongs to cell in view
         bool isInCellSelection(int globalSelectionX, int globalSelectionY);
