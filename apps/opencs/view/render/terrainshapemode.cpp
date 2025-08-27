@@ -609,117 +609,127 @@ void CSVRender::TerrainShapeMode::alterHeight(const CSMWorld::CellCoordinates& c
     if ((inCellX != 0 && inCellY != 0 && inCellX != ESM::Land::LAND_SIZE - 1 && inCellY != ESM::Land::LAND_SIZE - 1)
         || !useAndAlterAdjacentCell)
         paged->setCellAlteredHeight(cellCoords, inCellX, inCellY, alteredHeight);
-
-    if (useAndAlterAdjacentCell)
+    else
     {
-        // Change values of cornering cells
-        if ((inCellX == 0 && inCellY == 0) && (useTool || isLandLoaded(cellUpLeftId)))
+        std::optional<float> originalHeight = paged->getCellOriginalHeight(cellCoords, inCellX, inCellY);
+        if (originalHeight)
         {
-            if (allowLandShapeEditing(cellUpLeftId, useTool) && allowLandShapeEditing(cellLeftId, useTool)
-                && allowLandShapeEditing(cellUpId, useTool))
+            float absoluteHeight = *originalHeight + alteredHeight;
+            // Change values of cornering cells
+            if ((inCellX == 0 && inCellY == 0) && (useTool || isLandLoaded(cellUpLeftId)))
             {
-                CSMWorld::CellCoordinates cornerCellCoords = cellCoords.move(-1, -1);
-                if (useTool
-                    && std::find(mAlteredCells.begin(), mAlteredCells.end(), cornerCellCoords) == mAlteredCells.end())
-                    mAlteredCells.emplace_back(cornerCellCoords);
-                paged->setCellAlteredHeight(
-                    cornerCellCoords, ESM::Land::LAND_SIZE - 1, ESM::Land::LAND_SIZE - 1, alteredHeight);
+                if (allowLandShapeEditing(cellUpLeftId, useTool) && allowLandShapeEditing(cellLeftId, useTool)
+                    && allowLandShapeEditing(cellUpId, useTool))
+                {
+                    CSMWorld::CellCoordinates cornerCellCoords = cellCoords.move(-1, -1);
+                    if (useTool
+                        && std::find(mAlteredCells.begin(), mAlteredCells.end(), cornerCellCoords)
+                            == mAlteredCells.end())
+                        mAlteredCells.emplace_back(cornerCellCoords);
+                    paged->setCellAlteredAbsoluteHeight(
+                        cornerCellCoords, ESM::Land::LAND_SIZE - 1, ESM::Land::LAND_SIZE - 1, absoluteHeight);
+                }
+                else
+                    return;
             }
-            else
-                return;
-        }
-        else if ((inCellX == 0 && inCellY == ESM::Land::LAND_SIZE - 1) && (useTool || isLandLoaded(cellDownLeftId)))
-        {
-            if (allowLandShapeEditing(cellDownLeftId, useTool) && allowLandShapeEditing(cellLeftId, useTool)
-                && allowLandShapeEditing(cellDownId, useTool))
+            else if ((inCellX == 0 && inCellY == ESM::Land::LAND_SIZE - 1) && (useTool || isLandLoaded(cellDownLeftId)))
             {
-                CSMWorld::CellCoordinates cornerCellCoords = cellCoords.move(-1, 1);
-                if (useTool
-                    && std::find(mAlteredCells.begin(), mAlteredCells.end(), cornerCellCoords) == mAlteredCells.end())
-                    mAlteredCells.emplace_back(cornerCellCoords);
-                paged->setCellAlteredHeight(cornerCellCoords, ESM::Land::LAND_SIZE - 1, 0, alteredHeight);
+                if (allowLandShapeEditing(cellDownLeftId, useTool) && allowLandShapeEditing(cellLeftId, useTool)
+                    && allowLandShapeEditing(cellDownId, useTool))
+                {
+                    CSMWorld::CellCoordinates cornerCellCoords = cellCoords.move(-1, 1);
+                    if (useTool
+                        && std::find(mAlteredCells.begin(), mAlteredCells.end(), cornerCellCoords)
+                            == mAlteredCells.end())
+                        mAlteredCells.emplace_back(cornerCellCoords);
+                    paged->setCellAlteredAbsoluteHeight(cornerCellCoords, ESM::Land::LAND_SIZE - 1, 0, absoluteHeight);
+                }
+                else
+                    return;
             }
-            else
-                return;
-        }
-        else if ((inCellX == ESM::Land::LAND_SIZE - 1 && inCellY == 0) && (useTool || isLandLoaded(cellUpRightId)))
-        {
-            if (allowLandShapeEditing(cellUpRightId, useTool) && allowLandShapeEditing(cellRightId, useTool)
-                && allowLandShapeEditing(cellUpId, useTool))
+            else if ((inCellX == ESM::Land::LAND_SIZE - 1 && inCellY == 0) && (useTool || isLandLoaded(cellUpRightId)))
             {
-                CSMWorld::CellCoordinates cornerCellCoords = cellCoords.move(1, -1);
-                if (useTool
-                    && std::find(mAlteredCells.begin(), mAlteredCells.end(), cornerCellCoords) == mAlteredCells.end())
-                    mAlteredCells.emplace_back(cornerCellCoords);
-                paged->setCellAlteredHeight(cornerCellCoords, 0, ESM::Land::LAND_SIZE - 1, alteredHeight);
+                if (allowLandShapeEditing(cellUpRightId, useTool) && allowLandShapeEditing(cellRightId, useTool)
+                    && allowLandShapeEditing(cellUpId, useTool))
+                {
+                    CSMWorld::CellCoordinates cornerCellCoords = cellCoords.move(1, -1);
+                    if (useTool
+                        && std::find(mAlteredCells.begin(), mAlteredCells.end(), cornerCellCoords)
+                            == mAlteredCells.end())
+                        mAlteredCells.emplace_back(cornerCellCoords);
+                    paged->setCellAlteredAbsoluteHeight(cornerCellCoords, 0, ESM::Land::LAND_SIZE - 1, absoluteHeight);
+                }
+                else
+                    return;
             }
-            else
-                return;
-        }
-        else if ((inCellX == ESM::Land::LAND_SIZE - 1 && inCellY == ESM::Land::LAND_SIZE - 1)
-            && (useTool || isLandLoaded(cellDownRightId)))
-        {
-            if (allowLandShapeEditing(cellDownRightId, useTool) && allowLandShapeEditing(cellRightId, useTool)
-                && allowLandShapeEditing(cellDownId, useTool))
+            else if ((inCellX == ESM::Land::LAND_SIZE - 1 && inCellY == ESM::Land::LAND_SIZE - 1)
+                && (useTool || isLandLoaded(cellDownRightId)))
             {
-                CSMWorld::CellCoordinates cornerCellCoords = cellCoords.move(1, 1);
-                if (useTool
-                    && std::find(mAlteredCells.begin(), mAlteredCells.end(), cornerCellCoords) == mAlteredCells.end())
-                    mAlteredCells.emplace_back(cornerCellCoords);
-                paged->setCellAlteredHeight(cornerCellCoords, 0, 0, alteredHeight);
+                if (allowLandShapeEditing(cellDownRightId, useTool) && allowLandShapeEditing(cellRightId, useTool)
+                    && allowLandShapeEditing(cellDownId, useTool))
+                {
+                    CSMWorld::CellCoordinates cornerCellCoords = cellCoords.move(1, 1);
+                    if (useTool
+                        && std::find(mAlteredCells.begin(), mAlteredCells.end(), cornerCellCoords)
+                            == mAlteredCells.end())
+                        mAlteredCells.emplace_back(cornerCellCoords);
+                    paged->setCellAlteredAbsoluteHeight(cornerCellCoords, 0, 0, absoluteHeight);
+                }
+                else
+                    return;
             }
-            else
-                return;
-        }
 
-        // Change values of edging cells
-        if ((inCellX == 0) && (useTool || isLandLoaded(cellLeftId)))
-        {
-            if (allowLandShapeEditing(cellLeftId, useTool))
+            // Change values of edging cells
+            if ((inCellX == 0) && (useTool || isLandLoaded(cellLeftId)))
             {
-                CSMWorld::CellCoordinates edgeCellCoords = cellCoords.move(-1, 0);
-                if (useTool
-                    && std::find(mAlteredCells.begin(), mAlteredCells.end(), edgeCellCoords) == mAlteredCells.end())
-                    mAlteredCells.emplace_back(edgeCellCoords);
-                paged->setCellAlteredHeight(cellCoords, inCellX, inCellY, alteredHeight);
-                paged->setCellAlteredHeight(edgeCellCoords, ESM::Land::LAND_SIZE - 1, inCellY, alteredHeight);
+                if (allowLandShapeEditing(cellLeftId, useTool))
+                {
+                    CSMWorld::CellCoordinates edgeCellCoords = cellCoords.move(-1, 0);
+                    if (useTool
+                        && std::find(mAlteredCells.begin(), mAlteredCells.end(), edgeCellCoords) == mAlteredCells.end())
+                        mAlteredCells.emplace_back(edgeCellCoords);
+                    paged->setCellAlteredHeight(cellCoords, inCellX, inCellY, alteredHeight);
+                    paged->setCellAlteredAbsoluteHeight(
+                        edgeCellCoords, ESM::Land::LAND_SIZE - 1, inCellY, absoluteHeight);
+                }
             }
-        }
-        if ((inCellY == 0) && (useTool || isLandLoaded(cellUpId)))
-        {
-            if (allowLandShapeEditing(cellUpId, useTool))
+            if ((inCellY == 0) && (useTool || isLandLoaded(cellUpId)))
             {
-                CSMWorld::CellCoordinates edgeCellCoords = cellCoords.move(0, -1);
-                if (useTool
-                    && std::find(mAlteredCells.begin(), mAlteredCells.end(), edgeCellCoords) == mAlteredCells.end())
-                    mAlteredCells.emplace_back(edgeCellCoords);
-                paged->setCellAlteredHeight(cellCoords, inCellX, inCellY, alteredHeight);
-                paged->setCellAlteredHeight(edgeCellCoords, inCellX, ESM::Land::LAND_SIZE - 1, alteredHeight);
+                if (allowLandShapeEditing(cellUpId, useTool))
+                {
+                    CSMWorld::CellCoordinates edgeCellCoords = cellCoords.move(0, -1);
+                    if (useTool
+                        && std::find(mAlteredCells.begin(), mAlteredCells.end(), edgeCellCoords) == mAlteredCells.end())
+                        mAlteredCells.emplace_back(edgeCellCoords);
+                    paged->setCellAlteredHeight(cellCoords, inCellX, inCellY, alteredHeight);
+                    paged->setCellAlteredAbsoluteHeight(
+                        edgeCellCoords, inCellX, ESM::Land::LAND_SIZE - 1, absoluteHeight);
+                }
             }
-        }
 
-        if ((inCellX == ESM::Land::LAND_SIZE - 1) && (useTool || isLandLoaded(cellRightId)))
-        {
-            if (allowLandShapeEditing(cellRightId, useTool))
+            if ((inCellX == ESM::Land::LAND_SIZE - 1) && (useTool || isLandLoaded(cellRightId)))
             {
-                CSMWorld::CellCoordinates edgeCellCoords = cellCoords.move(1, 0);
-                if (useTool
-                    && std::find(mAlteredCells.begin(), mAlteredCells.end(), edgeCellCoords) == mAlteredCells.end())
-                    mAlteredCells.emplace_back(edgeCellCoords);
-                paged->setCellAlteredHeight(cellCoords, inCellX, inCellY, alteredHeight);
-                paged->setCellAlteredHeight(edgeCellCoords, 0, inCellY, alteredHeight);
+                if (allowLandShapeEditing(cellRightId, useTool))
+                {
+                    CSMWorld::CellCoordinates edgeCellCoords = cellCoords.move(1, 0);
+                    if (useTool
+                        && std::find(mAlteredCells.begin(), mAlteredCells.end(), edgeCellCoords) == mAlteredCells.end())
+                        mAlteredCells.emplace_back(edgeCellCoords);
+                    paged->setCellAlteredHeight(cellCoords, inCellX, inCellY, alteredHeight);
+                    paged->setCellAlteredAbsoluteHeight(edgeCellCoords, 0, inCellY, absoluteHeight);
+                }
             }
-        }
-        if ((inCellY == ESM::Land::LAND_SIZE - 1) && (useTool || isLandLoaded(cellDownId)))
-        {
-            if (allowLandShapeEditing(cellDownId, useTool))
+            if ((inCellY == ESM::Land::LAND_SIZE - 1) && (useTool || isLandLoaded(cellDownId)))
             {
-                CSMWorld::CellCoordinates edgeCellCoords = cellCoords.move(0, 1);
-                if (useTool
-                    && std::find(mAlteredCells.begin(), mAlteredCells.end(), edgeCellCoords) == mAlteredCells.end())
-                    mAlteredCells.emplace_back(edgeCellCoords);
-                paged->setCellAlteredHeight(cellCoords, inCellX, inCellY, alteredHeight);
-                paged->setCellAlteredHeight(edgeCellCoords, inCellX, 0, alteredHeight);
+                if (allowLandShapeEditing(cellDownId, useTool))
+                {
+                    CSMWorld::CellCoordinates edgeCellCoords = cellCoords.move(0, 1);
+                    if (useTool
+                        && std::find(mAlteredCells.begin(), mAlteredCells.end(), edgeCellCoords) == mAlteredCells.end())
+                        mAlteredCells.emplace_back(edgeCellCoords);
+                    paged->setCellAlteredHeight(cellCoords, inCellX, inCellY, alteredHeight);
+                    paged->setCellAlteredAbsoluteHeight(edgeCellCoords, inCellX, 0, absoluteHeight);
+                }
             }
         }
     }

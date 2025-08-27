@@ -824,6 +824,30 @@ CSVRender::Cell* CSVRender::PagedWorldspaceWidget::getCell(const CSMWorld::CellC
         return nullptr;
 }
 
+void CSVRender::PagedWorldspaceWidget::setCellAlteredAbsoluteHeight(
+    const CSMWorld::CellCoordinates& coords, int inCellX, int inCellY, float absoluteHeight)
+{
+    std::map<CSMWorld::CellCoordinates, Cell*>::iterator searchResult = mCells.find(coords);
+    if (searchResult != mCells.end())
+    {
+        std::optional<float> baseHeight
+            = searchResult->second->getOriginalHeight(coords.getX(), coords.getY(), inCellX, inCellY);
+        if (baseHeight)
+            searchResult->second->setAlteredHeight(inCellX, inCellY, absoluteHeight - *baseHeight);
+    }
+}
+
+std::optional<float> CSVRender::PagedWorldspaceWidget::getCellOriginalHeight(
+    const CSMWorld::CellCoordinates& coords, int inCellX, int inCellY)
+{
+    std::map<CSMWorld::CellCoordinates, Cell*>::iterator searchResult = mCells.find(coords);
+    if (searchResult != mCells.end())
+    {
+        return searchResult->second->getOriginalHeight(coords.getX(), coords.getY(), inCellX, inCellY);
+    }
+    return {};
+}
+
 void CSVRender::PagedWorldspaceWidget::setCellAlteredHeight(
     const CSMWorld::CellCoordinates& coords, int inCellX, int inCellY, float height)
 {

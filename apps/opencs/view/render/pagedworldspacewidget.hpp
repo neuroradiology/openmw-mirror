@@ -153,6 +153,11 @@ namespace CSVRender
 
         Cell* getCell(const CSMWorld::CellCoordinates& coords) const override;
 
+        void setCellAlteredAbsoluteHeight(
+            const CSMWorld::CellCoordinates& coords, int inCellX, int inCellY, float absoluteHeight);
+
+        std::optional<float> getCellOriginalHeight(const CSMWorld::CellCoordinates& coords, int inCellX, int inCellY);
+
         void setCellAlteredHeight(const CSMWorld::CellCoordinates& coords, int inCellX, int inCellY, float height);
 
         float* getCellAlteredHeight(const CSMWorld::CellCoordinates& coords, int inCellX, int inCellY);

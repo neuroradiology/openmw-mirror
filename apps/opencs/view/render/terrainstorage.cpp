@@ -59,16 +59,21 @@ namespace CSVRender
 
     float TerrainStorage::getSumOfAlteredAndTrueHeight(int cellX, int cellY, int inCellX, int inCellY)
     {
-        float height = 0.f;
+        std::optional<float> true_height = getOriginalHeight(cellX, cellY, inCellX, inCellY);
+        if (true_height)
+            return *true_height + *getAlteredHeight(inCellX, inCellY);
+        return 0.0f;
+    }
 
+    std::optional<float> TerrainStorage::getOriginalHeight(int cellX, int cellY, int inCellX, int inCellY)
+    {
         const int index
             = mData.getLand().searchId(ESM::RefId::stringRefId(CSMWorld::Land::createUniqueRecordId(cellX, cellY)));
         if (index == -1) // no land!
-            return height;
+            return {};
 
         const ESM::Land::LandData* landData = mData.getLand().getRecord(index).get().getLandData(ESM::Land::DATA_VHGT);
-        height = landData->mHeights[inCellY * ESM::Land::LAND_SIZE + inCellX];
-        return mAlteredHeight[inCellY * ESM::Land::LAND_SIZE + inCellX] + height;
+        return landData->mHeights[inCellY * ESM::Land::LAND_SIZE + inCellX];
     }
 
     float* TerrainStorage::getAlteredHeight(int inCellX, int inCellY)
