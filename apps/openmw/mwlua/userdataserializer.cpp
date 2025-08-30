@@ -77,9 +77,9 @@ namespace MWLua
                 ObjectId id = loadRefNum(binaryData);
                 adjustRefNum(id);
                 if (mLocalSerializer)
-                    sol::stack::push<LObject>(lua, LObject(id));
+                    sol::stack::push(lua, makeOrGet<LObject>(id, lua));
                 else
-                    sol::stack::push<GObject>(lua, GObject(id));
+                    sol::stack::push(lua, makeOrGet<GObject>(id, lua));
                 return true;
             }
             if (typeName == sObjListTypeName)

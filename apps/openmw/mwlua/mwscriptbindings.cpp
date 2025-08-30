@@ -130,18 +130,18 @@ namespace MWLua
         mwscript["isRunning"] = sol::readonly_property([](const MWScriptRef& s) { return s.isRunning(); });
         mwscript["recordId"] = sol::readonly_property([](const MWScriptRef& s) { return s.mId.serializeText(); });
         mwscript["variables"] = sol::readonly_property([](const MWScriptRef& s) { return MWScriptVariables{ s }; });
-        mwscript["object"] = sol::readonly_property([](const MWScriptRef& s) -> sol::optional<GObject> {
+        mwscript["object"] = sol::readonly_property([lua](const MWScriptRef& s) -> sol::object {
             if (s.mObj)
-                return s.mObj;
+                return makeOrGet<GObject>(s.mObj->ptr(), lua);
             const MWScript::GlobalScriptDesc* script
                 = MWBase::Environment::get().getScriptManager()->getGlobalScripts().getScriptIfPresent(s.mId);
             if (!script)
                 throw std::runtime_error("Invalid MWScriptRef");
             const MWWorld::Ptr* ptr = script->getPtrIfPresent();
             if (ptr && !ptr->isEmpty())
-                return GObject(*ptr);
+                return makeOrGet<GObject>(*ptr, lua);
             else
-                return sol::nullopt;
+                return sol::nil;
         });
         mwscript["player"] = sol::readonly_property(
             [](const MWScriptRef&) { return GObject(MWBase::Environment::get().getWorld()->getPlayerPtr()); });
