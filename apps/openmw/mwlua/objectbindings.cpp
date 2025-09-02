@@ -278,6 +278,7 @@ namespace MWLua
         template <class ObjectT>
         void addBasicBindings(sol::usertype<ObjectT>& objectT, const Context& context)
         {
+            sol::state_view lua = context.sol();
             objectT["id"] = sol::readonly_property([](const ObjectT& o) -> std::string { return o.id().toString(); });
             objectT["contentFile"] = sol::readonly_property([](const ObjectT& o) -> sol::optional<std::string> {
                 int contentFileIndex = o.id().mContentFile;
@@ -296,13 +297,13 @@ namespace MWLua
                 else
                     return ESM::RefId::stringRefId(globalVariable).serializeText();
             });
-            objectT["cell"] = sol::readonly_property([](const ObjectT& o) -> sol::optional<Cell<ObjectT>> {
+            objectT["cell"] = sol::readonly_property([lua](const ObjectT& o) -> sol::object {
                 const MWWorld::Ptr& ptr = o.ptr();
                 MWWorld::WorldModel* wm = MWBase::Environment::get().getWorldModel();
                 if (ptr.isInCell() && ptr.getCell() != &wm->getDraftCell())
-                    return Cell<ObjectT>{ ptr.getCell() };
+                    return makeOrGet<Cell<ObjectT>>(ptr.getCell(), lua);
                 else
-                    return sol::nullopt;
+                    return sol::nil;
             });
             objectT["parentContainer"] = sol::readonly_property([](const ObjectT& o) -> sol::optional<ObjectT> {
                 const MWWorld::Ptr& ptr = o.ptr();

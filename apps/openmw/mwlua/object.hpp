@@ -35,8 +35,8 @@ namespace MWLua
         }
     };
 
-    template <typename Obj, typename ptrOrId>
-    sol::object makeOrGet(ptrOrId input, sol::state_view lua);
+    template <typename userT, typename ArgT>
+    sol::object makeOrGet(ArgT arg, sol::state_view lua);
 
     // Used only in local scripts
     struct LCell

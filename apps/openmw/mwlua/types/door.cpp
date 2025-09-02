@@ -96,9 +96,9 @@ namespace MWLua
                 return sol::nil;
             MWWorld::CellStore& cell = MWBase::Environment::get().getWorldModel()->getCell(cellRef.getDestCell());
             if (dynamic_cast<const GObject*>(&o))
-                return sol::make_object(thisState, GCell{ &cell });
+                return makeOrGet<GCell>(&cell, thisState);
             else
-                return sol::make_object(thisState, LCell{ &cell });
+                return makeOrGet<LCell>(&cell, thisState);
         };
 
         addRecordFunctionBinding<ESM::Door>(door, context);
@@ -132,9 +132,9 @@ namespace MWLua
                 return sol::nil;
             MWWorld::CellStore& cell = MWBase::Environment::get().getWorldModel()->getCell(cellRef.getDestCell());
             if (dynamic_cast<const GObject*>(&o))
-                return sol::make_object(lua, GCell{ &cell });
+                return makeOrGet<GCell>(&cell, lua);
             else
-                return sol::make_object(lua, LCell{ &cell });
+                return makeOrGet<LCell>(&cell, lua);
         };
 
         addRecordFunctionBinding<ESM4::Door>(door, context, "ESM4Door");

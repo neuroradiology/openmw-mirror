@@ -81,14 +81,16 @@ namespace MWLua
 
     static void addCellGetters(sol::table& api, const Context& context)
     {
-        api["getCellByName"] = [](std::string_view name) {
-            return GCell{ &MWBase::Environment::get().getWorldModel()->getCell(name, /*forceLoad=*/false) };
+        sol::state_view lua = context.sol();
+        api["getCellByName"] = [lua](std::string_view name) {
+            return makeOrGet<GCell>(
+                &MWBase::Environment::get().getWorldModel()->getCell(name, /*forceLoad=*/false), lua);
         };
-        api["getCellById"] = [](std::string_view stringId) {
-            return GCell{ &MWBase::Environment::get().getWorldModel()->getCell(
-                ESM::RefId::deserializeText(stringId), /*forceLoad=*/false) };
+        api["getCellById"] = [lua](std::string_view stringId) {
+            ESM::RefId id = ESM::RefId::deserializeText(stringId);
+            return makeOrGet<GCell>(&MWBase::Environment::get().getWorldModel()->getCell(id, /*forceLoad=*/false), lua);
         };
-        api["getExteriorCell"] = [](int x, int y, sol::object cellOrName) {
+        api["getExteriorCell"] = [lua](int x, int y, sol::object cellOrName) {
             ESM::RefId worldspace;
             if (cellOrName.is<GCell>())
                 worldspace = cellOrName.as<GCell>().mStore->getCell()->getWorldSpace();
@@ -100,8 +102,9 @@ namespace MWLua
                                  ->getWorldSpace();
             else
                 worldspace = ESM::Cell::sDefaultWorldspaceId;
-            return GCell{ &MWBase::Environment::get().getWorldModel()->getExterior(
-                ESM::ExteriorCellLocation(x, y, worldspace), /*forceLoad=*/false) };
+            auto location = ESM::ExteriorCellLocation(x, y, worldspace);
+            return makeOrGet<GCell>(
+                &MWBase::Environment::get().getWorldModel()->getExterior(location, /*forceLoad=*/false), lua);
         };
 
         const MWWorld::Store<ESM::Cell>* cells3Store = &MWBase::Environment::get().getESMStore()->get<ESM::Cell>();
@@ -111,22 +114,22 @@ namespace MWLua
         cells[sol::meta_function::length]
             = [cells3Store, cells4Store](const CellsStore&) { return cells3Store->getSize() + cells4Store->getSize(); };
         cells[sol::meta_function::index]
-            = [cells3Store, cells4Store](const CellsStore&, size_t index) -> sol::optional<GCell> {
+            = [cells3Store, cells4Store, lua](const CellsStore&, size_t index) -> sol::object {
             if (index > cells3Store->getSize() + cells3Store->getSize() || index == 0)
-                return sol::nullopt;
+                return sol::nil;
 
             index--; // Translate from Lua's 1-based indexing.
             if (index < cells3Store->getSize())
             {
                 const ESM::Cell* cellRecord = cells3Store->at(index);
-                return GCell{ &MWBase::Environment::get().getWorldModel()->getCell(
-                    cellRecord->mId, /*forceLoad=*/false) };
+                return makeOrGet<GCell>(
+                    &MWBase::Environment::get().getWorldModel()->getCell(cellRecord->mId, /*forceLoad=*/false), lua);
             }
             else
             {
                 const ESM4::Cell* cellRecord = cells4Store->at(index - cells3Store->getSize());
-                return GCell{ &MWBase::Environment::get().getWorldModel()->getCell(
-                    cellRecord->mId, /*forceLoad=*/false) };
+                return makeOrGet<GCell>(
+                    &MWBase::Environment::get().getWorldModel()->getCell(cellRecord->mId, /*forceLoad=*/false), lua);
             }
         };
         cells[sol::meta_function::pairs] = view["ipairsForArray"].template get<sol::function>();
