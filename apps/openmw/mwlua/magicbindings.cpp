@@ -148,9 +148,8 @@ namespace
         else
             enchantment.blank();
         if (rec["autocalcFlag"] != sol::nil)
-            rec["autocalcFlag"] 
-                     ? (enchantment.mData.mFlags | ESM::Enchantment::Autocalc) 
-                     : (enchantment.mData.mFlags & ~ESM::Enchantment::Autocalc);
+            rec["autocalcFlag"] ? (enchantment.mData.mFlags | ESM::Enchantment::Autocalc)
+                                : (enchantment.mData.mFlags & ~ESM::Enchantment::Autocalc);
         if (rec["charge"] != sol::nil)
             enchantment.mData.mCharge = rec["charge"];
         if (rec["cost"] != sol::nil)
@@ -187,13 +186,13 @@ namespace
         else
             spell.blank();
         if (rec["alwaysSucceedFlag"] != sol::nil)
-            rec["alwaysSucceedFlag"] ? (spell.mData.mFlags | ESM::Spell::F_Always) 
+            rec["alwaysSucceedFlag"] ? (spell.mData.mFlags | ESM::Spell::F_Always)
                                      : (spell.mData.mFlags & ~ESM::Spell::F_Always);
         if (rec["autocalcFlag"] != sol::nil)
-            rec["autocalcFlag"] ? (spell.mData.mFlags | ESM::Spell::F_Autocalc) 
+            rec["autocalcFlag"] ? (spell.mData.mFlags | ESM::Spell::F_Autocalc)
                                 : (spell.mData.mFlags & ~ESM::Spell::F_Autocalc);
         if (rec["starterSpellFlag"] != sol::nil)
-            rec["starterSpellFlag"] ? (spell.mData.mFlags | ESM::Spell::F_PCStart) 
+            rec["starterSpellFlag"] ? (spell.mData.mFlags | ESM::Spell::F_PCStart)
                                     : (spell.mData.mFlags & ~ESM::Spell::F_PCStart);
         if (rec["cost"] != sol::nil)
             spell.mData.mCost = rec["cost"];
@@ -309,7 +308,8 @@ namespace MWLua
         if (effectId == -1)
             throw std::runtime_error("Invalid effect id provided: " + effectTable["id"].get<std::string>());
         effect.mData.mEffectID = effectId;
-        const ESM::MagicEffect* const magicEffect = MWBase::Environment::get().getWorld()->getStore().get<ESM::MagicEffect>().find(effectId);
+        const ESM::MagicEffect* const magicEffect 
+            = MWBase::Environment::get().getWorld()->getStore().get<ESM::MagicEffect>().find(effectId);
         if (magicEffect->mData.mFlags & ESM::MagicEffect::TargetSkill)
         {
             if (effectTable["affectedSkill"] == sol::nil)
