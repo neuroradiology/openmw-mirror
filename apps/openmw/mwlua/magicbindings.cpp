@@ -308,7 +308,7 @@ namespace MWLua
         if (effectId == -1)
             throw std::runtime_error("Invalid effect id provided: " + effectTable["id"].get<std::string>());
         effect.mData.mEffectID = effectId;
-        const ESM::MagicEffect* const magicEffect 
+        const ESM::MagicEffect* const magicEffect
             = MWBase::Environment::get().getWorld()->getStore().get<ESM::MagicEffect>().find(effectId);
         if (magicEffect->mData.mFlags & ESM::MagicEffect::TargetSkill)
         {
