@@ -424,6 +424,21 @@ namespace MWLua
             playerScripts->uiModeChanged(argId, false);
     }
 
+    void LuaManager::onPersuasionStarted(const MWWorld::Ptr& actor)
+    {
+        if (mPlayer.isEmpty() || actor.isEmpty())
+            return;
+        auto actorId =getId(actor);
+        // if (mApplyingDelayedActions)
+        // {
+        //     mDelayedUiModeChangedArg = argId;
+        //     return;
+        // }
+        PlayerScripts* playerScripts = dynamic_cast<PlayerScripts*>(mPlayer.getRefData().getLuaScripts());
+        if (playerScripts)
+            playerScripts->onPersuasionStarted(actorId, false);
+    }
+
     void LuaManager::actorDied(const MWWorld::Ptr& actor)
     {
         if (actor.isEmpty())

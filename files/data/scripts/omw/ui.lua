@@ -98,6 +98,12 @@ local function removeMode(mode)
     end
 end
 
+local function onPersuasionStarted(changedByLua, arg)
+    print("hello there!")
+    local PersuasionDialog = require("scripts.omw.mwgui.persuasion-dialog")
+    PersuasionDialog.open(arg)
+end
+
 local oldMode = nil
 local function onUiModeChanged(changedByLua, arg)
     local newStack = ui._getUiModeStack()
@@ -268,6 +274,7 @@ return {
     },
     engineHandlers = {
         _onUiModeChanged = onUiModeChanged,
+        onPersuasionStarted = onPersuasionStarted
     },
     eventHandlers = {
         UiModeChanged = onUiModeChangedEvent,

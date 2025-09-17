@@ -20,7 +20,7 @@ namespace MWLua
             : LocalScripts(lua, obj)
             , mInputProcessor(this)
         {
-            registerEngineHandlers({ &mConsoleCommandHandlers, &mOnFrameHandlers, &mQuestUpdate, &mUiModeChanged });
+            registerEngineHandlers({ &mConsoleCommandHandlers, &mOnFrameHandlers, &mQuestUpdate, &mUiModeChanged, &mOnPersuasionStarted });
         }
 
         void processInputEvent(const MWBase::LuaManager::InputEvent& event)
@@ -47,6 +47,12 @@ namespace MWLua
                 callEngineHandlers(mUiModeChanged, byLuaAction, LObject(arg));
         }
 
+        void onPersuasionStarted(ObjectId actorId, bool byLuaAction)
+        {
+            //can't find a way to send lua event directly
+            callEngineHandlers(mOnPersuasionStarted, byLuaAction, LObject(actorId));
+        }
+
     private:
         friend class MWLua::InputProcessor<PlayerScripts>;
         InputProcessor<PlayerScripts> mInputProcessor;
@@ -54,6 +60,7 @@ namespace MWLua
         EngineHandlerList mOnFrameHandlers{ "onFrame" };
         EngineHandlerList mQuestUpdate{ "onQuestUpdate" };
         EngineHandlerList mUiModeChanged{ "_onUiModeChanged" };
+        EngineHandlerList mOnPersuasionStarted { "onPersuasionStarted" };
     };
 
 }

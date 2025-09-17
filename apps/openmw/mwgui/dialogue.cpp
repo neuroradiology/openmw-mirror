@@ -32,6 +32,7 @@
 #include "bookpage.hpp"
 #include "textcolours.hpp"
 
+#include "apps/openmw/mwbase/luamanager.hpp"
 #include "journalbooks.hpp" // to_utf8_span
 
 namespace MWGui
@@ -470,7 +471,8 @@ namespace MWGui
                 MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(mGoodbyeButton);
         }
         else if (topic == sPersuasion)
-            mPersuasionDialog.setVisible(true);
+            MWBase::Environment::get().getLuaManager()->onPersuasionStarted(mPtr);
+            //mPersuasionDialog.setVisible(true);
         else if (topic == sCompanionShare)
             MWBase::Environment::get().getWindowManager()->pushGuiMode(GM_Companion, mPtr);
         else if (!dialogueManager->checkServiceRefused(mCallback.get()))
