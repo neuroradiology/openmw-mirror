@@ -101,7 +101,7 @@ end
 local function onPersuasionStarted(changedByLua, arg)
     print("hello there!")
     local PersuasionDialog = require("scripts.omw.mwgui.persuasion-dialog")
-    PersuasionDialog.open(arg)
+    PersuasionDialog.open(self)
 end
 
 local oldMode = nil

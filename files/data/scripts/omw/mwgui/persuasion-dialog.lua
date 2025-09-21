@@ -1,6 +1,10 @@
 local ui = require('openmw.ui')
 local util = require('openmw.util')
 local I = require('openmw.interfaces')
+local auxUi = require('openmw_aux.ui')
+local types = require('openmw.types')
+local core = require("openmw.core")
+local async = require("openmw.async")
 
 local function Text(str)
     return {
@@ -9,55 +13,227 @@ local function Text(str)
         props = {
             text = str,
             propagateEvents = true,
-            textWrap = false
+            textWrap = false,
+            autoSize = false,
+            size = util.vector2(220, 194)
         }
     }
 end
 
+local overrideLeft = function(t1, t2)
+    if t2 == nil then
+        return t1
+    end
 
-local function Padding(child)
-  return {
-  type = ui.TYPE.Container,
-  template = I.MWUI.templates.padding,
-  content = ui.content({child}),
-  props = {
-      propagateEvents = true,
-  }
-}
+    for k, v in pairs(t2) do
+        t1[k] = v
+    end
+
+    return t1
 end
 
-local function MessageBox(child)
+
+local function Padding(child)
+    return {
+        type = ui.TYPE.Container,
+        template = I.MWUI.templates.padding,
+        content = ui.content({child}),
+        props = {
+            propagateEvents = true,
+        }
+    }
+end
+
+local function ModalTemplate(child)
     local mb = {
         layer = 'Modal',
         type = ui.TYPE.Container,
         props = {
             relativePosition = util.vector2(0.5, 0.5),
-            anchor = util.vector2(0.5, 0.5)
+            anchor = util.vector2(0.5, 0.5),
+            size = util.vector2(220, 194)
         },
         template = I.MWUI.templates.boxTransparent,
         content = ui.content({Padding(child)})
     }
+    return mb
+end
 
-    local window = {
-        layer = 'Windows',
-        type = ui.TYPE.Window,
+local function Column(items, props)
+    local tab = {}
+
+    for i, item in ipairs(items) do
+        if i ~= 1 then
+            local interval = {
+                type = ui.TYPE.Widget,
+                template = I.MWUI.templates.interval
+            }
+            table.insert(tab, interval)
+        end
+        table.insert(tab, item)
+    end
+
+    return {
+        type = ui.TYPE.Flex,
+        props = overrideLeft({
+            autoSize = true,
+        }, props),
+        external = { grow = 1 },
+        content = ui.content(tab)
+    }
+end
+
+local Row = function (items, props)
+    if props == nil then
+        props = {}
+    end
+    return Column(items, overrideLeft(props, { horizontal = true }))
+end
+
+
+local function PersuasionModal(playerGold)
+    local title = core.getGMST("sPersuasionMenuTitle")
+
+    local header =  {
+        type = ui.TYPE.Text,
+        template = I.MWUI.templates.textHeader,
         props = {
-            size = ui.layers[1].size
-        },
-        content = ui.content({mb})
+            text = title,
+            autoSize = false,
+            textAlignH = ui.ALIGNMENT.Center,
+            textAlignV = ui.ALIGNMENT.Start,
+            size = util.vector2(220, 24)
+        }
     }
 
-    return window
+    local clickableText = function(str, disabled)
+        local template = nil
+        if disabled then
+            template = I.MWUI.templates.disabled
+        end
+
+        local text = ui.create {
+            type = ui.TYPE.Text,
+            template = I.MWUI.templates.textNormal,
+            props = {
+                text = str
+            },
+            events = {}
+        }
+
+        local toggleFocus = function(focus)
+            return function()
+                if focus then
+                    text.layout.template = I.MWUI.templates.textHeader
+                else
+                    text.layout.template = I.MWUI.templates.textNormal
+                end
+
+                text:update()
+            end
+        end
+
+        text.layout.events.focusGain = async:callback(toggleFocus(true))
+        text.layout.events.focusLoss = async:callback(toggleFocus(false))
+
+        return {
+            type = ui.TYPE.Container,
+            template = template,
+            content = ui.content({text})
+        }
+    end
+
+    local admireButton = clickableText(core.getGMST("sAdmire"))
+    local intimidateButton = clickableText(core.getGMST("sIntimidate"))
+    local tauntButton = clickableText(core.getGMST("sTaunt"))
+    local gold10Button = clickableText(core.getGMST("sBribe 10 Gold"), playerGold < 10)
+    local gold100Button = clickableText(core.getGMST("sBribe 100 Gold"), playerGold < 100)
+    local gold1000Button = clickableText(core.getGMST("sBribe 1000 Gold"), playerGold < 1000)
+
+    local main = {
+        type = ui.TYPE.Container,
+        props = {
+            --relativePosition = util.vector2(0.5, 0.5),
+            --anchor = util.vector2(0.5, 0.5),
+            --position = util.vector2(8, 32),
+            size = util.vector2(196, 114)
+        },
+        template = I.MWUI.templates.boxTransparent,
+        content = ui.content({Column({admireButton, intimidateButton, tauntButton, gold10Button, gold100Button, gold1000Button}, { size = util.vector2(196, 114) })})
+    }
+
+    local header =  {
+        type = ui.TYPE.Text,
+        template = I.MWUI.templates.textHeader,
+        props = {
+            text = title,
+            autoSize = false,
+            textAlignH = ui.ALIGNMENT.Center,
+            textAlignV = ui.ALIGNMENT.Start,
+            size = util.vector2(220, 24)
+        }
+    }
+
+    local goldAmount = {
+        type = ui.TYPE.Text,
+        template = I.MWUI.templates.textNormal,
+        props = {
+            text = core.getGMST("sGold") .. ": " .. playerGold,
+            autoSize = true,
+            textAlignH = ui.ALIGNMENT.Center,
+            textAlignV = ui.ALIGNMENT.Start,
+            size = util.vector2(102, 24)
+        }
+    }
+
+    local cancelButton = {
+        type = ui.TYPE.Container,
+        template = I.MWUI.templates.boxThick,
+        content = ui.content {
+            type = ui.TYPE.Text,
+            template = I.MWUI.templates.textNormal,
+            props = {
+                text = core.getGMST("sGold") .. ": " .. playerGold,
+                autoSize = true,
+            }
+        }
+    }
+
+    local footer = Row({ goldAmount, cancelButton}, { size = util.vector2(102, 24)})
+
+    local outer = {
+        layer = 'Modal',
+        type = ui.TYPE.Container,
+        props = {
+            relativePosition = util.vector2(0.5, 0.5),
+            anchor = util.vector2(0.5, 0.5),
+            size = util.vector2(220, 194)
+        },
+        template = I.MWUI.templates.boxTransparentThick,
+        content = ui.content({ Column({header, main, footer}, { size = util.vector2(220, 194), arrange = ui.ALIGNMENT.Center, }) })
+    }
+
+
+    return outer
 end
 
 
 local PersuasionDialog = {
-    open = function()
-      ui.create(
-          MessageBox(
-              Text("Hello there!")
-          )
-      )
+    open = function(player)
+        print(player)
+        local inventory = types.Actor.inventory(player)
+        local playerGold = inventory:countOf("gold_001")
+        local modal = PersuasionModal(playerGold)
+
+        local window = {
+            layer = 'Windows',
+            type = ui.TYPE.Window,
+            props = {
+                size = ui.layers[1].size
+            },
+            content = ui.content({modal})
+        }
+        ui.create(window)
     end
 
 }
