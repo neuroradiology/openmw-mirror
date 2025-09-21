@@ -471,8 +471,10 @@ namespace MWGui
                 MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(mGoodbyeButton);
         }
         else if (topic == sPersuasion)
-            MWBase::Environment::get().getLuaManager()->onPersuasionStarted(mPtr);
-            //mPersuasionDialog.setVisible(true);
+            if (Settings::hud().mUseLuaUI)
+                MWBase::Environment::get().getLuaManager()->onPersuasionStarted(mPtr);
+            else
+                mPersuasionDialog.setVisible(true);
         else if (topic == sCompanionShare)
             MWBase::Environment::get().getWindowManager()->pushGuiMode(GM_Companion, mPtr);
         else if (!dialogueManager->checkServiceRefused(mCallback.get()))

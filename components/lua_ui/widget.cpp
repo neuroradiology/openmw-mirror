@@ -1,5 +1,10 @@
 #include "widget.hpp"
 
+#include "apps/openmw/mwbase/environment.hpp"
+#include "apps/openmw/mwgui/alchemywindow.hpp"
+#include "apps/openmw/mwgui/windowmanagerimp.hpp"
+
+#include <MyGUI_InputManager.h>
 #include <SDL_events.h>
 #include <components/sdlutil/sdlmappings.hpp>
 
@@ -300,6 +305,12 @@ namespace LuaUi
         mWidget->setPointer(propertyValue("pointer", std::string("arrow")));
         mWidget->setAlpha(propertyValue("alpha", 1.f));
         mWidget->setInheritsAlpha(propertyValue("inheritAlpha", true));
+        bool needFocus = propertyValue("needFocus", false);
+        if (needFocus) //intentionally using MyGUI directly to prevent focusGain handler from triggering
+            MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(mWidget);
+            //MyGUI::InputManager::getInstance().setKeyFocusWidget(mWidget);
+        //mWidget->setNeedKeyFocus();
+        //mWidget->setNeedMouseFocus(propertyValue("needFocus", false));
     }
 
     void WidgetExtension::updateChildrenCoord()

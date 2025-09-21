@@ -5,6 +5,7 @@ local auxUi = require('openmw_aux.ui')
 local types = require('openmw.types')
 local core = require("openmw.core")
 local async = require("openmw.async")
+local input = require("openmw.input")
 
 local function Text(str)
     return {
@@ -106,7 +107,7 @@ local function PersuasionModal(playerGold)
         }
     }
 
-    local clickableText = function(str, disabled)
+    local clickableText = function(str, disabled, needFocus)
         local template = nil
         if disabled then
             template = I.MWUI.templates.disabled
@@ -116,13 +117,15 @@ local function PersuasionModal(playerGold)
             type = ui.TYPE.Text,
             template = I.MWUI.templates.textNormal,
             props = {
-                text = str
+                text = str,
+                --needFocus = needFocus Can't set needFocus and define focus handlers - it breaks DelayedActions queue
             },
             events = {}
         }
 
         local toggleFocus = function(focus)
             return function()
+                print("focus" .. tostring(focus))
                 if focus then
                     text.layout.template = I.MWUI.templates.textHeader
                 else
@@ -133,8 +136,11 @@ local function PersuasionModal(playerGold)
             end
         end
 
+        --if (not needFocus) then
         text.layout.events.focusGain = async:callback(toggleFocus(true))
+        --end
         text.layout.events.focusLoss = async:callback(toggleFocus(false))
+        --text.layout.props.needFocus = needFocus
 
         return {
             type = ui.TYPE.Container,
@@ -143,7 +149,7 @@ local function PersuasionModal(playerGold)
         }
     end
 
-    local admireButton = clickableText(core.getGMST("sAdmire"))
+    local admireButton = clickableText(core.getGMST("sAdmire"), false, true)
     local intimidateButton = clickableText(core.getGMST("sIntimidate"))
     local tauntButton = clickableText(core.getGMST("sTaunt"))
     local gold10Button = clickableText(core.getGMST("sBribe 10 Gold"), playerGold < 10)
@@ -229,11 +235,16 @@ local PersuasionDialog = {
             layer = 'Windows',
             type = ui.TYPE.Window,
             props = {
-                size = ui.layers[1].size
+                size = ui.layers[1].size,
+                --needFocus = true
             },
+            events = {},
             content = ui.content({modal})
         }
-        ui.create(window)
+        local element = ui.create(window)
+        element.layout.events.keyPress = async:callback(function(ev)
+            if ev.code == input.KEY.Escape then auxUi.deepDestroy(element) end
+        end)
     end
 
 }
