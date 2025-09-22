@@ -423,6 +423,12 @@ namespace MWLua
             return ptr.getClass().getNpcStats(ptr).getFactionReputation(factionId);
         };
 
+        npc["getReputation"] = [](const Object& actor) {
+            const MWWorld::Ptr ptr = actor.ptr();
+
+            return ptr.getClass().getNpcStats(ptr).getReputation();
+        };
+
         npc["setFactionReputation"] = [](Object& actor, std::string_view faction, int value) {
             if (dynamic_cast<LObject*>(&actor) && !dynamic_cast<SelfObject*>(&actor))
                 throw std::runtime_error("Local scripts can modify only self");

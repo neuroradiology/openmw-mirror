@@ -225,8 +225,7 @@ end
 
 
 local PersuasionDialog = {
-    open = function(player)
-        print(player)
+    open = function(player, npc)
         local inventory = types.Actor.inventory(player)
         local playerGold = inventory:countOf("gold_001")
         local modal = PersuasionModal(playerGold)
