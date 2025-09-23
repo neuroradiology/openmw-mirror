@@ -7,20 +7,6 @@ local core = require("openmw.core")
 local async = require("openmw.async")
 local input = require("openmw.input")
 
-local function Text(str)
-    return {
-        type = ui.TYPE.Text,
-        template = I.MWUI.templates.textNormal,
-        props = {
-            text = str,
-            propagateEvents = true,
-            textWrap = false,
-            autoSize = false,
-            size = util.vector2(220, 194)
-        }
-    }
-end
-
 local overrideLeft = function(t1, t2)
     if t2 == nil then
         return t1
@@ -43,21 +29,6 @@ local function Padding(child)
             propagateEvents = true,
         }
     }
-end
-
-local function ModalTemplate(child)
-    local mb = {
-        layer = 'Modal',
-        type = ui.TYPE.Container,
-        props = {
-            relativePosition = util.vector2(0.5, 0.5),
-            anchor = util.vector2(0.5, 0.5),
-            size = util.vector2(220, 194)
-        },
-        template = I.MWUI.templates.boxTransparent,
-        content = ui.content({Padding(child)})
-    }
-    return mb
 end
 
 local function Column(items, props)
@@ -91,23 +62,20 @@ local Row = function (items, props)
     return Column(items, overrideLeft(props, { horizontal = true }))
 end
 
+local PersuasionType =
+{
+    PT_Admire = 0,
+    PT_Intimidate = 1,
+    PT_Taunt = 2,
+    PT_Bribe10 = 3,
+    PT_Bribe100 = 4,
+    PT_Bribe1000 = 5
+};
 
-local function PersuasionModal(playerGold)
+local function PersuasionModal(playerGold, cancelRef)
     local title = core.getGMST("sPersuasionMenuTitle")
 
-    local header =  {
-        type = ui.TYPE.Text,
-        template = I.MWUI.templates.textHeader,
-        props = {
-            text = title,
-            autoSize = false,
-            textAlignH = ui.ALIGNMENT.Center,
-            textAlignV = ui.ALIGNMENT.Start,
-            size = util.vector2(220, 24)
-        }
-    }
-
-    local clickableText = function(str, disabled, needFocus)
+    local clickableText = function(str, onClick, disabled, needFocus)
         local template = nil
         if disabled then
             template = I.MWUI.templates.disabled
@@ -118,9 +86,12 @@ local function PersuasionModal(playerGold)
             template = I.MWUI.templates.textNormal,
             props = {
                 text = str,
+                textSize = 18
                 --needFocus = needFocus Can't set needFocus and define focus handlers - it breaks DelayedActions queue
             },
-            events = {}
+            events = {
+                mouseClick = onClick
+            }
         }
 
         local toggleFocus = function(focus)
@@ -149,19 +120,20 @@ local function PersuasionModal(playerGold)
         }
     end
 
-    local admireButton = clickableText(core.getGMST("sAdmire"), false, true)
-    local intimidateButton = clickableText(core.getGMST("sIntimidate"))
-    local tauntButton = clickableText(core.getGMST("sTaunt"))
-    local gold10Button = clickableText(core.getGMST("sBribe 10 Gold"), playerGold < 10)
-    local gold100Button = clickableText(core.getGMST("sBribe 100 Gold"), playerGold < 100)
-    local gold1000Button = clickableText(core.getGMST("sBribe 1000 Gold"), playerGold < 1000)
+    local clickHandler = function (persuasionType)
+        return async:callback(function() types.NPC.persuade(persuasionType) end)
+    end
+
+    local admireButton = clickableText(core.getGMST("sAdmire"), clickHandler(PersuasionType.PT_Admire), false, true)
+    local intimidateButton = clickableText(core.getGMST("sIntimidate"), clickHandler(PersuasionType.PT_Intimidate))
+    local tauntButton = clickableText(core.getGMST("sTaunt"), clickHandler(PersuasionType.PT_Taunt))
+    local gold10Button = clickableText(core.getGMST("sBribe 10 Gold"), clickHandler(PersuasionType.PT_Bribe10), playerGold < 10)
+    local gold100Button = clickableText(core.getGMST("sBribe 100 Gold"), clickHandler(PersuasionType.PT_Bribe100), playerGold < 100)
+    local gold1000Button = clickableText(core.getGMST("sBribe 1000 Gold"), clickHandler(PersuasionType.PT_Bribe1000), playerGold < 1000)
 
     local main = {
         type = ui.TYPE.Container,
         props = {
-            --relativePosition = util.vector2(0.5, 0.5),
-            --anchor = util.vector2(0.5, 0.5),
-            --position = util.vector2(8, 32),
             size = util.vector2(196, 114)
         },
         template = I.MWUI.templates.boxTransparent,
@@ -174,6 +146,7 @@ local function PersuasionModal(playerGold)
         props = {
             text = title,
             autoSize = false,
+            textSize = 18,
             textAlignH = ui.ALIGNMENT.Center,
             textAlignV = ui.ALIGNMENT.Start,
             size = util.vector2(220, 24)
@@ -186,6 +159,7 @@ local function PersuasionModal(playerGold)
         props = {
             text = core.getGMST("sGold") .. ": " .. playerGold,
             autoSize = true,
+            textSize = 18,
             textAlignH = ui.ALIGNMENT.Center,
             textAlignV = ui.ALIGNMENT.Start,
             size = util.vector2(102, 24)
@@ -195,14 +169,18 @@ local function PersuasionModal(playerGold)
     local cancelButton = {
         type = ui.TYPE.Container,
         template = I.MWUI.templates.boxThick,
-        content = ui.content {
+        content = ui.content { Padding({
             type = ui.TYPE.Text,
             template = I.MWUI.templates.textNormal,
             props = {
-                text = core.getGMST("sGold") .. ": " .. playerGold,
+                text = core.getGMST("sCancel"),
                 autoSize = true,
+                textSize = 18
+            },
+            events = {
+                mouseClick = async:callback(function() cancelRef.value()  end)
             }
-        }
+        })}
     }
 
     local footer = Row({ goldAmount, cancelButton}, { size = util.vector2(102, 24)})
@@ -228,7 +206,8 @@ local PersuasionDialog = {
     open = function(player, npc)
         local inventory = types.Actor.inventory(player)
         local playerGold = inventory:countOf("gold_001")
-        local modal = PersuasionModal(playerGold)
+        local cancelRef = {}
+        local modal = PersuasionModal(playerGold, cancelRef)
 
         local window = {
             layer = 'Windows',
@@ -244,6 +223,8 @@ local PersuasionDialog = {
         element.layout.events.keyPress = async:callback(function(ev)
             if ev.code == input.KEY.Escape then auxUi.deepDestroy(element) end
         end)
+
+        cancelRef.value = function() auxUi.deepDestroy(element) end
     end
 
 }
