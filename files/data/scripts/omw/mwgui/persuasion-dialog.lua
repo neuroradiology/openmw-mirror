@@ -1,6 +1,7 @@
 local ui = require('openmw.ui')
 local util = require('openmw.util')
 local I = require('openmw.interfaces')
+local DC = require('omw.mechanics.dialoguecontroller')
 local auxUi = require('openmw_aux.ui')
 local types = require('openmw.types')
 local core = require("openmw.core")
@@ -62,15 +63,7 @@ local Row = function (items, props)
     return Column(items, overrideLeft(props, { horizontal = true }))
 end
 
-local PersuasionType =
-{
-    PT_Admire = 0,
-    PT_Intimidate = 1,
-    PT_Taunt = 2,
-    PT_Bribe10 = 3,
-    PT_Bribe100 = 4,
-    PT_Bribe1000 = 5
-};
+
 
 local function PersuasionModal(playerGold, cancelRef)
     local title = core.getGMST("sPersuasionMenuTitle")
@@ -121,9 +114,12 @@ local function PersuasionModal(playerGold, cancelRef)
     end
 
     local clickHandler = function (persuasionType)
-        return async:callback(function() types.NPC.persuade(persuasionType) end)
+        return async:callback(function()
+            I.DialogueController.persuade(nil, persuasionType)
+        end)
     end
 
+    local PersuasionType = DC.PersuasionType
     local admireButton = clickableText(core.getGMST("sAdmire"), clickHandler(PersuasionType.PT_Admire), false, true)
     local intimidateButton = clickableText(core.getGMST("sIntimidate"), clickHandler(PersuasionType.PT_Intimidate))
     local tauntButton = clickableText(core.getGMST("sTaunt"), clickHandler(PersuasionType.PT_Taunt))

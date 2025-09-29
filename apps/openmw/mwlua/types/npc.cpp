@@ -433,7 +433,7 @@ namespace MWLua
         };
 
         npc["persuade"] = [](MWBase::MechanicsManager::PersuasionType type) {
-            //auto type = MWBase::MechanicsManager::PT_Admire;
+            //temporary tied to MyGui dialogue window, until dehardcoded
             auto dialogueWindow = MWBase::Environment::get().getWindowManager()->getDialogueWindow();
             auto cb = MWGui::ResponseCallback(dialogueWindow);
             MWBase::Environment::get().getDialogueManager()->persuade(type, &cb);
