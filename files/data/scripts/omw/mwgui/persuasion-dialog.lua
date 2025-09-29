@@ -164,7 +164,7 @@ local function PersuasionModal(playerGold, cancelRef)
 
     local cancelButton = {
         type = ui.TYPE.Container,
-        template = I.MWUI.templates.boxThick,
+        template = I.MWUI.templates.buttonBox,
         content = ui.content { Padding({
             type = ui.TYPE.Text,
             template = I.MWUI.templates.textNormal,
