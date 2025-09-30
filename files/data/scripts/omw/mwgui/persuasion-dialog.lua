@@ -130,10 +130,10 @@ local function PersuasionModal(playerGold, cancelRef)
     local main = {
         type = ui.TYPE.Container,
         props = {
-            size = util.vector2(196, 114)
+            size = util.vector2(196, 120)
         },
         template = I.MWUI.templates.boxTransparent,
-        content = ui.content({Column({admireButton, intimidateButton, tauntButton, gold10Button, gold100Button, gold1000Button}, { size = util.vector2(196, 114) })})
+        content = ui.content({Column({admireButton, intimidateButton, tauntButton, gold10Button, gold100Button, gold1000Button}, { size = util.vector2(196, 120) })})
     }
 
     local header =  {
@@ -144,7 +144,7 @@ local function PersuasionModal(playerGold, cancelRef)
             autoSize = false,
             textSize = 18,
             textAlignH = ui.ALIGNMENT.Center,
-            textAlignV = ui.ALIGNMENT.Start,
+            textAlignV = ui.ALIGNMENT.Center,
             size = util.vector2(220, 24)
         }
     }
@@ -154,11 +154,14 @@ local function PersuasionModal(playerGold, cancelRef)
         template = I.MWUI.templates.textNormal,
         props = {
             text = core.getGMST("sGold") .. ": " .. playerGold,
-            autoSize = true,
+            --autoSize = true,
             textSize = 18,
-            textAlignH = ui.ALIGNMENT.Center,
-            textAlignV = ui.ALIGNMENT.Start,
+            textAlignH = ui.ALIGNMENT.Start,
+            textAlignV = ui.ALIGNMENT.Center,
             size = util.vector2(102, 24)
+        },
+        external = {
+            grow = 2 --flex grow doesn't work :(
         }
     }
 
@@ -169,17 +172,29 @@ local function PersuasionModal(playerGold, cancelRef)
             type = ui.TYPE.Text,
             template = I.MWUI.templates.textNormal,
             props = {
-                text = core.getGMST("sCancel"),
-                autoSize = true,
+                text = core.getGMST("sCancel"), --what about value="#{Interface:Cancel}" ?
+                --autoSize = true,
                 textSize = 18
             },
             events = {
                 mouseClick = async:callback(function() cancelRef.value()  end)
+            },
+            external = {
+                grow = 1 --flex grow doesn't work :(
             }
         })}
     }
 
-    local footer = Row({ goldAmount, cancelButton}, { size = util.vector2(102, 24)})
+    local spacer = {
+        type = ui.TYPE.Widget,
+        props = {
+            size = util.vector2(10, 0),
+        },
+        external = {
+            grow = 1 --flex grow doesn't work :(
+        }
+    }
+    local footer = Row({ goldAmount, spacer, cancelButton}, { size = util.vector2(102, 24), arrange = ui.ALIGNMENT.Center})
 
     local outer = {
         layer = 'Modal',
@@ -190,7 +205,7 @@ local function PersuasionModal(playerGold, cancelRef)
             size = util.vector2(220, 194)
         },
         template = I.MWUI.templates.boxTransparentThick,
-        content = ui.content({ Column({header, main, footer}, { size = util.vector2(220, 194), arrange = ui.ALIGNMENT.Center, }) })
+        content = ui.content({ Column({header, main, footer}, { size = util.vector2(220, 200), arrange = ui.ALIGNMENT.Center, }) })
     }
 
 
@@ -210,13 +225,18 @@ local PersuasionDialog = {
             type = ui.TYPE.Window,
             props = {
                 size = ui.layers[1].size,
-                --needFocus = true
+                needFocus = true
             },
-            events = {},
+            events = {
+                keyPress = async:callback(function(ev)
+                    if ev.code == input.KEY.Escape then cancelRef.value() end
+                end)
+            },
             content = ui.content({modal})
         }
         local element = ui.create(window)
         element.layout.events.keyPress = async:callback(function(ev)
+            print(ev.code)
             if ev.code == input.KEY.Escape then auxUi.deepDestroy(element) end
         end)
 
