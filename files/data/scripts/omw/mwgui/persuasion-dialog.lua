@@ -137,6 +137,7 @@ local function PersuasionModal(playerGold, cancelRef)
     }
 
     local header =  {
+        name = "header",
         type = ui.TYPE.Text,
         template = I.MWUI.templates.textHeader,
         props = {
@@ -241,6 +242,8 @@ local PersuasionDialog = {
         end)
 
         cancelRef.value = function() auxUi.deepDestroy(element) end
+
+        return element
     end
 
 }

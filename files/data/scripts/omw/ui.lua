@@ -6,6 +6,7 @@ local ambient = require('openmw.ambient')
 
 local MODE = ui._getAllUiModes()
 local WINDOW = ui._getAllWindowIds()
+local luaWindows = {}
 
 local replacedWindows = {}
 local hiddenWindows = {}
@@ -99,9 +100,9 @@ local function removeMode(mode)
 end
 
 local function onPersuasionStarted(changedByLua, arg)
-    print("hello there!")
     local PersuasionDialog = require("scripts.omw.mwgui.persuasion-dialog")
-    PersuasionDialog.open(self)
+    local window = PersuasionDialog.open(self)
+    luaWindows["PersuasionDialog"] = window
 end
 
 local oldMode = nil
@@ -265,7 +266,9 @@ return {
         -- @function [parent=#UI] showInteractiveMessage
         -- @param #string message Message to display
         -- @param #table options Options (none yet)
-        showInteractiveMessage = ui._showInteractiveMessage
+        showInteractiveMessage = ui._showInteractiveMessage,
+
+        getLuaWindows = function() return util.makeStrictReadOnly(luaWindows)  end
 
         -- TODO
         -- registerHudElement = function(name, showFn, hideFn) end,

@@ -1,4 +1,5 @@
 local ui = require('openmw.ui')
+local aux_util = require('openmw_aux.util')
 
 ---
 -- `openmw_aux.ui` defines utility functions for UI.
@@ -75,6 +76,39 @@ function aux_ui.deepDestroy(elementOrLayout)
         layout = elementOrLayout.layout
     end
     deepElementCallback(layout, function (e) e:destroy() end)
+end
+
+function aux_ui.scanNestedElements(rootElement, predicate)
+    local stack = {}
+    for _,v in ipairs(rootElement.content) do
+        table.insert(stack, v)
+    end
+    local i = 1
+    return function()
+        while i <= #stack do
+            local v = stack[i]
+            if (predicate(v)) then
+                return v
+            end
+
+            if (v.content and #v.content > 0) then
+                for _, v1 in ipairs(v.content) do
+                    table.insert(stack, v1)
+                end
+            end
+
+            i = i + 1
+        end
+    end
+end
+
+function aux_ui.getNamedChild(rootElement, name)
+    local child
+    deepElementCallback(rootElement.layout, function(e) print(aux_util.deepToString(e.layout,3)) if e.layout.name == name then child = e end  end)
+    return child
+    --for v in aux_ui.scanNestedElements(rootElement, function (e) return e.name == name end) do
+    --    return v
+    --end
 end
 
 return aux_ui
