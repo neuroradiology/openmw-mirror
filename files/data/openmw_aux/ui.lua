@@ -80,19 +80,31 @@ end
 
 function aux_ui.scanNestedElements(rootElement, predicate)
     local stack = {}
-    for _,v in ipairs(rootElement.content) do
+    local layout
+    if isUiElement(rootElement) then
+        layout = rootElement.layout
+    else
+        layout = rootElement
+    end
+    for _,v in ipairs(layout.content) do
         table.insert(stack, v)
     end
     local i = 1
     return function()
         while i <= #stack do
             local v = stack[i]
+            --print(aux_util.deepToString(v,3))
             if (predicate(v)) then
                 return v
             end
 
-            if (v.content and #v.content > 0) then
-                for _, v1 in ipairs(v.content) do
+            if isUiElement(v) then
+                layout = v.layout
+            else
+                layout = v
+            end
+            if (layout.content and #layout.content > 0) then
+                for _, v1 in ipairs(layout.content) do
                     table.insert(stack, v1)
                 end
             end
@@ -103,12 +115,9 @@ function aux_ui.scanNestedElements(rootElement, predicate)
 end
 
 function aux_ui.getNamedChild(rootElement, name)
-    local child
-    deepElementCallback(rootElement.layout, function(e) print(aux_util.deepToString(e.layout,3)) if e.layout.name == name then child = e end  end)
-    return child
-    --for v in aux_ui.scanNestedElements(rootElement, function (e) return e.name == name end) do
-    --    return v
-    --end
+    for v in aux_ui.scanNestedElements(rootElement, function (e) return e.name == name end) do
+        return v
+    end
 end
 
 return aux_ui
