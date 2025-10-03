@@ -79,8 +79,10 @@
 -- @param #table options An optional table with additional optional arguments. Can contain:
 --
 --   * `fadeOut` - a floating point number >= 0, time (in seconds) to fade out the current track before playing this one (default 1.0);
+--   * `timeOffset` - a floating point number >= 0, to skip some time (in seconds) from the beginning of the track (default: 0);
 -- @usage local params = {
---    fadeOut=2.0
+--    fadeOut=2.0,
+--    timeOffset=10.0
 -- };
 -- ambient.streamMusic("Music\\Test\\Test.mp3", params)
 

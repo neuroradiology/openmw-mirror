@@ -28,6 +28,7 @@ namespace
     struct StreamMusicArgs
     {
         float mFade = 1.f;
+        float mTimeOffset = 0.f;
     };
 
     MWWorld::Ptr getMutablePtrOrThrow(const MWLua::ObjectVariant& variant)
@@ -91,6 +92,7 @@ namespace
         if (options.has_value())
         {
             args.mFade = options->get_or("fadeOut", 1.f);
+            args.mTimeOffset = options->get_or("timeOffset", 0.f);
         }
         return args;
     }
@@ -141,7 +143,8 @@ namespace MWLua
         api["streamMusic"] = [](std::string_view fileName, const sol::optional<sol::table>& options) {
             auto args = getStreamMusicArgs(options);
             MWBase::SoundManager* sndMgr = MWBase::Environment::get().getSoundManager();
-            sndMgr->streamMusic(VFS::Path::Normalized(fileName), MWSound::MusicType::Normal, args.mFade);
+            sndMgr->streamMusic(
+                VFS::Path::Normalized(fileName), MWSound::MusicType::Normal, args.mFade, args.mTimeOffset);
         };
 
         api["say"]

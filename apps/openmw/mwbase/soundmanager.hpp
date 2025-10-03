@@ -117,11 +117,14 @@ namespace MWBase
 
         virtual MWSound::MusicType getMusicType() const = 0;
 
-        virtual void streamMusic(VFS::Path::NormalizedView filename, MWSound::MusicType type, float fade = 1.f) = 0;
+        virtual void streamMusic(
+            VFS::Path::NormalizedView filename, MWSound::MusicType type, float fade = 1.f, float timeOffset = 0.f)
+            = 0;
         ///< Play a soundifle
         /// \param filename name of a sound file in the data directory.
         /// \param type music type.
         /// \param fade time in seconds to fade out current track before start this one.
+        /// \param timeOffset time in seconds to skip from the beginning of the track.
 
         virtual bool isMusicPlaying() = 0;
         ///< Returns true if music is playing

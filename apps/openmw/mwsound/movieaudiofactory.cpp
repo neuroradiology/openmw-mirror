@@ -33,6 +33,7 @@ namespace MWSound
         void getInfo(int* samplerate, ChannelConfig* chans, SampleType* type) override;
         size_t read(char* buffer, size_t bytes) override;
         size_t getSampleOffset() override;
+        void seekToTime(float seconds) override { throw std::runtime_error("Seek not supported for movie audio"); }
     };
 
     class MovieAudioDecoder : public Video::MovieAudioDecoder
