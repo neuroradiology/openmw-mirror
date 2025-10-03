@@ -65,7 +65,7 @@ end
 
 
 
-local function PersuasionModal(playerGold, cancelRef)
+local function PersuasionModal(npc, playerGold, cancelRef)
     local title = core.getGMST("sPersuasionMenuTitle")
 
     local clickableText = function(str, onClick, disabled, needFocus)
@@ -115,7 +115,7 @@ local function PersuasionModal(playerGold, cancelRef)
 
     local clickHandler = function (persuasionType)
         return async:callback(function()
-            I.DialogueController.persuade(nil, persuasionType)
+            I.DialogueController.persuade(npc, persuasionType)
         end)
     end
 
@@ -219,7 +219,7 @@ local PersuasionDialog = {
         local inventory = types.Actor.inventory(player)
         local playerGold = inventory:countOf("gold_001")
         local cancelRef = {}
-        local modal = PersuasionModal(playerGold, cancelRef)
+        local modal = PersuasionModal(npc, playerGold, cancelRef)
 
         local window = {
             layer = 'Windows',

@@ -267,3 +267,13 @@ set(BUILTIN_DATA_FILES
 foreach (f ${BUILTIN_DATA_FILES})
     copy_resource_file("${CMAKE_CURRENT_SOURCE_DIR}/${f}" "${OPENMW_RESOURCES_ROOT}" "resources/vfs/${f}")
 endforeach (f)
+
+set(EXAMPLE_DATA_FILES
+
+        scripts/examples/persuasion/persuasion.omwscripts
+        scripts/examples/persuasion/player.lua
+)
+
+foreach (f ${EXAMPLE_DATA_FILES})
+    copy_resource_file("${CMAKE_CURRENT_SOURCE_DIR}/${f}" "${OPENMW_RESOURCES_ROOT}" "resources/vfs/${f}")
+endforeach (f)

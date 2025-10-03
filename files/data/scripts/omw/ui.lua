@@ -101,7 +101,7 @@ end
 
 local function onPersuasionStarted(changedByLua, arg)
     local PersuasionDialog = require("scripts.omw.mwgui.persuasion-dialog")
-    local window = PersuasionDialog.open(self)
+    local window = PersuasionDialog.open(self, arg)
     luaWindows["PersuasionDialog"] = window
 end
 
@@ -268,7 +268,7 @@ return {
         -- @param #table options Options (none yet)
         showInteractiveMessage = ui._showInteractiveMessage,
 
-        getLuaWindows = function() return util.makeStrictReadOnly(luaWindows)  end
+        getLuaWindow = function(name) return luaWindows[name]  end
 
         -- TODO
         -- registerHudElement = function(name, showFn, hideFn) end,
