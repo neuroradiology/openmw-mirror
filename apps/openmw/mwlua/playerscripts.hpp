@@ -50,7 +50,8 @@ namespace MWLua
         void onPersuasionStarted(ObjectId actorId, bool byLuaAction)
         {
             //can't find a way to send lua event directly
-            callEngineHandlers(mOnPersuasionStarted, byLuaAction, LObject(actorId));
+            callPlayerInterface<bool>("UI", "onPersuasionStarted", LObject(actorId));
+            //callEngineHandlers(mOnPersuasionStarted, byLuaAction, LObject(actorId));
         }
 
     private:

@@ -94,15 +94,17 @@ function aux_ui.scanNestedElements(rootElement, predicate)
         while i <= #stack do
             local v = stack[i]
             --print(aux_util.deepToString(v,3))
-            if (predicate(v)) then
-                return v
-            end
 
             if isUiElement(v) then
                 layout = v.layout
             else
                 layout = v
             end
+
+            if (predicate(layout)) then
+                return layout
+            end
+
             if (layout.content and #layout.content > 0) then
                 for _, v1 in ipairs(layout.content) do
                     table.insert(stack, v1)

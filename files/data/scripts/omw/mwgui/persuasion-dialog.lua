@@ -68,22 +68,23 @@ end
 local function PersuasionModal(npc, playerGold, cancelRef)
     local title = core.getGMST("sPersuasionMenuTitle")
 
-    local clickableText = function(str, onClick, disabled, needFocus)
+    local sandTextButton = function(str, args)
         local template = nil
-        if disabled then
+        if args.disabled then
             template = I.MWUI.templates.disabled
         end
 
         local text = ui.create {
             type = ui.TYPE.Text,
             template = I.MWUI.templates.textNormal,
+            name = args.name,
             props = {
                 text = str,
                 textSize = 18
                 --needFocus = needFocus Can't set needFocus and define focus handlers - it breaks DelayedActions queue
             },
             events = {
-                mouseClick = onClick
+                mouseClick = args.onClick
             }
         }
 
@@ -119,13 +120,13 @@ local function PersuasionModal(npc, playerGold, cancelRef)
         end)
     end
 
-    local PersuasionType = DC.PersuasionType
-    local admireButton = clickableText(core.getGMST("sAdmire"), clickHandler(PersuasionType.PT_Admire), false, true)
-    local intimidateButton = clickableText(core.getGMST("sIntimidate"), clickHandler(PersuasionType.PT_Intimidate))
-    local tauntButton = clickableText(core.getGMST("sTaunt"), clickHandler(PersuasionType.PT_Taunt))
-    local gold10Button = clickableText(core.getGMST("sBribe 10 Gold"), clickHandler(PersuasionType.PT_Bribe10), playerGold < 10)
-    local gold100Button = clickableText(core.getGMST("sBribe 100 Gold"), clickHandler(PersuasionType.PT_Bribe100), playerGold < 100)
-    local gold1000Button = clickableText(core.getGMST("sBribe 1000 Gold"), clickHandler(PersuasionType.PT_Bribe1000), playerGold < 1000)
+    local PersuasionType = I.DialogueController.PersuasionType
+    local admireButton = sandTextButton(core.getGMST("sAdmire"), { onClick = clickHandler(PersuasionType.PT_Admire), name = "AdmireButton" })
+    local intimidateButton = sandTextButton(core.getGMST("sIntimidate"), { onClick = clickHandler(PersuasionType.PT_Intimidate), name = "IntimidateButton" })
+    local tauntButton = sandTextButton(core.getGMST("sTaunt"), { onClick = clickHandler(PersuasionType.PT_Taunt), name = "TauntButton" })
+    local gold10Button = sandTextButton(core.getGMST("sBribe 10 Gold"), { onClick = clickHandler(PersuasionType.PT_Bribe10), disabled = playerGold < 10, name = "Bribe10Button" })
+    local gold100Button = sandTextButton(core.getGMST("sBribe 100 Gold"), { onClick = clickHandler(PersuasionType.PT_Bribe100), disabled = playerGold < 100, name = "Bribe100Button" })
+    local gold1000Button = sandTextButton(core.getGMST("sBribe 1000 Gold"), { onClick = clickHandler(PersuasionType.PT_Bribe1000), disabled = playerGold < 1000, name = "Bribe1000Button" })
 
     local main = {
         type = ui.TYPE.Container,

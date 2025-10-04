@@ -99,10 +99,11 @@ local function removeMode(mode)
     end
 end
 
-local function onPersuasionStarted(changedByLua, arg)
+local function onPersuasionStarted(arg)
     local PersuasionDialog = require("scripts.omw.mwgui.persuasion-dialog")
     local window = PersuasionDialog.open(self, arg)
     luaWindows["PersuasionDialog"] = window
+    self:sendEvent("PersuasionStarted", { actor = arg })
 end
 
 local oldMode = nil
@@ -268,7 +269,8 @@ return {
         -- @param #table options Options (none yet)
         showInteractiveMessage = ui._showInteractiveMessage,
 
-        getLuaWindow = function(name) return luaWindows[name]  end
+        getLuaWindow = function(name) return luaWindows[name]  end,
+        onPersuasionStarted = function(arg) onPersuasionStarted(arg) end
 
         -- TODO
         -- registerHudElement = function(name, showFn, hideFn) end,
@@ -276,8 +278,7 @@ return {
         -- hudElements,  -- map from element name to its visibility
     },
     engineHandlers = {
-        _onUiModeChanged = onUiModeChanged,
-        onPersuasionStarted = onPersuasionStarted
+        _onUiModeChanged = onUiModeChanged
     },
     eventHandlers = {
         UiModeChanged = onUiModeChangedEvent,

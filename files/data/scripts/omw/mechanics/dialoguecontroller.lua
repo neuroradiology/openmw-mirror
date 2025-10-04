@@ -17,7 +17,7 @@ return {
         persuade = function(actor, persuasionType)
             print("bar")
             types.NPC.persuade(persuasionType)
-        end
+        end,
+        PersuasionType = PersuasionType
     },
-    PersuasionType = PersuasionType
 }
