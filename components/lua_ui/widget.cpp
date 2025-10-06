@@ -307,10 +307,12 @@ namespace LuaUi
         mWidget->setInheritsAlpha(propertyValue("inheritAlpha", true));
         bool needFocus = propertyValue("needFocus", false);
         if (needFocus) //intentionally using MyGUI directly to prevent focusGain handler from triggering
-            MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(mWidget);
-            //MyGUI::InputManager::getInstance().setKeyFocusWidget(mWidget);
-        //mWidget->setNeedKeyFocus();
-        //mWidget->setNeedMouseFocus(propertyValue("needFocus", false));
+        {
+            //MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(mWidget);
+            MyGUI::InputManager::getInstance().setKeyFocusWidget(mWidget);
+            //mWidget->setNeedKeyFocus(needFocus);
+            //mWidget->setNeedMouseFocus(needFocus);
+        }
     }
 
     void WidgetExtension::updateChildrenCoord()
@@ -381,8 +383,9 @@ namespace LuaUi
             it->second.call(argument, mLayout);
     }
 
-    void WidgetExtension::keyPress(MyGUI::Widget*, MyGUI::KeyCode code, MyGUI::Char ch)
-    {
+    void WidgetExtension::keyPress(MyGUI::Widget* t, MyGUI::KeyCode code, MyGUI::Char ch)
+   {
+        Log(Debug::Warning) << "keyPress: " << t->getTypeName();
         if (code == MyGUI::KeyCode::None)
         {
             propagateEvent("textInput", [ch](auto w) {
