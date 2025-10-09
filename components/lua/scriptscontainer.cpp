@@ -37,6 +37,7 @@ namespace LuaUtil
     {
         sInstanceCount++;
         registerEngineHandlers({ &mUpdateHandlers });
+        registerEngineHandlers({ &mPreRenderUpdateHandlers });
         if (load)
         {
             LoadedData& data = mData.emplace<LoadedData>();

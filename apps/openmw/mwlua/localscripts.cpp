@@ -2,6 +2,8 @@
 
 #include "../mwbase/environment.hpp"
 #include "../mwbase/mechanicsmanager.hpp"
+#include "../mwbase/world.hpp"
+
 #include "../mwmechanics/aicombat.hpp"
 #include "../mwmechanics/aiescort.hpp"
 #include "../mwmechanics/aifollow.hpp"
@@ -15,7 +17,10 @@
 #include "../mwworld/class.hpp"
 #include "../mwworld/ptr.hpp"
 
+#include "../mwrender/renderingmanager.hpp"
+
 #include "context.hpp"
+#include "luamanagerimp.hpp"
 
 namespace sol
 {
@@ -67,6 +72,16 @@ namespace MWLua
                 { { "NoAttack", MWMechanics::AttackType::NoAttack }, { "Any", MWMechanics::AttackType::Any },
                     { "Chop", MWMechanics::AttackType::Chop }, { "Slash", MWMechanics::AttackType::Slash },
                     { "Thrust", MWMechanics::AttackType::Thrust } }));
+        selfAPI["visualMoveTo"] = [context](const SelfObject& self, const osg::Vec3f& pos) {
+            if (!context.mLuaManager->isInPreRenderUpdate())
+                throw "visualMoveTo can only be used in onPreRender engine handler.";
+            MWBase::Environment::get().getWorld()->getRenderingManager()->moveObject(self.ptr(), pos);
+        };
+        selfAPI["visualRotate"] = [context](const SelfObject& self, const osg::Quat& rot) {
+            if (!context.mLuaManager->isInPreRenderUpdate())
+                throw "visualMoveTo can only be used in onPreRender engine handler.";
+            MWBase::Environment::get().getWorld()->getRenderingManager()->rotateObject(self.ptr(), rot);
+        };
 
         using AiPackage = MWMechanics::AiPackage;
         sol::usertype<AiPackage> aiPackage = lua.new_usertype<AiPackage>("AiPackage");
