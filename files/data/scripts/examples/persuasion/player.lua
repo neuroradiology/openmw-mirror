@@ -115,14 +115,14 @@ return {
                 done = true
                 local probs = calculateProbabilities(npc)
 
-                local updateText = function(b, persuasionType)
-                    if b then
+                local updateText = function(el, persuasionType)
+                    if el and el.layout then
                         local suffix = "(" .. tostring(probs[persuasionType]) .. "%)"
-                        local idx = string.find(b.props.text, "(", 1, true)
+                        local idx = string.find(el.layout.props.text, "(", 1, true)
                         if idx then
-                            b.props.text = string.sub(b.props.text, 1, idx-1)
+                            el.layout.props.text = string.sub(el.layout.props.text, 1, idx-1)
                         end
-                        b.props.text = b.props.text .. suffix
+                        el.layout.props.text = el.layout.props.text .. suffix
                     end
                 end
 

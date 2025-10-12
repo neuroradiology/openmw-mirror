@@ -258,9 +258,9 @@ local PersuasionDialog = {
 
         --need to focus something in the modal to at least grab keyboard focus away from underlying dialogue window
         --proper focus support for Lua widgets is tied to WindowManager::addCurrentModal and KeyboardNavigation
-        --element:focus()
-        local b = auxUi.getNamedChild(element, "AdmireButton")
-        b:focus()
+        element:focus()
+        --local b = auxUi.getNamedChild(element, "AdmireButton")
+        --b:focus()
 
         return element
     end
