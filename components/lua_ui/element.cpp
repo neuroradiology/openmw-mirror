@@ -6,6 +6,8 @@
 #include "util.hpp"
 #include "widget.hpp"
 
+#include <MyGUI_InputManager.h>
+
 namespace LuaUi
 {
     namespace
@@ -259,6 +261,12 @@ namespace LuaUi
         element->destroy();
         sMenuElements.erase(element);
         sGameElements.erase(element);
+    }
+
+    void Element::focus(Element* element)
+    {
+        //Log(Debug::Info) << "Focusing ";
+        MyGUI::InputManager::getInstance().setKeyFocusWidget(element->mRoot->widget());
     }
 
     void Element::create(uint64_t depth)

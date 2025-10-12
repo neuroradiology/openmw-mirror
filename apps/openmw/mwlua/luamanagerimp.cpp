@@ -829,6 +829,7 @@ namespace MWLua
 
     void LuaManager::addAction(std::function<void()> action, std::string_view name)
     {
+        //Can't set focus and define focus handlers - it breaks DelayedActions queue
         // if (mApplyingDelayedActions)
         //     throw std::runtime_error("DelayedAction is not allowed to create another DelayedAction");
         mActionQueue.emplace_back(&mLua, std::move(action), name);

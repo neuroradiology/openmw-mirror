@@ -15,7 +15,6 @@ return {
     interface = {
         version = 1,
         persuade = function(actor, persuasionType)
-            print("bar")
             types.NPC.persuade(persuasionType)
         end,
         PersuasionType = PersuasionType

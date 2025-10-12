@@ -102,7 +102,7 @@ function aux_ui.scanNestedElements(rootElement, predicate)
             end
 
             if (predicate(layout)) then
-                return layout
+                return v
             end
 
             if (layout.content and #layout.content > 0) then

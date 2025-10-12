@@ -336,6 +336,10 @@ namespace MWLua
                 luaManager->addAction(
                     [element] { wrapAction(element, [&] { LuaUi::Element::erase(element.get()); }); }, "Destroy UI");
             };
+            uiElement["focus"] = [luaManager = context.mLuaManager](const std::shared_ptr<LuaUi::Element>& element) {
+                luaManager->addAction(
+                    [element] { wrapAction(element, [&] { LuaUi::Element::focus(element.get()); }); }, "Focus element");
+            };
 
             auto uiLayer = context.sol().new_usertype<LuaUi::Layer>("UiLayer");
             uiLayer["name"]

@@ -9,6 +9,7 @@ namespace LuaUi
     {
         static std::shared_ptr<Element> make(sol::table layout, bool menu);
         static void erase(Element* element);
+        static void focus(Element* get);
 
         template <class Callback>
         static void forEach(bool menu, Callback callback)

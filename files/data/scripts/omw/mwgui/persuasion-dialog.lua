@@ -7,6 +7,7 @@ local core = require("openmw.core")
 local async = require("openmw.async")
 local input = require("openmw.input")
 local self = require("openmw.self")
+local time = require("openmw_aux.time")
 
 -- takes two tables and uses key-value pairs from 2nd table to add / replace values in 1st table
 local overrideLeft = function(t1, t2)
@@ -81,7 +82,6 @@ local SandTextButton = function(str, args)
         props = {
             text = str,
             textSize = 18,
-            needFocus = args.needFocus --Can't set needFocus and define focus handlers - it breaks DelayedActions queue
         },
         events = {
             mouseClick = args.onClick,
@@ -92,9 +92,11 @@ local SandTextButton = function(str, args)
     local toggleFocus = function(focus)
         return function()
             if focus then
+                print("focusing")
                 text.layout.template = I.MWUI.templates.textHeader
                 hasFocus = true
             else
+                print("unfocusing")
                 text.layout.template = I.MWUI.templates.textNormal
                 hasFocus = false
             end
@@ -103,11 +105,8 @@ local SandTextButton = function(str, args)
         end
     end
 
-    --if (not needFocus) then
     text.layout.events.focusGain = async:callback(toggleFocus(true))
-    --end
     text.layout.events.focusLoss = async:callback(toggleFocus(false))
-    --text.layout.props.needFocus = needFocus
 
     return {
         type = ui.TYPE.Container,
@@ -144,7 +143,7 @@ local function PersuasionModal(npc, playerGold, selfRef)
     end
 
     local PersuasionType = I.DialogueController.PersuasionType
-    local admireButton = SandTextButton(core.getGMST("sAdmire"), { needFocus = true, onClick = clickHandler(PersuasionType.PT_Admire), name = "AdmireButton" })
+    local admireButton = SandTextButton(core.getGMST("sAdmire"), { onClick = clickHandler(PersuasionType.PT_Admire), name = "AdmireButton" })
     local intimidateButton = SandTextButton(core.getGMST("sIntimidate"), { onClick = clickHandler(PersuasionType.PT_Intimidate), name = "IntimidateButton" })
     local tauntButton = SandTextButton(core.getGMST("sTaunt"), { onClick = clickHandler(PersuasionType.PT_Taunt), name = "TauntButton" })
     local gold10Button = SandTextButton(core.getGMST("sBribe 10 Gold"), { onClick = clickHandler(PersuasionType.PT_Bribe10), disabled = playerGold < 10, name = "Bribe10Button" })
@@ -247,6 +246,7 @@ local PersuasionDialog = {
                 keyPress = async:callback(function(ev)
                     if ev.code == input.KEY.Escape then
                         auxUi.deepDestroy(selfRef.value())
+                        return false
                     end
                     return true
                 end)
@@ -255,9 +255,12 @@ local PersuasionDialog = {
         }
         local element = ui.create(window)
         selfRef.value = function() return element end
-        --element.layout.events.keyPress = async:callback(function(ev)
-        --    if ev.code == input.KEY.Escape then auxUi.deepDestroy(element) end
-        --end)
+
+        --need to focus something in the modal to at least grab keyboard focus away from underlying dialogue window
+        --proper focus support for Lua widgets is tied to WindowManager::addCurrentModal and KeyboardNavigation
+        --element:focus()
+        local b = auxUi.getNamedChild(element, "AdmireButton")
+        b:focus()
 
         return element
     end
