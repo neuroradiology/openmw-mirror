@@ -156,6 +156,8 @@ set(BUILTIN_DATA_FILES
     scripts/omw/mwui/textEdit.lua
     scripts/omw/mwui/space.lua
     scripts/omw/mwui/init.lua
+    scripts/omw/mwgui/common.lua
+    scripts/omw/mwgui/buttons.lua
     scripts/omw/mwgui/persuasion-dialog.lua
     scripts/omw/skillhandlers.lua
     scripts/omw/crimes.lua

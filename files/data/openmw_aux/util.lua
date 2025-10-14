@@ -110,5 +110,20 @@ function aux_util.mapFilterSort(array, scoreFn)
     return sortedValues, sortedScores
 end
 
+---
+-- Takes two tables and uses key-value pairs from 2nd table to add / replace values in 1st table
+-- Similar to Nix // operator
+function aux_util.overrideLeft(t1, t2)
+    if t2 == nil then
+        return t1
+    end
+
+    for k, v in pairs(t2) do
+        t1[k] = v
+    end
+
+    return t1
+end
+
 return aux_util
 
