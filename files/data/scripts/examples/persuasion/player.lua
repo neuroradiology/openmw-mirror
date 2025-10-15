@@ -57,7 +57,7 @@ local function calculateProbabilities(npc)
     local playerRating1, playerRating2, playerRating3 = getPersuasionRatings(self)
     local npcRating1, npcRating2, npcRating3 = getPersuasionRatings(npc)
 
-    local d = 1 - 0.02 * math.abs(currentDisposition - 50); --wtf? makes no sense to take absolute value
+    local d = 1 - 0.02 * math.abs(currentDisposition - 50);
     local target1 = d * (playerRating1 - npcRating1 + 50);
     local target2 = d * (playerRating2 - npcRating2 + 50);
     local target3_ = d * (playerRating3 - npcRating3 + 50)
@@ -101,9 +101,6 @@ return {
         PersuasionStarted = function(data)
             npc = data.actor
             done = false
-
-            --ui.showMessage("Your admire success chance is " .. admireChance .. "%", {showInDialogue = false})
-            --ui.showMessage("You're trying to persuade " .. tostring(data.actor), {showInDialogue = false})
         end
     },
     engineHandlers = {

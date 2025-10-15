@@ -78,7 +78,9 @@ function aux_ui.deepDestroy(elementOrLayout)
     deepElementCallback(layout, function (e) e:destroy() end)
 end
 
-function aux_ui.scanNestedElements(rootElement, predicate)
+---
+-- Recursively iterates nested UI elements and return ones which satisfy predicate
+function aux_ui.iterateNestedElements(rootElement, predicate)
     local stack = {}
     local layout
     if isUiElement(rootElement) then
@@ -116,8 +118,10 @@ function aux_ui.scanNestedElements(rootElement, predicate)
     end
 end
 
+---
+-- Finds first UI element with a given name
 function aux_ui.getNamedChild(rootElement, name)
-    for v in aux_ui.scanNestedElements(rootElement, function (e) return e.name == name end) do
+    for v in aux_ui.iterateNestedElements(rootElement, function (e) return e.name == name end) do
         return v
     end
 end

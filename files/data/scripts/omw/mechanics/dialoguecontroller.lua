@@ -14,7 +14,9 @@ return {
     interfaceName = "DialogueController",
     interface = {
         version = 1,
-        persuade = function(actor, persuasionType)
+        persuade = function(npc, persuasionType)
+            --native implementation of persuade stores current dialogue npc inside
+            --but overrides in lua mods may access this npc from the argument
             types.NPC.persuade(persuasionType)
         end,
         PersuasionType = PersuasionType

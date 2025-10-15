@@ -1,10 +1,5 @@
 #include "widget.hpp"
 
-#include "apps/openmw/mwbase/environment.hpp"
-#include "apps/openmw/mwgui/alchemywindow.hpp"
-#include "apps/openmw/mwgui/windowmanagerimp.hpp"
-
-#include <MyGUI_InputManager.h>
 #include <SDL_events.h>
 #include <components/sdlutil/sdlmappings.hpp>
 
@@ -305,14 +300,6 @@ namespace LuaUi
         mWidget->setPointer(propertyValue("pointer", std::string("arrow")));
         mWidget->setAlpha(propertyValue("alpha", 1.f));
         mWidget->setInheritsAlpha(propertyValue("inheritAlpha", true));
-        // bool needFocus = propertyValue("needFocus", false);
-        // if (needFocus) //intentionally using MyGUI directly to prevent focusGain handler from triggering
-        // {
-        //     //MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(mWidget);
-        //     MyGUI::InputManager::getInstance().setKeyFocusWidget(mWidget);
-        //     //mWidget->setNeedKeyFocus(needFocus);
-        //     //mWidget->setNeedMouseFocus(needFocus);
-        // }
     }
 
     void WidgetExtension::updateChildrenCoord()
@@ -385,7 +372,6 @@ namespace LuaUi
 
     void WidgetExtension::keyPress(MyGUI::Widget* t, MyGUI::KeyCode code, MyGUI::Char ch)
    {
-        Log(Debug::Warning) << "keyPress: " << t->getTypeName();
         if (code == MyGUI::KeyCode::None)
         {
             propagateEvent("textInput", [ch](auto w) {

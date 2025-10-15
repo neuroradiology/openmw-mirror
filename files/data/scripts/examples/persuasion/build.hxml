@@ -1,6 +1,0 @@
--dce full
--D lua-jit
-# add the class(es) that you want to include the following way, one per line
-Player
-
--lua player.hx.lua    # <- Compile the library, in this case to JavaScript
