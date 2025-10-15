@@ -173,9 +173,8 @@ namespace MWSound
 
         MWSound::MusicType getMusicType() const override { return mMusicType; }
 
-        void streamMusic(
-            VFS::Path::NormalizedView filename, MWSound::MusicType type, float fade = 1.f, float timeOffset = 0.f)
-            override;
+        void streamMusic(VFS::Path::NormalizedView filename, MWSound::MusicType type, float fade = 1.f,
+            float timeOffset = 0.f) override;
         ///< Play a soundifle
         /// \param filename name of a sound file in the data directory.
         /// \param type music type.
