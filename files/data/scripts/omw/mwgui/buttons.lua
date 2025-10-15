@@ -4,14 +4,12 @@ local async = require("openmw.async")
 local common = require("scripts.omw.mwgui.common")
 
 
+local constants = require('scripts.omw.mwui.constants')
+
 local buttons = {}
 function buttons.SandTextButton(str, args)
     local template = nil
-    if args.disabled then
-        template = I.MWUI.templates.disabled
-    end
-
-    local hasFocus = args.needFocus
+    local hasFocus = nil
 
     local text = ui.create {
         type = ui.TYPE.Text,
@@ -22,10 +20,15 @@ function buttons.SandTextButton(str, args)
             textSize = 18,
         },
         events = {
-            mouseClick = args.onClick,
-
+            --mouseClick = args.onClick,
         }
     }
+
+    local onClick = args.onClick
+    if args.disabled then
+        text.layout.props.textColor = constants.fontColorDisabled
+        onClick = nil
+    end
 
     local toggleFocus = function(focus)
         return function()
@@ -49,9 +52,9 @@ function buttons.SandTextButton(str, args)
     return {
         type = ui.TYPE.Container,
         template = template,
-        content = ui.content({text}),
+        content = ui.content {text},
         events = {
-            mouseClick = args.onClick,
+            mouseClick = onClick,
             keyPress = async:callback(function(ev)
                 if hasFocus and ev.code == input.KEY.Enter then args.onClick() end
                 return true
