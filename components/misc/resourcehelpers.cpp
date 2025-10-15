@@ -1,9 +1,9 @@
 #include "resourcehelpers.hpp"
 
 #include <algorithm>
+#include <array>
 #include <sstream>
 #include <string_view>
-#include <array>
 
 #include <components/esm/common.hpp>
 #include <components/esm/refid.hpp>
@@ -30,12 +30,12 @@ namespace
 
     // Texture format priority table - higher index = higher priority
     constexpr std::array<std::string_view, 2> sTextureExtensionPriority = {
-        ".dds",  // DDS compressed (medium priority)
-        ".ktx"   // KTX modern formats (highest priority)
+        ".dds", // DDS compressed (medium priority)
+        ".ktx" // KTX modern formats (highest priority)
     };
 
-    std::string findBestTextureVariantWithDirs(std::span<const std::string_view> topLevelDirectories,
-        std::string_view resPath, const VFS::Manager* vfs)
+    std::string findBestTextureVariantWithDirs(
+        std::span<const std::string_view> topLevelDirectories, std::string_view resPath, const VFS::Manager* vfs)
     {
         // Try extensions in reverse order (highest priority first)
         for (auto it = sTextureExtensionPriority.rbegin(); it != sTextureExtensionPriority.rend(); ++it)
@@ -140,8 +140,8 @@ std::string Misc::ResourceHelpers::findBestTextureVariant(const std::string& pat
     std::string ext(Misc::getFileExtension(path));
 
     // Only process texture formats
-    if (!Misc::StringUtils::ciEqual(ext, "dds") && !Misc::StringUtils::ciEqual(ext, "tga") &&
-        !Misc::StringUtils::ciEqual(ext, "bmp") && !Misc::StringUtils::ciEqual(ext, "ktx"))
+    if (!Misc::StringUtils::ciEqual(ext, "dds") && !Misc::StringUtils::ciEqual(ext, "tga")
+        && !Misc::StringUtils::ciEqual(ext, "bmp") && !Misc::StringUtils::ciEqual(ext, "ktx"))
         return path;
 
     // Get path without extension

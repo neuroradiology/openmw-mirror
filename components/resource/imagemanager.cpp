@@ -159,7 +159,8 @@ namespace Resource
                 static bool uncompress = (getenv("OPENMW_DECOMPRESS_TEXTURES") != nullptr);
                 if (!uncompress)
                 {
-                    Log(Debug::Error) << "Error loading " << resolvedPath << ": no S3TC texture compression support installed";
+                    Log(Debug::Error) << "Error loading " << resolvedPath
+                                      << ": no S3TC texture compression support installed";
                     mCache->addEntryToObjectCache(resolvedPath.value(), mWarningImage);
                     return mWarningImage;
                 }
