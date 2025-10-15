@@ -1,6 +1,8 @@
 #include "luamanagerimp.hpp"
 
 #include <filesystem>
+#include <optional>
+#include <string_view>
 
 #include <MyGUI_InputManager.h>
 #include <osg/Stats>
@@ -55,6 +57,27 @@ namespace MWLua
 
             ~BoolScopeGuard() { mValue = false; }
         };
+
+        std::string_view cellContentChangeTypeToString(MWBase::LuaManager::CellContentChangeType type)
+        {
+            using MWBase::LuaManager;
+            switch (type)
+            {
+                case LuaManager::CellContentChangeType::Added:
+                    return "added";
+                case LuaManager::CellContentChangeType::Removed:
+                    return "removed";
+                case LuaManager::CellContentChangeType::MovedIn:
+                    return "moved-in";
+                case LuaManager::CellContentChangeType::MovedOut:
+                    return "moved-out";
+                case LuaManager::CellContentChangeType::Enabled:
+                    return "enabled";
+                case LuaManager::CellContentChangeType::Disabled:
+                    return "disabled";
+            }
+            return "unknown";
+        }
     }
 
     static LuaUtil::LuaStateSettings createLuaStateSettings()
@@ -262,6 +285,23 @@ namespace MWLua
         {
             playerScripts->onQuestUpdate(questId.serializeText(), stage);
         }
+    }
+
+    void LuaManager::cellContentChanged(MWWorld::CellStore& cell, MWBase::LuaManager::CellContentChangeType changeType,
+        std::optional<unsigned int> objectType)
+    {
+        if (!mGlobalScripts.hasCellContentChangedHandlers())
+            return;
+
+        std::optional<std::string> objectTypeName;
+        if (objectType)
+            objectTypeName = std::string(getLuaObjectTypeName(static_cast<ESM::RecNameInts>(*objectType)));
+
+        mEngineEvents.addToQueue(EngineEvents::OnCellContentChanged{
+            cell,
+            std::string(cellContentChangeTypeToString(changeType)),
+            std::move(objectTypeName),
+        });
     }
 
     void LuaManager::synchronizedUpdate()

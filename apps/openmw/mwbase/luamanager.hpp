@@ -3,6 +3,7 @@
 
 #include <filesystem>
 #include <map>
+#include <optional>
 #include <string>
 #include <variant>
 
@@ -60,6 +61,16 @@ namespace MWBase
     public:
         virtual ~LuaManager() = default;
 
+        enum class CellContentChangeType
+        {
+            Added,
+            Removed,
+            MovedIn,
+            MovedOut,
+            Enabled,
+            Disabled,
+        };
+
         virtual void newGameStarted() = 0;
         virtual void gameLoaded() = 0;
         virtual void gameEnded() = 0;
@@ -83,6 +94,9 @@ namespace MWBase
             const osg::Vec3f& hitPos, bool successful, MWMechanics::DamageSourceType)
             = 0;
         virtual void exteriorCreated(MWWorld::CellStore& cell) = 0;
+        virtual void cellContentChanged(
+            MWWorld::CellStore& cell, CellContentChangeType changeType, std::optional<unsigned int> objectType)
+            = 0;
         virtual void actorDied(const MWWorld::Ptr& actor) = 0;
         virtual void questUpdated(const ESM::RefId& questId, int stage) = 0;
         // `arg` is either forwarded from MWGui::pushGuiMode or empty

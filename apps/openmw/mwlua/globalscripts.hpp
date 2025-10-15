@@ -6,6 +6,8 @@
 
 #include "object.hpp"
 
+#include <optional>
+
 namespace MWLua
 {
 
@@ -24,6 +26,7 @@ namespace MWLua
                 &mOnActivateHandlers,
                 &mOnUseItemHandlers,
                 &mOnNewExteriorHandlers,
+                &mOnCellContentChangedHandlers,
             });
         }
 
@@ -41,6 +44,14 @@ namespace MWLua
             callEngineHandlers(mOnUseItemHandlers, obj, actor, force);
         }
         void onNewExterior(const GCell& cell) { callEngineHandlers(mOnNewExteriorHandlers, cell); }
+        void onCellContentChanged(
+            const GCell& cell, const std::string& changeType, const std::optional<std::string>& objectType)
+        {
+            sol::object objectTypeArg = objectType ? sol::make_object(mLua.unsafeState(), *objectType)
+                                                   : sol::make_object(mLua.unsafeState(), sol::lua_nil);
+            callEngineHandlers(mOnCellContentChangedHandlers, cell, changeType, objectTypeArg);
+        }
+        bool hasCellContentChangedHandlers() const { return !mOnCellContentChangedHandlers.mList.empty(); }
 
     private:
         EngineHandlerList mObjectActiveHandlers{ "onObjectActive" };
@@ -51,6 +62,7 @@ namespace MWLua
         EngineHandlerList mOnActivateHandlers{ "onActivate" };
         EngineHandlerList mOnUseItemHandlers{ "_onUseItem" };
         EngineHandlerList mOnNewExteriorHandlers{ "onNewExterior" };
+        EngineHandlerList mOnCellContentChangedHandlers{ "onCellContentChanged" };
     };
 
 }

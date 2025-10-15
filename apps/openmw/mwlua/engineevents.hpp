@@ -1,6 +1,8 @@
 #ifndef MWLUA_ENGINEEVENTS_H
 #define MWLUA_ENGINEEVENTS_H
 
+#include <optional>
+#include <string>
 #include <variant>
 
 #include <components/esm3/cellref.hpp> // defines RefNum that is used as a unique id
@@ -75,8 +77,14 @@ namespace MWLua
             ESM::RefNum mActor;
             int mDays;
         };
+        struct OnCellContentChanged
+        {
+            MWWorld::CellStore& mCell;
+            std::string mChangeType;
+            std::optional<std::string> mObjectType;
+        };
         using Event = std::variant<OnActive, OnInactive, OnConsume, OnActivate, OnUseItem, OnNewExterior, OnTeleported,
-            OnAnimationTextKey, OnSkillUse, OnSkillLevelUp, OnJailTimeServed>;
+            OnAnimationTextKey, OnSkillUse, OnSkillLevelUp, OnJailTimeServed, OnCellContentChanged>;
 
         void clear() { mQueue.clear(); }
         void addToQueue(Event e) { mQueue.push_back(std::move(e)); }

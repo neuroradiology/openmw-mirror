@@ -122,6 +122,11 @@ namespace MWLua
                 scripts->onJailTimeServed(event.mDays);
         }
 
+        void operator()(const OnCellContentChanged& event) const
+        {
+            mGlobalScripts.onCellContentChanged(GCell{ &event.mCell }, event.mChangeType, event.mObjectType);
+        }
+
     private:
         MWWorld::Ptr getPtr(ESM::RefNum id) const
         {

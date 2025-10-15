@@ -64,6 +64,10 @@ Engine handler is a function defined by a script, that can be called by the engi
     - Object is activated by an actor.
   * - onNewExterior(cell)
     - A new exterior cell not defined by a content file has been generated.
+  * - onCellContentChanged(cell, changeType, objectType)
+    - | Contents of ``cell`` changed. ``changeType`` is one of ``"added"``, ``"removed"``, ``"moved-in"``, ``"moved-out"``,
+      | ``"enabled"``, or ``"disabled"``. ``objectType`` is the Lua type name such as ``"Static"`` for the affected
+      | reference, or ``nil`` when not applicable.
 
 **Only for local scripts**
 
