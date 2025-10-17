@@ -75,8 +75,20 @@ namespace MWLua
             ESM::RefNum mActor;
             int mDays;
         };
+        struct OnItemAdded
+        {
+            ESM::RefNum mActor;
+            ESM::RefNum mItem;
+            int mCount;
+        };
+        struct OnItemRemoved
+        {
+            ESM::RefNum mActor;
+            ESM::RefNum mItem;
+            int mCount;
+        };
         using Event = std::variant<OnActive, OnInactive, OnConsume, OnActivate, OnUseItem, OnNewExterior, OnTeleported,
-            OnAnimationTextKey, OnSkillUse, OnSkillLevelUp, OnJailTimeServed>;
+            OnAnimationTextKey, OnSkillUse, OnSkillLevelUp, OnJailTimeServed, OnItemAdded, OnItemRemoved>;
 
         void clear() { mQueue.clear(); }
         void addToQueue(Event e) { mQueue.push_back(std::move(e)); }

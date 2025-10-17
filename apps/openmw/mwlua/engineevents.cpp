@@ -122,6 +122,30 @@ namespace MWLua
                 scripts->onJailTimeServed(event.mDays);
         }
 
+        void operator()(const OnItemAdded& event) const
+        {
+            MWWorld::Ptr actor = getPtr(event.mActor);
+            if (actor.isEmpty())
+                return;
+            MWWorld::Ptr item = getPtr(event.mItem);
+            if (item.isEmpty())
+                return;
+            if (auto* scripts = getLocalScripts(actor))
+                scripts->onItemAdded(LObject(item), event.mCount);
+        }
+
+        void operator()(const OnItemRemoved& event) const
+        {
+            MWWorld::Ptr actor = getPtr(event.mActor);
+            if (actor.isEmpty())
+                return;
+            MWWorld::Ptr item = getPtr(event.mItem);
+            if (item.isEmpty())
+                return;
+            if (auto* scripts = getLocalScripts(actor))
+                scripts->onItemRemoved(LObject(item), event.mCount);
+        }
+
     private:
         MWWorld::Ptr getPtr(ESM::RefNum id) const
         {

@@ -513,6 +513,16 @@ namespace MWLua
         mEngineEvents.addToQueue(EngineEvents::OnJailTimeServed{ getId(actor), days });
     }
 
+    void LuaManager::itemAdded(const MWWorld::Ptr& actor, const MWWorld::Ptr& item, int count)
+    {
+        mEngineEvents.addToQueue(EngineEvents::OnItemAdded{ getId(actor), getId(item), count });
+    }
+
+    void LuaManager::itemRemoved(const MWWorld::Ptr& actor, const MWWorld::Ptr& item, int count)
+    {
+        mEngineEvents.addToQueue(EngineEvents::OnItemRemoved{ getId(actor), getId(item), count });
+    }
+
     void LuaManager::onHit(const MWWorld::Ptr& attacker, const MWWorld::Ptr& victim, const MWWorld::Ptr& weapon,
         const MWWorld::Ptr& ammo, int attackType, float attackStrength, float damage, bool isHealth,
         const osg::Vec3f& hitPos, bool successful, MWMechanics::DamageSourceType sourceType)

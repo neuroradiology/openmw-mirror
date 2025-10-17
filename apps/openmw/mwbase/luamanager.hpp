@@ -76,6 +76,8 @@ namespace MWBase
             std::string_view start, std::string_view stop, float startpoint, uint32_t loops, bool loopfallback)
             = 0;
         virtual void jailTimeServed(const MWWorld::Ptr& actor, int days) = 0;
+        virtual void itemAdded(const MWWorld::Ptr& actor, const MWWorld::Ptr& item, int count) = 0;
+        virtual void itemRemoved(const MWWorld::Ptr& actor, const MWWorld::Ptr& item, int count) = 0;
         virtual void skillLevelUp(const MWWorld::Ptr& actor, ESM::RefId skillId, std::string_view source) = 0;
         virtual void skillUse(const MWWorld::Ptr& actor, ESM::RefId skillId, int useType, float scale) = 0;
         virtual void onHit(const MWWorld::Ptr& attacker, const MWWorld::Ptr& victim, const MWWorld::Ptr& weapon,
