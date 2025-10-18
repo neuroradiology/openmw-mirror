@@ -228,7 +228,7 @@ namespace MWLua
             [&](LuaUtil::LuaView& view) { addPackage("openmw.self", sol::make_object(view.sol(), &mData)); });
         registerEngineHandlers({ &mOnActiveHandlers, &mOnInactiveHandlers, &mOnConsumeHandlers, &mOnActivatedHandlers,
             &mOnTeleportedHandlers, &mOnAnimationTextKeyHandlers, &mOnPlayAnimationHandlers, &mOnSkillUse,
-            &mOnSkillLevelUp, &mOnJailTimeServed });
+            &mOnSkillLevelUp, &mOnJailTimeServed, &mOnItemEquippedHandlers, &mOnItemUnequippedHandlers });
     }
 
     void LocalScripts::setActive(bool active, bool callHandlers)

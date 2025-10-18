@@ -88,6 +88,14 @@ namespace MWLua
             callEngineHandlers(mOnSkillLevelUp, skillId, source);
         }
         void onJailTimeServed(int days) { callEngineHandlers(mOnJailTimeServed, days); }
+        void onItemEquipped(const LObject& item, int count)
+        {
+            callEngineHandlers(mOnItemEquippedHandlers, item, count);
+        }
+        void onItemUnequipped(const LObject& item, int count)
+        {
+            callEngineHandlers(mOnItemUnequippedHandlers, item, count);
+        }
 
         void applyStatsCache();
 
@@ -118,6 +126,8 @@ namespace MWLua
         EngineHandlerList mOnSkillUse{ "_onSkillUse" };
         EngineHandlerList mOnSkillLevelUp{ "_onSkillLevelUp" };
         EngineHandlerList mOnJailTimeServed{ "_onJailTimeServed" };
+        EngineHandlerList mOnItemEquippedHandlers{ "_onItemEquipped" };
+        EngineHandlerList mOnItemUnequippedHandlers{ "_onItemUnequipped" };
     };
 
 }

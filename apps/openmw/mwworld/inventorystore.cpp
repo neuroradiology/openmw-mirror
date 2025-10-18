@@ -6,6 +6,7 @@
 #include <components/esm3/inventorystate.hpp>
 
 #include "../mwbase/environment.hpp"
+#include "../mwbase/luamanager.hpp"
 
 #include "../mwmechanics/actorutil.hpp"
 #include "../mwmechanics/npcstats.hpp"
@@ -179,6 +180,13 @@ void MWWorld::InventoryStore::equip(int slot, const ContainerStoreIterator& iter
     mSlots[slot] = iterator;
 
     flagAsModified();
+
+    const Ptr& actor = getPtr();
+    if (!actor.isEmpty())
+    {
+        int count = iterator->getCellRef().getCount();
+        MWBase::Environment::get().getLuaManager()->itemEquipped(actor, *iterator, count);
+    }
 
     fireEquipmentChangedEvent();
 }
@@ -519,6 +527,43 @@ void MWWorld::InventoryStore::autoEquip()
 
     if (changed)
     {
+        // Fire Lua events for equipped/unequipped items
+        const Ptr& actor = getPtr();
+        if (!actor.isEmpty())
+        {
+            for (std::size_t i = 0; i < slots.size(); ++i)
+            {
+                if (slots[i] != mSlots[i])
+                {
+                    // Something changed in this slot
+                    if (mSlots[i] != end() && slots[i] == end())
+                    {
+                        // Item was unequipped
+                        Ptr item = *mSlots[i];
+                        int count = item.getCellRef().getCount();
+                        MWBase::Environment::get().getLuaManager()->itemUnequipped(actor, item, count);
+                    }
+                    else if (slots[i] != end() && mSlots[i] == end())
+                    {
+                        // Item was equipped
+                        Ptr item = *slots[i];
+                        int count = item.getCellRef().getCount();
+                        MWBase::Environment::get().getLuaManager()->itemEquipped(actor, item, count);
+                    }
+                    else if (slots[i] != end() && mSlots[i] != end() && slots[i] != mSlots[i])
+                    {
+                        // Item was swapped
+                        Ptr oldItem = *mSlots[i];
+                        Ptr newItem = *slots[i];
+                        int oldCount = oldItem.getCellRef().getCount();
+                        int newCount = newItem.getCellRef().getCount();
+                        MWBase::Environment::get().getLuaManager()->itemUnequipped(actor, oldItem, oldCount);
+                        MWBase::Environment::get().getLuaManager()->itemEquipped(actor, newItem, newCount);
+                    }
+                }
+            }
+        }
+
         mSlots.swap(slots);
         fireEquipmentChangedEvent();
         flagAsModified();
@@ -565,6 +610,9 @@ MWWorld::ContainerStoreIterator MWWorld::InventoryStore::getSelectedEnchantItem(
 
 int MWWorld::InventoryStore::remove(const Ptr& item, int count, bool equipReplacement, bool resolve)
 {
+    // Store count BEFORE removal for Lua event (ContainerStore::remove sets count to 0)
+    int originalCount = item.getCellRef().getCount();
+    
     int retCount = ContainerStore::remove(item, count, equipReplacement, resolve);
 
     bool wasEquipped = false;
@@ -577,7 +625,20 @@ int MWWorld::InventoryStore::remove(const Ptr& item, int count, bool equipReplac
 
             if (*mSlots[slot] == item)
             {
-                unequipSlot(slot);
+                // Store the original count for the event before unequipping
+                Ptr itemCopy = *mSlots[slot];
+                // Temporarily restore count for event
+                itemCopy.getCellRef().setCount(originalCount);
+                
+                // Fire event with correct count
+                const Ptr& actor = getPtr();
+                if (!actor.isEmpty())
+                {
+                    MWBase::Environment::get().getLuaManager()->itemUnequipped(actor, itemCopy, originalCount);
+                }
+                
+                // Now unequip (but suppress its event since we already fired it)
+                mSlots[slot] = end();
                 wasEquipped = true;
                 break;
             }
@@ -618,6 +679,10 @@ MWWorld::ContainerStoreIterator MWWorld::InventoryStore::unequipSlot(int slot, b
     {
         ContainerStoreIterator retval = it;
 
+        // Store item info BEFORE unequipping for Lua event
+        Ptr itemPtr = *it;
+        int count = it->getCellRef().getCount();
+
         // empty this slot
         mSlots[slot] = end();
 
@@ -637,6 +702,13 @@ MWWorld::ContainerStoreIterator MWWorld::InventoryStore::unequipSlot(int slot, b
             {
                 mSelectedEnchantItem = end();
             }
+        }
+
+        // Fire Lua event for item unequipped
+        const Ptr& actor = getPtr();
+        if (!actor.isEmpty())
+        {
+            MWBase::Environment::get().getLuaManager()->itemUnequipped(actor, itemPtr, count);
         }
 
         if (applyUpdates)

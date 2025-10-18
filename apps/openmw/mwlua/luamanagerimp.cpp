@@ -446,6 +446,18 @@ namespace MWLua
         mLuaEvents.addLocalEvent({ getId(actor), "Died", {} });
     }
 
+    void LuaManager::itemEquipped(const MWWorld::Ptr& actor, const MWWorld::Ptr& item, int count)
+    {
+        MWBase::Environment::get().getWorldModel()->registerPtr(item);
+        mEngineEvents.addToQueue(EngineEvents::OnItemEquipped{ getId(actor), getId(item), count });
+    }
+
+    void LuaManager::itemUnequipped(const MWWorld::Ptr& actor, const MWWorld::Ptr& item, int count)
+    {
+        MWBase::Environment::get().getWorldModel()->registerPtr(item);
+        mEngineEvents.addToQueue(EngineEvents::OnItemUnequipped{ getId(actor), getId(item), count });
+    }
+
     void LuaManager::useItem(const MWWorld::Ptr& object, const MWWorld::Ptr& actor, bool force)
     {
         MWBase::Environment::get().getWorldModel()->registerPtr(object);

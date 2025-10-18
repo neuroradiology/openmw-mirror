@@ -105,6 +105,8 @@ namespace MWLua
         void questUpdated(const ESM::RefId& questId, int stage) override;
         void uiModeChanged(const MWWorld::Ptr& arg) override;
         void actorDied(const MWWorld::Ptr& actor) override;
+        void itemEquipped(const MWWorld::Ptr& actor, const MWWorld::Ptr& item, int count) override;
+        void itemUnequipped(const MWWorld::Ptr& actor, const MWWorld::Ptr& item, int count) override;
 
         MWBase::LuaManager::ActorControls* getActorControls(const MWWorld::Ptr&) const override;
 
