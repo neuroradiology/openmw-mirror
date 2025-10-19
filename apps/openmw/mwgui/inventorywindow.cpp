@@ -654,6 +654,51 @@ namespace MWGui
         auto [eqSlots, canStack] = ptr.getClass().getEquipmentSlots(ptr);
         int useCount = isFromDragAndDrop ? mDragAndDrop->mDraggedCount : ptr.getCellRef().getCount();
 
+        if (isFromDragAndDrop && willEquip && canStack && !eqSlots.empty())
+        {
+            const ESM::RefId& itemRefId = ptr.getCellRef().getRefId();
+            
+            MWWorld::ContainerStoreIterator sourceIt = invStore.end();
+            for (MWWorld::ContainerStoreIterator it = invStore.begin(); it != invStore.end(); ++it)
+            {
+                if (it->getCellRef().getRefId() == itemRefId)
+                {
+                    bool isEquipped = false;
+                    for (int slot = 0; slot < MWWorld::InventoryStore::Slots; ++slot)
+                    {
+                        if (invStore.getSlot(slot) == it)
+                        {
+                            isEquipped = true;
+                            break;
+                        }
+                    }
+                    
+                    if (!isEquipped)
+                    {
+                        sourceIt = it;
+                        break;
+                    }
+                }
+            }
+
+            if (sourceIt != invStore.end())
+            {
+                invStore.equip(eqSlots.front(), sourceIt, mDragAndDrop->mDraggedCount);
+                
+                const ESM::RefId& sound = ptr.getClass().getDownSoundId(ptr);
+                MWBase::Environment::get().getWindowManager()->playSound(sound);
+                
+                mDragAndDrop->finish();
+
+                if (isVisible())
+                {
+                    mItemView->update();
+                    notifyContentChanged();
+                }
+                return;
+            }
+        }
+
         if (!eqSlots.empty())
         {
             MWWorld::ContainerStoreIterator it = invStore.getSlot(eqSlots.front());
@@ -695,12 +740,11 @@ namespace MWGui
 
             if (mDragAndDrop->mSourceModel != mTradeModel)
             {
-                // Move item to the player's inventory
                 ptr = mDragAndDrop->mSourceModel->moveItem(
                     mDragAndDrop->mItem, mDragAndDrop->mDraggedCount, mTradeModel);
             }
 
-            MWBase::Environment::get().getLuaManager()->useItem(ptr, MWMechanics::getPlayer(), false);
+            useItem(ptr, false);
         }
         else
         {

@@ -25,7 +25,14 @@
 namespace MWLua
 {
     using EquipmentItem = std::variant<std::string, ObjectId>;
-    using Equipment = std::map<int, EquipmentItem>;
+    
+    // Equipment item can be either just an item reference, or {item, count} for stackable items
+    struct EquipmentItemWithCount
+    {
+        EquipmentItem item;
+        int count = -1; // -1 means equip all
+    };
+    using Equipment = std::map<int, EquipmentItemWithCount>;
     static constexpr int sAnySlot = -1;
 
     static std::pair<MWWorld::ContainerStoreIterator, bool> findInInventory(
@@ -75,10 +82,18 @@ namespace MWLua
         std::array<bool, MWWorld::InventoryStore::Slots> usedSlots;
         std::fill(usedSlots.begin(), usedSlots.end(), false);
 
-        auto tryEquipToSlot = [&store, &usedSlots, isPlayer](int slot, const EquipmentItem& item) -> bool {
-            auto [it, alreadyEquipped] = findInInventory(store, item, slot);
-            if (alreadyEquipped)
-                return true;
+        auto tryEquipToSlot = [&store, &usedSlots, isPlayer](int slot, const EquipmentItemWithCount& itemWithCount) -> bool {
+            auto [it, alreadyEquipped] = findInInventory(store, itemWithCount.item, slot);
+            if (alreadyEquipped && itemWithCount.count == -1)
+                return true; // Already equipped with correct count (equip all)
+            if (alreadyEquipped && itemWithCount.count > 0)
+            {
+                // Already equipped but with potentially different count - need to check/update
+                // Check if current count matches desired count
+                if (it != store.end() && (*it).getCellRef().getCount() == itemWithCount.count)
+                    return true; // Already at desired count
+                // Otherwise fall through to re-equip with new count
+            }
             if (it == store.end())
                 return false;
             MWWorld::Ptr itemPtr = *it;
@@ -112,7 +127,7 @@ namespace MWLua
             }
 
             if (!skipEquip)
-                store.equip(slot, it);
+                store.equip(slot, it, itemWithCount.count);
 
             return requestedSlotIsAllowed; // return true if equipped to requested slot and false if slot was changed
         };
@@ -364,11 +379,53 @@ namespace MWLua
             Equipment eqp;
             for (auto& [key, value] : equipment)
             {
+                // Skip nil values (empty equipment slots)
+                if (!value.valid() || value.is<sol::nil_t>())
+                    continue;
+                
                 int slot = LuaUtil::cast<int>(key);
+                EquipmentItemWithCount itemWithCount;
+                
                 if (value.is<Object>())
-                    eqp[slot] = LuaUtil::cast<Object>(value).id();
+                {
+                    itemWithCount.item = LuaUtil::cast<Object>(value).id();
+                }
+                else if (value.is<sol::table>())
+                {
+                    sol::table itemTable = value.as<sol::table>();
+                    
+                    sol::object itemObj = itemTable.raw_get_or<sol::object>(1, sol::nil);
+                    
+                    if (!itemObj.valid() || itemObj.is<sol::nil_t>())
+                    {
+                        continue;
+                    }
+                    
+                    if (itemObj.is<Object>())
+                        itemWithCount.item = LuaUtil::cast<Object>(itemObj).id();
+                    else if (itemObj.is<std::string>())
+                        itemWithCount.item = LuaUtil::cast<std::string>(itemObj);
+                    else
+                    {
+                        continue;
+                    }
+                    
+                    sol::object countObj = itemTable.raw_get_or<sol::object>(2, sol::nil);
+                    if (countObj.valid() && countObj.is<int>())
+                    {
+                        itemWithCount.count = LuaUtil::cast<int>(countObj);
+                    }
+                }
+                else if (value.is<std::string>())
+                {
+                    itemWithCount.item = LuaUtil::cast<std::string>(value);
+                }
                 else
-                    eqp[slot] = LuaUtil::cast<std::string>(value);
+                {
+                    continue;
+                }
+                
+                eqp[slot] = itemWithCount;
             }
             context.mLuaManager->addAction(
                 [obj = Object(ptr), eqp = std::move(eqp)] { setEquipment(obj.ptr(), eqp); }, "SetEquipmentAction");
