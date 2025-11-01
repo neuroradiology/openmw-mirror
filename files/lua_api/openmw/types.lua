@@ -23,6 +23,23 @@
 -- @return #number
 
 ---
+-- Get information about the actor's current navigation task.
+-- Returns nil if the actor has no active pathfinding package.
+-- @function [parent=#Actor] getNavigationState
+-- @param openmw.core#GameObject actor
+-- @return #table|nil Table with fields `packageType`, `destination`, `tolerance`, `shortcutting`, `status`, `finished`, `path`, `pathLength`, `straightLineDistance`
+
+---
+-- Evaluate barter prices using the same formulas as the engine UI.
+-- When `buying` is true the actor is the seller and returns the asking price.
+-- When `buying` is false the actor is the buyer and returns the offer for the provided base value.
+-- @function [parent=#Actor] getBarterOffer
+-- @param openmw.core#GameObject actor Merchant actor whose skills/stats will be used
+-- @param #number|openmw.core#GameObject base Base value (total stack value) or item object to evaluate
+-- @param #boolean buying Optional, defaults to true. When false, computes the price actor will pay.
+-- @return #number
+
+---
 -- Check if the given actor is dead (health reached 0, so death process started).
 -- @function [parent=#Actor] isDead
 -- @param openmw.core#GameObject actor

@@ -70,35 +70,8 @@ namespace MWLua
 
         using AiPackage = MWMechanics::AiPackage;
         sol::usertype<AiPackage> aiPackage = lua.new_usertype<AiPackage>("AiPackage");
-        aiPackage["type"] = sol::readonly_property([](const AiPackage& p) -> std::string_view {
-            switch (p.getTypeId())
-            {
-                case MWMechanics::AiPackageTypeId::Wander:
-                    return "Wander";
-                case MWMechanics::AiPackageTypeId::Travel:
-                    return "Travel";
-                case MWMechanics::AiPackageTypeId::Escort:
-                    return "Escort";
-                case MWMechanics::AiPackageTypeId::Follow:
-                    return "Follow";
-                case MWMechanics::AiPackageTypeId::Activate:
-                    return "Activate";
-                case MWMechanics::AiPackageTypeId::Combat:
-                    return "Combat";
-                case MWMechanics::AiPackageTypeId::Pursue:
-                    return "Pursue";
-                case MWMechanics::AiPackageTypeId::AvoidDoor:
-                    return "AvoidDoor";
-                case MWMechanics::AiPackageTypeId::Face:
-                    return "Face";
-                case MWMechanics::AiPackageTypeId::Breathe:
-                    return "Breathe";
-                case MWMechanics::AiPackageTypeId::Cast:
-                    return "Cast";
-                default:
-                    return "Unknown";
-            }
-        });
+        aiPackage["type"]
+            = sol::readonly_property([](const AiPackage& p) { return MWMechanics::toString(p.getTypeId()); });
         aiPackage["target"] = sol::readonly_property([](const AiPackage& p) -> sol::optional<LObject> {
             MWWorld::Ptr target = p.getTarget();
             if (target.isEmpty())

@@ -1,7 +1,46 @@
 local self = require('openmw.self')
+local core = require('openmw.core')
 local interfaces = require('openmw.interfaces')
 local types = require('openmw.types')
 local util = require('openmw.util')
+
+local navigationListeners = {}
+local nextNavigationListenerId = 0
+local lastNavigationUpdate = nil
+
+local function cloneNavigationData(data)
+    local copy = {
+        packageType = data.packageType,
+        destination = data.destination,
+        tolerance = data.tolerance,
+        shortcutting = data.shortcutting,
+        pathLength = data.pathLength,
+        straightLineDistance = data.straightLineDistance,
+        status = data.status,
+        finished = data.finished,
+    }
+    if data.path then
+        local pathCopy = {}
+        local index = 1
+        while data.path[index] do
+            pathCopy[index] = data.path[index]
+            index = index + 1
+        end
+        copy.path = pathCopy
+    end
+    return copy
+end
+
+local function notifyNavigation(data)
+    local snapshot = cloneNavigationData(data)
+    lastNavigationUpdate = snapshot
+    for id, callback in pairs(navigationListeners) do
+        local ok, err = pcall(callback, snapshot)
+        if not ok then
+            core.sendGlobalEvent('OMWConsoleError', string.format('Navigation listener %d failed: %s', id, err))
+        end
+    end
+end
 
 local function startPackage(args)
     local cancelOther = args.cancelOther
@@ -63,7 +102,7 @@ return {
     interface = {
         --- Interface version
         -- @field [parent=#AI] #number version
-        version = 0,
+        version = 1,
 
         --- AI Package
         -- @type Package
@@ -90,6 +129,36 @@ return {
         -- @function [parent=#AI] startPackage
         -- @param #table options See the "AI packages" page.
         startPackage = startPackage,
+
+        --- Register a callback to be invoked when the engine updates the actor's navigation path.
+        -- The callback receives a table with the same shape as @{openmw.types#Actor.getNavigationState}.
+        -- Returns an id that can be passed to @{#AI.unregisterNavigationListener}.
+        -- @function [parent=#AI] registerNavigationListener
+        -- @param #function callback
+        -- @return #number
+        registerNavigationListener = function(callback)
+            if type(callback) ~= 'function' then error('callback must be a function') end
+            nextNavigationListenerId = nextNavigationListenerId + 1
+            navigationListeners[nextNavigationListenerId] = callback
+            if lastNavigationUpdate then
+                callback(lastNavigationUpdate)
+            end
+            return nextNavigationListenerId
+        end,
+
+        --- Remove a previously registered navigation listener.
+        -- @function [parent=#AI] unregisterNavigationListener
+        -- @param #number listenerId
+        unregisterNavigationListener = function(listenerId)
+            navigationListeners[listenerId] = nil
+        end,
+
+        --- Return the most recent navigation update that was delivered to listeners.
+        -- @function [parent=#AI] getLastNavigationUpdate
+        -- @return #table|nil
+        getLastNavigationUpdate = function()
+            return lastNavigationUpdate
+        end,
 
         --- Iterate over all packages starting from the active one and remove those where `filterCallback` returns false.
         -- @function [parent=#AI] filterPackages
@@ -146,5 +215,6 @@ return {
     eventHandlers = {
         StartAIPackage = function(options) interfaces.AI.startPackage(options) end,
         RemoveAIPackages = function(packageType) interfaces.AI.removePackages(packageType) end,
+        NavigationPathUpdate = function(data) notifyNavigation(data) end,
     },
 }

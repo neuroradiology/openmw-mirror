@@ -1,6 +1,8 @@
 #include "types.hpp"
 
+#include <algorithm>
 #include <array>
+#include <exception>
 
 #include <components/detournavigator/agentbounds.hpp>
 #include <components/lua/luastate.hpp>
@@ -11,9 +13,12 @@
 #include "apps/openmw/mwbase/mechanicsmanager.hpp"
 #include "apps/openmw/mwbase/windowmanager.hpp"
 #include "apps/openmw/mwbase/world.hpp"
+#include "apps/openmw/mwmechanics/aipackage.hpp"
+#include "apps/openmw/mwmechanics/aisequence.hpp"
 #include "apps/openmw/mwmechanics/actorutil.hpp"
 #include "apps/openmw/mwmechanics/creaturestats.hpp"
 #include "apps/openmw/mwmechanics/drawstate.hpp"
+#include "apps/openmw/mwmechanics/pathfinding.hpp"
 #include "apps/openmw/mwworld/class.hpp"
 #include "apps/openmw/mwworld/inventorystore.hpp"
 #include "apps/openmw/mwworld/worldmodel.hpp"
@@ -419,6 +424,92 @@ namespace MWLua
         actor["getCapacity"] = [](const Object& object) -> float {
             const MWWorld::Ptr ptr = object.ptr();
             return ptr.getClass().getCapacity(ptr);
+        };
+
+        actor["getNavigationState"]
+            = [](sol::this_state thisState, const Object& object) -> sol::object {
+            const MWWorld::Ptr ptr = object.ptr();
+            const MWWorld::Class& cls = ptr.getClass();
+            if (!cls.isActor())
+                throw std::runtime_error("Actor expected");
+
+            const MWMechanics::CreatureStats& stats = cls.getCreatureStats(ptr);
+            const MWMechanics::AiSequence& aiSequence = stats.getAiSequence();
+            if (aiSequence.isEmpty())
+                return sol::nil;
+
+            const MWMechanics::AiPackage* packagePtr = nullptr;
+            try
+            {
+                packagePtr = &aiSequence.getActivePackage();
+            }
+            catch (const std::exception&)
+            {
+                return sol::nil;
+            }
+            const MWMechanics::AiPackage& package = *packagePtr;
+            const MWMechanics::PathFinder& pathFinder = package.getPathFinder();
+
+            osg::Vec3f destination = package.getDestination(ptr);
+            const osg::Vec3f actorPos = ptr.getRefData().getPosition().asVec3();
+
+            sol::table state(thisState, sol::create);
+            state["packageType"] = std::string(MWMechanics::toString(package.getTypeId()));
+            state["destination"] = destination;
+            state["tolerance"] = package.getDestinationTolerance();
+            state["shortcutting"] = package.isShortcutting();
+            state["status"] = std::string("active");
+            state["finished"] = false;
+
+            sol::table pathTable(thisState, sol::create);
+            const auto& path = pathFinder.getPath();
+            int index = 1;
+            for (const auto& point : path)
+                pathTable[index++] = point;
+            state["path"] = pathTable;
+
+            osg::Vec3f current = actorPos;
+            float pathLength = 0.f;
+            if (!path.empty())
+            {
+                for (const auto& point : path)
+                {
+                    pathLength += MWMechanics::getPathDistance(ptr, current, point);
+                    current = point;
+                }
+            }
+            else
+                current = actorPos;
+
+            const float straightLine = (destination - actorPos).length();
+            if (path.empty())
+                pathLength = straightLine;
+            else if ((current - destination).length2() > 0.f)
+                pathLength += MWMechanics::getPathDistance(ptr, current, destination);
+
+            state["pathLength"] = pathLength;
+            state["straightLineDistance"] = straightLine;
+            return sol::make_object(thisState, state);
+        };
+
+        actor["getBarterOffer"] = [](const Object& merchant, const sol::object& valueOrItem,
+                                        sol::optional<bool> buyingOpt) {
+            const MWWorld::Ptr ptr = merchant.ptr();
+            int basePrice = 0;
+            if (valueOrItem.is<Object>())
+            {
+                MWWorld::Ptr item = LuaUtil::cast<Object>(valueOrItem).ptr();
+                if (item.isEmpty())
+                    throw std::runtime_error("Item expected");
+                basePrice = item.getClass().getValue(item);
+                int count = item.getCellRef().getCount();
+                if (count > 1)
+                    basePrice *= count;
+            }
+            else
+                basePrice = LuaUtil::cast<int>(valueOrItem);
+            bool buying = buyingOpt.value_or(true);
+            return MWBase::Environment::get().getMechanicsManager()->getBarterOffer(ptr, basePrice, buying);
         };
 
         actor["_onHit"] = [context](const SelfObject& self, const sol::table& options) {

@@ -1,3 +1,8 @@
+Unreleased
+---------
+
+    Feature: Expose Lua navigation events, barter helpers, and bundle sandbox examples
+
 0.51.0
 ------
 
