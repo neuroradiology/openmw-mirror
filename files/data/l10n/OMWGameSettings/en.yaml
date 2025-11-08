@@ -1,0 +1,22 @@
+OMWGameSettingsPageName: OpenMW GameSettings
+OMWGameSettingsPageDesc: All gamesettings used in dehardcoded OpenMW-Lua scripts, which may be changed by the user.
+
+OMWDynamicStatGroupName: Dynamic Stat GMSTs
+OMWDynamicStatGroupDesc: GameSettings associated with the restoraton of dynamic stats - Fatigue, Magicka, and Health.
+
+EnduranceFatigueMultName: Endurance Fatigue Multiplier
+EnduranceFatigueMultDesc: |-
+  Percentage multiplier for fatigue restored per second when waiting or resting, based on endurance. 
+  Replaces the GMST fEndFatigueMult, whose current value is: {value}
+
+FatigueReturnBaseName: Base Fatigue Restoration
+FatigueReturnBaseDesc: |-
+  Default value for fatigue restoration used all formulae. Replaces the GMST fFatigueReturnBase, whose current value is: {value}
+
+FatigueReturnMultName: Fatigue Restoration Multiplier
+FatigueReturnMultDesc: |-
+  Multiplier for fatigue restoration when resting and otherwise. Replaces the GMST fFatigueReturnMult, whose value is: {value}
+
+RestMagicMultName: Resting Magicka Restoration Multiplier
+RestMagicMultDesc: |-
+  Percentage of intelligence which will be added to the current magicka amount when resting. Replaces the GMST fRestMagicMult, whose value is: {value}

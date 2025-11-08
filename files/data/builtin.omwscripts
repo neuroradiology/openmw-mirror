@@ -25,6 +25,10 @@ PLAYER: scripts/omw/input/gamepadcontrols.lua
 NPC,CREATURE: scripts/omw/ai.lua
 GLOBAL: scripts/omw/mechanics/globalcontroller.lua
 CREATURE, NPC, PLAYER: scripts/omw/mechanics/actorcontroller.lua
+MENU: scripts/omw/mechanics/rest/menu.lua
+GLOBAL: scripts/omw/mechanics/rest/globalSettings.lua
+GLOBAL: scripts/omw/mechanics/rest/global.lua
+CREATURE, NPC, PLAYER: scripts/omw/mechanics/rest/local.lua
 GLOBAL: scripts/omw/combat/global.lua
 MENU: scripts/omw/combat/menu.lua
 NPC,CREATURE,PLAYER: scripts/omw/combat/local.lua
