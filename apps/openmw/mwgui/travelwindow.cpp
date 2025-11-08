@@ -208,10 +208,10 @@ namespace MWGui
                 = (osg::Vec3f(pos.pos[0], pos.pos[1], 0) - osg::Vec3f(playerPos.pos[0], playerPos.pos[1], 0)).length();
             int hours = static_cast<int>(d
                 / MWBase::Environment::get()
-                    .getESMStore()
-                    ->get<ESM::GameSetting>()
-                    .find("fTravelTimeMult")
-                    ->mValue.getFloat());
+                      .getESMStore()
+                      ->get<ESM::GameSetting>()
+                      .find("fTravelTimeMult")
+                      ->mValue.getFloat());
             MWBase::Environment::get().getLuaManager()->rest(hours, true);
         }
 
