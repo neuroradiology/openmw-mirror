@@ -839,6 +839,11 @@ namespace MWMechanics
         mActors.updateMagicEffects(ptr);
     }
 
+    void MechanicsManager::adjustMagicEffects(const MWWorld::Ptr& ptr, const float duration)
+    {
+        mActors.adjustMagicEffects(ptr, duration);
+    }
+
     bool MechanicsManager::toggleAI()
     {
         mAI = !mAI;

@@ -420,6 +420,10 @@ namespace MWLua
             return ptr.getClass().getCapacity(ptr);
         };
 
+        actor["_adjustMagicEffects"] = [](const Object& object, const float duration) {
+            MWBase::Environment::get().getMechanicsManager()->adjustMagicEffects(object.ptr(), duration);
+        };
+
         actor["_onHit"] = [context](const SelfObject& self, const sol::table& options) {
             sol::optional<sol::table> damageLua = options.get<sol::optional<sol::table>>("damage");
             std::map<std::string, float> damageCpp;

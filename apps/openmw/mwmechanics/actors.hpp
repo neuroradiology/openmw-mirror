@@ -167,6 +167,8 @@ namespace MWMechanics
         GreetingState getGreetingState(const MWWorld::Ptr& ptr) const;
         bool isTurningToPlayer(const MWWorld::Ptr& ptr) const;
 
+        void adjustMagicEffects(const MWWorld::Ptr& creature, float duration) const;
+
     private:
         std::map<ESM::RefId, int> mDeathCount;
         std::list<Actor> mActors;
@@ -180,8 +182,6 @@ namespace MWMechanics
         float mSneakSkillTimer = 0; // Times sneak skill progress from "avoid notice"
 
         void updateVisibility(const MWWorld::Ptr& ptr, CharacterController& ctrl) const;
-
-        void adjustMagicEffects(const MWWorld::Ptr& creature, float duration) const;
 
         void calculateRestoration(const MWWorld::Ptr& ptr, float duration) const;
 

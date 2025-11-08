@@ -216,6 +216,8 @@ namespace MWBase
         /// paused we may want to do it manually (after equipping permanent enchantment)
         virtual void updateMagicEffects(const MWWorld::Ptr& ptr) = 0;
 
+        virtual void adjustMagicEffects(const MWWorld::Ptr& ptr, const float duration) = 0;
+
         virtual bool toggleAI() = 0;
         virtual bool isAIActive() = 0;
 
