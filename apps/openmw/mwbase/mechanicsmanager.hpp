@@ -84,12 +84,6 @@ namespace MWBase
         virtual void setPlayerClass(const ESM::Class& value) = 0;
         ///< Set player class to custom class.
 
-        virtual void restoreDynamicStats(const MWWorld::Ptr& actor, double hours, bool sleep) = 0;
-
-        virtual void rest(double hours, bool sleep) = 0;
-        ///< If the player is sleeping or waiting, this should be called every hour.
-        /// @param sleep is the player sleeping or waiting?
-
         virtual int getHoursToRest() const = 0;
         ///< Calculate how many hours the player needs to rest in order to be fully healed
 

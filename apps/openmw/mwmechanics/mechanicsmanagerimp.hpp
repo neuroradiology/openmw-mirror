@@ -78,12 +78,6 @@ namespace MWMechanics
         void setPlayerClass(const ESM::Class& value) override;
         ///< Set player class to custom class.
 
-        void restoreDynamicStats(const MWWorld::Ptr& actor, double hours, bool sleep) override;
-
-        void rest(double hours, bool sleep) override;
-        ///< If the player is sleeping or waiting, this should be called every hour.
-        /// @param sleep is the player sleeping or waiting?
-
         int getHoursToRest() const override;
         ///< Calculate how many hours the player needs to rest in order to be fully healed
 

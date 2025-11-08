@@ -128,7 +128,6 @@ namespace MWWorld
         /// @return updated MWWorld::Ptr with the new CellStore pointer set.
         MWWorld::Ptr moveTo(const MWWorld::Ptr& object, MWWorld::CellStore* cellToMoveTo);
 
-        void rest(double hours);
         void recharge(float duration);
 
         /// Make a copy of the given object and insert it into this cell.

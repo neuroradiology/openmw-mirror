@@ -90,13 +90,8 @@ namespace MWMechanics
         void updateGreetingState(const MWWorld::Ptr& actor, Actor& actorState, bool turnOnly);
         void turnActorToFacePlayer(const MWWorld::Ptr& actor, Actor& actorState, const osg::Vec3f& dir) const;
 
-        void rest(double hours, bool sleep) const;
-        ///< Update actors while the player is waiting or sleeping.
-
         void updateSneaking(CharacterController* ctrl, float duration);
         ///< Update the sneaking indicator state according to the given player character controller.
-
-        void restoreDynamicStats(const MWWorld::Ptr& actor, double hours, bool sleep) const;
 
         int getHoursToRest(const MWWorld::Ptr& ptr) const;
         ///< Calculate how many hours the given actor needs to rest in order to be fully healed

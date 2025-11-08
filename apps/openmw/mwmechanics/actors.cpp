@@ -835,76 +835,6 @@ namespace MWMechanics
             updateSummons(creature, mTimerDisposeSummonsCorpses == 0.f);
     }
 
-    void Actors::restoreDynamicStats(const MWWorld::Ptr& ptr, double hours, bool sleep) const
-    {
-        MWMechanics::CreatureStats& stats = ptr.getClass().getCreatureStats(ptr);
-        if (stats.isDead())
-            return;
-
-        const MWWorld::Store<ESM::GameSetting>& settings
-            = MWBase::Environment::get().getESMStore()->get<ESM::GameSetting>();
-
-        if (sleep)
-        {
-            const auto [health, magicka] = getRestorationPerHourOfSleep(ptr);
-
-            DynamicStat<float> stat = stats.getHealth();
-            stat.setCurrent(stat.getCurrent() + health * hours);
-            stats.setHealth(stat);
-
-            double restoreHours = hours;
-            const bool stunted
-                = stats.getMagicEffects().getOrDefault(ESM::MagicEffect::StuntedMagicka).getMagnitude() > 0;
-            if (stunted)
-            {
-                // Stunted Magicka effect should be taken into account.
-                float remainingTime = getStuntedMagickaDuration(ptr);
-
-                // Take a maximum remaining duration of Stunted Magicka effects (-1 is a constant one) in game hours.
-                if (remainingTime > 0)
-                {
-                    double timeScale = MWBase::Environment::get().getWorld()->getTimeManager()->getGameTimeScale();
-                    if (timeScale == 0.0)
-                        timeScale = 1;
-
-                    restoreHours = std::max(0.0, hours - remainingTime * timeScale / 3600.f);
-                }
-                else if (remainingTime == -1)
-                    restoreHours = 0;
-            }
-
-            if (restoreHours > 0)
-            {
-                stat = stats.getMagicka();
-                stat.setCurrent(stat.getCurrent() + magicka * restoreHours);
-                stats.setMagicka(stat);
-            }
-        }
-
-        // Current fatigue can be above base value due to a fortify effect.
-        // In that case stop here and don't try to restore.
-        DynamicStat<float> fatigue = stats.getFatigue();
-        if (fatigue.getCurrent() >= fatigue.getBase())
-            return;
-
-        // Restore fatigue
-        static const float fFatigueReturnBase = settings.find("fFatigueReturnBase")->mValue.getFloat();
-        static const float fFatigueReturnMult = settings.find("fFatigueReturnMult")->mValue.getFloat();
-        static const float fEndFatigueMult = settings.find("fEndFatigueMult")->mValue.getFloat();
-
-        const float endurance = stats.getAttribute(ESM::Attribute::Endurance).getModified();
-
-        float normalizedEncumbrance = ptr.getClass().getNormalizedEncumbrance(ptr);
-        if (normalizedEncumbrance > 1)
-            normalizedEncumbrance = 1;
-
-        const float x
-            = (fFatigueReturnBase + fFatigueReturnMult * (1 - normalizedEncumbrance)) * (fEndFatigueMult * endurance);
-
-        fatigue.setCurrent(fatigue.getCurrent() + 3600 * x * hours);
-        stats.setFatigue(fatigue);
-    }
-
     void Actors::calculateRestoration(const MWWorld::Ptr& ptr, float duration) const
     {
         if (ptr.getClass().getCreatureStats(ptr).isDead())
@@ -1873,51 +1803,6 @@ namespace MWMechanics
                 = actor.getPtr().getClass().getCreatureStats(actor.getPtr()).getActiveSpells();
             spells.purge(actor.getPtr(), casterActorId);
         }
-    }
-
-    void Actors::rest(double hours, bool sleep) const
-    {
-        float duration = hours * 3600.f;
-        const float timeScale = MWBase::Environment::get().getWorld()->getTimeManager()->getGameTimeScale();
-        if (timeScale != 0.f)
-            duration /= timeScale;
-
-        const MWWorld::Ptr player = MWBase::Environment::get().getWorld()->getPlayerPtr();
-        const osg::Vec3f playerPos = player.getRefData().getPosition().asVec3();
-        const int actorsProcessingRange = Settings::game().mActorsProcessingRange;
-
-        for (const Actor& actor : mActors)
-        {
-            if (actor.isInvalid())
-                continue;
-            if (actor.getPtr().getClass().getCreatureStats(actor.getPtr()).isDead())
-            {
-                adjustMagicEffects(actor.getPtr(), duration);
-                continue;
-            }
-
-            if (!sleep || actor.getPtr() == player)
-                restoreDynamicStats(actor.getPtr(), hours, sleep);
-
-            if ((!actor.getPtr().getRefData().getBaseNode())
-                || (playerPos - actor.getPtr().getRefData().getPosition().asVec3()).length2()
-                    > actorsProcessingRange * actorsProcessingRange)
-                continue;
-
-            // Get rid of effects pending removal so they are not applied when resting
-            updateMagicEffects(actor.getPtr());
-
-            adjustMagicEffects(actor.getPtr(), duration);
-
-            MWRender::Animation* animation = MWBase::Environment::get().getWorld()->getAnimation(actor.getPtr());
-            if (animation)
-            {
-                animation->removeEffects();
-                MWBase::Environment::get().getWorld()->applyLoopingParticles(actor.getPtr());
-            }
-        }
-
-        fastForwardAi();
     }
 
     void Actors::updateSneaking(CharacterController* ctrl, float duration)

@@ -3361,11 +3361,6 @@ namespace MWWorld
         return closestMarker;
     }
 
-    void World::rest(double hours)
-    {
-        mWorldModel.forEachLoadedCellStore([hours](CellStore& store) { store.rest(hours); });
-    }
-
     void World::rechargeItems(double duration, bool activeOnly)
     {
         MWWorld::Ptr player = getPlayerPtr();

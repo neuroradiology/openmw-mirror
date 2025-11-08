@@ -392,19 +392,6 @@ namespace MWMechanics
         return !world->isOnGround(ptr) && !world->isSwimming(ptr) && !world->isFlying(ptr);
     }
 
-    void MechanicsManager::rest(double hours, bool sleep)
-    {
-        if (sleep)
-            MWBase::Environment::get().getWorld()->rest(hours);
-
-        mActors.rest(hours, sleep);
-    }
-
-    void MechanicsManager::restoreDynamicStats(const MWWorld::Ptr& actor, double hours, bool sleep)
-    {
-        mActors.restoreDynamicStats(actor, hours, sleep);
-    }
-
     int MechanicsManager::getHoursToRest() const
     {
         return mActors.getHoursToRest(getPlayer());

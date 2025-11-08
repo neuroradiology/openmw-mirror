@@ -1186,29 +1186,6 @@ namespace MWWorld
         }
     }
 
-    void CellStore::rest(double hours)
-    {
-        if (mState == State_Loaded)
-        {
-            for (MWWorld::LiveCellRef<ESM::Creature>& creature : get<ESM::Creature>().mList)
-            {
-                Ptr ptr = getCurrentPtr(&creature);
-                if (!ptr.isEmpty() && ptr.getCellRef().getCount() > 0)
-                {
-                    MWBase::Environment::get().getMechanicsManager()->restoreDynamicStats(ptr, hours, true);
-                }
-            }
-            for (MWWorld::LiveCellRef<ESM::NPC>& npc : get<ESM::NPC>().mList)
-            {
-                Ptr ptr = getCurrentPtr(&npc);
-                if (!ptr.isEmpty() && ptr.getCellRef().getCount() > 0)
-                {
-                    MWBase::Environment::get().getMechanicsManager()->restoreDynamicStats(ptr, hours, true);
-                }
-            }
-        }
-    }
-
     void CellStore::recharge(float duration)
     {
         if (duration <= 0)

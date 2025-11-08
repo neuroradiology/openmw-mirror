@@ -515,7 +515,6 @@ namespace MWWorld
         int canRest() const override;
         ///< check if the player is allowed to rest
 
-        void rest(double hours) override;
         void rechargeItems(double duration, bool activeOnly);
 
         /// \todo Probably shouldn't be here
