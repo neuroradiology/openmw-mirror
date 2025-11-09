@@ -143,24 +143,6 @@ namespace
         }
     }
 
-    float getStuntedMagickaDuration(const MWWorld::Ptr& actor)
-    {
-        float remainingTime = 0.f;
-        for (const auto& params : actor.getClass().getCreatureStats(actor).getActiveSpells())
-        {
-            for (const auto& effect : params.getEffects())
-            {
-                if (effect.mEffectId == ESM::MagicEffect::StuntedMagicka)
-                {
-                    if (effect.mDuration == -1.f)
-                        return -1.f;
-                    remainingTime = std::max(remainingTime, effect.mTimeLeft);
-                }
-            }
-        }
-        return remainingTime;
-    }
-
     void soulTrap(const MWWorld::Ptr& creature)
     {
         const auto& stats = creature.getClass().getCreatureStats(creature);
