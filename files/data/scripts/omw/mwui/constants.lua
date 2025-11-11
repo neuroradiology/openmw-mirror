@@ -1,12 +1,13 @@
+local core = require('openmw.core')
 local ui = require('openmw.ui')
 local util = require('openmw.util')
 
 return {
-    textNormalSize = 16,
-    textHeaderSize = 16,
-    headerColor = util.color.rgb(223 / 255, 201 / 255, 159 / 255),
-    normalColor = util.color.rgb(202 / 255, 165 / 255, 96 / 255),
-    fontColorDisabled = util.color.rgb(179 / 255, 168 / 255, 135 / 255),
+    textNormalSize = ui._getDefaultFontSize(),
+    textHeaderSize = ui._getDefaultFontSize(),
+    headerColor = util.color.commaString(core.getGMST("FontColor_color_header")),
+    normalColor = util.color.commaString(core.getGMST("FontColor_color_normal")),
+    fontColorDisabled = util.color.commaString(core.getGMST("FontColor_color_disabled")),
     border = 2,
     thickBorder = 4,
     padding = 2,
