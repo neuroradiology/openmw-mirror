@@ -53,6 +53,35 @@ testing.registerMenuTest('load while teleporting', function()
     menu.deleteGame(' - 1', 'load_while_teleporting.omwsave')
 end)
 
+testing.registerMenuTest('searching layouts by name works', function()
+    local aux_ui = require('openmw_aux.ui')
+    local ui = require('openmw.ui')
+
+    local element = ui.create({
+        type = ui.TYPE.Container,
+        name = "target1",
+        props = {},
+        content = {
+            {
+                type = ui.TYPE.Text,
+                name = "target2",
+                props = {
+                    text = "This is target"
+                }
+            }
+        }
+    })
+
+    local child = aux_ui.getNamedChild(element, "not-exist")
+    if child then error("Element should not exist!") end
+
+    child = aux_ui.getNamedChild(element, "target1")
+    if not child then error("Element not found!") end
+
+    child = aux_ui.getNamedChild(element, "target2")
+    if not child then error("Element not found!") end
+end)
+
 local function registerGlobalTest(name, description)
    testing.registerMenuTest(description or name, function()
        menu.newGame()
