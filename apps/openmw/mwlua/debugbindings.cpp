@@ -86,12 +86,26 @@ namespace MWLua
             context.mLuaManager->addAction([value] {
                 auto world = MWBase::Environment::get().getWorld();
                 world->getRenderingManager()
-                    ->getResourceSystem()
+                     ->getResourceSystem()
                     ->getSceneManager()
                     ->getShaderManager()
                     .setHotReloadEnabled(value);
                 world->getPostProcessor()->mEnableLiveReload = value;
             });
+        };
+
+        api["LOG_LEVEL"]
+            = LuaUtil::makeStrictReadOnly(LuaUtil::tableFromPairs<std::string_view, Debug::Level>(view,
+                {
+                    {"Error", Debug::Level::Error},
+                    {"Warning", Debug::Level::Warning},
+                    {"Info", Debug::Level::Info},
+                    {"Verbose", Debug::Level::Verbose},
+                    {"Debug", Debug::Level::Debug}
+                }));
+
+        api["log"] = [](std::string_view message, Debug::Level level) {
+            Log(level) << message;
         };
 
         return LuaUtil::makeReadOnly(api);
