@@ -589,7 +589,7 @@ int MWWorld::ContainerStore::remove(const Ptr& item, int count, bool equipReplac
         mListener->itemRemoved(item, count - toRemove);
 
     // Trigger Lua onItemRemoved event
-    if (MWBase::Environment::get().getLuaManager())
+    if (!mSuppressLuaInventoryEvents && MWBase::Environment::get().getLuaManager())
         MWBase::Environment::get().getLuaManager()->itemRemoved(getPtr(), item, count - toRemove);
 
     // number of removed items

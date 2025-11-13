@@ -515,12 +515,33 @@ namespace MWLua
 
     void LuaManager::itemAdded(const MWWorld::Ptr& actor, const MWWorld::Ptr& item, int count)
     {
-        mEngineEvents.addToQueue(EngineEvents::OnItemAdded{ getId(actor), getId(item), count });
+        // Skip "pg_trigcrime" item. This is added when attaining a bounty.
+        if (item.getCellRef().getRefId() == ESM::RefId::stringRefId("pg_trigcrime"))
+            return;
+
+        mLua.protectedCall([&](LuaUtil::LuaView& view) {
+            sol::table data = view.newTable();
+            data["item"] = LObject(item);
+
+            data["quantity"] = count;
+
+            sendLocalEvent(actor, "InventoryItemAdded", data);
+        });
     }
 
     void LuaManager::itemRemoved(const MWWorld::Ptr& actor, const MWWorld::Ptr& item, int count)
     {
-        mEngineEvents.addToQueue(EngineEvents::OnItemRemoved{ getId(actor), getId(item), count });
+        if (item.getCellRef().getRefId() == ESM::RefId::stringRefId("pg_trigcrime"))
+            return;
+
+        mLua.protectedCall([&](LuaUtil::LuaView& view) {
+            sol::table data = view.newTable();
+            data["item"] = LObject(item);
+
+            data["quantity"] = count;
+
+            sendLocalEvent(actor, "InventoryItemRemoved", data);
+        });
     }
 
     void LuaManager::onHit(const MWWorld::Ptr& attacker, const MWWorld::Ptr& victim, const MWWorld::Ptr& weapon,
