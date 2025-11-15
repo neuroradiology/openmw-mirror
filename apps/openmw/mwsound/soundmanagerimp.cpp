@@ -21,9 +21,11 @@
 #include "../mwbase/world.hpp"
 
 #include "../mwworld/cellstore.hpp"
+#include "../mwworld/class.hpp"
 #include "../mwworld/esmstore.hpp"
 
 #include "../mwmechanics/actorutil.hpp"
+#include "../mwmechanics/npcstats.hpp"
 
 #include "constants.hpp"
 #include "ffmpegdecoder.hpp"
@@ -317,6 +319,16 @@ namespace MWSound
     {
         if (!mOutput->isInitialized())
             return;
+
+        // Suppress human voice playback for werewolves (matches vanilla behavior)
+        if (!ptr.isEmpty() && ptr.getClass().isNpc())
+        {
+            MWWorld::Ptr mutablePtr(const_cast<MWWorld::LiveCellRefBase*>(ptr.mRef),
+                const_cast<MWWorld::CellStore*>(ptr.mCell));
+            const MWMechanics::NpcStats& stats = mutablePtr.getClass().getNpcStats(mutablePtr);
+            if (stats.isWerewolf())
+                return;
+        }
 
         DecoderPtr decoder = loadVoice(filename);
         if (!decoder)

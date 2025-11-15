@@ -1507,13 +1507,19 @@ namespace MWMechanics
         if (isWerewolf)
         {
             const ESM::RefId wolfRun = ESM::RefId::stringRefId("WolfRun");
-            if (isRunning() && !world->isSwimming(mPtr) && mWeaponType == ESM::Weapon::None)
+            const bool inGui = MWBase::Environment::get().getWindowManager()->isGuiMode();
+            const bool shouldPant = isRunning() && !world->isSwimming(mPtr) && mWeaponType == ESM::Weapon::None && !inGui;
+            if (shouldPant)
             {
                 if (!sndMgr->getSoundPlaying(mPtr, wolfRun))
                     sndMgr->playSound3D(mPtr, wolfRun, 1.0f, 1.0f, MWSound::Type::Sfx, MWSound::PlayMode::Loop);
             }
             else
                 sndMgr->stopSound3D(mPtr, wolfRun);
+        }
+        else
+        {
+            sndMgr->stopSound3D(mPtr, ESM::RefId::stringRefId("WolfRun"));
         }
 
         float complete = 0.f;
