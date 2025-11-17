@@ -507,7 +507,7 @@ namespace MWSound
             return;
 
         int streamIndex = (*mStream)->index;
-        int64_t timestamp = seconds * (*mStream)->time_base.den / (*mStream)->time_base.num;
+        int64_t timestamp = static_cast<int64_t>(seconds * (*mStream)->time_base.den / (*mStream)->time_base.num);
 
         if (av_seek_frame(mFormatCtx.get(), streamIndex, timestamp, AVSEEK_FLAG_ANY) < 0)
         {
