@@ -1,5 +1,6 @@
 #include "renderingmanager.hpp"
 
+#include <algorithm>
 #include <cstdlib>
 #include <limits>
 
@@ -1382,15 +1383,18 @@ namespace MWRender
 
         mSharedUniformStateUpdater->setNear(mNearClip);
         mSharedUniformStateUpdater->setFar(mViewDistance);
+
+        float scale = static_cast<float>(Settings::video().mResolutionScale);
+
         if (Stereo::getStereo())
         {
             auto res = Stereo::Manager::instance().eyeResolution();
-            mSharedUniformStateUpdater->setScreenRes(res.x(), res.y());
+            mSharedUniformStateUpdater->setScreenRes(res.x() * scale, res.y() * scale);
             Stereo::Manager::instance().setMasterProjectionMatrix(mPerViewUniformStateUpdater->getProjectionMatrix());
         }
         else
         {
-            mSharedUniformStateUpdater->setScreenRes(width, height);
+            mSharedUniformStateUpdater->setScreenRes(width * scale, height * scale);
         }
 
         // Since our fog is not radial yet, we should take FOV in account, otherwise terrain near viewing distance may
@@ -1520,6 +1524,10 @@ namespace MWRender
             {
                 updateProjection = true;
             }
+            else if (it->first == "Video" && it->second == "resolution scale")
+            {
+                mPostProcessor->resize();
+            }
             else if (it->first == "Camera" && it->second == "viewing distance")
             {
                 setViewDistance(Settings::camera().mViewingDistance);
@@ -1608,6 +1616,22 @@ namespace MWRender
         }
 
         updateProjectionMatrix();
+    }
+
+    float RenderingManager::getResolutionScale() const
+    {
+        return Settings::video().mResolutionScale;
+    }
+
+    void RenderingManager::setResolutionScale(float scale)
+    {
+        scale = std::clamp(scale, 0.1f, 1.0f);
+        Settings::video().mResolutionScale.set(scale);
+
+        if (mPostProcessor)
+        {
+            mPostProcessor->resize();
+        }
     }
 
     float RenderingManager::getTerrainHeightAt(const osg::Vec3f& pos, ESM::RefId worldspace)

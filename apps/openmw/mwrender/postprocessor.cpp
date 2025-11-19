@@ -125,6 +125,8 @@ namespace MWRender
         , mSamples(Settings::video().mAntialiasing)
         , mPingPongCull(new PingPongCull(this))
         , mDistortionCallback(new DistortionCallback)
+        , mScaledViewportStateSet(new osg::StateSet)
+        , mScaledViewport(new osg::Viewport)
     {
         auto& shaderManager = mRendering.getResourceSystem()->getSceneManager()->getShaderManager();
 
@@ -147,6 +149,8 @@ namespace MWRender
         mHUDCamera->addChild(mCanvases[1]);
         mHUDCamera->setCullCallback(new HUDCullCallback);
         mViewer->getCamera()->addCullCallback(mPingPongCull);
+
+        mScaledViewportStateSet->setAttribute(mScaledViewport);
 
         // resolves the multisampled depth buffer and optionally draws an additional depth postpass
         mTransparentDepthPostPass
@@ -276,13 +280,26 @@ namespace MWRender
     void PostProcessor::traverse(osg::NodeVisitor& nv)
     {
         size_t frameId = nv.getTraversalNumber() % 2;
+        bool pushedStateSet = false;
 
         if (nv.getVisitorType() == osg::NodeVisitor::CULL_VISITOR)
-            cull(frameId, static_cast<osgUtil::CullVisitor*>(&nv));
+        {
+            osgUtil::CullVisitor* cv = static_cast<osgUtil::CullVisitor*>(&nv);
+            mScaledViewport->setViewport(0, 0, renderWidth(), renderHeight());
+            cv->pushStateSet(mScaledViewportStateSet.get());
+            pushedStateSet = true;
+
+            cull(frameId, cv);
+        }
         else if (nv.getVisitorType() == osg::NodeVisitor::UPDATE_VISITOR)
             update(frameId);
 
         osg::Group::traverse(nv);
+
+        if (pushedStateSet)
+        {
+            static_cast<osgUtil::CullVisitor*>(&nv)->popStateSet();
+        }
     }
 
     void PostProcessor::cull(size_t frameId, osgUtil::CullVisitor* cv)
@@ -567,8 +584,11 @@ namespace MWRender
 
         std::vector<Fx::Types::RenderTarget> attachmentsToDirty;
 
-        for (const auto& technique : mTechniques)
+        // Filter techniques to only include valid ones
+        std::vector<std::shared_ptr<Fx::Technique>> validTechniques;
+        for (auto techIt = mTechniques.begin(); techIt != mTechniques.end(); ++techIt)
         {
+            const auto& technique = *techIt;
             if (!technique->isValid())
                 continue;
 
@@ -578,6 +598,12 @@ namespace MWRender
                                     << technique->getGLSLVersion() << " which is unsupported by your hardware.";
                 continue;
             }
+            validTechniques.push_back(technique);
+        }
+
+        for (size_t techIdx = 0; techIdx < validTechniques.size(); ++techIdx)
+        {
+            const auto& technique = validTechniques[techIdx];
 
             Fx::DispatchNode node;
 
@@ -635,14 +661,18 @@ namespace MWRender
                         uniform->mName.c_str(), *type, uniform->getNumElements()));
             }
 
-            for (const auto& pass : technique->getPasses())
+            const auto& passes = technique->getPasses();
+            for (size_t passIdx = 0; passIdx < passes.size(); ++passIdx)
             {
+                const auto& pass = passes[passIdx];
                 int subTexUnit = texUnit;
                 Fx::DispatchNode::SubPass subPass;
 
                 pass->prepareStateSet(subPass.mStateSet, technique->getName());
 
                 node.mHandle = technique;
+
+                bool isFinalPass = (techIdx == validTechniques.size() - 1 && passIdx == passes.size() - 1);
 
                 if (!pass->getTarget().empty())
                 {
@@ -675,6 +705,10 @@ namespace MWRender
                     {
                         attachmentsToDirty.push_back(Fx::Types::RenderTarget(renderTarget));
                     }
+                }
+                else if (!isFinalPass)
+                {
+                    subPass.mStateSet->setAttribute(new osg::Viewport(0, 0, renderWidth(), renderHeight()));
                 }
 
                 for (const auto& name : pass->getRenderTargets())
@@ -858,16 +892,16 @@ namespace MWRender
 
     int PostProcessor::renderWidth() const
     {
-        if (Stereo::getStereo())
-            return Stereo::Manager::instance().eyeResolution().x();
-        return mWidth;
+        float scale = static_cast<float>(Settings::video().mResolutionScale);
+        int baseWidth = Stereo::getStereo() ? Stereo::Manager::instance().eyeResolution().x() : mWidth;
+        return std::max(1, static_cast<int>(baseWidth * scale));
     }
 
     int PostProcessor::renderHeight() const
     {
-        if (Stereo::getStereo())
-            return Stereo::Manager::instance().eyeResolution().y();
-        return mHeight;
+        float scale = static_cast<float>(Settings::video().mResolutionScale);
+        int baseHeight = Stereo::getStereo() ? Stereo::Manager::instance().eyeResolution().y() : mHeight;
+        return std::max(1, static_cast<int>(baseHeight * scale));
     }
 
     void PostProcessor::triggerShaderReload()
