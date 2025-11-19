@@ -6,11 +6,11 @@
 #include "container.hpp"
 #include "flex.hpp"
 #include "image.hpp"
+#include "scrollview.hpp"
 #include "text.hpp"
 #include "textedit.hpp"
 #include "widget.hpp"
 #include "window.hpp"
-#include "scrollview.hpp"
 
 #include "element.hpp"
 #include "registerscriptsettings.hpp"

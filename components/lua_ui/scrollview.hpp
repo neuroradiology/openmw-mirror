@@ -1,9 +1,9 @@
 #ifndef OPENMW_LUAUI_SCROLLVIEW
 #define OPENMW_LUAUI_SCROLLVIEW
 
-#include <MyGUI_ScrollView.h>
 #include "alignment.hpp"
 #include "widget.hpp"
+#include <MyGUI_ScrollView.h>
 
 namespace LuaUi
 {
