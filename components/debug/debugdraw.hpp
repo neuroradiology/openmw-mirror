@@ -3,10 +3,12 @@
 
 #include <osg/Drawable>
 #include <osg/Vec3>
+#include <osg/Quat>
 #include <osg/ref_ptr>
 
 #include <array>
 #include <memory>
+#include <mutex>
 #include <vector>
 
 namespace osg
@@ -39,30 +41,50 @@ namespace Debug
     {
         Cube,
         Cylinder,
+        Sphere,
         WireCube,
+        WireCylinder,
+        WireSphere,
     };
 
     struct DrawCall
     {
         osg::Vec3f mPosition;
+        osg::Quat mRotation;
         osg::Vec3f mDims;
         osg::Vec3f mColor;
+        float mLineThickness;
 
         DrawShape mDrawShape;
 
-        static DrawCall cube(osg::Vec3f pos, osg::Vec3 dims = osg::Vec3(50., 50., 50.), osg::Vec3 color = colorWhite)
+        static DrawCall cube(osg::Vec3f pos, osg::Quat rot = osg::Quat(), osg::Vec3 dims = osg::Vec3(50., 50., 50.), osg::Vec3 color = colorWhite, float lineThickness = 2.0f)
         {
-            return { pos, dims, color, DrawShape::Cube };
-        }
-        static DrawCall wireCube(
-            osg::Vec3f pos, osg::Vec3 dims = osg::Vec3(50., 50., 50.), osg::Vec3 color = colorWhite)
-        {
-            return { pos, dims, color, DrawShape::WireCube };
+            return { pos, rot, dims, color, lineThickness, DrawShape::Cube };
         }
         static DrawCall cylinder(
-            osg::Vec3f pos, osg::Vec3 dims = osg::Vec3(50., 50., 50.), osg::Vec3 color = colorWhite)
+            osg::Vec3f pos, osg::Quat rot = osg::Quat(), osg::Vec3 dims = osg::Vec3(50., 50., 50.), osg::Vec3 color = colorWhite, float lineThickness = 2.0f)
         {
-            return { pos, dims, color, DrawShape::Cylinder };
+            return { pos, rot, dims, color, lineThickness, DrawShape::Cylinder };
+        }
+        static DrawCall sphere(
+            osg::Vec3f pos, osg::Quat rot = osg::Quat(), osg::Vec3 dims = osg::Vec3(50., 50., 50.), osg::Vec3 color = colorWhite, float lineThickness = 2.0f)
+        {
+            return { pos, rot, dims, color, lineThickness, DrawShape::Sphere };
+        }
+        static DrawCall wireCube(
+            osg::Vec3f pos, osg::Quat rot = osg::Quat(), osg::Vec3 dims = osg::Vec3(50., 50., 50.), osg::Vec3 color = colorWhite, float lineThickness = 2.0f)
+        {
+            return { pos, rot, dims, color, lineThickness, DrawShape::WireCube };
+        }
+        static DrawCall wireCylinder(
+            osg::Vec3f pos, osg::Quat rot = osg::Quat(), osg::Vec3 dims = osg::Vec3(50., 50., 50.), osg::Vec3 color = colorWhite, float lineThickness = 2.0f)
+        {
+            return { pos, rot, dims, color, lineThickness, DrawShape::WireCylinder };
+        }
+        static DrawCall wireSphere(
+            osg::Vec3f pos, osg::Quat rot = osg::Quat(), osg::Vec3 dims = osg::Vec3(50., 50., 50.), osg::Vec3 color = colorWhite, float lineThickness = 2.0f)
+        {
+            return { pos, rot, dims, color, lineThickness, DrawShape::WireSphere };
         }
     };
 
@@ -76,10 +98,14 @@ namespace Debug
 
         mutable std::vector<DrawCall> mShapesToDraw;
         osg::ref_ptr<osg::Geometry> mLinesToDraw;
+        mutable std::vector<float> mLineThicknesses;
 
         osg::ref_ptr<osg::Geometry> mCubeGeometry;
         osg::ref_ptr<osg::Geometry> mCylinderGeometry;
+        osg::ref_ptr<osg::Geometry> mSphereGeometry;
         osg::ref_ptr<osg::Geometry> mWireCubeGeometry;
+        osg::ref_ptr<osg::Geometry> mWireCylinderGeometry;
+        osg::ref_ptr<osg::Geometry> mWireSphereGeometry;
 
         virtual void drawImplementation(osg::RenderInfo&) const override;
     };
@@ -98,10 +124,22 @@ namespace Debug
             osg::Vec3f mPosition, osg::Vec3f mDims = osg::Vec3(50., 50., 50.), osg::Vec3f mColor = colorWhite);
         void drawCubeMinMax(osg::Vec3f min, osg::Vec3f max, osg::Vec3f mColor = colorWhite);
         void addDrawCall(const DrawCall& draw);
-        void addLine(const osg::Vec3& start, const osg::Vec3& end, const osg::Vec3 color = colorWhite);
+        void beginFrameSubmission();
+        void endFrameSubmission();
+        void presentPendingDraws();
+        void addLine(const osg::Vec3& start, const osg::Vec3& end, const osg::Vec3 color = colorWhite, float lineThickness = 2.0f);
+        
+    private:
+        void addDrawCallToBothBuffers(const DrawCall& draw);
 
     private:
         unsigned int mCurrentFrame = 0;
+        mutable std::vector<DrawCall> mPendingDraws;      // Draws written by Lua this frame
+        mutable std::vector<DrawCall> mSubmittedDraws;    // Last committed draws, used while rendering
+        mutable bool mPendingActive = false;              // Whether Lua has started issuing draws this frame
+        mutable bool mPendingReady = false;               // Whether pending data is ready to commit
+        mutable bool mManualSubmission = false;           // True while inside explicit begin/end submission
+        mutable std::mutex mPendingMutex;                 // Protect pending/submitted buffers
 
         std::array<osg::ref_ptr<DebugCustomDraw>, 2> mCustomDebugDrawer;
     };

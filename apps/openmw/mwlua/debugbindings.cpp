@@ -10,11 +10,13 @@
 #include "../mwrender/postprocessor.hpp"
 #include "../mwrender/renderingmanager.hpp"
 
+#include <components/debug/debugdraw.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/resource/scenemanager.hpp>
 #include <components/shader/shadermanager.hpp>
 
 #include <components/lua/luastate.hpp>
+#include <components/lua/utilpackage.hpp>
 
 namespace MWLua
 {
@@ -93,6 +95,82 @@ namespace MWLua
                 world->getPostProcessor()->mEnableLiveReload = value;
             });
         };
+
+        // Debug visualization functions
+        api["drawCube"] = [](const osg::Vec3f& position, sol::optional<LuaUtil::TransformQ> rotation,
+                             sol::optional<osg::Vec3f> size, sol::optional<osg::Vec3f> color, 
+                             sol::optional<bool> wireframe, sol::optional<float> lineThickness) {
+            osg::Quat rot = rotation.has_value() ? rotation.value().mQ : osg::Quat();
+            osg::Vec3f dims = size.value_or(osg::Vec3f(50.f, 50.f, 50.f));
+            osg::Vec3f col = color.value_or(osg::Vec3f(1.f, 1.f, 1.f));
+            bool wire = wireframe.value_or(false);  // Default to solid
+            float thickness = lineThickness.value_or(2.0f);
+            if (wire)
+                MWBase::Environment::get().getWorld()->getRenderingManager()->getDebugDrawer().addDrawCall(
+                    Debug::DrawCall::wireCube(position, rot, dims, col, thickness));
+            else
+                MWBase::Environment::get().getWorld()->getRenderingManager()->getDebugDrawer().addDrawCall(
+                    Debug::DrawCall::cube(position, rot, dims, col, thickness));
+        };
+
+        api["drawSphere"] = [](const osg::Vec3f& position, sol::optional<LuaUtil::TransformQ> rotation,
+                                 sol::optional<osg::Vec3f> size, sol::optional<osg::Vec3f> color, 
+                                 sol::optional<bool> wireframe, sol::optional<float> lineThickness) {
+            osg::Quat rot = rotation.has_value() ? rotation.value().mQ : osg::Quat();
+            osg::Vec3f dims = size.value_or(osg::Vec3f(50.f, 50.f, 50.f));
+            osg::Vec3f col = color.value_or(osg::Vec3f(1.f, 1.f, 1.f));
+            bool wire = wireframe.value_or(false);
+            float thickness = lineThickness.value_or(2.0f);
+            if (wire)
+                MWBase::Environment::get().getWorld()->getRenderingManager()->getDebugDrawer().addDrawCall(
+                    Debug::DrawCall::wireSphere(position, rot, dims, col, thickness));
+            else
+                MWBase::Environment::get().getWorld()->getRenderingManager()->getDebugDrawer().addDrawCall(
+                    Debug::DrawCall::sphere(position, rot, dims, col, thickness));
+        };
+
+        api["drawCylinder"] = [](const osg::Vec3f& position, sol::optional<LuaUtil::TransformQ> rotation,
+                                   sol::optional<osg::Vec3f> size, sol::optional<osg::Vec3f> color, 
+                                   sol::optional<bool> wireframe, sol::optional<float> lineThickness) {
+            osg::Quat rot = rotation.has_value() ? rotation.value().mQ : osg::Quat();
+            osg::Vec3f dims = size.value_or(osg::Vec3f(50.f, 50.f, 50.f));
+            osg::Vec3f col = color.value_or(osg::Vec3f(1.f, 1.f, 1.f));
+            bool wire = wireframe.value_or(false);
+            float thickness = lineThickness.value_or(2.0f);
+            if (wire)
+                MWBase::Environment::get().getWorld()->getRenderingManager()->getDebugDrawer().addDrawCall(
+                    Debug::DrawCall::wireCylinder(position, rot, dims, col, thickness));
+            else
+                MWBase::Environment::get().getWorld()->getRenderingManager()->getDebugDrawer().addDrawCall(
+                    Debug::DrawCall::cylinder(position, rot, dims, col, thickness));
+        };
+
+        api["drawLine"] = [](const osg::Vec3f& start, const osg::Vec3f& end, sol::optional<osg::Vec3f> color, sol::optional<float> lineThickness) {
+            osg::Vec3f col = color.value_or(osg::Vec3f(1.f, 1.f, 1.f));
+            float thickness = lineThickness.value_or(2.0f);
+            MWBase::Environment::get().getWorld()->getRenderingManager()->getDebugDrawer().addLine(start, end, col, thickness);
+        };
+
+        api["beginFrame"] = []() {
+            MWBase::Environment::get().getWorld()->getRenderingManager()->getDebugDrawer().beginFrameSubmission();
+        };
+
+        api["endFrame"] = []() {
+            MWBase::Environment::get().getWorld()->getRenderingManager()->getDebugDrawer().endFrameSubmission();
+        };
+
+        // Color constants
+        sol::table colors(view, sol::create);
+        colors["white"] = osg::Vec3f(1.f, 1.f, 1.f);
+        colors["red"] = osg::Vec3f(1.f, 0.f, 0.f);
+        colors["green"] = osg::Vec3f(0.f, 1.f, 0.f);
+        colors["blue"] = osg::Vec3f(0.f, 0.f, 1.f);
+        colors["yellow"] = osg::Vec3f(1.f, 1.f, 0.f);
+        colors["cyan"] = osg::Vec3f(0.f, 1.f, 1.f);
+        colors["magenta"] = osg::Vec3f(1.f, 0.f, 1.f);
+        colors["black"] = osg::Vec3f(0.f, 0.f, 0.f);
+        colors["darkGrey"] = osg::Vec3f(0.25f, 0.25f, 0.25f);
+        api["COLOR"] = LuaUtil::makeStrictReadOnly(colors);
 
         return LuaUtil::makeReadOnly(api);
     }
