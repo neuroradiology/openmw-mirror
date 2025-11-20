@@ -449,13 +449,23 @@ namespace MWLua
     void LuaManager::itemEquipped(const MWWorld::Ptr& actor, const MWWorld::Ptr& item, int count)
     {
         MWBase::Environment::get().getWorldModel()->registerPtr(item);
-        mEngineEvents.addToQueue(EngineEvents::OnItemEquipped{ getId(actor), getId(item), count });
+        mLua.protectedCall([&](LuaUtil::LuaView& view) {
+            sol::table data = view.newTable();
+            data["item"] = LObject(item);
+            data["quantity"] = count;
+            sendLocalEvent(actor, "ItemEquipped", data);
+        });
     }
 
     void LuaManager::itemUnequipped(const MWWorld::Ptr& actor, const MWWorld::Ptr& item, int count)
     {
         MWBase::Environment::get().getWorldModel()->registerPtr(item);
-        mEngineEvents.addToQueue(EngineEvents::OnItemUnequipped{ getId(actor), getId(item), count });
+        mLua.protectedCall([&](LuaUtil::LuaView& view) {
+            sol::table data = view.newTable();
+            data["item"] = LObject(item);
+            data["quantity"] = count;
+            sendLocalEvent(actor, "ItemUnequipped", data);
+        });
     }
 
     void LuaManager::useItem(const MWWorld::Ptr& object, const MWWorld::Ptr& actor, bool force)
