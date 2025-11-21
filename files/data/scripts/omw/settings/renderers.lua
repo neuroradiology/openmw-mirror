@@ -4,6 +4,7 @@ local async = require('openmw.async')
 local util = require('openmw.util')
 local I = require('openmw.interfaces')
 local colorPicker = require('scripts.omw.settings.colorPicker')
+local input = require('openmw.input')
 
 local function applyDefaults(argument, defaults)
     if not argument then return defaults end
@@ -242,10 +243,10 @@ return function(registerRenderer)
                 type = ui.TYPE.Text,
                 props = {
                     autoSize = false,
-                    size = util.vector2(1, 1) * 20,
+                    size = util.vector2(20, 20),
                 },
                 events = {
-                    keyPress = async:callback(function(e) if e.code == 41 then colorPicker.close() end end),
+                    keyPress = async:callback(function(e) if e.code == input.KEY.Escape then colorPicker.close() end end),
                 },
             }
             local colorDisplay = {
@@ -257,7 +258,7 @@ return function(registerRenderer)
                             resource = whiteTexture,
                             color = value,
                             -- TODO: remove hardcoded size when possible
-                            size = util.vector2(1, 1) * 20,
+                            size = util.vector2(20, 20),
                         },
                         content = ui.content{keyPressDetect},
                     }
