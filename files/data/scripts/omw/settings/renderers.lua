@@ -3,6 +3,7 @@ local ui = require('openmw.ui')
 local async = require('openmw.async')
 local util = require('openmw.util')
 local I = require('openmw.interfaces')
+local colorPicker = require('scripts.omw.settings.colorPicker')
 
 local function applyDefaults(argument, defaults)
     if not argument then return defaults end
@@ -237,6 +238,16 @@ return function(registerRenderer)
         }
         registerRenderer('color', function(value, set, argument)
             argument = applyDefaults(argument, defaultArgument)
+            local keyPressDetect = {
+                type = ui.TYPE.Text,
+                props = {
+                    autoSize = false,
+                    size = util.vector2(1, 1) * 20,
+                },
+                events = {
+                    keyPress = async:callback(function(e) if e.code == 41 then colorPicker.close() end end),
+                },
+            }
             local colorDisplay = {
                 template = I.MWUI.templates.box,
                 content = ui.content {
@@ -248,7 +259,13 @@ return function(registerRenderer)
                             -- TODO: remove hardcoded size when possible
                             size = util.vector2(1, 1) * 20,
                         },
+                        content = ui.content{keyPressDetect},
                     }
+                },
+                events = {
+                    mousePress = async:callback(function(e)
+                        colorPicker.open(set, value)
+                    end),
                 },
             }
             local lastInput = nil
