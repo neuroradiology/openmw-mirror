@@ -164,17 +164,7 @@ local function makeColorPickerBox(value, set)
     local lastHexInput = nil
 
     -- widget references
-    local hexInput
-    local rInput
-    local gInput
-    local bInput
-
-    local hexText
-    local rgbText
-
-    local crossHair
-    local scrollButton
-    local displayColorBox
+    local hexInput, rInput, gInput, bInput,hexText, rgbText, crossHair, scrollButton, displayColorBox
 
     -- simple registry for RGB inputs
     local inputs = {}
@@ -193,7 +183,7 @@ local function makeColorPickerBox(value, set)
         local r = util.round(c.r * 255)
         local g = util.round(c.g * 255)
         local b = util.round(c.b * 255)
-        local hex = string.upper(c:asHex())
+        local hex = c:asHex():upper()
 
         if hexInput then
             hexInput.props.text = hex
@@ -692,7 +682,7 @@ local function makeColorPickerBox(value, set)
             position = util.vector2(45, 0),
             relativePosition = util.vector2(0.55, 0.05),
             anchor = util.vector2(0, -0.5),
-            text = "Hex: ##" .. string.upper(value:asHex()),
+            text = "Hex: ##" .. value:asHex():upper(),
         },
         content = ui.content{},
     }
