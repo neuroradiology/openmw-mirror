@@ -101,7 +101,6 @@ local function resetState(element, s)
     end
 end
 
-
 local function transparentBorders(layout)
     for _, child in ipairs(layout.content or {}) do
         if child.template and child.template.props then
@@ -109,13 +108,10 @@ local function transparentBorders(layout)
         end
     end
 end
+
 -- Create invisible border by copying thin box and hiding all border images
 local invisibleBox = auxUi.deepLayoutCopy(I.MWUI.templates.box)
 transparentBorders(invisibleBox)
-
--- for _, child in ipairs(invisibleBox.content) do
---     if child.template then child.template.props.alpha = 0 end
--- end
 
 local function makeLabelBox(name, text)
     return {
@@ -148,14 +144,13 @@ end
 --- Creates colorPicker msg box
 local function makeColorPickerBox(value, set)
     -- ==== CONSTANTS & INITIAL COLOR ====
-    local rsvMap      = ui.texture{ path = 'textures/HSV.png' }
-    local crossHairTex = ui.texture{ path = 'textures/crossHair.dds' }
+    local rsvMap      = ui.texture{ path = 'textures/HSV.dds' }
+    local crossHairTex = ui.texture{ path = 'textures/crosshair007.dds' }
     local btnHeight   = 20
-
     local rr = util.round(value.r * 255)
     local gg = util.round(value.g * 255)
     local bb = util.round(value.b * 255)
-
+    local T_rgb = { rr, gg, bb }
     -- current working color
     local newColor = value
 
@@ -164,7 +159,7 @@ local function makeColorPickerBox(value, set)
     local lastHexInput = nil
 
     -- widget references
-    local hexInput, rInput, gInput, bInput,hexText, rgbText, crossHair, scrollButton, displayColorBox
+    local hexInput, hexText, rgbText, crossHair, scrollButton, displayColorBox
 
     -- simple registry for RGB inputs
     local inputs = {}
@@ -179,7 +174,6 @@ local function makeColorPickerBox(value, set)
     -- update hex/R/G/B displays + text labels + preview color box
     local function updateUIFromColor()
         local c = newColor or value
-
         local r = util.round(c.r * 255)
         local g = util.round(c.g * 255)
         local b = util.round(c.b * 255)
@@ -217,7 +211,6 @@ local function makeColorPickerBox(value, set)
     local function makeOnRGBFocusLoss(component)  -- "R", "G", or "B"
         return function()
             if not lastRGBInput then return end
-
             local ok, parsed = pcall(function()
                 return tonumber(lastRGBInput)
             end)
@@ -278,7 +271,6 @@ local function makeColorPickerBox(value, set)
 
     local function onHexFocusLoss()
         if not lastHexInput then return end
-
         -- Try parsing exactly what the user typed
         local ok, parsedColor = pcall(util.color.hex, lastHexInput)
 
@@ -292,10 +284,8 @@ local function makeColorPickerBox(value, set)
             if colorBoxElement then colorBoxElement:update() end
             return
         end
-
         -- Apply new color
         newColor = parsedColor
-
         -- Update UI handles
         local px, py, ph = unmapColorToPositions(newColor)
 
@@ -310,6 +300,43 @@ local function makeColorPickerBox(value, set)
         lastHexInput = nil
     end
 
+    ----------------------------------------------------------------
+    -- NEW: INPUT BOX CONSTRUCTOR
+    ----------------------------------------------------------------
+    local function makeInputBox(i, letter, currColor)
+        local upper = string.upper(letter)
+        local inputWidget = {
+            template = I.MWUI.templates.textEditLine,
+            name = upper,
+            props = {
+                text = tostring(currColor),
+                size = util.vector2(65, 0),
+                textAlignH = ui.ALIGNMENT.Center,
+                textAlignV = ui.ALIGNMENT.Center,
+            },
+            content = ui.content{},
+        }
+        inputWidget.events = {
+            textChanged = async:callback(onRGBTextChanged),
+            focusLoss   = async:callback(makeOnRGBFocusLoss(upper)),
+        }
+        local box = {
+            template = I.MWUI.templates.box,
+            name = upper .. "Box",
+            props = {
+                position = util.vector2(45, 60 + boxOffset * i),
+                relativePosition = util.vector2(0.55, 0.05),
+            },
+            content = ui.content{
+                {
+                    template = I.MWUI.templates.padding,
+                    name = upper .. "Pad",
+                    content = ui.content{ inputWidget },
+                }
+            }
+        }
+        return inputWidget, box
+    end
 
     ----------------------------------------------------------------
     -- BLOCKER
@@ -431,13 +458,10 @@ local function makeColorPickerBox(value, set)
             doDrag = false,
             lastMousePos = nil,
             truePosition = nil,
-            oneShot = nil,
         },
         events = {
             mousePress = async:callback(function(coord, layout)
                 layout.userData.lastMousePos = coord.offset
-                layout.userData.oneShot = nil
-
                 if layout.userData.doDrag then return end
 
                 local mx = coord.offset.x
@@ -464,7 +488,6 @@ local function makeColorPickerBox(value, set)
 
             mouseRelease = async:callback(function(_, layout)
                 layout.userData.doDrag = false
-                layout.userData.oneShot = nil
             end),
 
             mouseMove = async:callback(function(coord, layout)
@@ -537,7 +560,7 @@ local function makeColorPickerBox(value, set)
                 local props = layout.props
                 local dxy = coord.position - layout.userData.lastMousePos
 
-                if not layout.userData.oneShot then
+                if not layout.userData.oneShot then -- Required to init truePosition correctly
                     layout.userData.oneShot = true
                     layout.userData.truePosition = props.position
                 end
@@ -730,98 +753,16 @@ local function makeColorPickerBox(value, set)
             },
         },
     }
+    ----------------------------------------------------------------
+    -- NEW: BUILD R/G/B INPUT BOXES USING LOOP
+    ----------------------------------------------------------------
+    local T_inputBoxes = {}
 
-    rInput = {
-        template = I.MWUI.templates.textEditLine,
-        name = "R",
-        props = {
-            text = tostring(rr),
-            size = util.vector2(65, 0),
-            textAlignH = ui.ALIGNMENT.Center,
-            textAlignV = ui.ALIGNMENT.Center,
-        },
-        content = ui.content{},
-    }
-
-    local rBox = {
-        template = I.MWUI.templates.box,
-        name = "RBox",
-        props = {
-            position = util.vector2(45, 60 + boxOffset),
-            relativePosition = util.vector2(0.55, 0.05),
-        },
-        content = ui.content{
-            {
-                template = I.MWUI.templates.padding,
-                name = "RPad",
-                props = {},
-                content = ui.content{ rInput },
-            },
-        },
-    }
-
-    gInput = {
-        template = I.MWUI.templates.textEditLine,
-        name = "G",
-        props = {
-            text = tostring(gg),
-            size = util.vector2(65, 0),
-            textAlignH = ui.ALIGNMENT.Center,
-            textAlignV = ui.ALIGNMENT.Center,
-        },
-        content = ui.content{},
-    }
-
-    local gBox = {
-        template = I.MWUI.templates.box,
-        name = "GBox",
-        props = {
-            position = util.vector2(45, 60 + boxOffset * 2),
-            relativePosition = util.vector2(0.55, 0.05),
-        },
-        content = ui.content{
-            {
-                template = I.MWUI.templates.padding,
-                name = "GPad",
-                props = {},
-                content = ui.content{ gInput },
-            },
-        },
-    }
-
-    bInput = {
-        template = I.MWUI.templates.textEditLine,
-        name = "B",
-        props = {
-            text = tostring(bb),
-            size = util.vector2(65, 0),
-            textAlignH = ui.ALIGNMENT.Center,
-            textAlignV = ui.ALIGNMENT.Center,
-        },
-        content = ui.content{},
-    }
-
-    local bBox = {
-        template = I.MWUI.templates.box,
-        name = "BBox",
-        props = {
-            position = util.vector2(45, 60 + boxOffset * 3),
-            relativePosition = util.vector2(0.55, 0.05),
-        },
-        content = ui.content{
-            {
-                template = I.MWUI.templates.padding,
-                name = "BPad",
-                props = {},
-                content = ui.content{ bInput },
-            },
-        },
-    }
-
-    -- fill inputs registry
-    inputs.R = rInput
-    inputs.G = gInput
-    inputs.B = bInput
+    for i, letter in ipairs { 'R', 'G', 'B' } do
+        local inp, box = makeInputBox(i, letter, T_rgb[i])
+        inputs[letter] = inp -- fill inputs registry
+        T_inputBoxes[letter] = box
+    end
 
     -- label boxes
     local labels = {
@@ -861,9 +802,9 @@ local function makeColorPickerBox(value, set)
             arrange = ui.ALIGNMENT.Start,
         },
         content = ui.content{
-            rBox,
-            gBox,
-            bBox,
+            T_inputBoxes['R'],
+            T_inputBoxes['G'],
+            T_inputBoxes['B'],
             hexEditLineBox,
         },
     }
@@ -891,21 +832,6 @@ local function makeColorPickerBox(value, set)
     hexInput.events = {
         textChanged = async:callback(onHexTextChanged),
         focusLoss   = async:callback(onHexFocusLoss),
-    }
-
-    rInput.events = {
-        textChanged = async:callback(onRGBTextChanged),
-        focusLoss   = async:callback(makeOnRGBFocusLoss("R")),
-    }
-
-    gInput.events = {
-        textChanged = async:callback(onRGBTextChanged),
-        focusLoss   = async:callback(makeOnRGBFocusLoss("G")),
-    }
-
-    bInput.events = {
-        textChanged = async:callback(onRGBTextChanged),
-        focusLoss   = async:callback(makeOnRGBFocusLoss("B")),
     }
 
     ----------------------------------------------------------------
