@@ -121,6 +121,40 @@ Example:
 Item events
 -----------
 
+**ItemEquipped**
+
+This event is sent to an actor's local script when an item is equipped.
+
+.. code-block:: Lua
+
+    eventHandlers = {
+        ItemEquipped = function(data)
+            print('Equipped ' .. data.quantity .. ' x ' .. data.item.recordId)
+        end
+    }
+
+The ``data`` table contains:
+
+* ``item`` - The item that was equipped (as an Object)
+* ``quantity`` - The number of items equipped (positive integer)
+
+**ItemUnequipped**
+
+This event is sent to an actor's local script when an item is unequipped.
+
+.. code-block:: Lua
+
+    eventHandlers = {
+        ItemUnequipped = function(data)
+            print('Unequipped ' .. data.quantity .. ' x ' .. data.item.recordId)
+        end
+    }
+
+The ``data`` table contains:
+
+* ``item`` - The item that was unequipped (as an Object)
+* ``quantity`` - The number of items unequipped (positive integer)
+
 **ModifyItemCondition**
 
 Any script can send ``ModifyItemCondition`` events to global to adjust the condition of an item.

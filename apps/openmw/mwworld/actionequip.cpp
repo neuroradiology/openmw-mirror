@@ -10,9 +10,10 @@
 
 namespace MWWorld
 {
-    ActionEquip::ActionEquip(const MWWorld::Ptr& object, bool force)
+    ActionEquip::ActionEquip(const MWWorld::Ptr& object, bool force, int count)
         : Action(false, object)
         , mForce(force)
+        , mCount(count)
     {
     }
 
@@ -74,7 +75,7 @@ namespace MWWorld
             if (invStore.getSlot(*slot) == invStore.end())
             {
                 // slot is not occupied
-                invStore.equip(*slot, it);
+                invStore.equip(*slot, it, mCount);
                 break;
             }
         }
@@ -90,11 +91,11 @@ namespace MWWorld
                 invStore.unequipSlot(*slot, false);
                 if (slot + 1 != slots.first.end())
                 {
-                    invStore.equip(*slot, invStore.getSlot(*(slot + 1)));
+                    invStore.equip(*slot, invStore.getSlot(*(slot + 1)), -1);
                 }
                 else
                 {
-                    invStore.equip(*slot, it);
+                    invStore.equip(*slot, it, mCount);
                 }
 
                 // Fix for issue of selected enchated item getting remmoved on cycle

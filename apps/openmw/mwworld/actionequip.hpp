@@ -8,12 +8,14 @@ namespace MWWorld
     class ActionEquip : public Action
     {
         bool mForce;
+        int mCount;
 
         void executeImp(const Ptr& actor) override;
 
     public:
         /// @param item to equip
-        ActionEquip(const Ptr& object, bool force = false);
+        /// @param count if > 0, only equip this many items from the stack (for stackable items). -1 means equip all.
+        ActionEquip(const Ptr& object, bool force = false, int count = -1);
     };
 }
 

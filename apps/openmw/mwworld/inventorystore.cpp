@@ -6,6 +6,7 @@
 #include <components/esm3/inventorystate.hpp>
 
 #include "../mwbase/environment.hpp"
+#include "../mwbase/luamanager.hpp"
 
 #include "../mwmechanics/actorutil.hpp"
 #include "../mwmechanics/npcstats.hpp"
@@ -148,7 +149,7 @@ MWWorld::ContainerStoreIterator MWWorld::InventoryStore::add(
     return retVal;
 }
 
-void MWWorld::InventoryStore::equip(int slot, const ContainerStoreIterator& iterator)
+void MWWorld::InventoryStore::equip(int slot, const ContainerStoreIterator& iterator, int countToEquip)
 {
     if (iterator == end())
         throw std::runtime_error("can't equip end() iterator, use unequip function instead");
@@ -166,19 +167,152 @@ void MWWorld::InventoryStore::equip(int slot, const ContainerStoreIterator& iter
     if (std::find(slots.first.begin(), slots.first.end(), slot) == slots.first.end())
         throw std::runtime_error("invalid slot");
 
-    if (mSlots[slot] != end())
-        unequipSlot(slot);
-
-    // unstack item pointed to by iterator if required
-    if (iterator != end() && !slots.second
-        && iterator->getCellRef().getCount() > 1) // if slots.second is true, item can stay stacked when equipped
+    bool addingToExistingStack = false;
+    int previouslyEquippedCount = 0;
+    if (mSlots[slot] != end() && slots.second) // slots.second means stackable
     {
-        unstack(*iterator);
+        if (mSlots[slot] == iterator)
+        {
+            // Same stack already equipped - update count if specified
+            if (countToEquip > 0)
+            {
+                int currentCount = mSlots[slot]->getCellRef().getCount();
+                if (currentCount == countToEquip)
+                {
+                    return;
+                }
+                
+                int delta = countToEquip - currentCount;
+                
+                if (delta < 0)
+                {
+                    int toUnequip = -delta;
+                    unequipItemQuantity(*mSlots[slot], toUnequip);
+                    return;
+                }
+                else
+                {
+                    // Increasing count - need to find unequipped items to add
+                    MWWorld::ContainerStoreIterator sourceStack = end();
+                    for (MWWorld::ContainerStoreIterator iter(begin()); iter != end(); ++iter)
+                    {
+                        if (stacks(*iter, *mSlots[slot]) && !isEquipped(*iter))
+                        {
+                            sourceStack = iter;
+                            break;
+                        }
+                    }
+                    
+                    if (sourceStack == end())
+                    {
+                        return;
+                    }
+                    
+                    if (sourceStack->getCellRef().getCount() < delta)
+                    {
+                        return;
+                    }
+                    
+                    // Transfer items from unequipped stack to equipped stack
+                    int oldEquippedCount = mSlots[slot]->getCellRef().getCount();
+                    mSlots[slot]->getCellRef().setCount(countToEquip);
+                    sourceStack->getCellRef().setCount(subtractItems(sourceStack->getCellRef().getCount(false), delta));
+                    
+                    // Fire event for the increase
+                    const Ptr& actor = getPtr();
+                    if (!actor.isEmpty())
+                    {
+                        MWBase::Environment::get().getLuaManager()->itemEquipped(actor, *mSlots[slot], delta);
+                    }
+                    
+                    flagAsModified();
+                    fireEquipmentChangedEvent();
+                    return;
+                }
+            }
+            else
+            {
+                return;
+            }
+        }
+        else if (mSlots[slot]->getCellRef().getRefId() == iterator->getCellRef().getRefId())
+        {
+            // Same item type but different stacks - merge them
+            addingToExistingStack = true;
+            previouslyEquippedCount = mSlots[slot]->getCellRef().getCount();
+            
+            // Transfer the count from the incoming stack to the equipped stack
+            int countToAdd = (countToEquip > 0) ? countToEquip : iterator->getCellRef().getCount();
+            
+            mSlots[slot]->getCellRef().setCount(mSlots[slot]->getCellRef().getCount() + countToAdd);
+            
+            // Remove the added count from the source stack
+            iterator->getCellRef().setCount(subtractItems(iterator->getCellRef().getCount(false), countToAdd));
+            
+            // Fire event for the added items only
+            const Ptr& actor = getPtr();
+            if (!actor.isEmpty())
+            {
+                MWBase::Environment::get().getLuaManager()->itemEquipped(actor, *mSlots[slot], countToAdd);
+            }
+            
+            flagAsModified();
+            fireEquipmentChangedEvent();
+            return;
+        }
+        else
+        {
+            // Different item in slot, unequip it first
+            unequipSlot(slot);
+        }
+    }
+    else if (mSlots[slot] != end())
+    {
+        // Non-stackable item in slot, unequip it
+        unequipSlot(slot);
     }
 
-    mSlots[slot] = iterator;
+    // Handle partial stack equipping
+    ContainerStoreIterator itemToEquip = iterator;
+    int actualCountToEquip = countToEquip;
+    
+    if (countToEquip > 0 && slots.second && iterator->getCellRef().getCount() > countToEquip)
+    {
+        // Split the stack: keep countToEquip in a new stack to equip, leave the rest
+        itemToEquip = addNewStack(*iterator, countToEquip);
+        iterator->getCellRef().setCount(subtractItems(iterator->getCellRef().getCount(false), countToEquip));
+    }
+    else
+    {
+        // Equip the whole stack or it's not stackable
+        actualCountToEquip = iterator->getCellRef().getCount();
+        
+        // unstack item pointed to by iterator if required (non-stackable with count > 1)
+        if (!slots.second && iterator->getCellRef().getCount() > 1)
+        {
+            unstack(*iterator);
+        }
+    }
+
+    mSlots[slot] = itemToEquip;
 
     flagAsModified();
+
+    // Fire Lua event with correct count
+    const Ptr& actor = getPtr();
+    if (!actor.isEmpty() && !addingToExistingStack)
+    {
+        MWBase::Environment::get().getLuaManager()->itemEquipped(actor, *itemToEquip, actualCountToEquip);
+    }
+    else if (!actor.isEmpty() && addingToExistingStack)
+    {
+        // Adding to existing stack - only fire event for the delta
+        int delta = itemToEquip->getCellRef().getCount() - previouslyEquippedCount;
+        if (delta > 0)
+        {
+            MWBase::Environment::get().getLuaManager()->itemEquipped(actor, *itemToEquip, delta);
+        }
+    }
 
     fireEquipmentChangedEvent();
 }
@@ -519,6 +653,49 @@ void MWWorld::InventoryStore::autoEquip()
 
     if (changed)
     {
+        // Fire Lua events for equipped/unequipped items
+        const Ptr& actor = getPtr();
+        if (!actor.isEmpty())
+        {
+            for (std::size_t i = 0; i < slots.size(); ++i)
+            {
+                if (slots[i] != mSlots[i])
+                {
+                    // Only process slots that autoEquip is supposed to touch
+                    if (i == Slot_Ammunition)
+                        continue;
+                    
+                    // Something changed in this slot
+                    if (mSlots[i] != end() && slots[i] == end())
+                    {
+                        // Item was unequipped
+                        Ptr item = *mSlots[i];
+                        int count = item.getCellRef().getCount();
+                        MWBase::Environment::get().getLuaManager()->itemUnequipped(actor, item, count);
+                    }
+                    else if (slots[i] != end() && mSlots[i] == end())
+                    {
+                        // Item was equipped
+                        Ptr item = *slots[i];
+                        int count = item.getCellRef().getCount();
+                        MWBase::Environment::get().getLuaManager()->itemEquipped(actor, item, count);
+                    }
+                    else if (slots[i] != end() && mSlots[i] != end() && slots[i] != mSlots[i])
+                    {
+                        // Item was swapped
+                        Ptr oldItem = *mSlots[i];
+                        Ptr newItem = *slots[i];
+                        int oldCount = oldItem.getCellRef().getCount();
+                        int newCount = newItem.getCellRef().getCount();
+                        MWBase::Environment::get().getLuaManager()->itemUnequipped(actor, oldItem, oldCount);
+                        MWBase::Environment::get().getLuaManager()->itemEquipped(actor, newItem, newCount);
+                    }
+                }
+            }
+        }
+
+        slots[Slot_Ammunition] = mSlots[Slot_Ammunition];
+        
         mSlots.swap(slots);
         fireEquipmentChangedEvent();
         flagAsModified();
@@ -565,8 +742,13 @@ MWWorld::ContainerStoreIterator MWWorld::InventoryStore::getSelectedEnchantItem(
 
 int MWWorld::InventoryStore::remove(const Ptr& item, int count, bool equipReplacement, bool resolve)
 {
+    // Store count BEFORE removal for Lua event (ContainerStore::remove sets count to 0)
+    int originalCount = item.getCellRef().getCount();
+    
+    // Now remove the item via base class
     int retCount = ContainerStore::remove(item, count, equipReplacement, resolve);
 
+    // Check if item was equipped and now has count 0 (completely removed)
     bool wasEquipped = false;
     if (!item.getCellRef().getCount())
     {
@@ -577,7 +759,15 @@ int MWWorld::InventoryStore::remove(const Ptr& item, int count, bool equipReplac
 
             if (*mSlots[slot] == item)
             {
-                unequipSlot(slot);
+                // Fire event with original count
+                const Ptr& actor = getPtr();
+                if (!actor.isEmpty())
+                {
+                    MWBase::Environment::get().getLuaManager()->itemUnequipped(actor, item, originalCount);
+                }
+                
+                // Clear the equipment slot
+                mSlots[slot] = end();
                 wasEquipped = true;
                 break;
             }
@@ -618,6 +808,10 @@ MWWorld::ContainerStoreIterator MWWorld::InventoryStore::unequipSlot(int slot, b
     {
         ContainerStoreIterator retval = it;
 
+        // Store item info BEFORE unequipping for Lua event
+        Ptr itemPtr = *it;
+        int count = it->getCellRef().getCount();
+
         // empty this slot
         mSlots[slot] = end();
 
@@ -637,6 +831,13 @@ MWWorld::ContainerStoreIterator MWWorld::InventoryStore::unequipSlot(int slot, b
             {
                 mSelectedEnchantItem = end();
             }
+        }
+
+        // Fire Lua event for item unequipped
+        const Ptr& actor = getPtr();
+        if (!actor.isEmpty())
+        {
+            MWBase::Environment::get().getLuaManager()->itemUnequipped(actor, itemPtr, count);
         }
 
         if (applyUpdates)
@@ -672,7 +873,16 @@ MWWorld::ContainerStoreIterator MWWorld::InventoryStore::unequipItemQuantity(con
         throw std::runtime_error("attempt to unequip more items than equipped");
 
     if (count == item.getCellRef().getCount())
+    {
         return unequipItem(item);
+    }
+
+    // Fire unequip event BEFORE moving items
+    const Ptr& actor = getPtr();
+    if (!actor.isEmpty())
+    {
+        MWBase::Environment::get().getLuaManager()->itemUnequipped(actor, item, count);
+    }
 
     // Move items to an existing stack if possible, otherwise split count items out into a new stack.
     // Moving counts manually here, since ContainerStore's restack can't target unequipped stacks.
