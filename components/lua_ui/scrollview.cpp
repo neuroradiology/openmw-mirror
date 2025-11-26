@@ -26,6 +26,11 @@ namespace LuaUi
         setVisibleVScroll(scrollV);
         setVisibleHScroll(scrollH);
 
+        // Handle manual canvas size if provided
+        mManualCanvasSize = propertyValue("contentSize", MyGUI::IntSize());
+        if (mManualCanvasSize.width > 0 || mManualCanvasSize.height > 0)
+            setCanvasSize(mManualCanvasSize);
+
         WidgetExtension::updateProperties();
     }
 
@@ -33,6 +38,11 @@ namespace LuaUi
     {
         WidgetExtension::updateChildren();
 
+        // Skip auto-calculation if manual size is set
+        if (mManualCanvasSize.width > 0 || mManualCanvasSize.height > 0)
+            return;
+
+        // Auto-calculate canvas size from children
         MyGUI::IntSize canvasSize = MyGUI::IntSize();
         for (const auto* child : children())
         {
@@ -40,11 +50,6 @@ namespace LuaUi
             canvasSize.width = std::max(canvasSize.width, coord.left + coord.width);
             canvasSize.height = std::max(canvasSize.height, coord.top + coord.height);
         }
-
-        // Allow manual override of canvas size
-        MyGUI::IntSize manualCanvasSize = propertyValue("contentSize", MyGUI::IntSize());
-        if (manualCanvasSize.width > 0 || manualCanvasSize.height > 0)
-            canvasSize = manualCanvasSize;
 
         setCanvasSize(canvasSize);
     }
