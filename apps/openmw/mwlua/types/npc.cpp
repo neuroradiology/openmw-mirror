@@ -19,6 +19,7 @@
 
 #include "../classbindings.hpp"
 #include "../localscripts.hpp"
+#include "../luamanagerimp.hpp"
 #include "../racebindings.hpp"
 #include "../stats.hpp"
 #include "apps/openmw/mwbase/dialoguemanager.hpp"
@@ -123,7 +124,7 @@ namespace
         }
 
         if (rec["baseDisposition"] != sol::nil)
-            npc.mNpdt.mDisposition = rec["baseDisposition"].get<int>();
+            npc.mNpdt.mDisposition = rec["baseDisposition"].get<unsigned char>();
 
         if (rec["baseGold"] != sol::nil)
             npc.mNpdt.mGold = rec["baseGold"].get<int>();
@@ -139,7 +140,7 @@ namespace
                     = MWBase::Environment::get().getESMStore()->get<ESM::Faction>().find(npc.mFaction);
 
                 int luaValue = rec["primaryFactionRank"];
-                int rank = LuaUtil::fromLuaIndex(luaValue);
+                int64_t rank = LuaUtil::fromLuaIndex(luaValue);
 
                 int maxRank = static_cast<int>(getValidRanksCount(faction));
 
@@ -147,7 +148,7 @@ namespace
                     throw std::runtime_error("primaryFactionRank: Requested rank " + std::to_string(rank)
                         + " is out of bounds for faction " + npc.mFaction.toDebugString());
 
-                npc.mNpdt.mRank = rank;
+                npc.mNpdt.mRank = static_cast<unsigned char>(rank);
             }
         }
 
@@ -220,7 +221,7 @@ namespace MWLua
             = sol::readonly_property([](const ESM::NPC& rec) -> std::string { return rec.mHead.serializeText(); });
         record["primaryFaction"]
             = sol::readonly_property([](const ESM::NPC& rec) -> ESM::RefId { return rec.mFaction; });
-        record["primaryFactionRank"] = sol::readonly_property([](const ESM::NPC& rec, sol::this_state s) -> int {
+        record["primaryFactionRank"] = sol::readonly_property([](const ESM::NPC& rec, sol::this_state s) -> int64_t {
             if (rec.mFaction.empty())
                 return 0;
             return LuaUtil::toLuaIndex(rec.mNpdt.mRank);
@@ -247,6 +248,20 @@ namespace MWLua
                 return cls.getNpcStats(o.ptr()).isWerewolf();
             else
                 throw std::runtime_error("NPC or Player expected");
+        };
+
+        npc["setWerewolf"] = [context](const Object& obj, bool werewolf) -> void {
+            if (dynamic_cast<const LObject*>(&obj) && !dynamic_cast<const SelfObject*>(&obj))
+                throw std::runtime_error("Local scripts can modify only self");
+
+            const MWWorld::Ptr& ptr = obj.ptr();
+            if (!ptr.getClass().isNpc())
+                throw std::runtime_error("NPC or Player expected");
+            context.mLuaManager->addAction(
+                [obj = Object(ptr), werewolf] {
+                    MWBase::Environment::get().getMechanicsManager()->setWerewolf(obj.ptr(), werewolf);
+                },
+                "setWerewolfAction");
         };
 
         npc["getDisposition"] = [](const Object& o, const Object& player) -> int {
@@ -334,7 +349,7 @@ namespace MWLua
             if (!npcStats.isInFaction(factionId))
                 throw std::runtime_error("Target actor is not a member of faction " + factionId.toDebugString());
 
-            npcStats.setFactionRank(factionId, targetRank);
+            npcStats.setFactionRank(factionId, static_cast<int>(targetRank));
         };
 
         npc["modifyFactionRank"] = [](Object& actor, std::string_view faction, int value) {
