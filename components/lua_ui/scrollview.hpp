@@ -1,19 +1,21 @@
 #ifndef OPENMW_LUAUI_SCROLLVIEW
 #define OPENMW_LUAUI_SCROLLVIEW
 
-#include "alignment.hpp"
-#include "widget.hpp"
 #include <MyGUI_ScrollView.h>
+
+#include "widget.hpp"
 
 namespace LuaUi
 {
     class LuaScrollView : public MyGUI::ScrollView, public WidgetExtension
     {
         MYGUI_RTTI_DERIVED(LuaScrollView)
+        using WidgetExtension::propertyValue;
 
-    public:
-        void initialize() override;
+    protected:
         void updateProperties() override;
+        void updateChildren() override;
+        MyGUI::IntSize childScalingSize() const override;
     };
 }
 
