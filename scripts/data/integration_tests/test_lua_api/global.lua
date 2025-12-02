@@ -68,7 +68,7 @@ testing.registerGlobalTest('teleport', function()
     testing.expectEqualWithDelta(rotationY2, math.rad(0), 0.05, 'incorrect y rotation from getAnglesZYX after teleporting')
     testing.expectEqualWithDelta(rotationX2, math.rad(0), 0.05, 'incorrect x rotation from getAnglesZYX after teleporting')
 
-    player:teleport('', player.position, {rotation=util.transform.rotateZ(math.rad(-90)), onGround=true})
+    player:teleport('', player.position, { rotation = util.transform.rotateZ(math.rad(-90)), onGround = true })
     coroutine.yield()
     testing.expectEqualWithDelta(player.rotation:getYaw(), math.rad(-90), 0.05, 'options.rotation is not working')
     testing.expectLessOrEqual(player.position.z, 400, 'options.onGround is not working')
@@ -160,7 +160,7 @@ testing.registerGlobalTest('record creation', function()
     local newLight = {
         isCarriable = true,
         isDynamic = true,
-        isFire =false,
+        isFire = false,
         isFlicker = false,
         isFlickerSlow = false,
         isNegative = false,
@@ -249,7 +249,7 @@ testing.registerGlobalTest('vfs', function()
 
     local expectedLines = { '1', '2', '', '4' }
     local getLine = vfs.lines(file)
-    for _,v in pairs(expectedLines) do
+    for _, v in pairs(expectedLines) do
         testing.expectEqual(getLine(), v)
     end
     testing.expectEqual(getLine(), nil, 'All lines should have been read')
@@ -282,7 +282,7 @@ testing.registerGlobalTest('vfs', function()
     testing.expectEqual(handle, nil, 'vfs.open should return nil on nonexistent files')
 
     getLine = vfs.open(file):lines()
-    for _,v in pairs(expectedLines) do
+    for _, v in pairs(expectedLines) do
         testing.expectEqual(getLine(), v)
     end
 end)
@@ -384,6 +384,28 @@ testing.registerGlobalTest('mwscript magic interactions', function()
     end
     testing.expectEqual(script.isRunning, true, 'OpenMW_Tests should not crash')
     testing.expectEqual(globals.OpenMW_Tests_Failed, 0, 'OpenMW_Tests should run without issue')
+end)
+
+testing.registerGlobalTest('teleport onGround for non-actors (#8810)', function()
+    local player = world.players[1]
+    -- Create a dagger in the air (using an item that definitely exists in test data)
+    local item = world.createObject('basic_dagger1h', 1)
+
+    -- Teleport it high up relative to player
+    local highPos = player.position + util.vector3(0, 0, 500)
+    item:teleport(player.cell, highPos)
+    coroutine.yield()
+
+    testing.expectEqualWithDelta(item.position.z, highPos.z, 1, 'Item should be at high position initially')
+
+    -- Now teleport with onGround=true
+    -- We teleport to the same high position but ask to be placed on ground
+    item:teleport(player.cell, highPos, { onGround = true })
+    coroutine.yield()
+
+    -- It should be on the ground, so Z should be significantly lower than highPos.z
+    -- Verify it actually dropped to ground (at least 150 units below starting position)
+    testing.expectLessOrEqual(item.position.z, highPos.z - 150, 'Item should have dropped to ground with onGround=true')
 end)
 
 return {

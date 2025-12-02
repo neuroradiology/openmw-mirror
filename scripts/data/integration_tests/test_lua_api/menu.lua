@@ -91,6 +91,7 @@ registerGlobalTest('findNearestNavMeshPosition')
 registerGlobalTest('player memory limit')
 registerGlobalTest('player weapon attack', 'player with equipped weapon on attack should damage health of other actors')
 registerGlobalTest('mwscript magic interactions')
+registerGlobalTest('teleport onGround for non-actors (#8810)')
 
 return {
     engineHandlers = {

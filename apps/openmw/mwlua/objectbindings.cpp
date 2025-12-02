@@ -539,9 +539,7 @@ namespace MWLua
                             [cell, pos, rot, placeOnGround] { teleportPlayer(cell, pos, rot, placeOnGround); });
                     else
                     {
-                        MWWorld::WorldModel* wm = MWBase::Environment::get().getWorldModel();
-                        if (ptr.getCell() != &wm->getDraftCell())
-                            ptr.getCellRef().setCount(0);
+                        ptr.getCellRef().setCount(0);
                         context.mLuaManager->addAction(
                             [object, cell, pos, rot, count, placeOnGround] {
                                 object.ptr().getCellRef().setCount(count);

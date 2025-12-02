@@ -48,6 +48,7 @@
 #include "collisiontype.hpp"
 
 #include "closestnotmerayresultcallback.hpp"
+#include "constants.hpp"
 #include "contacttestresultcallback.hpp"
 #include "hasspherecollisioncallback.hpp"
 #include "heightfield.hpp"
@@ -55,6 +56,9 @@
 #include "mtphysics.hpp"
 #include "object.hpp"
 #include "projectile.hpp"
+#include "projectileconvexcallback.hpp"
+#include "raycasting.hpp"
+#include "stepper.hpp"
 
 namespace
 {
@@ -377,9 +381,23 @@ namespace MWPhysics
     osg::Vec3f PhysicsSystem::traceDown(const MWWorld::Ptr& ptr, const osg::Vec3f& position, float maxHeight)
     {
         ActorMap::iterator found = mActors.find(ptr.mRef);
-        if (found == mActors.end())
-            return ptr.getRefData().getPosition().asVec3();
-        return MovementSolver::traceDown(ptr, position, found->second.get(), mCollisionWorld.get(), maxHeight);
+        if (found != mActors.end())
+            return MovementSolver::traceDown(ptr, position, found->second.get(), mCollisionWorld.get(), maxHeight);
+
+        // For non-actors, use a simple ray cast to find the ground
+        btVector3 from = Misc::Convert::toBullet(position);
+        btVector3 to = from - btVector3(0, 0, maxHeight);
+
+        btCollisionWorld::ClosestRayResultCallback resultCallback(from, to);
+        resultCallback.m_collisionFilterGroup = CollisionType_AnyPhysical;
+        resultCallback.m_collisionFilterMask = CollisionType_World | CollisionType_HeightMap;
+
+        mCollisionWorld->rayTest(from, to, resultCallback);
+
+        if (resultCallback.hasHit())
+            return Misc::Convert::toOsg(resultCallback.m_hitPointWorld) + osg::Vec3f(0.f, 0.f, sGroundOffset);
+
+        return ptr.getRefData().getPosition().asVec3();
     }
 
     void PhysicsSystem::addHeightField(
@@ -889,10 +907,10 @@ namespace MWPhysics
         , mSwimLevel(waterlevel
               - (actor.getRenderingHalfExtents().z() * 2
                   * MWBase::Environment::get()
-                        .getESMStore()
-                        ->get<ESM::GameSetting>()
-                        .find("fSwimHeightScale")
-                        ->mValue.getFloat()))
+                      .getESMStore()
+                      ->get<ESM::GameSetting>()
+                      .find("fSwimHeightScale")
+                      ->mValue.getFloat()))
         , mSlowFall(slowFall)
         , mRotation()
         , mMovement(actor.velocity())
