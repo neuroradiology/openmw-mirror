@@ -193,7 +193,7 @@
 -- @param openmw.core#Spell spell Spell (can be nil)
 
 ---
--- Clears the actor's selected castable(spell or enchanted item)
+-- Clears the actor's selected castable (spell or enchanted item)
 -- @function [parent=#Actor] clearSelectedCastable
 -- @param openmw.core#GameObject actor
 
@@ -251,7 +251,7 @@
 -- @param #string effectId effect ID
 -- @param #string extraParam Optional skill or attribute ID
 
---- (Note that using this function will override and conflict with all other sources of this effect, you probably want to use @{#ActorActiveEffects.modify} instead, this function is provided for mwscript parity only)
+--- (Note that using this function will override and conflict with all other sources of this effect. You probably want to use @{#ActorActiveEffects.modify} instead, this function is provided for mwscript parity only)
 -- Permanently modifies the magnitude of an active effect to be exactly equal to the provided value.
 -- Note that although the modification is permanent, the magnitude will not stay equal to the value if any active spells with this effects are added/removed.
 -- Also see the notes on @{#ActorActiveEffects.modify}
@@ -861,7 +861,7 @@
 -- @field #boolean canWalk whether the creature can walk
 -- @field #boolean canUseWeapons whether the creature can use weapons and shields
 -- @field #boolean isBiped whether the creature is a biped
--- @field #boolean isAutocalc If true, the actors stats will be automatically calculated based on level and class.
+-- @field #boolean isAutocalc If true, the actor's stats will be automatically calculated based on level and class.
 -- @field #string primaryFaction Faction ID of the NPCs default faction. Nil if no faction
 -- @field #number primaryFactionRank Faction rank of the NPCs default faction. Nil if no faction
 -- @field #boolean isEssential whether the creature is essential
@@ -1000,7 +1000,7 @@
 ---
 -- Expel NPC from given faction.
 -- Throws an exception if there is no such faction.
--- Note: expelled NPC still keeps his rank and reputation in faction, he just get an additonal flag for given faction.
+-- Note: the expelled NPC still keeps their rank and reputation in the faction, they just get an additional flag for the given faction.
 -- @function [parent=#NPC] expel
 -- @param openmw.core#GameObject actor NPC object
 -- @param #string faction Faction ID
@@ -1089,6 +1089,17 @@
 -- @return #boolean
 
 ---
+-- Turn an NPC or player into werewolf form or back to normal form.
+-- Can only be used in global scripts or on self in local scripts.
+-- @function [parent=#NPC] setWerewolf
+-- @param openmw.core#GameObject actor The NPC or player to transform
+-- @param #boolean werewolf True to transform into werewolf, false to transform back to normal
+-- @usage -- Transform player into werewolf in a global script
+-- player.type.setWerewolf(player, true)
+-- @usage -- Transform self back to normal in a local script
+-- self.type.setWerewolf(self, false)
+
+---
 -- Returns the read-only @{#NpcRecord} of an NPC
 -- @function [parent=#NPC] record
 -- @param #any objectOrRecordId
@@ -1148,6 +1159,7 @@
 -- @field #list<#TravelDestination> travelDestinations A list of @{#TravelDestination}s for this NPC.
 -- @field #boolean isEssential whether the NPC is essential
 -- @field #boolean isRespawning whether the NPC respawns after death
+-- @field #boolean isAutocalc If true, the actor's stats will be automatically calculated based on level and class.
 -- @field #number bloodType integer representing the blood type of the NPC. Used to generate the correct blood vfx.
 
 ---
@@ -1458,7 +1470,7 @@
 -- @field #number enchantCapacity
 
 ---
--- Creates a @{#ArmorRecord} without adding it to the world database, for the armor to appear correctly on the body, make sure to use a template as described below.
+-- Creates an @{#ArmorRecord} without adding it to the world database, for the armor to appear correctly on the body, make sure to use a template as described below.
 -- Use @{openmw_world#(world).createRecord} to add the record to the world.
 -- @function [parent=#Armor] createRecordDraft
 -- @param #ArmorRecord armor A Lua table with the fields of a ArmorRecord, with an additional field `template` that accepts a @{#ArmorRecord} as a base.
@@ -1884,6 +1896,7 @@
 -- @field #number weight
 -- @field #number value
 -- @field #list<openmw.core#MagicEffectWithParams> effects The effects (@{#list<openmw.core#MagicEffectWithParams>}) of the potion
+-- @field #boolean isAutocalc If set, the gold value should be computed based on the effect list rather than read from the value field
 
 
 
@@ -2165,7 +2178,7 @@
 -- @field #string mwscript MWScript on this activator (can be nil)
 
 ---
--- Creates a @{#ActivatorRecord} without adding it to the world database.
+-- Creates an @{#ActivatorRecord} without adding it to the world database.
 -- Use @{openmw_world#(world).createRecord} to add the record to the world.
 -- @function [parent=#Activator] createRecordDraft
 -- @param #ActivatorRecord activator A Lua table with the fields of a ActivatorRecord, with an optional field `template` that accepts a @{#ActivatorRecord} as a base.

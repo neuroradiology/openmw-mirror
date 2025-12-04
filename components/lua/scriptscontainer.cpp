@@ -334,8 +334,8 @@ namespace LuaUtil
 
     void ScriptsContainer::insertHandler(std::vector<Handler>& list, int scriptId, sol::function fn)
     {
+        size_t pos = list.size();
         list.emplace_back();
-        int pos = list.size() - 1;
         while (pos > 0 && list[pos - 1].mScriptId > scriptId)
         {
             list[pos] = std::move(list[pos - 1]);
@@ -370,9 +370,9 @@ namespace LuaUtil
                 return;
             }
             EventHandlerList& list = it->second;
-            for (int i = list.size() - 1; i >= 0; --i)
+            for (size_t i = list.size(); i > 0; --i)
             {
-                const Handler& h = list[i];
+                const Handler& h = list[i - 1];
                 try
                 {
                     sol::object res = LuaUtil::call({ this, h.mScriptId }, h.mFn, object);
@@ -407,6 +407,16 @@ namespace LuaUtil
     }
 
     void ScriptsContainer::save(ESM::LuaScripts& data)
+    {
+        if (const UnloadedData* unloadedData = std::get_if<UnloadedData>(&mData))
+        {
+            data.mScripts = unloadedData->mScripts;
+            return;
+        }
+        mLua.protectedCall([&](LuaView& view) { save(view, data); });
+    }
+
+    void ScriptsContainer::save(LuaView&, ESM::LuaScripts& data)
     {
         if (const UnloadedData* unloadedData = std::get_if<UnloadedData>(&mData))
         {
@@ -614,12 +624,12 @@ namespace LuaUtil
         return data;
     }
 
-    ScriptsContainer::UnloadedData& ScriptsContainer::ensureUnloaded(LuaView&)
+    ScriptsContainer::UnloadedData& ScriptsContainer::ensureUnloaded(LuaView& view)
     {
         if (UnloadedData* data = std::get_if<UnloadedData>(&mData))
             return *data;
         UnloadedData data;
-        save(data);
+        save(view, data);
         mAPI.erase("openmw.interfaces");
         UnloadedData& out = mData.emplace<UnloadedData>(std::move(data));
         for (auto& [_, handlers] : mEngineHandlers)
@@ -751,9 +761,11 @@ namespace LuaUtil
 
     void ScriptsContainer::processTimers(double simulationTime, double gameTime)
     {
-        LoadedData& data = ensureLoaded();
-        updateTimerQueue(data.mSimulationTimersQueue, simulationTime);
-        updateTimerQueue(data.mGameTimersQueue, gameTime);
+        mLua.protectedCall([&](LuaView& view) {
+            LoadedData& data = ensureLoaded();
+            updateTimerQueue(data.mSimulationTimersQueue, simulationTime);
+            updateTimerQueue(data.mGameTimersQueue, gameTime);
+        });
     }
 
     static constexpr float instructionCountAvgCoef = 1.0f / 30; // averaging over approximately 30 frames

@@ -81,7 +81,7 @@ namespace MWWorld
         mStatic.insert_or_assign(idx, std::move(record));
     }
     template <typename T>
-    int IndexedStore<T>::getSize() const
+    size_t IndexedStore<T>::getSize() const
     {
         return mStatic.size();
     }
@@ -255,7 +255,7 @@ namespace MWWorld
     }
 
     template <class T, class Id>
-    int TypedDynamicStore<T, Id>::getDynamicSize() const
+    size_t TypedDynamicStore<T, Id>::getDynamicSize() const
     {
         return mDynamic.size();
     }
@@ -1173,14 +1173,8 @@ namespace MWWorld
         {
             mKeywordSearch.clear();
 
-            std::vector<std::string> keywordList;
-            keywordList.reserve(getSize());
-            for (const auto& it : *this)
-                keywordList.push_back(Misc::StringUtils::lowerCase(it.mStringId));
-            sort(keywordList.begin(), keywordList.end());
-
-            for (const auto& it : keywordList)
-                mKeywordSearch.seed(it, 0 /*unused*/);
+            for (const ESM::Dialogue& topic : *this)
+                mKeywordSearch.seed(topic.mStringId, 0 /*unused*/);
 
             mKeywordSearchModFlag = false;
         }
