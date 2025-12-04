@@ -56,9 +56,7 @@
 #include "mtphysics.hpp"
 #include "object.hpp"
 #include "projectile.hpp"
-#include "projectileconvexcallback.hpp"
 #include "raycasting.hpp"
-#include "stepper.hpp"
 
 namespace
 {
@@ -384,7 +382,11 @@ namespace MWPhysics
         if (found != mActors.end())
             return MovementSolver::traceDown(ptr, position, found->second.get(), mCollisionWorld.get(), maxHeight);
 
-        // For non-actors, use a simple ray cast to find the ground
+        return raycastDown(position, maxHeight);
+    }
+
+    osg::Vec3f PhysicsSystem::raycastDown(const osg::Vec3f& position, float maxHeight) const
+    {
         btVector3 from = Misc::Convert::toBullet(position);
         btVector3 to = from - btVector3(0, 0, maxHeight);
 
@@ -397,7 +399,7 @@ namespace MWPhysics
         if (resultCallback.hasHit())
             return Misc::Convert::toOsg(resultCallback.m_hitPointWorld) + osg::Vec3f(0.f, 0.f, sGroundOffset);
 
-        return ptr.getRefData().getPosition().asVec3();
+        return position;
     }
 
     void PhysicsSystem::addHeightField(

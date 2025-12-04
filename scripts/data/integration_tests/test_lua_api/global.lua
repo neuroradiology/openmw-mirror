@@ -388,23 +388,15 @@ end)
 
 testing.registerGlobalTest('teleport onGround for non-actors (#8810)', function()
     local player = world.players[1]
-    -- Create a dagger in the air (using an item that definitely exists in test data)
     local item = world.createObject('basic_dagger1h', 1)
-
-    -- Teleport it high up relative to player
     local highPos = player.position + util.vector3(0, 0, 500)
+
     item:teleport(player.cell, highPos)
     coroutine.yield()
-
     testing.expectEqualWithDelta(item.position.z, highPos.z, 1, 'Item should be at high position initially')
 
-    -- Now teleport with onGround=true
-    -- We teleport to the same high position but ask to be placed on ground
     item:teleport(player.cell, highPos, { onGround = true })
     coroutine.yield()
-
-    -- It should be on the ground, so Z should be significantly lower than highPos.z
-    -- Verify it actually dropped to ground (at least 150 units below starting position)
     testing.expectLessOrEqual(item.position.z, highPos.z - 150, 'Item should have dropped to ground with onGround=true')
 end)
 

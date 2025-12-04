@@ -8,6 +8,9 @@ makefile
 build*/
 prebuilt
 
+## clangd
+compile_commands.json
+
 ##windows build process
 /deps
 /MSVC*
