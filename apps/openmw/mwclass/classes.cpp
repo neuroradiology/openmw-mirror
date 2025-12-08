@@ -85,7 +85,7 @@ namespace MWClass
         ESM4Named<ESM4::MovableStatic>::registerSelf();
         ESM4Named<ESM4::StaticCollection>::registerSelf();
         ESM4Named<ESM4::Terminal>::registerSelf();
-        
+
         // Inventory items - use ESM4Item (has isItem() = true for Lua API)
         ESM4Item<ESM4::Ammunition>::registerSelf();
         ESM4Item<ESM4::Armor>::registerSelf();
@@ -96,7 +96,7 @@ namespace MWClass
         ESM4Item<ESM4::MiscItem>::registerSelf();
         ESM4Item<ESM4::Potion>::registerSelf();
         ESM4Item<ESM4::Weapon>::registerSelf();
-        
+
         // Special cases with custom classes
         ESM4Light::registerSelf();
         ESM4Npc::registerSelf();

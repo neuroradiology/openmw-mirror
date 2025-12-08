@@ -1,5 +1,10 @@
 cmake_minimum_required(VERSION 3.16.0)
 
+# Keep compatibility for third-party projects that still declare very old CMake minima.
+if(NOT DEFINED CMAKE_POLICY_VERSION_MINIMUM)
+    set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
+endif()
+
 #  set the timestamps of extracted contents to the time of extraction
 # remove if cmake version is >= 3.24
 if(POLICY CMP0135)

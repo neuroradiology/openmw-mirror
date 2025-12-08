@@ -142,14 +142,13 @@ namespace MWClass
         }
     };
 
-    // For records with `mFullName` that should be shown as a tooltip.
-    // Used for doors, activators, furniture, etc. that have names but are NOT inventory items.
-    template <typename Record>
-    class ESM4Named : public MWWorld::RegisteredClass<ESM4Named<Record>, ESM4Base<Record>>
+    // Shared helpers for records with `mFullName` (world objects and items).
+    template <typename Derived, typename Record>
+    class ESM4NamedBase : public MWWorld::RegisteredClass<Derived, ESM4Base<Record>>
     {
     public:
-        ESM4Named()
-            : MWWorld::RegisteredClass<ESM4Named, ESM4Base<Record>>(Record::sRecordId)
+        ESM4NamedBase()
+            : MWWorld::RegisteredClass<Derived, ESM4Base<Record>>(Record::sRecordId)
         {
         }
 
@@ -166,39 +165,30 @@ namespace MWClass
         bool hasToolTip(const MWWorld::ConstPtr& ptr) const override { return !getName(ptr).empty(); }
     };
 
-    // For ESM4 inventory items (weapons, armor, potions, books, etc.)
-    // This properly marks items for the Lua API while keeping world objects separate.
+    // For records with `mFullName` that should be shown as a tooltip.
     template <typename Record>
-    class ESM4Item : public MWWorld::RegisteredClass<ESM4Item<Record>, ESM4Base<Record>>
+    class ESM4Named : public ESM4NamedBase<ESM4Named<Record>, Record>
     {
     public:
-        ESM4Item()
-            : MWWorld::RegisteredClass<ESM4Item, ESM4Base<Record>>(Record::sRecordId)
-        {
-        }
+        using ESM4NamedBase<ESM4Named<Record>, Record>::ESM4NamedBase;
+    };
 
-        std::string_view getName(const MWWorld::ConstPtr& ptr) const override
-        {
-            return ptr.get<Record>()->mBase->mFullName;
-        }
-
-        MWGui::ToolTipInfo getToolTipInfo(const MWWorld::ConstPtr& ptr, int count) const override
-        {
-            return ESM4Impl::getToolTipInfo(getName(ptr), count);
-        }
-
-        bool hasToolTip(const MWWorld::ConstPtr& ptr) const override { return !getName(ptr).empty(); }
+    // For ESM4 inventory items (weapons, armor, potions, books, etc.)
+    template <typename Record>
+    class ESM4Item : public ESM4NamedBase<ESM4Item<Record>, Record>
+    {
+    public:
+        using ESM4NamedBase<ESM4Item<Record>, Record>::ESM4NamedBase;
 
         bool isItem(const MWWorld::ConstPtr&) const override { return true; }
 
         std::unique_ptr<MWWorld::Action> activate(const MWWorld::Ptr& ptr, const MWWorld::Ptr& actor) const override
         {
-            return this->defaultItemActivate(ptr, actor);
+            return MWWorld::Class::defaultItemActivate(ptr, actor);
         }
 
         ESM::RefId getEquipmentSkill(const MWWorld::ConstPtr& ptr, bool useLuaInterfaceIfAvailable) const override
         {
-            // ESM4 doesn't use Morrowind's skill system, return empty
             return ESM::RefId();
         }
 
@@ -211,8 +201,6 @@ namespace MWClass
 
         const ESM::RefId& getUpSoundId(const MWWorld::ConstPtr& ptr) const override
         {
-            // ESM4 doesn't have pickup sounds in the same way as ESM3
-            // Return a generic item pickup sound
             static const ESM::RefId sound = ESM::RefId::stringRefId("Item Misc Up");
             return sound;
         }
@@ -226,7 +214,6 @@ namespace MWClass
         int getValue(const MWWorld::ConstPtr& ptr) const override
         {
             const MWWorld::LiveCellRef<Record>* ref = ptr.get<Record>();
-            // ESM4 items store value in mData.value (for most item types)
             if constexpr (requires { ref->mBase->mData.value; })
                 return static_cast<int>(ref->mBase->mData.value);
             return 0;
@@ -235,7 +222,6 @@ namespace MWClass
         float getWeight(const MWWorld::ConstPtr& ptr) const override
         {
             const MWWorld::LiveCellRef<Record>* ref = ptr.get<Record>();
-            // ESM4 items store weight in mData.weight
             if constexpr (requires { ref->mBase->mData.weight; })
                 return ref->mBase->mData.weight;
             return 0.0f;
@@ -245,10 +231,8 @@ namespace MWClass
         {
             const MWWorld::LiveCellRef<Record>* ref = ptr.get<Record>();
 
-            // Cache the converted icon path
             static thread_local std::string convertedIcon;
 
-            // Handle different icon field names
             const std::string* sourceIcon = nullptr;
             if constexpr (requires { ref->mBase->mIcon; })
             {
@@ -256,22 +240,17 @@ namespace MWClass
             }
             else if constexpr (requires { ref->mBase->mIconMale; })
             {
-                // For clothing/armor, use male icon as default
                 sourceIcon = &ref->mBase->mIconMale;
             }
 
             if (sourceIcon && !sourceIcon->empty())
             {
-                // ESM4 icon paths use backslashes and need conversion to VFS format
                 convertedIcon = *sourceIcon;
 
-                // Convert backslashes to forward slashes
                 std::replace(convertedIcon.begin(), convertedIcon.end(), '\\', '/');
 
-                // Convert to lowercase
                 std::transform(convertedIcon.begin(), convertedIcon.end(), convertedIcon.begin(), ::tolower);
 
-                // Prepend textures/ if starting with interface/
                 if (convertedIcon.find("interface/icons/") == 0)
                 {
                     convertedIcon = "textures/interface/icons/" + convertedIcon.substr(16);
@@ -290,15 +269,12 @@ namespace MWClass
             std::vector<int> slots;
             bool stack = false;
 
-            // Handle weapons
             if constexpr (std::is_same_v<Record, ESM4::Weapon>)
             {
-                // All weapons equip in right hand
                 slots.push_back(int(MWWorld::InventoryStore::Slot_CarriedRight));
                 return { slots, stack };
             }
 
-            // Handle armor/clothing
             if constexpr (std::is_same_v<Record, ESM4::Armor> || std::is_same_v<Record, ESM4::Clothing>)
             {
                 std::uint32_t armorFlags = 0;
@@ -307,7 +283,6 @@ namespace MWClass
                 else if constexpr (requires { ref->mBase->mFlags; })
                     armorFlags = ref->mBase->mFlags;
 
-                // ESM4 armor slot flags mapping
                 if (armorFlags & 0x00000001) // Head
                     slots.push_back(int(MWWorld::InventoryStore::Slot_Helmet));
                 if (armorFlags & 0x00000004) // Upper body
@@ -322,7 +297,6 @@ namespace MWClass
                 return { slots, stack };
             }
 
-            // Handle ammunition (stacks)
             if constexpr (std::is_same_v<Record, ESM4::Ammunition>)
             {
                 slots.push_back(int(MWWorld::InventoryStore::Slot_Ammunition));
