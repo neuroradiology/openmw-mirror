@@ -126,6 +126,7 @@ void MWMechanics::AiPackage::reset()
     mShortcutProhibited = false;
     mShortcutFailPos = osg::Vec3f();
     mCachedTarget = MWWorld::Ptr();
+    mNavigationCompleteNotified = false;
 
     mPathFinder.clearPath();
     mObstacleCheck.clear();
@@ -160,6 +161,8 @@ bool MWMechanics::AiPackage::pathTo(const MWWorld::Ptr& actor, const osg::Vec3f&
     const bool isDestReached = (distToTarget <= destTolerance);
     const bool actorCanMoveByZ = canActorMoveByZAxis(actor);
 
+    bool pathRebuilt = false;
+
     if (!isDestReached && timerStatus == Misc::TimerStatus::Elapsed)
     {
         if (canOpenDoors(actor))
@@ -169,8 +172,10 @@ bool MWMechanics::AiPackage::pathTo(const MWWorld::Ptr& actor, const osg::Vec3f&
         bool destInLOS = false;
 
         // Prohibit shortcuts for AiWander, if the actor can not move in 3 dimensions.
-        mIsShortcutting = actorCanMoveByZ
-            && shortcutPath(position, dest, actor, &destInLOS, actorCanMoveByZ); // try to shortcut first
+        bool shortcut = actorCanMoveByZ && shortcutPath(position, dest, actor, &destInLOS, actorCanMoveByZ);
+        mIsShortcutting = shortcut;
+        if (shortcut && !wasShortcutting)
+            pathRebuilt = true;
 
         if (!mIsShortcutting)
         {
@@ -183,6 +188,7 @@ bool MWMechanics::AiPackage::pathTo(const MWWorld::Ptr& actor, const osg::Vec3f&
                 mPathFinder.buildLimitedPath(actor, position, dest, getPathGridGraph(pathgrid), agentBounds,
                     navigatorFlags, areaCosts, endTolerance, pathType);
                 mRotateOnTheRunChecks = 3;
+                pathRebuilt = true;
 
                 // give priority to go directly on target if there is minimal opportunity
                 if (destInLOS && mPathFinder.getPath().size() > 1)
@@ -196,6 +202,7 @@ bool MWMechanics::AiPackage::pathTo(const MWWorld::Ptr& actor, const osg::Vec3f&
                     {
                         mPathFinder.clearPath();
                         mPathFinder.addPointToPath(dest);
+                        pathRebuilt = true;
                     }
                 }
             }
@@ -205,10 +212,20 @@ bool MWMechanics::AiPackage::pathTo(const MWWorld::Ptr& actor, const osg::Vec3f&
                 const osg::Vec3f& lastPos = mPathFinder.getPath().back(); // Get the end of the proposed path
 
                 if (distance(dest, lastPos) > 100) // End of the path is far from the destination
+                {
                     mPathFinder.addPointToPath(
                         dest); // Adds the final destination to the path, to try to get to where you want to go
+                    pathRebuilt = true;
+                }
             }
         }
+    }
+
+    if (pathRebuilt)
+    {
+        mNavigationCompleteNotified = false;
+        MWBase::Environment::get().getLuaManager()->navigationPathUpdated(
+            actor, mTypeId, dest, mPathFinder.getPath(), distToTarget, destTolerance, false);
     }
 
     const float pointTolerance
@@ -229,6 +246,12 @@ bool MWMechanics::AiPackage::pathTo(const MWWorld::Ptr& actor, const osg::Vec3f&
 
     if (isDestReached || mPathFinder.checkPathCompleted()) // if path is finished
     {
+        if (!mNavigationCompleteNotified)
+        {
+            MWBase::Environment::get().getLuaManager()->navigationPathUpdated(
+                actor, mTypeId, dest, mPathFinder.getPath(), distToTarget, destTolerance, true);
+            mNavigationCompleteNotified = true;
+        }
         // turn to destination point
         zTurn(actor, getZAngleToPoint(position, dest));
         smoothTurn(actor, getXAngleToPoint(position, dest), 0);

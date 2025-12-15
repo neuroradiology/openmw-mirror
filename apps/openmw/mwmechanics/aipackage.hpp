@@ -180,6 +180,12 @@ namespace MWMechanics
         bool mShortcutProhibited; // shortcutting may be prohibited after unsuccessful attempt
         osg::Vec3f mShortcutFailPos; // position of last shortcut fail
         float mLastDestinationTolerance = 0;
+        bool mNavigationCompleteNotified = false;
+
+    public:
+        const PathFinder& getPathFinder() const { return mPathFinder; }
+        float getDestinationTolerance() const { return mLastDestinationTolerance; }
+        bool isShortcutting() const { return mIsShortcutting; }
 
     private:
         bool isNearInactiveCell(osg::Vec3f position);

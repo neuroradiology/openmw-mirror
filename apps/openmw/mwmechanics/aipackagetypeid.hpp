@@ -1,6 +1,8 @@
 #ifndef GAME_MWMECHANICS_AIPACKAGETYPEID_H
 #define GAME_MWMECHANICS_AIPACKAGETYPEID_H
 
+#include <string_view>
+
 namespace MWMechanics
 {
     /// Enumerates the various AITypes available
@@ -23,6 +25,40 @@ namespace MWMechanics
         InternalTravel = 10,
         Cast = 11
     };
+
+    inline std::string_view toString(AiPackageTypeId type)
+    {
+        switch (type)
+        {
+            case AiPackageTypeId::Wander:
+                return "Wander";
+            case AiPackageTypeId::Travel:
+                return "Travel";
+            case AiPackageTypeId::Escort:
+                return "Escort";
+            case AiPackageTypeId::Follow:
+                return "Follow";
+            case AiPackageTypeId::Activate:
+                return "Activate";
+            case AiPackageTypeId::Combat:
+                return "Combat";
+            case AiPackageTypeId::Pursue:
+                return "Pursue";
+            case AiPackageTypeId::AvoidDoor:
+                return "AvoidDoor";
+            case AiPackageTypeId::Face:
+                return "Face";
+            case AiPackageTypeId::Breathe:
+                return "Breathe";
+            case AiPackageTypeId::InternalTravel:
+                return "InternalTravel";
+            case AiPackageTypeId::Cast:
+                return "Cast";
+            case AiPackageTypeId::None:
+            default:
+                return "Unknown";
+        }
+    }
 }
 
 #endif

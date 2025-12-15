@@ -24,6 +24,7 @@
 
 #include "../mwbase/windowmanager.hpp"
 #include "../mwbase/world.hpp"
+#include "../mwmechanics/pathfinding.hpp"
 
 #include "../mwrender/bonegroup.hpp"
 #include "../mwrender/postprocessor.hpp"
@@ -496,6 +497,38 @@ namespace MWLua
             //  break.
             if (auto* scripts = actor.getRefData().getLuaScripts())
                 scripts->onPlayAnimation(groupname, options);
+        });
+    }
+
+    void LuaManager::navigationPathUpdated(const MWWorld::Ptr& actor, MWMechanics::AiPackageTypeId packageType,
+        const osg::Vec3f& destination, const std::deque<osg::Vec3f>& path, float straightLineDistance,
+        float destinationTolerance, bool finished)
+    {
+        mLua.protectedCall([&](LuaUtil::LuaView& view) {
+            sol::table data = view.newTable();
+            data["packageType"] = std::string(MWMechanics::toString(packageType));
+            data["destination"] = destination;
+            data["tolerance"] = destinationTolerance;
+            data["distanceToDestination"] = straightLineDistance;
+            data["status"] = finished ? "complete" : "active";
+            data["finished"] = finished;
+
+            sol::table pathTable = view.newTable();
+            int index = 1;
+            for (const auto& point : path)
+                pathTable[index++] = point;
+            data["path"] = pathTable;
+
+            float pathLength = 0.f;
+            osg::Vec3f previous = actor.getRefData().getPosition().asVec3();
+            for (const auto& point : path)
+            {
+                pathLength += MWMechanics::getPathDistance(actor, previous, point);
+                previous = point;
+            }
+            data["pathLength"] = pathLength;
+
+            sendLocalEvent(actor, "NavigationPathUpdate", data);
         });
     }
 

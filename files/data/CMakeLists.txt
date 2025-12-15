@@ -163,7 +163,11 @@ set(BUILTIN_DATA_FILES
     scripts/omw/input/actionbindings.lua
     scripts/omw/input/smoothmovement.lua
     scripts/omw/input/gamepadcontrols.lua
-    
+    sandbox.omwscripts
+    scripts/sandbox/navigation_listener.lua
+    scripts/sandbox/navigation_hud.lua
+    scripts/sandbox/trade_probe.lua
+
     shaders/adjustments.omwfx
     shaders/bloomlinear.omwfx
     shaders/debug.omwfx

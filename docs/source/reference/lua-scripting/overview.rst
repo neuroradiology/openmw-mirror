@@ -3,6 +3,11 @@ Overview
 
 .. include:: version.rst
 
+.. toctree::
+    :hidden:
+
+    examples/sandbox
+
 Language and sandboxing
 =======================
 
@@ -198,6 +203,15 @@ Possible flags are:
 - ``LOCKPICK`` - a local script that will be automatically attached to any lockpick;
 - ``PROBE`` - a local script that will be automatically attached to any probe tool;
 - ``REPAIR`` - a local script that will be automatically attached to any repair tool.
+
+
+Lua sandbox examples
+====================
+
+To explore the new navigation callbacks and barter helpers in action, enable
+the bundled :doc:`examples/sandbox` module (`sandbox.omwscripts`). It prints
+live navigation diagnostics and adds the ``sandboxprice`` console command for
+inspecting merchant offers.
 
 Several flags (except ``GLOBAL``) can be used with a single script. Use space or comma as a separator.
 

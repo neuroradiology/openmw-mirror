@@ -5,11 +5,13 @@
 #include <map>
 #include <string>
 #include <variant>
+#include <deque>
 
 #include <SDL_events.h>
 
 #include "../mwgui/mode.hpp"
 #include "../mwmechanics/damagesourcetype.hpp"
+#include "../mwmechanics/aipackagetypeid.hpp"
 #include "../mwrender/animationpriority.hpp"
 #include <components/sdlutil/events.hpp>
 
@@ -81,6 +83,10 @@ namespace MWBase
         virtual void onHit(const MWWorld::Ptr& attacker, const MWWorld::Ptr& victim, const MWWorld::Ptr& weapon,
             const MWWorld::Ptr& ammo, int attackType, float attackStrength, float damage, bool isHealth,
             const osg::Vec3f& hitPos, bool successful, MWMechanics::DamageSourceType)
+            = 0;
+        virtual void navigationPathUpdated(const MWWorld::Ptr& actor, MWMechanics::AiPackageTypeId packageType,
+            const osg::Vec3f& destination, const std::deque<osg::Vec3f>& path, float straightLineDistance,
+            float destinationTolerance, bool finished)
             = 0;
         virtual void exteriorCreated(MWWorld::CellStore& cell) = 0;
         virtual void actorDied(const MWWorld::Ptr& actor) = 0;
