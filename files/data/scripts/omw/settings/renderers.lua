@@ -454,7 +454,8 @@ return function(registerRenderer)
             }
 
             if argument.showResetButton and default then
-                local resetLabel = argument.resetLabel or 'Reset'
+                local l10n = core.l10n('Interface')
+                local resetLabel = argument.resetLabel or l10n('Reset')
                 local resetToDefault = async:callback(function() set(default) end)
                 table.insert(content, { template = I.MWUI.templates.interval })
                 table.insert(content, {
