@@ -1508,7 +1508,7 @@ namespace MWMechanics
         {
             const ESM::RefId wolfRun = ESM::RefId::stringRefId("WolfRun");
             const bool inGui = MWBase::Environment::get().getWindowManager()->isGuiMode();
-            const bool shouldPant = isRunning() && !world->isSwimming(mPtr) && mWeaponType == ESM::Weapon::None && !inGui;
+            const bool shouldPant = !inGui && isRunning() && !world->isSwimming(mPtr) && mWeaponType == ESM::Weapon::None;
             if (shouldPant)
             {
                 if (!sndMgr->getSoundPlaying(mPtr, wolfRun))
