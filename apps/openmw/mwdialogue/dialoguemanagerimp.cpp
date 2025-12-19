@@ -634,14 +634,6 @@ namespace MWDialogue
             return false;
         }
 
-        // Suppress automatic human voice playback for werewolves
-        if (actor.getClass().isNpc())
-        {
-            const MWMechanics::NpcStats& npcStats = actor.getClass().getNpcStats(actor);
-            if (npcStats.isWerewolf())
-                return false;
-        }
-
         const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
         const ESM::Dialogue* dial = store.get<ESM::Dialogue>().find(topic);
 
