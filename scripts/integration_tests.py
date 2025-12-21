@@ -154,7 +154,7 @@ def run_test(test_name):
 status = 0
 for entry in tests_dir.glob("test_*"):
     if entry.is_dir():
-        if len(args.include) > 0 and entry.name not in args.include:
+        if args.include and entry.name not in args.include:
             print(f"Skipping test dir {entry.name} because it's not included")
             continue
         if not run_test(entry.name):

@@ -80,14 +80,14 @@ end
 ---
 -- Recursively iterates nested UI layouts and return ones which satisfy predicate
 -- @function [parent=#ui] iterateNestedElements
--- @param #any elementOrLayout  @{openmw.ui#Layout} or  @{openmw.ui#Element}
--- @param #function Predicate which accepts elementOrLayout and whose return value is checked for truthiness
--- @return Iterator with found layouts
-function aux_ui.iterateNestedElements(rootElement, predicate)
+-- @param #any elementOrLayout Root @{openmw.ui#Layout} or @{openmw.ui#Element} for search
+-- @param #function predicate Predicate which accepts elementOrLayout and whose return value is checked for truthiness
+-- @return Iterator with found layouts or elements
+function aux_ui.iterateNestedElements(elementOrLayout, predicate)
     local stack = {}
     local layout
 
-    table.insert(stack, rootElement)
+    table.insert(stack, elementOrLayout)
 
     local i = 1
     return function()
@@ -100,28 +100,28 @@ function aux_ui.iterateNestedElements(rootElement, predicate)
                 layout = v
             end
 
-            if (predicate(layout)) then
-                return v
-            end
+            i = i + 1
 
-            if (layout.content and #layout.content > 0) then
+            if layout.content and #layout.content > 0 then
                 for _, v1 in ipairs(layout.content) do
                     table.insert(stack, v1)
                 end
             end
 
-            i = i + 1
+            if predicate(layout) then
+                return v
+            end
         end
     end
 end
 
 ---
--- Finds first UI layout with a given name
+-- Finds first UI element or layout with a given name
 -- @function [parent=#ui] getNamedChild
--- @param #any elementOrLayout  @{openmw.ui#Layout} or  @{openmw.ui#Element}
--- @return @{openmw.ui#Element} Layout with given name or nil
-function aux_ui.getNamedChild(rootElement, name)
-    for v in aux_ui.iterateNestedElements(rootElement, function (e) return e.name == name end) do
+-- @param #any elementOrLayout Root @{openmw.ui#Layout} or  @{openmw.ui#Element} for search
+-- @return @{openmw.ui#Element} Element or Layout with given name or nil
+function aux_ui.getNamedChild(elementOrLayout, name)
+    for v in aux_ui.iterateNestedElements(elementOrLayout, function (e) return e.name == name end) do
         return v
     end
 end
