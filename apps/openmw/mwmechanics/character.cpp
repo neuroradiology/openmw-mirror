@@ -1513,10 +1513,11 @@ namespace MWMechanics
             const bool isPlaying = sndMgr->getSoundPlaying(mPtr, wolfRun);
             const bool runStance = cls.getCreatureStats(mPtr).getStance(MWMechanics::CreatureStats::Stance_Run);
             Movement& movementSettings = cls.getMovementSettings(mPtr);
-            const bool isMoving = std::abs(movementSettings.mPosition[0]) > .5f || std::abs(movementSettings.mPosition[1]) > .5f;
+            const bool isMoving
+                = std::abs(movementSettings.mPosition[0]) > .5f || std::abs(movementSettings.mPosition[1]) > .5f;
             const bool shouldPlay = runStance && isMoving && !world->isSwimming(mPtr)
                 && (mWeaponType == ESM::Weapon::None || isUnequipping);
-            
+
             if (shouldPlay && !isPlaying)
                 sndMgr->playSound3D(mPtr, wolfRun, 1.0f, 1.0f, MWSound::Type::Sfx, MWSound::PlayMode::Loop);
             else if (!shouldPlay && isPlaying)
