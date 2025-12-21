@@ -854,6 +854,9 @@ namespace MWMechanics
         mPtr.getClass().getCreatureStats(mPtr).setDeathAnimation(
             static_cast<signed char>(mDeathState - CharState_Death1));
 
+        // For dead actors, refreshCurrentAnims is no longer called, so we need to disable the movement state manually.
+        // Note that these animations wouldn't actually be visible (due to the Death animation's priority being higher).
+        // However, they could still trigger text keys, such as Hit events, or sounds.
         resetCurrentMovementState();
         resetCurrentWeaponState();
         resetCurrentHitState();
@@ -1506,32 +1509,18 @@ namespace MWMechanics
         if (isWerewolf)
         {
             const ESM::RefId wolfRun = ESM::RefId::stringRefId("WolfRun");
-            const bool isPlayer = mPtr == getPlayer();
-            if (isPlayer)
-            {
-                const bool inGui = MWBase::Environment::get().getWindowManager()->isGuiMode();
-                const bool isUnequipping = mUpperBodyState == UpperBodyState::Unequipping;
-                const bool isDead = cls.getCreatureStats(mPtr).isDead();
-                Movement& movementSettings = cls.getMovementSettings(mPtr);
-                const bool isMoving = std::abs(movementSettings.mPosition[0]) > .5f || std::abs(movementSettings.mPosition[1]) > .5f;
-                const bool shouldPant = !inGui && !isDead && isMoving && !world->isSwimming(mPtr) 
-                    && (mWeaponType == ESM::Weapon::None || isUnequipping);
-                if (shouldPant)
-                {
-                    if (!sndMgr->getSoundPlaying(mPtr, wolfRun))
-                        sndMgr->playSound3D(mPtr, wolfRun, 1.0f, 1.0f, MWSound::Type::Sfx, MWSound::PlayMode::Loop);
-                }
-                else
-                    sndMgr->stopSound3D(mPtr, wolfRun);
-            }
-            else
-            {
+            const bool isUnequipping = mUpperBodyState == UpperBodyState::Unequipping;
+            const bool isPlaying = sndMgr->getSoundPlaying(mPtr, wolfRun);
+            const bool runStance = cls.getCreatureStats(mPtr).getStance(MWMechanics::CreatureStats::Stance_Run);
+            Movement& movementSettings = cls.getMovementSettings(mPtr);
+            const bool isMoving = std::abs(movementSettings.mPosition[0]) > .5f || std::abs(movementSettings.mPosition[1]) > .5f;
+            const bool shouldPlay = runStance && isMoving && !world->isSwimming(mPtr)
+                && (mWeaponType == ESM::Weapon::None || isUnequipping);
+            
+            if (shouldPlay && !isPlaying)
+                sndMgr->playSound3D(mPtr, wolfRun, 1.0f, 1.0f, MWSound::Type::Sfx, MWSound::PlayMode::Loop);
+            else if (!shouldPlay && isPlaying)
                 sndMgr->stopSound3D(mPtr, wolfRun);
-            }
-        }
-        else
-        {
-            sndMgr->stopSound3D(mPtr, ESM::RefId::stringRefId("WolfRun"));
         }
 
         float complete = 0.f;
