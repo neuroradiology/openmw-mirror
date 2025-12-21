@@ -53,7 +53,7 @@ testing.registerMenuTest('load while teleporting', function()
     menu.deleteGame(' - 1', 'load_while_teleporting.omwsave')
 end)
 
-testing.registerMenuTest('iterating nested layouts work', function()
+testing.registerMenuTest('iterating nested layouts works', function()
     local aux_ui = require('openmw_aux.ui')
     local ui = require('openmw.ui')
 

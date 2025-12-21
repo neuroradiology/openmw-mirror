@@ -84,15 +84,15 @@ end
 -- @param #function predicate Predicate which accepts elementOrLayout and whose return value is checked for truthiness
 -- @return Iterator with found layouts or elements
 function aux_ui.iterateNestedElements(elementOrLayout, predicate)
-    local stack = {}
+    local queue = {}
     local layout
 
-    table.insert(stack, elementOrLayout)
+    table.insert(queue, elementOrLayout)
 
     local i = 1
     return function()
-        while i <= #stack do
-            local v = stack[i]
+        while i <= #queue do
+            local v = queue[i]
 
             if isUiElement(v) then
                 layout = v.layout
@@ -104,7 +104,7 @@ function aux_ui.iterateNestedElements(elementOrLayout, predicate)
 
             if layout.content and #layout.content > 0 then
                 for _, v1 in ipairs(layout.content) do
-                    table.insert(stack, v1)
+                    table.insert(queue, v1)
                 end
             end
 
@@ -116,10 +116,10 @@ function aux_ui.iterateNestedElements(elementOrLayout, predicate)
 end
 
 ---
--- Finds first UI element or layout with a given name
+-- Finds the first element or layout with the given name
 -- @function [parent=#ui] getNamedChild
--- @param #any elementOrLayout Root @{openmw.ui#Layout} or  @{openmw.ui#Element} for search
--- @return @{openmw.ui#Element} Element or Layout with given name or nil
+-- @param #any elementOrLayout Root @{openmw.ui#Layout} or @{openmw.ui#Element} for search
+-- @return #any @{openmw.ui#Element} or @{openmw.ui#Layout} with given name or nil
 function aux_ui.getNamedChild(elementOrLayout, name)
     for v in aux_ui.iterateNestedElements(elementOrLayout, function (e) return e.name == name end) do
         return v
