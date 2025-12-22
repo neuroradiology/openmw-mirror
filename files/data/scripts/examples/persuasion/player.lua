@@ -1,12 +1,9 @@
-local ui = require("openmw.ui")
-local aux_ui = require("openmw_aux.ui")
 local I = require("openmw.interfaces")
 local types = require("openmw.types")
 local self = require("openmw.self")
 local core = require("openmw.core")
 
 local baseInterface = nil  -- will be assigned by `onInterfaceOverride`
-local done = false
 
 local getFatigueTerm = function(actor)
     local stat = types.Actor.stats
@@ -47,8 +44,6 @@ local getPersuasionRatings = function(actor)
     end
 end
 
-local npc = nil
-
 local PT = I.DialogueController.PersuasionType
 
 local function calculateProbabilities(npc)
@@ -81,63 +76,51 @@ end
 
 local interface = {
     version = 1,
-    persuade = function(npc, type)
-        ui.showMessage("You're trying to persuade " .. tostring(npc), {showInDialogue = false})
-        baseInterface.persuade(npc, type)
-        done = false
-    end
 }
+function interface:action(npc, persuasionType, args)
+    print("action")
+    if not self.probs then
+        self.probs = calculateProbabilities(npc)
+    end
+
+    local suffix = "(" .. tostring(self.probs[persuasionType]) .. "%)"
+    args.text = args.text .. suffix
+    return baseInterface.action(self, npc, persuasionType, args)
+end
+
 
 setmetatable(interface, {
     __index = function(self, idx)
-        return baseInterface[idx]
+        local v = baseInterface[idx]
+        if type(v) == "function" then
+            local wrapper = {}
+            setmetatable(wrapper, {
+                __call = function(selfSelf, argSelf, ...)
+                    return v(interface, ...)
+                end
+            })
+            return wrapper
+        else
+            return v
+        end
     end
 })
 
 return {
-    interfaceName = "DialogueController",
+    interfaceName = "PersuasionDialog",
     interface = interface,
     eventHandlers = {
         PersuasionStarted = function(data)
-            npc = data.actor
-            done = false
+            print("Persuasion started")
+        end,
+        PersuasionFinished = function()
+            interface.probs = nil
         end
     },
     engineHandlers = {
-        onInterfaceOverride = function(base) baseInterface = base end,
-        onUpdate = function(dt)
-            if done then return end
-            local e = I.UI.getLuaWindow("PersuasionDialog")
-            if e and npc ~= nil then
-                done = true
-                local probs = calculateProbabilities(npc)
-
-                local updateText = function(el, persuasionType)
-                    if el and el.layout then
-                        local suffix = "(" .. tostring(probs[persuasionType]) .. "%)"
-                        local idx = string.find(el.layout.props.text, "(", 1, true)
-                        if idx then
-                            el.layout.props.text = string.sub(el.layout.props.text, 1, idx-1)
-                        end
-                        el.layout.props.text = el.layout.props.text .. suffix
-                    end
-                end
-
-                local b = aux_ui.getNamedChild(e, "AdmireButton")
-                updateText(b, PT.PT_Admire)
-                b = aux_ui.getNamedChild(e, "TauntButton")
-                updateText(b, PT.PT_Taunt)
-                b = aux_ui.getNamedChild(e, "IntimidateButton")
-                updateText(b, PT.PT_Intimidate)
-                b = aux_ui.getNamedChild(e, "Bribe10Button")
-                updateText(b, PT.PT_Bribe10)
-                b = aux_ui.getNamedChild(e, "Bribe100Button")
-                updateText(b, PT.PT_Bribe100)
-                b = aux_ui.getNamedChild(e, "Bribe1000Button")
-                updateText(b, PT.PT_Bribe1000)
-
-                aux_ui.deepUpdate(e)
-            end
+        onInterfaceOverride = function(base)
+            print("overriden")
+            baseInterface = base
         end
     },
 }

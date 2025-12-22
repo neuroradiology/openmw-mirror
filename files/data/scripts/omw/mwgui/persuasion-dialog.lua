@@ -28,12 +28,11 @@ function PersuasionModal:header(text)
 end
 
 function PersuasionModal:action(npc, persuasionType, args)
-    local modal = self
     local clickHandler = function ()
         local player = sself
         return async:callback(function()
             I.DialogueController.persuade(npc, persuasionType)
-            auxUi.deepDestroy(modal:element())
+            auxUi.deepDestroy(self:element())
             player:sendEvent("PersuasionFinished")
         end)
     end
@@ -138,7 +137,7 @@ local getPlayerGold = function(player)
 end
 
 function PersuasionModal:open(player, npc)
-    local modal = PersuasionModal:create(npc, getPlayerGold(player))
+    local modal = self:create(npc, getPlayerGold(player))
 
     local window = {
         layer = 'Windows',
@@ -153,7 +152,7 @@ function PersuasionModal:open(player, npc)
         events = {
             keyPress = async:callback(function(ev)
                 if ev.code == input.KEY.Escape then
-                    auxUi.deepDestroy(PersuasionModal:element())
+                    auxUi.deepDestroy(self:element())
                     return false
                 end
                 return true
@@ -162,7 +161,7 @@ function PersuasionModal:open(player, npc)
         content = ui.content {modal}
     }
     local element = ui.create(window)
-    function PersuasionModal:element() return element end
+    function self:element() return element end
 
     --need to focus something in the modal to at least grab keyboard focus away from underlying dialogue window
     --proper focus support for Lua widgets is tied to WindowManager::addCurrentModal and KeyboardNavigation
