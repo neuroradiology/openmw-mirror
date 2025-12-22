@@ -14,24 +14,59 @@ namespace VFS::Path
     inline constexpr char separator = '/';
     inline constexpr char extensionSeparator = '.';
 
-    inline constexpr char normalize(char c)
+    [[nodiscard]] inline constexpr char normalize(char c)
     {
         return c == '\\' ? separator : Misc::StringUtils::toLower(c);
     }
 
-    inline constexpr bool isNormalized(std::string_view name)
+    [[nodiscard]] inline constexpr bool isNormalized(std::string_view name)
     {
-        return std::all_of(name.begin(), name.end(), [](char v) { return v == normalize(v); });
+        if (name.empty())
+            return true;
+
+        if (name.front() != normalize(name.front()))
+            return false;
+
+        if (name.front() == separator)
+            return false;
+
+        for (std::size_t i = 1, n = name.size(); i < n; ++i)
+        {
+            if (name[i] != normalize(name[i]))
+                return false;
+
+            if (name[i] == separator && name[i - 1] == name[i])
+                return false;
+        }
+
+        return true;
     }
 
-    inline void normalizeFilenameInPlace(auto begin, auto end)
+    [[nodiscard]] inline auto removeDuplicatedSeparators(auto begin, auto end)
+    {
+        return std::unique(begin, end, [](char a, char b) { return a == separator && b == separator; });
+    }
+
+    [[nodiscard]] inline auto removeLeadingSeparator(auto begin, auto end)
+    {
+        if (begin != end && *begin == separator)
+            return begin + 1;
+        return begin;
+    }
+
+    [[nodiscard]] inline auto normalizeFilenameInPlace(auto begin, auto end)
     {
         std::transform(begin, end, begin, normalize);
+        end = removeDuplicatedSeparators(begin, end);
+        begin = removeLeadingSeparator(begin, end);
+        return std::pair(begin, end);
     }
 
     inline void normalizeFilenameInPlace(std::string& name)
     {
-        normalizeFilenameInPlace(name.begin(), name.end());
+        const auto [begin, end] = normalizeFilenameInPlace(name.begin(), name.end());
+        name.erase(end, name.end());
+        name.erase(name.begin(), begin);
     }
 
     /// Normalize the given filename, making slashes/backslashes consistent, and lower-casing.
@@ -71,6 +106,67 @@ namespace VFS::Path
     {
         return std::find_if(begin, end, [](char v) { return v == extensionSeparator || v == separator; });
     }
+
+    inline constexpr bool isExtension(std::string_view value)
+    {
+        return isNormalized(value) && findSeparatorOrExtensionSeparator(value.begin(), value.end()) == value.end();
+    }
+
+    class NormalizedView;
+
+    class ExtensionView
+    {
+    public:
+        constexpr ExtensionView() noexcept = default;
+
+        constexpr explicit ExtensionView(const char* value)
+            : mValue(value)
+        {
+            if (!isExtension(mValue))
+                throw std::invalid_argument(
+                    "ExtensionView value is invalid extension: \"" + std::string(mValue) + "\"");
+        }
+
+        constexpr std::string_view value() const noexcept { return mValue; }
+
+        constexpr bool empty() const noexcept { return mValue.empty(); }
+
+        friend constexpr bool operator==(const ExtensionView& lhs, const ExtensionView& rhs) = default;
+
+        friend constexpr bool operator==(const ExtensionView& lhs, const auto& rhs) { return lhs.mValue == rhs; }
+
+#if defined(_MSC_VER) && _MSC_VER <= 1935
+        friend constexpr bool operator==(const auto& lhs, const ExtensionView& rhs)
+        {
+            return lhs == rhs.mValue;
+        }
+#endif
+
+        friend constexpr bool operator<(const ExtensionView& lhs, const ExtensionView& rhs)
+        {
+            return lhs.mValue < rhs.mValue;
+        }
+
+        friend constexpr bool operator<(const ExtensionView& lhs, const auto& rhs)
+        {
+            return lhs.mValue < rhs;
+        }
+
+        friend constexpr bool operator<(const auto& lhs, const ExtensionView& rhs)
+        {
+            return lhs < rhs.mValue;
+        }
+
+        friend std::ostream& operator<<(std::ostream& stream, const ExtensionView& value)
+        {
+            return stream << value.mValue;
+        }
+
+    private:
+        std::string_view mValue;
+
+        friend class NormalizedView;
+    };
 
     class Normalized;
 
@@ -136,16 +232,29 @@ namespace VFS::Path
             return p;
         }
 
+        NormalizedView filename() const
+        {
+            NormalizedView result(*this);
+            if (const std::size_t position = mValue.find_last_of(separator); position != std::string_view::npos)
+                result.mValue.remove_prefix(position + 1);
+            return result;
+        }
+
         std::string_view stem() const
         {
-            std::string_view stem = mValue;
-            std::size_t pos = stem.find_last_of(separator);
-            if (pos != std::string_view::npos)
-                stem = stem.substr(pos + 1);
-            pos = stem.find_first_of(extensionSeparator);
-            if (pos != std::string_view::npos)
+            std::string_view stem = filename().value();
+            if (const std::size_t pos = stem.find_last_of(extensionSeparator); pos != std::string_view::npos)
                 stem = stem.substr(0, pos);
             return stem;
+        }
+
+        constexpr ExtensionView extension() const
+        {
+            ExtensionView result;
+            if (const std::size_t position = mValue.find_last_of(extensionSeparator);
+                position != std::string_view::npos)
+                result.mValue = mValue.substr(position + 1);
+            return result;
         }
 
     private:
@@ -195,16 +304,13 @@ namespace VFS::Path
 
         operator const std::string&() const { return mValue; }
 
-        bool changeExtension(std::string_view extension)
+        bool changeExtension(ExtensionView extension)
         {
-            if (findSeparatorOrExtensionSeparator(extension.begin(), extension.end()) != extension.end())
-                throw std::invalid_argument("Invalid extension: " + std::string(extension));
             const auto it = findSeparatorOrExtensionSeparator(mValue.rbegin(), mValue.rend());
             if (it == mValue.rend() || *it == separator)
                 return false;
             const std::string::difference_type pos = mValue.rend() - it;
-            mValue.replace(pos, mValue.size(), extension);
-            normalizeFilenameInPlace(mValue.begin() + pos, mValue.end());
+            mValue.replace(pos, mValue.size(), extension.value());
             return true;
         }
 
@@ -230,7 +336,9 @@ namespace VFS::Path
             mValue += separator;
             const std::size_t offset = mValue.size();
             mValue += value;
-            normalizeFilenameInPlace(mValue.begin() + offset, mValue.end());
+            const auto [begin, end] = normalizeFilenameInPlace(mValue.begin() + offset, mValue.end());
+            std::copy(begin, end, mValue.begin() + offset);
+            mValue.resize(offset + (end - begin));
             return *this;
         }
 
@@ -288,6 +396,16 @@ namespace VFS::Path
         std::string_view stem() const
         {
             return NormalizedView(*this).stem();
+        }
+
+        NormalizedView filename() const
+        {
+            return NormalizedView(*this).filename();
+        }
+
+        ExtensionView extension() const
+        {
+            return NormalizedView(*this).extension();
         }
 
     private:
