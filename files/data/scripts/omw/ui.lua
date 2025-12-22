@@ -101,7 +101,7 @@ local function removeMode(mode)
 end
 
 local function onPersuasionStarted(arg)
-    local window = I.PersuasionDialog.open(self, arg)
+    local window = I.PersuasionDialog:open(self, arg)
     luaWindows["PersuasionDialog"] = window
     self:sendEvent("PersuasionStarted", { actor = arg })
 end

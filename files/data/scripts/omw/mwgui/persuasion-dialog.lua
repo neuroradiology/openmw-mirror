@@ -28,11 +28,12 @@ function PersuasionModal:header(text)
 end
 
 function PersuasionModal:action(npc, persuasionType, args)
+    local modal = self
     local clickHandler = function ()
         local player = sself
         return async:callback(function()
             I.DialogueController.persuade(npc, persuasionType)
-            auxUi.deepDestroy(self.element())
+            auxUi.deepDestroy(modal:element())
             player:sendEvent("PersuasionFinished")
         end)
     end
@@ -40,7 +41,8 @@ function PersuasionModal:action(npc, persuasionType, args)
     return buttons.SandTextButton(args.text, { onClick = clickHandler(persuasionType), disabled = args.disabled })
 end
 
-function PersuasionModal:actionList(npc)
+function PersuasionModal:actionList(npc, playerGold)
+    print(tostring(playerGold))
     local PersuasionType = I.DialogueController.PersuasionType
 
     local buttonsInfo = {}
@@ -109,7 +111,7 @@ function PersuasionModal:footer(playerGold)
     return common.Row({ goldAmount, spacer, cancelButton }, { size = util.vector2(102, 24), arrange = ui.ALIGNMENT.Center})
 end
 
-function PersuasionModal:create(self, npc, playerGold)
+function PersuasionModal:create(npc, playerGold)
     local header = self:header(core.getGMST("sPersuasionMenuTitle"))
     local main = self:actionList(npc, playerGold)
     local footer = self:footer(playerGold)
@@ -151,7 +153,7 @@ function PersuasionModal:open(player, npc)
         events = {
             keyPress = async:callback(function(ev)
                 if ev.code == input.KEY.Escape then
-                    auxUi.deepDestroy(modal.element())
+                    auxUi.deepDestroy(PersuasionModal:element())
                     return false
                 end
                 return true
@@ -160,7 +162,7 @@ function PersuasionModal:open(player, npc)
         content = ui.content {modal}
     }
     local element = ui.create(window)
-    function modal:element() return element end
+    function PersuasionModal:element() return element end
 
     --need to focus something in the modal to at least grab keyboard focus away from underlying dialogue window
     --proper focus support for Lua widgets is tied to WindowManager::addCurrentModal and KeyboardNavigation
