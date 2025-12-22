@@ -3,6 +3,7 @@ local util = require('openmw.util')
 local self = require('openmw.self')
 local core = require('openmw.core')
 local ambient = require('openmw.ambient')
+local I = require("openmw.interfaces")
 
 local MODE = ui._getAllUiModes()
 local WINDOW = ui._getAllWindowIds()
@@ -100,8 +101,7 @@ local function removeMode(mode)
 end
 
 local function onPersuasionStarted(arg)
-    local PersuasionDialog = require("scripts.omw.mwgui.persuasion-dialog")
-    local window = PersuasionDialog.open(self, arg)
+    local window = I.PersuasionDialog.open(self, arg)
     luaWindows["PersuasionDialog"] = window
     self:sendEvent("PersuasionStarted", { actor = arg })
 end
