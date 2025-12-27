@@ -42,6 +42,7 @@
         <file alias="list-added">list-added.svg</file>
         <file alias="list-base">list-base.svg</file>
         <file alias="list-modified">list-modified.svg</file>
+        <file alias="list-reordered">list-reordered.svg</file>
         <file alias="list-removed">list-removed.svg</file>
         <file alias="lockpick">lockpick.svg</file>
         <file alias="magic-effect">magic-effect.svg</file>

@@ -429,7 +429,8 @@ namespace
         = { "Short Blade 1H", "Long Blade 1H", "Long Blade 2H", "Blunt 1H", "Blunt 2H Close", "Blunt 2H Wide",
               "Spear 2H", "Axe 1H", "Axe 2H", "Bow", "Crossbow", "Thrown", "Arrow", "Bolt", 0 };
 
-    static const char* sModificationEnums[] = { "Base", "Modified", "Added", "Deleted", "Deleted", 0 };
+    static const char* sModificationEnums[] = { "Base", "Reordered", "Modified", "Added", "Deleted", "Deleted",
+        0 }; // Based off of CSMWorld::RecordBase::State
 
     static const char* sVarTypeEnums[] = { "unknown", "none", "short", "integer", "long", "float", "string", 0 };
 

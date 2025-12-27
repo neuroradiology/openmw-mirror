@@ -11,10 +11,11 @@ namespace CSMWorld
         enum State
         {
             State_BaseOnly = 0, // defined in base only
-            State_Modified = 1, // exists in base, but has been modified
-            State_ModifiedOnly = 2, // newly created in modified
-            State_Deleted = 3, // exists in base, but has been deleted
-            State_Erased = 4 // does not exist at all (we mostly treat that the same way as deleted)
+            State_Reordered = 1, // record has only been moved (a subset of modified)
+            State_Modified = 2, // exists in base, but has been modified
+            State_ModifiedOnly = 3, // newly created in modified
+            State_Deleted = 4, // exists in base, but has been deleted
+            State_Erased = 5 // does not exist at all (we mostly treat that the same way as deleted)
         };
 
         State mState;
@@ -37,7 +38,10 @@ namespace CSMWorld
 
         bool isErased() const { return mState == State_Erased; }
 
-        bool isModified() const { return mState == State_Modified || mState == State_ModifiedOnly; }
+        bool isModified() const
+        {
+            return mState == State_Modified || mState == State_ModifiedOnly || mState == State_Reordered;
+        }
     };
 
     template <typename ESXRecordT>
@@ -66,6 +70,12 @@ namespace CSMWorld
         ///< Throws an exception, if the record is deleted. Returns modified, if there is no base.
 
         void setModified(const ESXRecordT& modified);
+        ///< Throws an exception, if the record is deleted.
+
+        void setReordered(const ESXRecordT& modified);
+        ///< Throws an exception, if the record is deleted.
+
+        void clearReordered(const ESXRecordT& modified);
         ///< Throws an exception, if the record is deleted.
 
         void merge();
@@ -143,6 +153,30 @@ namespace CSMWorld
 
         if (mState != State_ModifiedOnly)
             mState = State_Modified;
+    }
+
+    template <typename ESXRecordT>
+    void Record<ESXRecordT>::setReordered(const ESXRecordT& modified)
+    {
+        if (mState == State_Erased)
+            throw std::logic_error("attempt to modify a deleted record");
+
+        mModified = modified;
+
+        if (mState == State_BaseOnly)
+            mState = State_Reordered;
+    }
+
+    template <typename ESXRecordT>
+    void Record<ESXRecordT>::clearReordered(const ESXRecordT& modified)
+    {
+        if (mState == State_Erased)
+            throw std::logic_error("attempt to modify a deleted record");
+
+        mModified = modified;
+
+        if (mState == State_Reordered)
+            mState = State_BaseOnly;
     }
 
     template <typename ESXRecordT>

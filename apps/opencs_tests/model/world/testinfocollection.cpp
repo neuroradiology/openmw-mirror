@@ -574,11 +574,12 @@ namespace CSMWorld
             const bool base = true;
             InfoOrderByTopic infoOrder;
             InfoCollection collection;
+            std::vector<int> affectedIndicies;
 
             saveAndLoadDialogueWithInfos(generateDialogueWithInfos(2, "dialogue0"), base, collection, infoOrder);
             saveAndLoadDialogueWithInfos(generateDialogueWithInfos(2, "dialogue1"), base, collection, infoOrder);
 
-            EXPECT_FALSE(collection.reorderRows(5, {}));
+            EXPECT_FALSE(collection.reorderRows(5, {}, affectedIndicies));
         }
 
         TEST(CSMWorldInfoCollectionTest, reorderRowsShouldFailWhenAppliedToDifferentTopics)
@@ -586,11 +587,12 @@ namespace CSMWorld
             const bool base = true;
             InfoOrderByTopic infoOrder;
             InfoCollection collection;
+            std::vector<int> affectedIndicies;
 
             saveAndLoadDialogueWithInfos(generateDialogueWithInfos(2, "dialogue0"), base, collection, infoOrder);
             saveAndLoadDialogueWithInfos(generateDialogueWithInfos(2, "dialogue1"), base, collection, infoOrder);
 
-            EXPECT_FALSE(collection.reorderRows(0, { 0, 1, 2 }));
+            EXPECT_FALSE(collection.reorderRows(0, { 0, 1, 2 }, affectedIndicies));
         }
 
         TEST(CSMWorldInfoCollectionTest, reorderRowsShouldSucceedWhenAppliedToOneTopic)
@@ -598,15 +600,17 @@ namespace CSMWorld
             const bool base = true;
             InfoOrderByTopic infoOrder;
             InfoCollection collection;
+            std::vector<int> affectedIndicies;
 
             saveAndLoadDialogueWithInfos(generateDialogueWithInfos(3, "dialogue0"), base, collection, infoOrder);
             saveAndLoadDialogueWithInfos(generateDialogueWithInfos(3, "dialogue1"), base, collection, infoOrder);
+            collection.sort(infoOrder);
 
             EXPECT_EQ(collection.searchId(ESM::RefId::stringRefId("dialogue0#info0")), 0);
             EXPECT_EQ(collection.searchId(ESM::RefId::stringRefId("dialogue0#info1")), 1);
             EXPECT_EQ(collection.searchId(ESM::RefId::stringRefId("dialogue0#info2")), 2);
 
-            EXPECT_TRUE(collection.reorderRows(1, { 1, 0 }));
+            EXPECT_TRUE(collection.reorderRows(1, { 1, 0 }, affectedIndicies));
 
             EXPECT_EQ(collection.searchId(ESM::RefId::stringRefId("dialogue0#info0")), 0);
             EXPECT_EQ(collection.searchId(ESM::RefId::stringRefId("dialogue0#info1")), 2);

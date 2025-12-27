@@ -123,6 +123,25 @@ bool CSMWorld::IdTable::setData(const QModelIndex& index, const QVariant& value,
     return false;
 }
 
+void CSMWorld::IdTable::reorderRecord(const std::string& id, bool coerceToOriginalOrder)
+{
+    ESM::RefId refId = ESM::RefId::stringRefId(id);
+    std::vector<int> affectedIndicies;
+    if (!mIdCollection->reorderRecord(refId, coerceToOriginalOrder, affectedIndicies))
+        return;
+
+    int minimum = mIdCollection->getSize(), maximum = 0;
+    for (auto index : affectedIndicies)
+    {
+        if (index < minimum)
+            minimum = index;
+        if (index > maximum)
+            maximum = index;
+    }
+
+    emit dataChanged(index(minimum, 0), index(maximum, mIdCollection->getColumns() - 1));
+}
+
 Qt::ItemFlags CSMWorld::IdTable::flags(const QModelIndex& index) const
 {
     if (!index.isValid())
@@ -298,10 +317,20 @@ void CSMWorld::IdTable::reorderRows(int baseIndex, const std::vector<int>& newOr
 {
     if (newOrder.empty())
         return;
-    if (!mIdCollection->reorderRows(baseIndex, newOrder))
+    std::vector<int> affectedIndicies;
+    if (!mIdCollection->reorderRows(baseIndex, newOrder, affectedIndicies))
         return;
-    emit dataChanged(
-        index(baseIndex, 0), index(baseIndex + static_cast<int>(newOrder.size()) - 1, mIdCollection->getColumns() - 1));
+
+    int minimum = mIdCollection->getSize(), maximum = 0;
+    for (auto index : affectedIndicies)
+    {
+        if (index < minimum)
+            minimum = index;
+        if (index > maximum)
+            maximum = index;
+    }
+
+    emit dataChanged(index(minimum, 0), index(maximum, mIdCollection->getColumns() - 1));
 }
 
 std::pair<CSMWorld::UniversalId, std::string> CSMWorld::IdTable::view(int row) const

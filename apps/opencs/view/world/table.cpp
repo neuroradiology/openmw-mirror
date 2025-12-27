@@ -107,35 +107,44 @@ void CSVWorld::Table::contextMenuEvent(QContextMenuEvent* event)
 
         if (mModel->getFeatures() & CSMWorld::IdTableBase::Feature_ReorderWithinTopic)
         {
-            /// \todo allow reordering of multiple rows
-            if (selectedRows.size() == 1)
+            int minSelectionIndex = mProxyModel->rowCount();
+            int maxSelectionIndex = 0;
+
+            for (const auto& selectedRow : selectedRows)
             {
-                int column = mModel->searchColumnIndex(CSMWorld::Columns::ColumnId_Topic);
+                int rowIndex = mProxyModel->mapToSource(mProxyModel->index(selectedRow.row(), 0)).row();
 
-                if (column == -1)
-                    column = mModel->searchColumnIndex(CSMWorld::Columns::ColumnId_Journal);
+                if (rowIndex < minSelectionIndex)
+                    minSelectionIndex = rowIndex;
+                if (rowIndex > maxSelectionIndex)
+                    maxSelectionIndex = rowIndex;
+            }
 
-                if (column != -1)
+            int column = mModel->searchColumnIndex(CSMWorld::Columns::ColumnId_Topic);
+
+            if (column == -1)
+                column = mModel->searchColumnIndex(CSMWorld::Columns::ColumnId_Journal);
+
+            if (column != -1)
+            {
+                QString minCurData = mModel->data(mModel->index(minSelectionIndex, column)).toString();
+                QString maxCurData = mModel->data(mModel->index(maxSelectionIndex, column)).toString();
+
+                if (minSelectionIndex > 0)
                 {
-                    int row = mProxyModel->mapToSource(mProxyModel->index(selectedRows.begin()->row(), 0)).row();
-                    QString curData = mModel->data(mModel->index(row, column)).toString();
-
-                    if (row > 0)
+                    QString prevData = mModel->data(mModel->index(minSelectionIndex - 1, column)).toString();
+                    if (Misc::StringUtils::ciEqual(minCurData.toStdString(), prevData.toStdString()))
                     {
-                        QString prevData = mModel->data(mModel->index(row - 1, column)).toString();
-                        if (Misc::StringUtils::ciEqual(curData.toStdString(), prevData.toStdString()))
-                        {
-                            menu.addAction(mMoveUpAction);
-                        }
+                        menu.addAction(mMoveUpAction);
                     }
+                }
 
-                    if (row < mModel->rowCount() - 1)
+                if (maxSelectionIndex < mModel->rowCount() - 1)
+                {
+                    QString nextData = mModel->data(mModel->index(maxSelectionIndex + 1, column)).toString();
+                    if (Misc::StringUtils::ciEqual(maxCurData.toStdString(), nextData.toStdString()))
                     {
-                        QString nextData = mModel->data(mModel->index(row + 1, column)).toString();
-                        if (Misc::StringUtils::ciEqual(curData.toStdString(), nextData.toStdString()))
-                        {
-                            menu.addAction(mMoveDownAction);
-                        }
+                        menu.addAction(mMoveDownAction);
                     }
                 }
             }
@@ -528,30 +537,46 @@ void CSVWorld::Table::moveUpRecord()
 
     QModelIndexList selectedRows = selectionModel()->selectedRows();
 
-    if (selectedRows.size() == 1)
+    int minSelectionIndex = mProxyModel->rowCount();
+    int maxSelectionIndex = 0;
+
+    for (const auto& selectedRow : selectedRows)
     {
-        int row2 = selectedRows.begin()->row();
+        int rowIndex = mProxyModel->mapToSource(mProxyModel->index(selectedRow.row(), 0)).row();
 
-        if (row2 > 0)
-        {
-            int row = row2 - 1;
-
-            row = mProxyModel->mapToSource(mProxyModel->index(row, 0)).row();
-            row2 = mProxyModel->mapToSource(mProxyModel->index(row2, 0)).row();
-
-            if (row2 <= row)
-                throw std::runtime_error("Inconsistent row order");
-
-            std::vector<int> newOrder(row2 - row + 1);
-            newOrder[0] = row2 - row;
-            newOrder[row2 - row] = 0;
-            for (int i = 1; i < row2 - row; ++i)
-                newOrder[i] = i;
-
-            mDocument.getUndoStack().push(
-                new CSMWorld::ReorderRowsCommand(dynamic_cast<CSMWorld::IdTable&>(*mModel), row, newOrder));
-        }
+        if (rowIndex < minSelectionIndex)
+            minSelectionIndex = rowIndex;
+        if (rowIndex > maxSelectionIndex)
+            maxSelectionIndex = rowIndex;
     }
+
+    int minIndex = minSelectionIndex - 1;
+    int maxIndex = maxSelectionIndex;
+    int size = std::abs(maxIndex - minIndex) + 1;
+
+    std::vector<int> selectionBlock;
+    for (const auto& selectedRow : selectedRows)
+    {
+        int originRow = mProxyModel->mapToSource(mProxyModel->index(selectedRow.row(), 0)).row();
+        int relativeIndex = originRow - minIndex;
+        selectionBlock.push_back(relativeIndex);
+    }
+
+    std::vector<int> newOrder(size);
+    for (int i = 0; i < size; ++i)
+        newOrder[i] = i;
+
+    for (int i = selectionBlock.size() - 1; i >= 0; --i)
+    {
+        int currentIndex = selectionBlock[i];
+
+        int temp = newOrder[currentIndex - 1];
+        newOrder[currentIndex - 1] = newOrder[currentIndex];
+        newOrder[currentIndex] = temp;
+    }
+
+    mDocument.getUndoStack().push(
+        new CSMWorld::ReorderRowsCommand(dynamic_cast<CSMWorld::IdTable&>(*mModel), minIndex, newOrder));
 }
 
 void CSVWorld::Table::moveDownRecord()
@@ -561,30 +586,45 @@ void CSVWorld::Table::moveDownRecord()
 
     QModelIndexList selectedRows = selectionModel()->selectedRows();
 
-    if (selectedRows.size() == 1)
+    int minSelectionIndex = mProxyModel->rowCount();
+    int maxSelectionIndex = 0;
+    for (const auto& selectedRow : selectedRows)
     {
-        int row = selectedRows.begin()->row();
+        int rowIndex = mProxyModel->mapToSource(mProxyModel->index(selectedRow.row(), 0)).row();
 
-        if (row < mProxyModel->rowCount() - 1)
-        {
-            int row2 = row + 1;
-
-            row = mProxyModel->mapToSource(mProxyModel->index(row, 0)).row();
-            row2 = mProxyModel->mapToSource(mProxyModel->index(row2, 0)).row();
-
-            if (row2 <= row)
-                throw std::runtime_error("Inconsistent row order");
-
-            std::vector<int> newOrder(row2 - row + 1);
-            newOrder[0] = row2 - row;
-            newOrder[row2 - row] = 0;
-            for (int i = 1; i < row2 - row; ++i)
-                newOrder[i] = i;
-
-            mDocument.getUndoStack().push(
-                new CSMWorld::ReorderRowsCommand(dynamic_cast<CSMWorld::IdTable&>(*mModel), row, newOrder));
-        }
+        if (rowIndex < minSelectionIndex)
+            minSelectionIndex = rowIndex;
+        if (rowIndex > maxSelectionIndex)
+            maxSelectionIndex = rowIndex;
     }
+
+    int minIndex = minSelectionIndex;
+    int maxIndex = maxSelectionIndex + 1;
+    int size = std::abs(maxIndex - minIndex) + 1;
+
+    std::vector<int> selectionBlock;
+    for (const auto& selectedRow : selectedRows)
+    {
+        int originRow = mProxyModel->mapToSource(mProxyModel->index(selectedRow.row(), 0)).row();
+        int relativeIndex = originRow - minIndex;
+        selectionBlock.push_back(relativeIndex);
+    }
+
+    std::vector<int> newOrder(size);
+    for (int i = 0; i < size; ++i)
+        newOrder[i] = i;
+
+    for (size_t i = 0; i < selectionBlock.size(); ++i)
+    {
+        int currentIndex = selectionBlock[i];
+
+        int temp = newOrder[currentIndex + 1];
+        newOrder[currentIndex + 1] = newOrder[currentIndex];
+        newOrder[currentIndex] = temp;
+    }
+
+    mDocument.getUndoStack().push(
+        new CSMWorld::ReorderRowsCommand(dynamic_cast<CSMWorld::IdTable&>(*mModel), minIndex, newOrder));
 }
 
 void CSVWorld::Table::moveRecords(QDropEvent* event)
@@ -593,70 +633,55 @@ void CSVWorld::Table::moveRecords(QDropEvent* event)
         return;
 
     QModelIndex targedIndex = indexAt(event->position().toPoint());
-
     QModelIndexList selectedRows = selectionModel()->selectedRows();
+
     int targetRowRaw = targedIndex.row();
     int targetRow = mProxyModel->mapToSource(mProxyModel->index(targetRowRaw, 0)).row();
-    int baseRowRaw = targedIndex.row() - 1;
-    int baseRow = mProxyModel->mapToSource(mProxyModel->index(baseRowRaw, 0)).row();
-    int highestDifference = 0;
 
-    for (const auto& thisRowData : selectedRows)
+    int minSelectionIndex = mProxyModel->rowCount();
+    int maxSelectionIndex = 0;
+
+    for (const auto& selectedRow : selectedRows)
     {
-        int thisRow = mProxyModel->mapToSource(mProxyModel->index(thisRowData.row(), 0)).row();
-        if (std::abs(targetRow - thisRow) > highestDifference)
-            highestDifference = std::abs(targetRow - thisRow);
-        if (thisRow - 1 < baseRow)
-            baseRow = thisRow - 1;
+        int rowIndex = mProxyModel->mapToSource(mProxyModel->index(selectedRow.row(), 0)).row();
+
+        if (rowIndex < minSelectionIndex)
+            minSelectionIndex = rowIndex;
+        if (rowIndex > maxSelectionIndex)
+            maxSelectionIndex = rowIndex;
     }
 
-    std::vector<int> newOrder(highestDifference + 1);
+    int minIndex = std::min(targetRow, minSelectionIndex);
+    int maxIndex = std::max(targetRow, maxSelectionIndex);
+    int size = std::abs(maxIndex - minIndex) + 1;
 
-    for (int i = 0; i <= highestDifference; ++i)
+    std::vector<int> selectionBlock;
+    for (const auto& selectedRow : selectedRows)
     {
-        newOrder[i] = i;
+        int originRow = mProxyModel->mapToSource(mProxyModel->index(selectedRow.row(), 0)).row();
+        int relativeIndex = originRow - minIndex;
+        selectionBlock.push_back(relativeIndex);
+    }
+    std::sort(selectionBlock.begin(), selectionBlock.end());
+
+    std::vector<int> unselectedElements;
+    for (int i = 0; i < size; ++i)
+        if (std::find(selectionBlock.begin(), selectionBlock.end(), i) == selectionBlock.end())
+            unselectedElements.push_back(i);
+
+    std::vector<int> newOrder(size);
+    size_t relativeTargetIndex = std::clamp(targetRow - minIndex, 0, static_cast<int>(unselectedElements.size() - 1));
+    for (size_t i = 0, j = 0; (i + j) < newOrder.size(); ++i)
+    {
+        if (i == relativeTargetIndex)
+            for (; j < selectionBlock.size(); ++j)
+                newOrder[selectionBlock[j]] = i + j;
+
+        newOrder[unselectedElements[i]] = i + j;
     }
 
-    if (selectedRows.size() > 1)
-    {
-        Log(Debug::Warning) << "Move operation failed: Moving multiple selections isn't implemented.";
-        return;
-    }
-
-    for (const auto& thisRowData : selectedRows)
-    {
-        /*
-            Moving algorithm description
-            a) Remove the (ORIGIN + 1)th list member.
-            b) Add (ORIGIN+1)th list member with value TARGET
-            c) If ORIGIN > TARGET,d_INC; ELSE d_DEC
-            d_INC) increase all members after (and including) the TARGET by one, stop before hitting ORIGINth address
-            d_DEC)  decrease all members after the ORIGIN by one, stop after hitting address TARGET
-        */
-
-        int originRowRaw = thisRowData.row();
-        int originRow = mProxyModel->mapToSource(mProxyModel->index(originRowRaw, 0)).row();
-
-        newOrder.erase(newOrder.begin() + originRow - baseRow - 1);
-        newOrder.emplace(newOrder.begin() + originRow - baseRow - 1, targetRow - baseRow - 1);
-
-        if (originRow > targetRow)
-        {
-            for (int i = targetRow - baseRow - 1; i < originRow - baseRow - 1; ++i)
-            {
-                ++newOrder[i];
-            }
-        }
-        else
-        {
-            for (int i = originRow - baseRow; i <= targetRow - baseRow - 1; ++i)
-            {
-                --newOrder[i];
-            }
-        }
-    }
     mDocument.getUndoStack().push(
-        new CSMWorld::ReorderRowsCommand(dynamic_cast<CSMWorld::IdTable&>(*mModel), baseRow + 1, newOrder));
+        new CSMWorld::ReorderRowsCommand(dynamic_cast<CSMWorld::IdTable&>(*mModel), minIndex, newOrder));
 }
 
 void CSVWorld::Table::editCell()

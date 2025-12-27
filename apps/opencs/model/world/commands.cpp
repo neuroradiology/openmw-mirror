@@ -321,12 +321,14 @@ void CSMWorld::RevertCommand::redo()
     else
     {
         mModel.setData(index, static_cast<int>(RecordBase::State_BaseOnly));
+        mModel.reorderRecord(mId, true);
     }
 }
 
 void CSMWorld::RevertCommand::undo()
 {
     mModel.setRecord(mId, std::move(mOld));
+    mModel.reorderRecord(mId, false);
 }
 
 CSMWorld::DeleteCommand::DeleteCommand(

@@ -84,6 +84,9 @@ namespace CSMWorld
             const std::string& id, std::unique_ptr<RecordBase> record, UniversalId::Type type = UniversalId::Type_None);
         ///< Add record or overwrite existing record.
 
+        void reorderRecord(const std::string& id, bool coerceToOriginalOrder);
+        ///< Reorder a record to where (it was before)
+
         const RecordBase& getRecord(const std::string& id) const;
 
         int searchColumnIndex(Columns::ColumnId id) const override;
