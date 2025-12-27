@@ -30,17 +30,44 @@ namespace CSMWorld
             size_t initialRefIdOrderSize = initialRefIdOrder.size();
             size_t currentRefIdOrderSize = currentRefIdOrder.size();
 
-            std::vector<std::vector<std::vector<TElement>>> memoizedGrid(initialRefIdOrderSize + 1,
-                std::vector<std::vector<TElement>>(currentRefIdOrderSize + 1, std::vector<TElement>()));
+            if (initialRefIdOrderSize <= 0 || currentRefIdOrderSize <= 0)
+                return {};
 
-            for (size_t i = 1; i <= initialRefIdOrderSize; ++i)
+            // trimming bounds
+            size_t start_index = 0;
+            size_t initialOrderEndIndex = initialRefIdOrderSize;
+            size_t currentOrderEndIndex = currentRefIdOrderSize;
+
+            while (initialRefIdOrder[start_index] == currentRefIdOrder[start_index])
             {
-                for (size_t j = 1; j <= currentRefIdOrderSize; ++j)
+                if (start_index >= initialRefIdOrderSize || start_index >= currentRefIdOrderSize)
+                    break;
+                start_index++;
+            }
+            while (initialRefIdOrder[initialOrderEndIndex] == currentRefIdOrder[currentOrderEndIndex])
+            {
+                if (initialOrderEndIndex == 0 || currentOrderEndIndex == 0)
+                    break;
+                initialOrderEndIndex--;
+                currentOrderEndIndex--;
+            }
+
+            size_t initialRefIdOrderTrimmedSize = initialOrderEndIndex - start_index + 1;
+            size_t currentRefIdOrderTrimmedSize = currentOrderEndIndex - start_index + 1;
+
+
+            // Actual LCS calc
+            std::vector<std::vector<std::vector<TElement>>> memoizedGrid(initialRefIdOrderTrimmedSize + 1,
+                std::vector<std::vector<TElement>>(currentRefIdOrderTrimmedSize + 1, std::vector<TElement>()));
+
+            for (size_t i = 1; i <= initialRefIdOrderTrimmedSize; ++i)
+            {
+                for (size_t j = 1; j <= currentRefIdOrderTrimmedSize; ++j)
                 {
-                    if (initialRefIdOrder[i - 1] == currentRefIdOrder[j - 1])
+                    if (initialRefIdOrder[start_index + i - 1] == currentRefIdOrder[start_index + j - 1])
                     {
                         auto v = memoizedGrid[i - 1][j - 1];
-                        v.push_back(initialRefIdOrder[i - 1]);
+                        v.push_back(initialRefIdOrder[start_index + i - 1]);
                         memoizedGrid[i][j] = v;
                     }
                     else
@@ -52,7 +79,21 @@ namespace CSMWorld
                 }
             }
 
-            return memoizedGrid[initialRefIdOrderSize][currentRefIdOrderSize];
+            // rebuild the LCS after trim
+            std::vector<TElement> lcs;
+
+            // front trim
+            for (size_t i = 0; i < start_index; ++i)
+                lcs.push_back(initialRefIdOrder[i]);
+            // examined area
+            std::vector<TElement>& memoizedVec = memoizedGrid[initialRefIdOrderTrimmedSize][currentRefIdOrderTrimmedSize];
+            for (size_t i = 0; i < memoizedVec.size(); ++i)
+                lcs.push_back(memoizedVec[i]);
+            // back trim
+            for (size_t i = initialRefIdOrderTrimmedSize; i < initialRefIdOrderSize; ++i)
+                lcs.push_back(initialRefIdOrder[i]);
+
+            return lcs;
         }
 
         bool contains(const std::vector<ESM::RefId> v, const ESM::RefId id)
