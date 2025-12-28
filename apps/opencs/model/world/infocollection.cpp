@@ -29,32 +29,38 @@ namespace CSMWorld
         {
             size_t initialRefIdOrderSize = initialRefIdOrder.size();
             size_t currentRefIdOrderSize = currentRefIdOrder.size();
-
+            std::vector<TElement> lcs;
+            
             if (initialRefIdOrderSize <= 0 || currentRefIdOrderSize <= 0)
-                return {};
+                return lcs;
 
             // trimming bounds
             size_t start_index = 0;
-            size_t initialOrderEndIndex = initialRefIdOrderSize;
-            size_t currentOrderEndIndex = currentRefIdOrderSize;
+            size_t initialOrderEndIndex = initialRefIdOrderSize - 1;
+            size_t currentOrderEndIndex = currentRefIdOrderSize - 1;
 
             while (initialRefIdOrder[start_index] == currentRefIdOrder[start_index])
             {
-                if (start_index >= initialRefIdOrderSize || start_index >= currentRefIdOrderSize)
-                    break;
                 start_index++;
+
+                if (start_index >= initialRefIdOrderSize)
+                    return initialRefIdOrder;
+                if (start_index >= currentRefIdOrderSize)
+                    return currentRefIdOrder;
             }
             while (initialRefIdOrder[initialOrderEndIndex] == currentRefIdOrder[currentOrderEndIndex])
             {
-                if (initialOrderEndIndex == 0 || currentOrderEndIndex == 0)
-                    break;
                 initialOrderEndIndex--;
                 currentOrderEndIndex--;
+
+                if (initialOrderEndIndex == 0)
+                    return initialRefIdOrder;
+                if (currentOrderEndIndex == 0)
+                    return currentRefIdOrder;
             }
 
             size_t initialRefIdOrderTrimmedSize = initialOrderEndIndex - start_index + 1;
             size_t currentRefIdOrderTrimmedSize = currentOrderEndIndex - start_index + 1;
-
 
             // Actual LCS calc
             std::vector<std::vector<std::vector<TElement>>> memoizedGrid(initialRefIdOrderTrimmedSize + 1,
@@ -79,18 +85,15 @@ namespace CSMWorld
                 }
             }
 
-            // rebuild the LCS after trim
-            std::vector<TElement> lcs;
-
             // front trim
             for (size_t i = 0; i < start_index; ++i)
                 lcs.push_back(initialRefIdOrder[i]);
             // examined area
-            std::vector<TElement>& memoizedVec = memoizedGrid[initialRefIdOrderTrimmedSize][currentRefIdOrderTrimmedSize];
+            std::vector<TElement> memoizedVec = memoizedGrid[initialRefIdOrderTrimmedSize][currentRefIdOrderTrimmedSize];
             for (size_t i = 0; i < memoizedVec.size(); ++i)
                 lcs.push_back(memoizedVec[i]);
             // back trim
-            for (size_t i = initialRefIdOrderTrimmedSize; i < initialRefIdOrderSize; ++i)
+            for (size_t i = initialOrderEndIndex + 1; i < initialRefIdOrderSize; ++i)
                 lcs.push_back(initialRefIdOrder[i]);
 
             return lcs;
