@@ -1511,16 +1511,23 @@ namespace MWMechanics
             const ESM::RefId wolfRun = ESM::RefId::stringRefId("WolfRun");
             const bool isUnequipping = mUpperBodyState == UpperBodyState::Unequipping;
             const bool isPlaying = sndMgr->getSoundPlaying(mPtr, wolfRun);
+            const bool isSneaking = cls.getCreatureStats(mPtr).getStance(MWMechanics::CreatureStats::Stance_Sneak);
             const bool runStance = cls.getCreatureStats(mPtr).getStance(MWMechanics::CreatureStats::Stance_Run);
             Movement& movementSettings = cls.getMovementSettings(mPtr);
             const bool isMoving
                 = std::abs(movementSettings.mPosition[0]) > .5f || std::abs(movementSettings.mPosition[1]) > .5f;
-            const bool shouldPlay = runStance && isMoving && !world->isSwimming(mPtr)
+            const bool shouldPlay = runStance && isMoving && !world->isSwimming(mPtr) && !isSneaking
                 && (mWeaponType == ESM::Weapon::None || isUnequipping);
 
             if (shouldPlay && !isPlaying)
                 sndMgr->playSound3D(mPtr, wolfRun, 1.0f, 1.0f, MWSound::Type::Sfx, MWSound::PlayMode::Loop);
             else if (!shouldPlay && isPlaying)
+                sndMgr->stopSound3D(mPtr, wolfRun);
+        }
+        else
+        {
+            const ESM::RefId wolfRun = ESM::RefId::stringRefId("WolfRun");
+            if (sndMgr->getSoundPlaying(mPtr, wolfRun))
                 sndMgr->stopSound3D(mPtr, wolfRun);
         }
 
