@@ -84,12 +84,8 @@ namespace MWBase
             = 0;
         virtual void exteriorCreated(MWWorld::CellStore& cell) = 0;
         virtual void actorDied(const MWWorld::Ptr& actor) = 0;
-        virtual void itemEquipped(
-            const MWWorld::Ptr& actor, const MWWorld::Ptr& item, int count)
-            = 0;
-        virtual void itemUnequipped(
-            const MWWorld::Ptr& actor, const MWWorld::Ptr& item, int count)
-            = 0;
+        virtual void itemEquipped(const MWWorld::Ptr& actor, const MWWorld::Ptr& item, int count) = 0;
+        virtual void itemUnequipped(const MWWorld::Ptr& actor, const MWWorld::Ptr& item, int count) = 0;
         virtual void questUpdated(const ESM::RefId& questId, int stage) = 0;
         // `arg` is either forwarded from MWGui::pushGuiMode or empty
         virtual void uiModeChanged(const MWWorld::Ptr& arg) = 0;

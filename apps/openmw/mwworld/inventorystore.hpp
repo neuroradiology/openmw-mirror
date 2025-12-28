@@ -115,7 +115,8 @@ namespace MWWorld
 
         void equip(int slot, const ContainerStoreIterator& iterator, int countToEquip = -1);
         ///< \warning \a iterator can not be an end()-iterator, use unequip function instead
-        ///< @param countToEquip if > 0, only equip this many items from the stack (for stackable items). -1 means equip all.
+        ///< @param countToEquip if > 0, only equip this many items from the stack (for stackable items). -1 means equip
+        ///< all.
 
         bool isEquipped(const MWWorld::ConstPtr& item);
         bool isEquipped(const ESM::RefId& id);

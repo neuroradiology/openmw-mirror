@@ -657,7 +657,7 @@ namespace MWGui
         if (isFromDragAndDrop && willEquip && canStack && !eqSlots.empty())
         {
             const ESM::RefId& itemRefId = ptr.getCellRef().getRefId();
-            
+
             MWWorld::ContainerStoreIterator sourceIt = invStore.end();
             for (MWWorld::ContainerStoreIterator it = invStore.begin(); it != invStore.end(); ++it)
             {
@@ -672,7 +672,7 @@ namespace MWGui
                             break;
                         }
                     }
-                    
+
                     if (!isEquipped)
                     {
                         sourceIt = it;
@@ -684,10 +684,10 @@ namespace MWGui
             if (sourceIt != invStore.end())
             {
                 invStore.equip(eqSlots.front(), sourceIt, mDragAndDrop->mDraggedCount);
-                
+
                 const ESM::RefId& sound = ptr.getClass().getDownSoundId(ptr);
                 MWBase::Environment::get().getWindowManager()->playSound(sound);
-                
+
                 mDragAndDrop->finish();
 
                 if (isVisible())

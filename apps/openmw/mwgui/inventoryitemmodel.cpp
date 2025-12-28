@@ -70,21 +70,17 @@ namespace MWGui
         if (mActor.getClass().hasInventoryStore(mActor))
         {
             MWWorld::InventoryStore& store = mActor.getClass().getInventoryStore(mActor);
-            
-            // Check if the SPECIFIC item pointer is equipped (not just any item of same type)
+
             bool isThisItemEquipped = store.isEquipped(item.mBase);
-            
+
             if (isThisItemEquipped)
             {
                 int equippedCount = item.mBase.getCellRef().getCount();
-                
+
                 if (count < static_cast<size_t>(equippedCount))
                 {
-                    // Removing partial equipped stack - use unequipItemQuantity
-                    // This will fire the event AND move items to unequipped inventory
                     store.unequipItemQuantity(item.mBase, count);
                     removed = count;
-                    // Don't call remove() again - unequipItemQuantity already handled it!
                 }
                 else
                 {
@@ -93,7 +89,6 @@ namespace MWGui
             }
             else
             {
-                // Not equipped, remove normally
                 removed = store.remove(item.mBase, count, true);
             }
         }

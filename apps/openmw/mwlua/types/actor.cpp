@@ -25,7 +25,7 @@
 namespace MWLua
 {
     using EquipmentItem = std::variant<std::string, ObjectId>;
-    
+
     // Equipment item can be either just an item reference, or {item, count} for stackable items
     struct EquipmentItemWithCount
     {
@@ -82,7 +82,8 @@ namespace MWLua
         std::array<bool, MWWorld::InventoryStore::Slots> usedSlots;
         std::fill(usedSlots.begin(), usedSlots.end(), false);
 
-        auto tryEquipToSlot = [&store, &usedSlots, isPlayer](int slot, const EquipmentItemWithCount& itemWithCount) -> bool {
+        auto tryEquipToSlot
+            = [&store, &usedSlots, isPlayer](int slot, const EquipmentItemWithCount& itemWithCount) -> bool {
             auto [it, alreadyEquipped] = findInInventory(store, itemWithCount.item, slot);
             if (alreadyEquipped && itemWithCount.count == -1)
                 return true; // Already equipped with correct count (equip all)
@@ -382,10 +383,10 @@ namespace MWLua
                 // Skip nil values (empty equipment slots)
                 if (!value.valid() || value.is<sol::nil_t>())
                     continue;
-                
+
                 int slot = LuaUtil::cast<int>(key);
                 EquipmentItemWithCount itemWithCount;
-                
+
                 if (value.is<Object>())
                 {
                     itemWithCount.item = LuaUtil::cast<Object>(value).id();
@@ -393,14 +394,14 @@ namespace MWLua
                 else if (value.is<sol::table>())
                 {
                     sol::table itemTable = value.as<sol::table>();
-                    
+
                     sol::object itemObj = itemTable.raw_get_or<sol::object>(1, sol::nil);
-                    
+
                     if (!itemObj.valid() || itemObj.is<sol::nil_t>())
                     {
                         continue;
                     }
-                    
+
                     if (itemObj.is<Object>())
                         itemWithCount.item = LuaUtil::cast<Object>(itemObj).id();
                     else if (itemObj.is<std::string>())
@@ -409,7 +410,7 @@ namespace MWLua
                     {
                         continue;
                     }
-                    
+
                     sol::object countObj = itemTable.raw_get_or<sol::object>(2, sol::nil);
                     if (countObj.valid() && countObj.is<int>())
                     {
@@ -424,7 +425,7 @@ namespace MWLua
                 {
                     continue;
                 }
-                
+
                 eqp[slot] = itemWithCount;
             }
             context.mLuaManager->addAction(
