@@ -924,7 +924,7 @@ void OMW::Engine::prepareEngine()
     }
 
     mLuaManager->loadPermanentStorage(mCfgMgr.getUserConfigPath());
-    mLuaManager->init();
+    mLuaManager->init(mCfgMgr.getUserDataPath());
 
     // starts a separate lua thread if "lua num threads" > 0
     mLuaWorker = std::make_unique<MWLua::Worker>(*mLuaManager);

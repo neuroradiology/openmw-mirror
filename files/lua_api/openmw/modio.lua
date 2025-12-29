@@ -1,0 +1,123 @@
+---
+-- Provides file read/write access to a sandboxed directory for scripts.
+-- Files are stored in the user data directory under "mod_data/<namespace>/".
+-- 
+-- **Default Namespace**: Auto-detected from your script's path.
+--   - For "scripts/MyMod/player.lua" → namespace is "MyMod"
+--   - For "scripts/MyMod/subfolder/script.lua" → namespace is "MyMod"
+--   - The first folder after "scripts/" becomes the namespace
+--   - **Important**: Scripts placed directly in the scripts folder (e.g., "scripts/player.lua") will be rejected.
+--     You must organize your scripts in subfolders or provide a custom namespace.
+-- 
+-- **Custom Namespace**: You can override the namespace using options.namespace
+-- to share data between mods or organize files differently. This allows
+-- cross-mod file access if needed.
+-- 
+-- **Path Requirements**:
+--   - All paths must be relative and cannot contain ".."
+--   - Total path length must not exceed 200 characters
+--   - Individual file/folder names must not exceed 200 characters
+--   - Avoid special characters: < > : " / \ | ? *
+-- 
+-- Only safe text-based file extensions are allowed (whitelist):
+-- .txt, .log, .cfg, .ini, .yaml, .yml, .json, .xml, .csv, .md, .toml, .lua, .html, .htm
+-- @context global|menu|local|player
+-- @module modio
+-- @usage local modio = require('openmw.modio')
+
+---
+-- Write content to a file within the script's namespace folder.
+-- Creates parent directories if needed. Supports subfolders within the namespace.
+-- @function [parent=#modio] writeFile
+-- @param #string path Relative path to the file (e.g., "data.txt" or "exports/poses/idle.json")
+-- @param #string content The content to write to the file
+-- @param #table options Optional table with settings:
+--
+--   * `append` - #boolean If true, append to file instead of overwriting (default: false)
+--   * `namespace` - #string Custom namespace folder (default: auto-detected from script path)
+-- @return #boolean true if the write succeeded
+-- @return #boolean, #string false and an error message if the write failed
+-- @usage -- Write a file (auto-detected namespace from calling script)
+-- local ok, err = modio.writeFile("config.json", '{"setting": true}')
+-- if not ok then
+--     print("Write failed: " .. err)
+-- end
+-- @usage -- Write to a subfolder
+-- modio.writeFile("exports/poses/idle.json", poseData)
+-- @usage -- Append to a log file
+-- modio.writeFile("debug.log", "New log entry\n", { append = true })
+-- @usage -- Use a custom namespace
+-- modio.writeFile("shared.txt", "data", { namespace = "SharedData" })
+
+---
+-- Read the entire content of a file as a string.
+-- @function [parent=#modio] readFile
+-- @param #string path Relative path to the file within the namespace folder
+-- @param #table options Optional table with settings:
+--
+--   * `namespace` - #string Custom namespace folder (default: auto-detected from script path)
+-- @return #string The file content if successful
+-- @return #nil, #string nil and an error message if the read failed
+-- @usage local content, err = modio.readFile("config.json")
+-- if content then
+--     print("File content: " .. content)
+-- else
+--     print("Read failed: " .. err)
+-- end
+
+---
+-- Check if a file exists within the script's namespace folder.
+-- @function [parent=#modio] fileExists
+-- @param #string path Relative path to the file
+-- @param #table options Optional table with settings:
+--
+--   * `namespace` - #string Custom namespace folder (default: auto-detected from script path)
+-- @return #boolean true if the file exists, false otherwise
+-- @usage if modio.fileExists("config.json") then
+--     print("Config file found")
+-- end
+
+---
+-- Delete a file.
+-- @function [parent=#modio] deleteFile
+-- @param #string path Relative path to the file
+-- @param #table options Optional table with settings:
+--
+--   * `namespace` - #string Custom namespace folder (default: auto-detected from script path)
+-- @return #boolean true if the deletion succeeded
+-- @return #boolean, #string false and an error message if the deletion failed
+-- @usage local ok, err = modio.deleteFile("temp.txt")
+
+---
+-- List files in a directory within the script's namespace folder.
+-- @function [parent=#modio] listFiles
+-- @param #string path Optional relative path to the directory (defaults to namespace root)
+-- @param #table options Optional table with settings:
+--
+--   * `namespace` - #string Custom namespace folder (default: auto-detected from script path)
+-- @return #function Iterator function that returns file names
+-- @usage for filename in modio.listFiles() do
+--     print("Found file: " .. filename)
+-- end
+-- @usage -- List files in a subfolder
+-- for filename in modio.listFiles("exports/poses") do
+--     print("Found pose: " .. filename)
+-- end
+
+---
+-- Get the full path to the script's namespace folder.
+-- @function [parent=#modio] getBasePath
+-- @param #table options Optional table with settings:
+--
+--   * `namespace` - #string Custom namespace folder (default: auto-detected from script path)
+-- @return #string The absolute path to the namespace folder
+-- @usage print("Files stored in: " .. modio.getBasePath())
+
+---
+-- Get the auto-detected namespace for the calling script.
+-- Useful for debugging or logging.
+-- @function [parent=#modio] getNamespace
+-- @return #string The namespace folder name
+-- @usage print("My namespace: " .. modio.getNamespace())
+
+return nil

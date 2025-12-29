@@ -41,7 +41,7 @@ namespace MWLua
         ~LuaManager();
 
         // Called by engine.cpp when the environment is fully initialized.
-        void init();
+        void init(const std::filesystem::path& userDataPath);
 
         void loadPermanentStorage(const std::filesystem::path& userConfigPath);
         void savePermanentStorage(const std::filesystem::path& userConfigPath) override;
