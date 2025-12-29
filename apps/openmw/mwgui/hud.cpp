@@ -349,7 +349,7 @@ namespace MWGui
 
         if (mIsDrowning)
         {
-            mDrowningFlashTheta += dt * osg::PI * 2;
+            mDrowningFlashTheta += dt * osg::PIf * 2;
 
             float intensity = (cos(mDrowningFlashTheta) + 2.0f) / 3.0f;
 
@@ -386,9 +386,9 @@ namespace MWGui
             std::replace(icon.begin(), icon.end(), '/', '\\');
             size_t slashPos = icon.rfind('\\');
             icon.insert(slashPos + 1, "b_");
-            icon = Misc::ResourceHelpers::correctIconPath(
-                icon, MWBase::Environment::get().getResourceSystem()->getVFS());
-            mSpellImage->setSpellIcon(icon);
+            const VFS::Path::Normalized iconPath = Misc::ResourceHelpers::correctIconPath(
+                VFS::Path::toNormalized(icon), *MWBase::Environment::get().getResourceSystem()->getVFS());
+            mSpellImage->setSpellIcon(iconPath);
         }
         else
             mSpellImage->setSpellIcon({});
@@ -635,7 +635,6 @@ namespace MWGui
         mSpellBox->setUserData(MyGUI::Any::Null);
 
         mActiveCell = nullptr;
-        mHasALastActiveCell = false;
     }
 
     void HUD::customMarkerCreated(MyGUI::Widget* marker)

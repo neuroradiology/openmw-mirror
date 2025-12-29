@@ -7,7 +7,7 @@
 
 
 ---
--- The revision of OpenMW Lua API. It is an integer that is incremented every time the API is changed. See the actual value at the top of the page.
+-- The revision of OpenMW's Lua API. It is an integer that is incremented every time the API is changed. See the actual value at the top of the page.
 -- @field [parent=#core] #number API_REVISION
 
 ---
@@ -160,8 +160,8 @@
 -- Player, actors, items, and statics are game objects.
 -- @type GameObject
 -- @extends #userdata
--- @field #string id A unique id of this object (not record id), can be used as a key in a table.
--- @field #string contentFile Lower cased file name of the content file that defines this object; nil for dynamically created objects.
+-- @field #string id The unique id of this object (not record id), can be used as a key in a table.
+-- @field #string contentFile Lowercase file name of the content file that defines this object; nil for dynamically created objects.
 -- @field #boolean enabled Whether the object is enabled or disabled. Global scripts can set the value. Items in containers or inventories can't be disabled.
 -- @field openmw.util#Vector3 position Object position.
 -- @field #number scale Object scale.
@@ -174,7 +174,7 @@
 -- @field #any type Type of the object (one of the tables from the package @{openmw.types#types}).
 -- @field #number count Count (>1 means a stack of objects).
 -- @field #string recordId Returns record ID of the object in lowercase.
--- @field #string globalVariable Global Variable associated with this object(read only).
+-- @field #string globalVariable Global Variable associated with this object (read only).
 
 
 ---
@@ -193,7 +193,7 @@
 -- @return #boolean
 
 ---
--- Send local event to the object.
+-- Send a local event to the object.
 -- @function [parent=#GameObject] sendEvent
 -- @param self
 -- @param #string eventName
@@ -208,7 +208,7 @@
 -- object:activateBy(self)
 
 ---
--- Add new local script to the object.
+-- Add a new local script to the object.
 -- Can be called only from a global script. Script should be specified in a content
 -- file (omwgame/omwaddon/omwscripts) with a CUSTOM flag. Scripts can not be attached to Statics.
 -- @function [parent=#GameObject] addScript
@@ -239,7 +239,7 @@
 -- @param #number scale Scale desired in game.
 
 ---
--- Moves object to given cell and position.
+-- Moves the object to given cell and position.
 -- Can be called only from a global script.
 -- The effect is not immediate: the position will be updated only in the next
 -- frame. Can be called only from a global script. Enables object if it was disabled.
@@ -252,13 +252,13 @@
 -- @param #TeleportOptions options (optional) Either table @{#TeleportOptions} or @{openmw.util#Transform} rotation.
 
 ---
--- Either table with options or @{openmw.util#Vector3} rotation.
+-- Either a table with options or a @{openmw.util#Vector3} rotation.
 -- @type TeleportOptions
 -- @field openmw.util#Transform rotation New rotation; if missing, then the current rotation is used.
 -- @field #boolean onGround If true, adjust destination position to the ground.
 
 ---
--- Moves object into a container or an inventory. Enables if was disabled.
+-- Moves an object into a container or an inventory. Enables if was disabled.
 -- Can be called only from a global script.
 -- @function [parent=#GameObject] moveInto
 -- @param self
@@ -300,7 +300,7 @@
 -- A cell of the game world.
 -- @type Cell
 -- @field #string name Name of the cell (can be empty string).
--- @field #string displayName Human-readable cell name (takes into account *.cel file localizations). Can be empty string.
+-- @field #string displayName Human-readable cell name (takes into account *.cel file localizations). Can be an empty string.
 -- @field #string id Unique record ID of the cell, based on cell name for interiors and the worldspace for exteriors, or the formID of the cell for ESM4 cells.
 -- @field #string region Region of the cell (can be nil).
 -- @field #boolean isExterior Whether the cell is an exterior cell. "Exterior" means grid of cells where the player can seamless walk from one cell to another without teleports. QuasiExterior (interior with sky) is not an exterior.
@@ -429,14 +429,14 @@
 -- @type Inventory
 
 ---
--- The number of items with given recordId.
+-- The number of items with the given recordId.
 -- @function [parent=#Inventory] countOf
 -- @param self
 -- @param #string recordId
 -- @return #number
 
 ---
--- Get all items of given type from the inventory.
+-- Get all items of the given type from the inventory.
 -- @function [parent=#Inventory] getAll
 -- @param self
 -- @param type (optional) items type (see @{openmw.types#types})
@@ -449,7 +449,7 @@
 -- local weapons = playerInventory:getAll(types.Weapon)
 
 ---
--- Get first item with given recordId from the inventory. Returns nil if not found.
+-- Get first item with the given recordId from the inventory. Returns nil if not found.
 -- @function [parent=#Inventory] find
 -- @param self
 -- @param #string recordId
@@ -470,7 +470,7 @@
 -- @usage inventory:isResolved()
 
 ---
--- Get all items with given recordId from the inventory.
+-- Get all items with the given recordId from the inventory.
 -- @function [parent=#Inventory] findAll
 -- @param self
 -- @param #string recordId
@@ -779,7 +779,7 @@
 -- @field #string affectedAttribute Optional attribute ID
 -- @field #string id Effect id string
 -- @field #string name Localized name of the effect
--- @field #number magnitude current magnitude of the effect. Will be set to 0 when effect is removed or expires.
+-- @field #number magnitude Current magnitude of the effect. Will be set to 0 when the effect is removed or expires.
 -- @field #number magnitudeBase
 -- @field #number magnitudeModifier
 
@@ -854,7 +854,7 @@
 -- @usage core.sound.stopSoundFile("Sound\\test.mp3", object);
 
 ---
--- Check if sound is playing on given object
+-- Check if a sound is playing on the given object
 -- @function [parent=#Sound] isSoundPlaying
 -- @param #string soundId ID of Sound record to check
 -- @param #GameObject object Object on which we want to check sound
@@ -862,7 +862,7 @@
 -- @usage local isPlaying = core.sound.isSoundPlaying("shock bolt", object);
 
 ---
--- Check if sound file is playing on given object
+-- Check if a sound file is playing on the given object
 -- @function [parent=#Sound] isSoundFilePlaying
 -- @param #string fileName Path to sound file in VFS
 -- @param #GameObject object Object on which we want to check sound
@@ -1081,7 +1081,7 @@
 -- local bb = core.dialogue.voice.records['flee'].infos[149].sound
 
 ---
--- Quest stage (same as in @{openmw_types#PlayerQuest.stage}) this info entry is associated with.
+-- Quest stage (same as in @{openmw_types#PLAYERQuest.stage}) this info entry is associated with.
 -- Non-nil only for journal records.
 -- @field [parent=#DialogueRecordInfo] #number questStage
 
@@ -1165,6 +1165,123 @@
 -- Always nil for journal records or if there is no value set.
 -- @field [parent=#DialogueRecordInfo] #string resultScript
 
+---
+-- A read-only list of @{#DialogueInfoCondition}s.
+-- Always nil for journal records.
+-- @field [parent=#DialogueRecordInfo] #list<#DialogueInfoCondition> conditions
+
+---
+-- @type DialogueInfoCondition
+-- @field #DialogueConditionOperator operator The #{#DialogueConditionOperator} to use in the comparison
+-- @field #DialogueConditionType type The condition's @{#DialogueConditionType}
+-- @field #number value The value to compare to
+-- @field #string recordId The record ID to use in the comparison
+-- @field #string variableName The name of the global or local mwscript variable to compare to
+-- @field #string cellName The cell name to compare to
+
+--- Possible @{#DialogueConditionOperator} values
+-- @field [parent=#Dialogue] #DialogueConditionOperator CONDITION_OPERATOR
+
+--- `core.dialogue.CONDITION_OPERATOR`
+-- @type DialogueConditionOperator
+-- @field #number Equal ==
+-- @field #number NotEqual !=
+-- @field #number Greater >
+-- @field #number GreaterEqual >=
+-- @field #number Less <
+-- @field #number LessEqual <=
+
+--- Possible @{#DialogueConditionType} values
+-- @field [parent=#Dialogue] #DialogueConditionType CONDITION_TYPE
+
+--- `core.dialogue.CONDITION_TYPE`
+-- @type DialogueConditionType
+-- @field #number FacReactionLowest Lowest faction reaction from the speaker's primary faction to the player's factions
+-- @field #number FacReactionHighest Highest faction reaction from the speaker's primary faction to the player's factions
+-- @field #number RankRequirement Check whether the player can advance in the speaker's primary faction
+-- @field #number Reputation The speaker's reputation
+-- @field #number HealthPercent The speaker's health percentage
+-- @field #number PcReputation The player's reputation
+-- @field #number PcLevel The player's level
+-- @field #number PcHealthPercent The player's health percentage
+-- @field #number PcMagicka The player's current magicka
+-- @field #number PcFatigue The player's current fatigue
+-- @field #number PcStrength The player's current strength
+-- @field #number PcBlock The player's current block
+-- @field #number PcArmorer The player's current armorer
+-- @field #number PcMediumArmor The player's current medium armor
+-- @field #number PcHeavyArmor The player's current heavy armor
+-- @field #number PcBluntWeapon The player's current blunt weapon
+-- @field #number PcLongBlade The player's current long blade
+-- @field #number PcAxe The player's current axe
+-- @field #number PcSpear The player's current spear
+-- @field #number PcAthletics The player's current athletics
+-- @field #number PcEnchant The player's current enchant
+-- @field #number PcDestruction The player's current destruction
+-- @field #number PcAlteration The player's current alteration
+-- @field #number PcIllusion The player's current illusion
+-- @field #number PcConjuration The player's current conjuration
+-- @field #number PcMysticism The player's current mysticism
+-- @field #number PcRestoration The player's current restoration
+-- @field #number PcAlchemy The player's current alchemy
+-- @field #number PcUnarmored The player's current unarmored
+-- @field #number PcSecurity The player's current security
+-- @field #number PcSneak The player's current sneak
+-- @field #number PcAcrobatics The player's current acrobatics
+-- @field #number PcLightArmor The player's current light armor
+-- @field #number PcShortBlade The player's current short blade
+-- @field #number PcMarksman The player's current marksman
+-- @field #number PcMercantile The player's current mercantile
+-- @field #number PcSpeechcraft The player's current speechcraft
+-- @field #number PcHandToHand The player's current hand to hand
+-- @field #number PcGender The player's gender
+-- @field #number PcExpelled Check whether the player has been expelled from the speaker's primary faction
+-- @field #number PcCommonDisease Check if the player has a common disease
+-- @field #number PcBlightDisease Check if the player has a blight disease
+-- @field #number PcClothingModifier Check the combined value of the player's outfit
+-- @field #number PcCrimeLevel The player's bounty
+-- @field #number SameGender Check if the speaker's gender matches the player's
+-- @field #number SameRace Check if the speaker's race matches the player's
+-- @field #number SameFaction Check if the player is a member of the speaker's primary faction
+-- @field #number FactionRankDifference The difference between the player's rank in the speaker's primary faction and the speaker's
+-- @field #number Detected Whether the speaker has detected the player
+-- @field #number Alarmed Whether the speaker was alarmed by the player's crime
+-- @field #number Choice The choice index
+-- @field #number PcIntelligence The player's current intelligence
+-- @field #number PcWillpower The player's current willpower
+-- @field #number PcAgility The player's current agility
+-- @field #number PcSpeed The player's current speed
+-- @field #number PcEndurance The player's current endurance
+-- @field #number PcPersonality The player's current personality
+-- @field #number PcLuck The player's current luck
+-- @field #number PcCorprus Whether the player is affected by the Corprus magic effect
+-- @field #number Weather Checks the scriptId of the weather in the player's cell
+-- @field #number PcVampire Whether the player is affected by the Vampirism magic effect
+-- @field #number Level The speaker's level
+-- @field #number Attacked Whether the speaker was attacked
+-- @field #number TalkedToPc Whether the speaker has talked to the player before
+-- @field #number PcHealth The player's current health
+-- @field #number CreatureTarget Whether the speaker is targeting a creature
+-- @field #number FriendHit The number of times the player has hit the speaker follower
+-- @field #number Fight The speaker's current fight
+-- @field #number Hello The speaker's current hello
+-- @field #number Alarm The speaker's current alarm
+-- @field #number Flee The speaker's current flee
+-- @field #number ShouldAttack Whether the speaker would start combat with the player
+-- @field #number Werewolf Whether the speaker is in werewolf form
+-- @field #number PcWerewolfKills The number of werewolves killed by the player
+-- @field #number Global A comparison to the @{#DialogueInfoCondition.variableName} global variable
+-- @field #number Local A comparison to the speaker's @{#DialogueInfoCondition.variableName} local variable
+-- @field #number Journal A comparison to the player's @{#DialogueInfoCondition.recordId} journal index
+-- @field #number Item The number of copies of @{#DialogueInfoCondition.recordId} the player is carrying
+-- @field #number Dead The number of dead actors of the given @{#DialogueInfoCondition.recordId}
+-- @field #number NotId The speaker's recordId should not match @{#DialogueInfoCondition.recordId}
+-- @field #number NotFaction The speaker's faction ID should not match @{#DialogueInfoCondition.recordId}
+-- @field #number NotClass The speaker's class should not match @{#DialogueInfoCondition.recordId}
+-- @field #number NotRace The speaker's race should not match @{#DialogueInfoCondition.recordId}
+-- @field #number NotCell The player's cell name should not start with @{#DialogueInfoCondition.cellName}
+-- @field #number NotLocal A comparison to the speaker's @{#DialogueInfoCondition.variableName} local variable
+
 --- @{#Regions}: Regions
 -- @field [parent=#core] #Regions regions
 
@@ -1220,7 +1337,8 @@
 -- @field #list<#number> attributeValues Attributes values required to get this rank.
 -- @field #number primarySkillValue Primary skill value required to get this rank.
 -- @field #number favouredSkillValue Secondary skill value required to get this rank.
--- @field #number factionReaction Reaction of faction members if player is in this faction.
+-- @field #number factionReputation Required amount of faction reputation to reach this rank.
+-- @field #number factionReaction (DEPRECATED) Returns the same as factionReputation.
 
 --- @{#MWScripts}: MWScripts
 -- @field [parent=#core] #MWScript mwscripts

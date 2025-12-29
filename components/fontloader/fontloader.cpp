@@ -289,8 +289,9 @@ namespace Gui
         MyGUI::IntSize bookSize = getBookSize(layersStream.get());
         float bookScale = MyGUIPlatform::ScalingLayer::getScaleFactor(bookSize);
 
-        const auto oldDataPath = dataManager->getDataPath({});
-        dataManager->setResourcePath("fonts");
+        const VFS::Path::Normalized oldDataPath(dataManager->getResourcePath());
+        constexpr VFS::Path::NormalizedView fonts("fonts");
+        dataManager->setResourcePath(fonts);
         std::unique_ptr<MyGUI::IDataStream> dataStream(dataManager->getData(fileName));
 
         MyGUI::xml::Document xmlDocument;
@@ -591,7 +592,7 @@ namespace Gui
         // Underscore, use for NotDefined marker (used for glyphs not existing in the font)
         additional.emplace(95, MyGUI::FontCodeType::NotDefined);
 
-        for (int i = 0; i < 256; i++)
+        for (unsigned i = 0; i < 256; i++)
         {
             float x1 = data[i].top_left.x * width;
             float y1 = data[i].top_left.y * height;
@@ -599,7 +600,7 @@ namespace Gui
             float h = data[i].bottom_left.y * height - y1;
 
             ToUTF8::Utf8Encoder encoder(mEncoding);
-            unsigned long unicodeVal = getUnicode(i, encoder, mEncoding);
+            unsigned long unicodeVal = getUnicode(static_cast<unsigned char>(i), encoder, mEncoding);
             const std::string coord = MyGUI::utility::toString(x1) + " " + MyGUI::utility::toString(y1) + " "
                 + MyGUI::utility::toString(w) + " " + MyGUI::utility::toString(h);
             float advance = data[i].width + data[i].kerningRight;

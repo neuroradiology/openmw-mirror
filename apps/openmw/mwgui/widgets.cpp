@@ -147,8 +147,9 @@ namespace MWGui::Widgets
         }
         if (mAttributeValueWidget)
         {
-            int modified = mValue.getModified(), base = mValue.getBase();
-            mAttributeValueWidget->setCaption(MyGUI::utility::toString(modified));
+            float modified = mValue.getModified();
+            float base = mValue.getBase();
+            mAttributeValueWidget->setCaption(MyGUI::utility::toString(static_cast<int>(modified)));
             if (modified > base)
                 mAttributeValueWidget->_setWidgetState("increased");
             else if (modified < base)
@@ -476,7 +477,7 @@ namespace MWGui::Widgets
         mRequestedWidth = mTextWidget->getTextSize().width + sIconOffset;
 
         mImageWidget->setImageTexture(Misc::ResourceHelpers::correctIconPath(
-            magicEffect->mIcon, MWBase::Environment::get().getResourceSystem()->getVFS()));
+            VFS::Path::toNormalized(magicEffect->mIcon), *MWBase::Environment::get().getResourceSystem()->getVFS()));
     }
 
     MWSpellEffect::~MWSpellEffect() {}
