@@ -19,7 +19,7 @@ void MWWorld::InventoryStore::copySlots(const InventoryStore& store)
     // some const-trickery, required because of a flaw in the handling of MW-references and the
     // resulting workarounds
     for (std::vector<ContainerStoreIterator>::const_iterator iter(const_cast<InventoryStore&>(store).mSlots.begin());
-         iter != const_cast<InventoryStore&>(store).mSlots.end(); ++iter)
+        iter != const_cast<InventoryStore&>(store).mSlots.end(); ++iter)
     {
         std::size_t distance = std::distance(const_cast<InventoryStore&>(store).begin(), *iter);
 

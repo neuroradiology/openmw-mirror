@@ -537,7 +537,6 @@ namespace MWLua
         mLua.protectedCall([&](LuaUtil::LuaView& view) {
             sol::table data = view.newTable();
             data["item"] = LObject(item);
-
             data["quantity"] = count;
 
             sendLocalEvent(actor, "InventoryItemRemoved", data);

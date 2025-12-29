@@ -122,8 +122,6 @@ namespace MWLua
                 scripts->onJailTimeServed(event.mDays);
         }
 
-
-
     private:
         MWWorld::Ptr getPtr(ESM::RefNum id) const
         {
