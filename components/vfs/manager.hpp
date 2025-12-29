@@ -4,7 +4,9 @@
 #include <components/files/istreamptr.hpp>
 
 #include <filesystem>
+#include <map>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -15,6 +17,7 @@
 namespace VFS
 {
     class Archive;
+    class File;
     class RecursiveDirectoryRange;
 
     /// @brief The main class responsible for loading files from a virtual file system.
@@ -71,10 +74,21 @@ namespace VFS
         // Equivalent to std::filesystem::path::stem. The result isn't normalized.
         std::string getStem(VFS::Path::NormalizedView name) const;
 
+        void setWritableBasePath(const std::filesystem::path& path);
+        const std::filesystem::path& getWritableBasePath() const { return mWritableBasePath; }
+        bool hasWritableDirectory() const { return !mWritableBasePath.empty(); }
+
+        bool registerWritableFile(const Path::Normalized& vfsPath, const std::filesystem::path& fsPath);
+        bool removeWritableFile(const Path::Normalized& vfsPath);
+
     private:
         std::vector<std::unique_ptr<Archive>> mArchives;
 
         FileMap mIndex;
+
+        std::filesystem::path mWritableBasePath;
+        std::map<Path::Normalized, std::unique_ptr<File>, std::less<>> mWritableFiles;
+        mutable std::mutex mWritableMutex;
 
         inline Files::IStreamPtr findNormalized(std::string_view normalizedPath) const;
 

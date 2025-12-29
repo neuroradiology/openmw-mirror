@@ -146,6 +146,7 @@ namespace OMW
         ToUTF8::FromType mEncoding;
         std::unique_ptr<ToUTF8::Utf8Encoder> mEncoder;
         Files::PathContainer mDataDirs;
+        std::filesystem::path mDataLocalPath;
         std::vector<std::string> mArchives;
         std::filesystem::path mResDir;
         osg::ref_ptr<osgViewer::Viewer> mViewer;
@@ -206,6 +207,9 @@ namespace OMW
 
         /// Set data dirs
         void setDataDirs(const Files::PathContainer& dataDirs);
+
+        /// Set data-local directory root
+        void setDataLocalPath(const std::filesystem::path& path);
 
         /// Add BSA archive
         void addArchive(const std::string& archive);

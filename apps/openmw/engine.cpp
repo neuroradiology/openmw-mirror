@@ -450,6 +450,11 @@ void OMW::Engine::setDataDirs(const Files::PathContainer& dataDirs)
     mFileCollections = Files::Collections(mDataDirs);
 }
 
+void OMW::Engine::setDataLocalPath(const std::filesystem::path& path)
+{
+    mDataLocalPath = path;
+}
+
 // Add BSA archive
 void OMW::Engine::addArchive(const std::string& archive)
 {
@@ -923,7 +928,7 @@ void OMW::Engine::prepareEngine()
     }
 
     mLuaManager->loadPermanentStorage(mCfgMgr.getUserConfigPath());
-    mLuaManager->init(mCfgMgr.getUserDataPath());
+    mLuaManager->init(mDataLocalPath);
 
     // starts a separate lua thread if "lua num threads" > 0
     mLuaWorker = std::make_unique<MWLua::Worker>(*mLuaManager);

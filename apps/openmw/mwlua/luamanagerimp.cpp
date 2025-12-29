@@ -36,7 +36,6 @@
 #include "../mwworld/worldmodel.hpp"
 
 #include "luabindings.hpp"
-#include "modiobindings.hpp"
 #include "playerscripts.hpp"
 #include "types/types.hpp"
 #include "userdataserializer.hpp"
@@ -115,7 +114,7 @@ namespace MWLua
             Context menuContext = globalContext;
             menuContext.mType = Context::Menu;
 
-            for (const auto& [name, package] : initCommonPackages(globalContext))
+            for (const auto& [name, package] : initCommonPackages(globalContext, userDataPath))
                 mLua.addCommonPackage(name, package);
             for (const auto& [name, package] : initGlobalPackages(globalContext))
                 mGlobalScripts.addPackage(name, package);
@@ -134,9 +133,6 @@ namespace MWLua
             mLocalPackages["openmw.storage"] = LuaUtil::LuaStorage::initLocalPackage(view, &mGlobalStorage);
             mPlayerPackages["openmw.storage"]
                 = LuaUtil::LuaStorage::initPlayerPackage(view, &mGlobalStorage, &mPlayerStorage);
-
-            sol::object modioPackage = initModioPackage(globalContext, userDataPath);
-            mLua.addCommonPackage("openmw.modio", modioPackage);
 
             mPlayerStorage.setActive(true);
             mGlobalStorage.setActive(false);

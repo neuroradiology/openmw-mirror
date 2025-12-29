@@ -1,17 +1,19 @@
 #ifndef MWLUA_LUABINDINGS_H
 #define MWLUA_LUABINDINGS_H
 
-#include <sol/forward.hpp>
-
+#include <filesystem>
 #include <map>
 #include <string>
+
+#include <sol/forward.hpp>
 
 namespace MWLua
 {
     struct Context;
 
     // Initialize Lua packages that are available for all scripts.
-    std::map<std::string, sol::object> initCommonPackages(const Context& context);
+    std::map<std::string, sol::object> initCommonPackages(
+        const Context& context, const std::filesystem::path& dataLocalPath);
 
     // Initialize Lua packages that are available for global scripts (additionally to common packages).
     std::map<std::string, sol::object> initGlobalPackages(const Context& context);
