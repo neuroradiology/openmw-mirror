@@ -19,7 +19,8 @@ namespace
         Flag_SuppressActivate = 1, // If set, activation will be suppressed and redirected to the OnActivate flag, which
                                    // can then be handled by a script.
         Flag_OnActivate = 2,
-        Flag_ActivationBuffered = 4
+        Flag_ActivationBuffered = 4,
+        Flag_Resolved = 8
     };
 }
 
@@ -133,7 +134,7 @@ namespace MWWorld
         try
         {
             copy(refData);
-            mFlags &= ~(Flag_SuppressActivate | Flag_OnActivate | Flag_ActivationBuffered);
+            mFlags &= ~(Flag_SuppressActivate | Flag_OnActivate | Flag_ActivationBuffered | Flag_Resolved);
         }
         catch (...)
         {
@@ -310,6 +311,16 @@ namespace MWWorld
     ESM::AnimationState& RefData::getAnimationState()
     {
         return mAnimationState;
+    }
+
+    void RefData::flagAsResolved()
+    {
+        mFlags |= Flag_Resolved;
+    }
+
+    bool RefData::isResolved() const
+    {
+        return mFlags & Flag_Resolved;
     }
 
 }

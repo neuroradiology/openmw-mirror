@@ -165,7 +165,7 @@ namespace MWScript
             {
                 MWWorld::Ptr ptr = R()(runtime);
 
-                if (!ptr.getRefData().isEnabled())
+                if (!ptr.getRefData().isEnabled() && !ptr.getRefData().isResolved())
                     return;
 
                 if (!ptr.getClass().isActor())

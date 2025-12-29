@@ -138,6 +138,8 @@ namespace
         if (!model.empty())
             ptr.getClass().insertObject(ptr, model, rotation, physics);
 
+        ptr.getRefData().flagAsResolved();
+
         MWBase::Environment::get().getLuaManager()->objectAddedToScene(ptr);
     }
 
