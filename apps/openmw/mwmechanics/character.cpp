@@ -59,6 +59,7 @@
 
 namespace
 {
+    const ESM::RefId wolfRun = ESM::RefId::stringRefId("WolfRun");
 
     std::string_view getBestAttack(const ESM::Weapon* weapon)
     {
@@ -863,7 +864,7 @@ namespace MWMechanics
         resetCurrentIdleState();
         resetCurrentJumpState();
 
-        MWBase::Environment::get().getSoundManager()->stopSound3D(mPtr, ESM::RefId::stringRefId("WolfRun"));
+        MWBase::Environment::get().getSoundManager()->stopSound3D(mPtr, wolfRun);
 
         playBlendedAnimation(
             mCurrentDeath, Priority_Death, MWRender::BlendMask_All, false, 1.0f, "start", "stop", startpoint, 0);
@@ -1508,11 +1509,11 @@ namespace MWMechanics
 
         if (isWerewolf)
         {
-            const ESM::RefId wolfRun = ESM::RefId::stringRefId("WolfRun");
             const bool isUnequipping = mUpperBodyState == UpperBodyState::Unequipping;
             const bool isPlaying = sndMgr->getSoundPlaying(mPtr, wolfRun);
-            const bool isSneaking = cls.getCreatureStats(mPtr).getStance(MWMechanics::CreatureStats::Stance_Sneak);
-            const bool runStance = cls.getCreatureStats(mPtr).getStance(MWMechanics::CreatureStats::Stance_Run);
+            const auto& creatureStats = cls.getCreatureStats(mPtr);
+            const bool isSneaking = creatureStats.getStance(MWMechanics::CreatureStats::Stance_Sneak);
+            const bool runStance = creatureStats.getStance(MWMechanics::CreatureStats::Stance_Run);
             Movement& movementSettings = cls.getMovementSettings(mPtr);
             const bool isMoving
                 = std::abs(movementSettings.mPosition[0]) > .5f || std::abs(movementSettings.mPosition[1]) > .5f;
@@ -1526,7 +1527,6 @@ namespace MWMechanics
         }
         else
         {
-            const ESM::RefId wolfRun = ESM::RefId::stringRefId("WolfRun");
             if (sndMgr->getSoundPlaying(mPtr, wolfRun))
                 sndMgr->stopSound3D(mPtr, wolfRun);
         }
