@@ -839,7 +839,7 @@ namespace MWLua
             context.mLuaManager->addAction([obj = spells.mActor.object(), spell = toSpell(spellOrId)]() {
                 const MWWorld::Ptr& ptr = obj.ptr();
                 if (ptr.getClass().isActor())
-                    ptr.getClass().getCreatureStats(ptr).getSpells().add(spell, false);
+                    ptr.getClass().getCreatureStats(ptr).getSpells().add(spell, ptr == MWMechanics::getPlayer());
             });
         };
 
@@ -850,7 +850,7 @@ namespace MWLua
             context.mLuaManager->addAction([obj = spells.mActor.object(), spell = toSpell(spellOrId)]() {
                 const MWWorld::Ptr& ptr = obj.ptr();
                 if (ptr.getClass().isActor())
-                    ptr.getClass().getCreatureStats(ptr).getSpells().remove(spell, false);
+                    ptr.getClass().getCreatureStats(ptr).getSpells().remove(spell, ptr == MWMechanics::getPlayer());
             });
         };
 
