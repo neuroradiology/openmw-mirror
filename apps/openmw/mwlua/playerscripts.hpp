@@ -20,8 +20,8 @@ namespace MWLua
             : LocalScripts(lua, obj)
             , mInputProcessor(this)
         {
-            registerEngineHandlers(
-                { &mConsoleCommandHandlers, &mOnFrameHandlers, &mQuestUpdate, &mUiModeChanged, &mHudVisibilityChanged });
+            registerEngineHandlers({ &mConsoleCommandHandlers, &mOnFrameHandlers, &mQuestUpdate, &mUiModeChanged,
+                &mHudVisibilityChanged });
         }
 
         void processInputEvent(const MWBase::LuaManager::InputEvent& event)

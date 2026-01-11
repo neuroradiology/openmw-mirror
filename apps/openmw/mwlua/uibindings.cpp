@@ -299,12 +299,11 @@ namespace MWLua
                 res[name] = name;
             return res;
         };
-        api["_setHudElementDisabled"]
-            = [windowManager, luaManager = context.mLuaManager](std::string element, bool disabled) {
-                  luaManager->addAction([=, element = std::move(element)]() {
-                      windowManager->setHudElementDisabledByLua(element, disabled);
-                  });
-              };
+        api["_setHudElementDisabled"] = [windowManager, luaManager = context.mLuaManager](
+                                            std::string element, bool disabled) {
+            luaManager->addAction(
+                [=, element = std::move(element)]() { windowManager->setHudElementDisabledByLua(element, disabled); });
+        };
         api["_isHudElementVisible"]
             = [windowManager](std::string_view element) { return windowManager->isHudElementVisible(element); };
 
