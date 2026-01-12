@@ -410,12 +410,14 @@
 -- @function [parent=#ActorSpells] add
 -- @param self
 -- @param #any spellOrId @{openmw.core#Spell} or string spell id
+-- @param #boolean addToRecord In Global scripts, optionally indicate whether to add the spell to all instances of this record, EG every Alit in the world. By default, spells are only permanently added to the player.
 
 ---
 -- Remove spell (only in global scripts or on self).
 -- @function [parent=#ActorSpells] remove
 -- @param self
 -- @param #any spellOrId @{openmw.core#Spell} or string spell id
+-- @param #boolean removeFromRecord In Global scripts, optionally indicate whether to remove the spell from all instances of this record, EG every Alit in the world. By default, spells are only permanently removed from the player.
 
 ---
 -- Remove all spells (only in global scripts or on self).
