@@ -18,6 +18,8 @@ for _, element in pairs(HUD_ELEMENT) do
     hudElementVisibility[element] = true
 end
 
+local drowningListeners = {}
+
 local modePause = {}
 for _, mode in pairs(MODE) do
     modePause[mode] = true
@@ -95,6 +97,16 @@ end
 
 local function onHudVisibilityChanged(visible)
     updateReplacedHudElements(visible)
+end
+
+local function onDrowningUpdate(timeLeft, maxTime)
+    for _, listener in ipairs(drowningListeners) do
+        listener(timeLeft, maxTime)
+    end
+end
+
+local function registerDrowningListener(listener)
+    table.insert(drowningListeners, listener)
 end
 
 local function updateHidden(mode, options)
@@ -357,10 +369,19 @@ return {
         --- Map of HUD element names to their visibility state.
         -- @field [parent=#UI] #table hudElements
         hudElements = util.makeReadOnly(hudElementVisibility),
+
+        --- Register a listener for drowning state updates.
+        -- The listener will be called with (timeLeft, maxTime) whenever the drowning state changes.
+        -- timeLeft is the time remaining before drowning starts (0 to maxTime), or -1.0 during initialization.
+        -- When timeLeft >= maxTime, the player is not underwater or has enough breath.
+        -- @function [parent=#UI] registerDrowningListener
+        -- @param #function listener Callback function(timeLeft, maxTime)
+        registerDrowningListener = registerDrowningListener,
     },
     engineHandlers = {
         _onUiModeChanged = onUiModeChanged,
         _onHudVisibilityChanged = onHudVisibilityChanged,
+        _onDrowningUpdate = onDrowningUpdate,
     },
     eventHandlers = {
         UiModeChanged = onUiModeChangedEvent,

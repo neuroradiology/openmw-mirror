@@ -88,6 +88,7 @@ namespace MWBase
         // `arg` is either forwarded from MWGui::pushGuiMode or empty
         virtual void uiModeChanged(const MWWorld::Ptr& arg) = 0;
         virtual void hudVisibilityChanged(bool visible) = 0;
+        virtual void drowningUpdate(float timeLeft, float maxTime) = 0;
         virtual void savePermanentStorage(const std::filesystem::path& userConfigPath) = 0;
 
         // TODO: notify LuaManager about other events

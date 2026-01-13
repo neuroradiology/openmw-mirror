@@ -4,6 +4,7 @@
 #include <components/esm3/loadrace.hpp>
 
 #include "../mwbase/environment.hpp"
+#include "../mwbase/luamanager.hpp"
 #include "../mwbase/windowmanager.hpp"
 
 #include "../mwmechanics/npcstats.hpp"
@@ -74,6 +75,9 @@ namespace MWGui
                                                      ->mValue.getFloat();
 
             mWatchedTimeToStartDrowning = timeToDrown;
+
+            // Notify Lua scripts of drowning state change
+            MWBase::Environment::get().getLuaManager()->drowningUpdate(timeToDrown, fHoldBreathTime);
 
             if (timeToDrown >= fHoldBreathTime || timeToDrown == -1.0) // -1.0 is a special value during initialization
                 winMgr->setDrowningBarVisibility(false);
