@@ -515,6 +515,36 @@ namespace MWLua
         mEngineEvents.addToQueue(EngineEvents::OnJailTimeServed{ getId(actor), days });
     }
 
+    void LuaManager::itemAdded(const MWWorld::Ptr& actor, const MWWorld::Ptr& item, int count)
+    {
+        // Skip "pg_trigcrime" item. This is added when attaining a bounty.
+        if (item.getCellRef().getRefId() == ESM::RefId::stringRefId("pg_trigcrime"))
+            return;
+
+        mLua.protectedCall([&](LuaUtil::LuaView& view) {
+            sol::table data = view.newTable();
+            data["item"] = LObject(item);
+
+            data["quantity"] = count;
+
+            sendLocalEvent(actor, "InventoryItemAdded", data);
+        });
+    }
+
+    void LuaManager::itemRemoved(const MWWorld::Ptr& actor, const MWWorld::Ptr& item, int count)
+    {
+        if (item.getCellRef().getRefId() == ESM::RefId::stringRefId("pg_trigcrime"))
+            return;
+
+        mLua.protectedCall([&](LuaUtil::LuaView& view) {
+            sol::table data = view.newTable();
+            data["item"] = LObject(item);
+            data["quantity"] = count;
+
+            sendLocalEvent(actor, "InventoryItemRemoved", data);
+        });
+    }
+
     void LuaManager::onHit(const MWWorld::Ptr& attacker, const MWWorld::Ptr& victim, const MWWorld::Ptr& weapon,
         const MWWorld::Ptr& ammo, int attackType, float attackStrength, float damage, bool isHealth,
         const osg::Vec3f& hitPos, bool successful, MWMechanics::DamageSourceType sourceType)

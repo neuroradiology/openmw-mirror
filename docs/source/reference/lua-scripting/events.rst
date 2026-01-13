@@ -121,6 +121,40 @@ Example:
 Item events
 -----------
 
+**InventoryItemAdded**
+
+This event is sent to an actor's local script when an item is added to their inventory.
+
+.. code-block:: Lua
+
+    eventHandlers = {
+        InventoryItemAdded = function(data)
+            print('Added ' .. data.quantity .. ' x ' .. data.item.recordId)
+        end
+    }
+
+The ``data`` table contains:
+
+* ``item`` - The item that was added (as an Object)
+* ``quantity`` - The number of items added (positive integer)
+
+**InventoryItemRemoved**
+
+This event is sent to an actor's local script when an item is removed from their inventory.
+
+.. code-block:: Lua
+
+    eventHandlers = {
+        InventoryItemRemoved = function(data)
+            print('Removed ' .. data.quantity .. ' x ' .. data.item.recordId)
+        end
+    }
+
+The ``data`` table contains:
+
+* ``item`` - The item that was removed (as an Object)
+* ``quantity`` - The number of items removed (positive integer)
+
 **ModifyItemCondition**
 
 Any script can send ``ModifyItemCondition`` events to global to adjust the condition of an item.

@@ -13,6 +13,7 @@
 #include <components/sceneutil/positionattitudetransform.hpp>
 
 #include "../mwbase/environment.hpp"
+#include "../mwbase/luamanager.hpp"
 #include "../mwbase/world.hpp"
 
 #include "../mwmechanics/levelledlist.hpp"
@@ -371,6 +372,8 @@ MWWorld::ContainerStoreIterator MWWorld::ContainerStore::add(
     if (mListener && typeid(*this) == typeid(ContainerStore))
         mListener->itemAdded(item, count);
 
+    MWBase::Environment::get().getLuaManager()->itemAdded(getPtr(), item, count);
+
     return it;
 }
 
@@ -578,10 +581,12 @@ int MWWorld::ContainerStore::remove(const Ptr& item, int count, bool equipReplac
     }
 
     flagAsModified();
-
     // we should not fire event for InventoryStore yet - it has some custom logic
     if (mListener && typeid(*this) == typeid(ContainerStore))
         mListener->itemRemoved(item, count - toRemove);
+
+    if (!mSuppressLuaInventoryEvents)
+        MWBase::Environment::get().getLuaManager()->itemRemoved(getPtr(), item, count - toRemove);
 
     // number of removed items
     return count - toRemove;

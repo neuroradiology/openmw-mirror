@@ -19,7 +19,7 @@ void MWWorld::InventoryStore::copySlots(const InventoryStore& store)
     // some const-trickery, required because of a flaw in the handling of MW-references and the
     // resulting workarounds
     for (std::vector<ContainerStoreIterator>::const_iterator iter(const_cast<InventoryStore&>(store).mSlots.begin());
-         iter != const_cast<InventoryStore&>(store).mSlots.end(); ++iter)
+        iter != const_cast<InventoryStore&>(store).mSlots.end(); ++iter)
     {
         std::size_t distance = std::distance(const_cast<InventoryStore&>(store).begin(), *iter);
 
@@ -173,7 +173,10 @@ void MWWorld::InventoryStore::equip(int slot, const ContainerStoreIterator& iter
     if (iterator != end() && !slots.second
         && iterator->getCellRef().getCount() > 1) // if slots.second is true, item can stay stacked when equipped
     {
+        // Suppress remove event when unstacking for equip (item stays in same inventory)
+        mSuppressLuaInventoryEvents = true;
         unstack(*iterator);
+        mSuppressLuaInventoryEvents = false;
     }
 
     mSlots[slot] = iterator;
@@ -357,7 +360,10 @@ void MWWorld::InventoryStore::autoEquipWeapon(TSlots& slots)
                     {
                         if (weapon->getCellRef().getCount() > 1)
                         {
+                            // Suppress remove event when unstacking for equip (item stays in same inventory)
+                            mSuppressLuaInventoryEvents = true;
                             unstack(*weapon);
+                            mSuppressLuaInventoryEvents = false;
                         }
                     }
 
@@ -482,7 +488,10 @@ void MWWorld::InventoryStore::autoEquipArmor(TSlots& slots)
             // unstack the item if required
             if (!canStack && test.getCellRef().getCount() > 1)
             {
+                // Suppress remove event when unstacking for equip (item stays in same inventory)
+                mSuppressLuaInventoryEvents = true;
                 unstack(test);
+                mSuppressLuaInventoryEvents = false;
             }
 
             // if we are here it means item can be equipped or swapped
@@ -686,7 +695,11 @@ MWWorld::ContainerStoreIterator MWWorld::InventoryStore::unequipItemQuantity(con
         }
     }
 
-    return unstack(item, item.getCellRef().getCount() - count);
+    // Suppress remove event when unstacking for unequip (item stays in same inventory)
+    mSuppressLuaInventoryEvents = true;
+    auto result = unstack(item, item.getCellRef().getCount() - count);
+    mSuppressLuaInventoryEvents = false;
+    return result;
 }
 
 MWWorld::InventoryStoreListener* MWWorld::InventoryStore::getInvListener() const
