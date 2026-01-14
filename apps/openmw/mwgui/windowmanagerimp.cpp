@@ -2787,9 +2787,9 @@ namespace MWGui
 
         const bool supportsKeyboard = dynamic_cast<AlchemyWindow*>(topWin) != nullptr
             || dynamic_cast<EnchantingDialog*>(topWin) != nullptr || dynamic_cast<TextInputDialog*>(topWin) != nullptr
-            || dynamic_cast<CreateClassDialog*>(topWin) != nullptr || dynamic_cast<DescriptionDialog*>(topWin) != nullptr
-            || dynamic_cast<InventoryWindow*>(topWin) != nullptr || dynamic_cast<SpellWindow*>(topWin) != nullptr
-            || dynamic_cast<TradeWindow*>(topWin) != nullptr;
+            || dynamic_cast<CreateClassDialog*>(topWin) != nullptr
+            || dynamic_cast<DescriptionDialog*>(topWin) != nullptr || dynamic_cast<InventoryWindow*>(topWin) != nullptr
+            || dynamic_cast<SpellWindow*>(topWin) != nullptr || dynamic_cast<TradeWindow*>(topWin) != nullptr;
         if (!supportsKeyboard)
             return false;
 
@@ -2817,34 +2817,33 @@ namespace MWGui
 
             if (!edit)
             {
-                if (auto* window = dynamic_cast<TradeWindow*>(topWin))
-                    edit = window->getFilterEdit();
-                else if (auto* window = dynamic_cast<InventoryWindow*>(topWin))
-                    edit = window->getFilterEdit();
+                if (auto* tradeWindow = dynamic_cast<TradeWindow*>(topWin))
+                    edit = tradeWindow->getFilterEdit();
+                else if (auto* inventoryWindow = dynamic_cast<InventoryWindow*>(topWin))
+                    edit = inventoryWindow->getFilterEdit();
             }
         }
         if (!edit)
         {
-            if (auto* window = dynamic_cast<AlchemyWindow*>(topWin))
-                edit = window->getNameEdit();
-            else if (auto* window = dynamic_cast<EnchantingDialog*>(topWin))
-                edit = window->getNameEdit();
-            else if (auto* window = dynamic_cast<TextInputDialog*>(topWin))
-                edit = window->getEditBox();
-            else if (auto* window = dynamic_cast<CreateClassDialog*>(topWin))
-                edit = window->getEditName();
-            else if (auto* window = dynamic_cast<DescriptionDialog*>(topWin))
-                edit = window->getTextEdit();
-            else if (auto* window = dynamic_cast<InventoryWindow*>(topWin))
-                edit = window->getFilterEdit();
-            else if (auto* window = dynamic_cast<SpellWindow*>(topWin))
-                edit = window->getFilterEdit();
-            else if (auto* window = dynamic_cast<TradeWindow*>(topWin))
-                edit = window->getFilterEdit();
+            if (auto* alchemyWindow = dynamic_cast<AlchemyWindow*>(topWin))
+                edit = alchemyWindow->getNameEdit();
+            else if (auto* enchantingDialog = dynamic_cast<EnchantingDialog*>(topWin))
+                edit = enchantingDialog->getNameEdit();
+            else if (auto* textInputDialog = dynamic_cast<TextInputDialog*>(topWin))
+                edit = textInputDialog->getEditBox();
+            else if (auto* createClassDialog = dynamic_cast<CreateClassDialog*>(topWin))
+                edit = createClassDialog->getEditName();
+            else if (auto* descriptionDialog = dynamic_cast<DescriptionDialog*>(topWin))
+                edit = descriptionDialog->getTextEdit();
+            else if (auto* inventoryWindow = dynamic_cast<InventoryWindow*>(topWin))
+                edit = inventoryWindow->getFilterEdit();
+            else if (auto* spellWindow = dynamic_cast<SpellWindow*>(topWin))
+                edit = spellWindow->getFilterEdit();
+            else if (auto* tradeWindow = dynamic_cast<TradeWindow*>(topWin))
+                edit = tradeWindow->getFilterEdit();
         }
         if (!edit)
             return false;
-
 
         // Hide underlying windows while the keyboard is open.
         auto addHiddenWindow = [this](WindowBase* window) {

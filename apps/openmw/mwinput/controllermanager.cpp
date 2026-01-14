@@ -351,6 +351,12 @@ namespace MWInput
     {
         MWBase::WindowManager* winMgr = MWBase::Environment::get().getWindowManager();
 
+        if (winMgr->isVirtualKeyboardVisible()
+            && (arg.axis == SDL_CONTROLLER_AXIS_TRIGGERRIGHT || arg.axis == SDL_CONTROLLER_AXIS_TRIGGERLEFT))
+        {
+            return true;
+        }
+
         if (Settings::gui().mControllerMenus)
         {
             // Left and right triggers toggle through open GUI windows.

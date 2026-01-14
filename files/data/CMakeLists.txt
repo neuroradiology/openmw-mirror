@@ -259,6 +259,12 @@ set(BUILTIN_DATA_FILES
     mygui/openmw_jail_screen.layout
     mygui/OpenMWResourcePlugin.xml
     mygui/skins.xml
+    mygui/Keyboard/en.yaml
+    mygui/Keyboard/de.yaml
+    mygui/Keyboard/ru.yaml
+    mygui/Keyboard/fr.yaml
+    mygui/Keyboard/pl.yaml
+    mygui/Keyboard/sv.yaml
 )
 
 foreach (f ${BUILTIN_DATA_FILES})
