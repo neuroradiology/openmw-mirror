@@ -69,6 +69,7 @@ namespace
         }
         return 0;
     }
+
 }
 
 Launcher::SettingsPage::SettingsPage(Config::GameSettings& gameSettings, QWidget* parent)

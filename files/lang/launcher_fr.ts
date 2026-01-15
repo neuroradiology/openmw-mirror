@@ -574,6 +574,10 @@ to default Morrowind fonts. Check this box if you still prefer original fonts ov
         <source>Text file (*.txt)</source>
         <translation>Fichier texte (*.txt)</translation>
     </message>
+    <message>
+        <source>Automatic</source>
+        <translation type="obsolete">Automatique</translation>
+    </message>
 </context>
 <context>
     <name>MainWindow</name>

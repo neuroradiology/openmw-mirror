@@ -38,6 +38,11 @@ namespace Settings
         SettingValue<MyGUI::Colour> mColorTopicExhausted{ mIndex, "GUI", "color topic exhausted" };
         SettingValue<MyGUI::Colour> mColorTopicExhaustedOver{ mIndex, "GUI", "color topic exhausted over" };
         SettingValue<MyGUI::Colour> mColorTopicExhaustedPressed{ mIndex, "GUI", "color topic exhausted pressed" };
+        SettingValue<std::string> mVirtualKeyboardLanguage{ mIndex, "GUI", "virtual keyboard language" };
+        SettingValue<std::string> mVirtualKeyboardLayout{ mIndex, "GUI", "virtual keyboard layout" };
+        SettingValue<std::string> mVirtualKeyboardLanguageSecondary{ mIndex, "GUI",
+            "virtual keyboard language secondary" };
+        SettingValue<std::string> mVirtualKeyboardLayoutSecondary{ mIndex, "GUI", "virtual keyboard layout secondary" };
     };
 }
 

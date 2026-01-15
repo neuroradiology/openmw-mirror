@@ -577,6 +577,10 @@ de ordinarie fonterna i Morrowind. Bocka denna ruta om du ändå föredrar ordin
         <source>Text file (*.txt)</source>
         <translation>Textfil (*.txt)</translation>
     </message>
+    <message>
+        <source>Automatic</source>
+        <translation type="obsolete">Automatisk</translation>
+    </message>
 </context>
 <context>
     <name>MainWindow</name>

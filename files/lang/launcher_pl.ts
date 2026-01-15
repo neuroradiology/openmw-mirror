@@ -578,6 +578,10 @@ do domyślnych czcionek Morrowind. Zaznacz to pole, jeśli nadal wolisz oryginal
         <source>Text file (*.txt)</source>
         <translation>Plik tekstowy (*.txt)</translation>
     </message>
+    <message>
+        <source>Automatic</source>
+        <translation type="obsolete">Automatyczne</translation>
+    </message>
 </context>
 <context>
     <name>MainWindow</name>

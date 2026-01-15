@@ -226,6 +226,7 @@ set(BUILTIN_DATA_FILES
     mygui/openmw_text.skin.xml
     mygui/openmw_tooltips.layout
     mygui/openmw_trade_window.layout
+    mygui/openmw_virtual_keyboard.layout
     mygui/openmw_spell_buying_window.layout
     mygui/openmw_windows.skin.xml
     mygui/openmw_quickkeys_menu.layout
@@ -258,6 +259,12 @@ set(BUILTIN_DATA_FILES
     mygui/openmw_jail_screen.layout
     mygui/OpenMWResourcePlugin.xml
     mygui/skins.xml
+    mygui/Keyboard/en.yaml
+    mygui/Keyboard/de.yaml
+    mygui/Keyboard/ru.yaml
+    mygui/Keyboard/fr.yaml
+    mygui/Keyboard/pl.yaml
+    mygui/Keyboard/sv.yaml
 )
 
 foreach (f ${BUILTIN_DATA_FILES})

@@ -1444,7 +1444,7 @@
           </widget>
          </item>
         </layout>
-       </item>
+      </item>
        <item>
         <spacer name="verticalSpacer_2">
          <property name="orientation">

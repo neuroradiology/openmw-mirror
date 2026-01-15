@@ -256,6 +256,15 @@ namespace MWInput
 
         if (Settings::gui().mControllerMenus)
         {
+            if (arg.button == SDL_CONTROLLER_BUTTON_BACK)
+            {
+                if (winMgr->toggleVirtualKeyboard())
+                    return true;
+            }
+            // Block Start while the virtual keyboard is open.
+            if (arg.button == SDL_CONTROLLER_BUTTON_START && winMgr->isVirtualKeyboardVisible())
+                return true;
+
             // Update cursor state.
             bool treatAsMouse = winMgr->getCursorVisible();
             winMgr->setCursorActive(false);
@@ -341,6 +350,15 @@ namespace MWInput
     bool ControllerManager::gamepadToGuiControl(const SDL_ControllerAxisEvent& arg)
     {
         MWBase::WindowManager* winMgr = MWBase::Environment::get().getWindowManager();
+
+        if (winMgr->isVirtualKeyboardVisible()
+            && (arg.axis == SDL_CONTROLLER_AXIS_TRIGGERRIGHT || arg.axis == SDL_CONTROLLER_AXIS_TRIGGERLEFT))
+        {
+            MWGui::WindowBase* topWin = winMgr->getActiveControllerWindow();
+            if (topWin && topWin->isVisible() && topWin->onControllerThumbstickEvent(arg))
+                return true;
+            return true;
+        }
 
         if (Settings::gui().mControllerMenus)
         {
