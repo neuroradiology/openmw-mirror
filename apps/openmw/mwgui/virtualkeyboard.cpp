@@ -314,6 +314,8 @@ namespace MWGui
             mShifted = false;
             mCursorBlinkTimer = 0.f;
             mCursorBlinkVisible = true;
+            mUseSecondaryLayout = false;
+            mRightTriggerPressed = false;
             if (mTargetEdit)
                 mPendingText = mTargetEdit->getCaption().asUTF8();
             else
@@ -487,14 +489,38 @@ namespace MWGui
             mControllerButtons.mR1.clear();
         }
 
+        if (hasSecondaryLayout())
+            mControllerButtons.mR2 = "#{Interface:KeyboardLanguage}";
+        else
+            mControllerButtons.mR2.clear();
+
         MWBase::Environment::get().getWindowManager()->updateControllerButtonsOverlay();
+    }
+
+    bool VirtualKeyboard::hasSecondaryLayout() const
+    {
+        return !Settings::gui().mVirtualKeyboardLanguageSecondary.get().empty();
+    }
+
+    void VirtualKeyboard::toggleKeyboardLayout()
+    {
+        if (!hasSecondaryLayout())
+            return;
+        mUseSecondaryLayout = !mUseSecondaryLayout;
+        reloadLayout();
+        ensureRowsVisible();
+        selectNav(0, 0);
+        syncInputBar();
     }
 
     void VirtualKeyboard::reloadLayout()
     {
         mLayouts.clear();
+        if (!hasSecondaryLayout())
+            mUseSecondaryLayout = false;
 
-        const std::string requestedFile = Settings::gui().mVirtualKeyboardLanguage;
+        const std::string requestedFile = mUseSecondaryLayout ? Settings::gui().mVirtualKeyboardLanguageSecondary
+                                                              : Settings::gui().mVirtualKeyboardLanguage;
         const VFS::Manager* vfs = MWBase::Environment::get().getResourceSystem()->getVFS();
         const std::string fileBaseName = selectKeyboardFile(vfs, requestedFile, "en");
         std::unique_ptr<L10n::MessageBundles> customBundles = loadKeyboardBundles(fileBaseName);
@@ -561,7 +587,8 @@ namespace MWGui
         if (mLayouts.empty())
             mLayouts.push_back(LayoutSpec{ "qwerty", {}, {}, {}, {} });
 
-        const std::string wantedLayout = Settings::gui().mVirtualKeyboardLayout;
+        const std::string wantedLayout = mUseSecondaryLayout ? Settings::gui().mVirtualKeyboardLayoutSecondary
+                                                             : Settings::gui().mVirtualKeyboardLayout;
         mLayoutIndex = 0;
         if (!wantedLayout.empty())
         {
@@ -837,6 +864,27 @@ namespace MWGui
         }
 
         return startRow;
+    }
+
+    bool VirtualKeyboard::onControllerThumbstickEvent(const SDL_ControllerAxisEvent& arg)
+    {
+        if (arg.axis != SDL_CONTROLLER_AXIS_TRIGGERRIGHT)
+            return false;
+        if (!hasSecondaryLayout())
+            return false;
+
+        const bool pressed = arg.value >= 32000;
+        if (pressed && !mRightTriggerPressed)
+        {
+            mRightTriggerPressed = true;
+            toggleKeyboardLayout();
+        }
+        else if (!pressed && arg.value <= 16000)
+        {
+            mRightTriggerPressed = false;
+        }
+
+        return true;
     }
 
     bool VirtualKeyboard::onControllerButtonEvent(const SDL_ControllerButtonEvent& arg)

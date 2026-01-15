@@ -35,7 +35,6 @@ namespace Launcher
         void slotShadowDistLimitToggled(bool checked);
         void slotDistantLandToggled(bool checked);
         void slotControllerMenusToggled(bool checked);
-        void slotVirtualKeyboardLanguageChanged(int index);
 
     private:
         Config::GameSettings& mGameSettings;
@@ -44,11 +43,10 @@ namespace Launcher
 
         /**
          * Load the cells associated with the given content files for use in autocomplete
-         * @param filePaths the file paths of the content files to be examined
+         * @param
+         * filePaths the file paths of the content files to be examined
          */
         void loadCellsForAutocomplete(QStringList filePaths);
-        void populateVirtualKeyboardLanguageComboBox();
-        void populateVirtualKeyboardLayoutComboBox(const QString& languageCode);
     };
 }
 #endif

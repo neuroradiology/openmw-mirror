@@ -354,6 +354,9 @@ namespace MWInput
         if (winMgr->isVirtualKeyboardVisible()
             && (arg.axis == SDL_CONTROLLER_AXIS_TRIGGERRIGHT || arg.axis == SDL_CONTROLLER_AXIS_TRIGGERLEFT))
         {
+            MWGui::WindowBase* topWin = winMgr->getActiveControllerWindow();
+            if (topWin && topWin->isVisible() && topWin->onControllerThumbstickEvent(arg))
+                return true;
             return true;
         }
 

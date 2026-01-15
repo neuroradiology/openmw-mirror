@@ -26,6 +26,7 @@ namespace MWGui
         void setTargetEdit(MyGUI::EditBox* edit);
         void clearTargetEdit();
         bool onControllerButtonEvent(const SDL_ControllerButtonEvent& arg) override;
+        bool onControllerThumbstickEvent(const SDL_ControllerAxisEvent& arg) override;
 
     private:
         struct LayoutSpec
@@ -69,6 +70,8 @@ namespace MWGui
         bool mShifted = false;
         float mCursorBlinkTimer = 0.f;
         bool mCursorBlinkVisible = true;
+        bool mUseSecondaryLayout = false;
+        bool mRightTriggerPressed = false;
         size_t mKeyShift = 0;
         size_t mKeyBackspace = 0;
         size_t mKeyDone = 0;
@@ -89,6 +92,8 @@ namespace MWGui
         void updateActionCaptions();
         void updateControllerButtons();
         void reloadLayout();
+        void toggleKeyboardLayout();
+        bool hasSecondaryLayout() const;
         void applyLayout();
         void ensureRowsVisible();
         void centerInMenuArea();
