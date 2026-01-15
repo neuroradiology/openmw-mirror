@@ -744,17 +744,14 @@ void Launcher::SettingsPage::slotVirtualKeyboardLanguageChanged(int index)
     Q_UNUSED(index);
 
     const QString languageCode = virtualKeyboardLanguageComboBox->currentData().toString();
-    const QString currentLayout = virtualKeyboardLayoutComboBox->currentData().toString();
     populateVirtualKeyboardLayoutComboBox(languageCode);
-    int layoutIndex = virtualKeyboardLayoutComboBox->findData(currentLayout);
-    if (layoutIndex != -1)
-        virtualKeyboardLayoutComboBox->setCurrentIndex(layoutIndex);
+    if (virtualKeyboardLayoutComboBox->count() > 0)
+        virtualKeyboardLayoutComboBox->setCurrentIndex(0);
 }
 
 void Launcher::SettingsPage::populateVirtualKeyboardLanguageComboBox()
 {
     virtualKeyboardLanguageComboBox->clear();
-    virtualKeyboardLanguageComboBox->addItem(tr("Automatic"), "");
 
     const QStringList searchDirs = buildKeyboardSearchDirs(mGameSettings);
     const QList<KeyboardFileInfo> files = findKeyboardFiles(searchDirs);
@@ -765,7 +762,6 @@ void Launcher::SettingsPage::populateVirtualKeyboardLanguageComboBox()
 void Launcher::SettingsPage::populateVirtualKeyboardLayoutComboBox(const QString& languageCode)
 {
     virtualKeyboardLayoutComboBox->clear();
-    virtualKeyboardLayoutComboBox->addItem(tr("Automatic"), "");
 
     const QStringList searchDirs = buildKeyboardSearchDirs(mGameSettings);
     const QList<KeyboardFileInfo> files = findKeyboardFiles(searchDirs);

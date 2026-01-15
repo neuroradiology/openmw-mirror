@@ -580,7 +580,7 @@ do domyślnych czcionek Morrowind. Zaznacz to pole, jeśli nadal wolisz oryginal
     </message>
     <message>
         <source>Automatic</source>
-        <translation type="unfinished">Automatyczne</translation>
+        <translation type="obsolete">Automatyczne</translation>
     </message>
 </context>
 <context>

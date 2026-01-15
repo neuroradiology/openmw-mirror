@@ -578,7 +578,7 @@ to default Morrowind fonts. Check this box if you still prefer original fonts ov
     </message>
     <message>
         <source>Automatic</source>
-        <translation type="unfinished">Автоматически</translation>
+        <translation type="obsolete">Автоматически</translation>
     </message>
 </context>
 <context>

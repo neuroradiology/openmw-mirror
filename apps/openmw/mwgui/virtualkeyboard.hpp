@@ -80,6 +80,7 @@ namespace MWGui
         std::string mCaptionSpace;
         std::string mCaptionNext;
         std::string mCaptionPrev;
+        std::string mPendingText;
 
         size_t registerTextKey(std::string_view widgetName, std::string_view text, std::string_view shifted);
         size_t registerActionKey(std::string_view widgetName, Action action, std::string_view caption);
@@ -94,6 +95,9 @@ namespace MWGui
         void syncInputBar();
         void injectText(std::string_view text);
         void injectBackspace();
+        void commitPendingText();
+        void appendPendingText(std::string_view text);
+        void backspacePendingText();
         void selectNav(size_t row, size_t col);
         size_t mapColumn(size_t fromRow, size_t toRow) const;
         bool isNavRowUsable(size_t row) const;

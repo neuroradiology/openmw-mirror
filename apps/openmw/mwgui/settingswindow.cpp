@@ -593,6 +593,11 @@ namespace MWGui
             currentLocales.resize(1);
 
         Settings::general().mPreferredLocales.set(currentLocales);
+        if (langPriority == 0 && !currentLocales.empty())
+        {
+            Settings::gui().mVirtualKeyboardLanguage.set(currentLocales[0]);
+            Settings::gui().mVirtualKeyboardLayout.set("");
+        }
     }
 
     void SettingsWindow::onGmstOverridesL10nChanged(MyGUI::Widget*)

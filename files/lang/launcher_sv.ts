@@ -579,7 +579,7 @@ de ordinarie fonterna i Morrowind. Bocka denna ruta om du ändå föredrar ordin
     </message>
     <message>
         <source>Automatic</source>
-        <translation type="unfinished">Automatisk</translation>
+        <translation type="obsolete">Automatisk</translation>
     </message>
 </context>
 <context>

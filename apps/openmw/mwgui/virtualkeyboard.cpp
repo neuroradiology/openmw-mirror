@@ -10,8 +10,6 @@
 #include <cctype>
 #include <memory>
 
-#include <SDL_keyboard.h>
-
 #include <unicode/locid.h>
 #include <unicode/unistr.h>
 
@@ -226,18 +224,6 @@ namespace MWGui
             return bundles;
         }
 
-        char getKeyboardChar(SDL_Scancode scancode)
-        {
-            SDL_Keycode keycode = SDL_GetKeyFromScancode(scancode);
-            if (keycode >= 32 && keycode <= 126)
-            {
-                char c = static_cast<char>(keycode);
-                if (c >= 'A' && c <= 'Z')
-                    c = static_cast<char>(c - ('A' - 'a'));
-                return c;
-            }
-            return 0;
-        }
     }
 
     VirtualKeyboard::VirtualKeyboard()
@@ -328,6 +314,10 @@ namespace MWGui
             mShifted = false;
             mCursorBlinkTimer = 0.f;
             mCursorBlinkVisible = true;
+            if (mTargetEdit)
+                mPendingText = mTargetEdit->getCaption().asUTF8();
+            else
+                mPendingText.clear();
             reloadLayout();
             ensureRowsVisible();
             selectNav(0, 0);
@@ -357,12 +347,17 @@ namespace MWGui
     void VirtualKeyboard::setTargetEdit(MyGUI::EditBox* edit)
     {
         mTargetEdit = edit;
+        if (mTargetEdit)
+            mPendingText = mTargetEdit->getCaption().asUTF8();
+        else
+            mPendingText.clear();
         syncInputBar();
     }
 
     void VirtualKeyboard::clearTargetEdit()
     {
         mTargetEdit = nullptr;
+        mPendingText.clear();
         syncInputBar();
     }
 
@@ -432,6 +427,7 @@ namespace MWGui
                 updateKeyCaptions();
                 break;
             case Action::Done:
+                commitPendingText();
                 MWBase::Environment::get().getWindowManager()->toggleVirtualKeyboard();
                 mShifted = false;
                 updateKeyCaptions();
@@ -580,52 +576,7 @@ namespace MWGui
         }
         else if (!mLayouts.empty())
         {
-            struct RowMatch
-            {
-                std::array<SDL_Scancode, 11> mScancodes;
-            };
-            const std::array<RowMatch, 3> scancodeRows{ {
-                { { SDL_SCANCODE_Q, SDL_SCANCODE_W, SDL_SCANCODE_E, SDL_SCANCODE_R, SDL_SCANCODE_T, SDL_SCANCODE_Y,
-                    SDL_SCANCODE_U, SDL_SCANCODE_I, SDL_SCANCODE_O, SDL_SCANCODE_P, SDL_SCANCODE_LEFTBRACKET } },
-                { { SDL_SCANCODE_A, SDL_SCANCODE_S, SDL_SCANCODE_D, SDL_SCANCODE_F, SDL_SCANCODE_G, SDL_SCANCODE_H,
-                    SDL_SCANCODE_J, SDL_SCANCODE_K, SDL_SCANCODE_L, SDL_SCANCODE_SEMICOLON, SDL_SCANCODE_APOSTROPHE } },
-                { { SDL_SCANCODE_Z, SDL_SCANCODE_X, SDL_SCANCODE_C, SDL_SCANCODE_V, SDL_SCANCODE_B, SDL_SCANCODE_N,
-                    SDL_SCANCODE_M, SDL_SCANCODE_COMMA, SDL_SCANCODE_PERIOD, SDL_SCANCODE_SLASH,
-                    SDL_SCANCODE_BACKSLASH } },
-            } };
-
-            std::size_t bestIndex = 0;
-            std::size_t bestMatches = 0;
-            std::size_t bestSamples = 0;
-            for (std::size_t i = 0; i < mLayouts.size(); ++i)
-            {
-                std::size_t matches = 0;
-                std::size_t samples = 0;
-                for (std::size_t row = 0; row < 3; ++row)
-                {
-                    const std::vector<std::string> keys = splitKeyboardRow(mLayouts[i].mPage1Rows[row], 11);
-                    for (std::size_t col = 0; col < keys.size(); ++col)
-                    {
-                        const char layoutChar = (keys[col].size() == 1) ? keys[col][0] : 0;
-                        const char keyboardChar = getKeyboardChar(scancodeRows[row].mScancodes[col]);
-                        if (layoutChar == 0 || keyboardChar == 0)
-                            continue;
-                        ++samples;
-                        char normalizedLayout = layoutChar;
-                        if (normalizedLayout >= 'A' && normalizedLayout <= 'Z')
-                            normalizedLayout = static_cast<char>(normalizedLayout - ('A' - 'a'));
-                        if (normalizedLayout == keyboardChar)
-                            ++matches;
-                    }
-                }
-                if (matches > bestMatches || (matches == bestMatches && samples > bestSamples))
-                {
-                    bestIndex = i;
-                    bestMatches = matches;
-                    bestSamples = samples;
-                }
-            }
-            mLayoutIndex = bestIndex;
+            mLayoutIndex = 0;
         }
 
         mPage = 0;
@@ -724,9 +675,8 @@ namespace MWGui
     void VirtualKeyboard::centerInMenuArea()
     {
         const MyGUI::IntSize viewSize = MyGUI::RenderManager::getInstance().getViewSize();
-        int availableHeight = viewSize.height;
         MWBase::WindowManager* windowManager = MWBase::Environment::get().getWindowManager();
-        availableHeight = windowManager->getControllerMenuHeight();
+        int availableHeight = windowManager->getControllerMenuHeight();
 
         MyGUI::IntCoord coord = mMainWidget->getCoord();
         coord.left = (viewSize.width - coord.width) / 2;
@@ -744,7 +694,7 @@ namespace MWGui
             return;
         }
 
-        std::string caption = mTargetEdit->getCaption().asUTF8();
+        std::string caption = mPendingText;
         if (mCursorBlinkVisible)
             caption += "|";
         mInputBar->setCaption(MyGUI::UString(caption));
@@ -754,11 +704,7 @@ namespace MWGui
     {
         if (!mTargetEdit)
             return;
-        MyGUI::InputManager::getInstance().setKeyFocusWidget(mTargetEdit);
-        MyGUI::UString ustring(text);
-        MyGUI::UString::utf32string utf32string = ustring.asUTF32();
-        for (MyGUI::UString::utf32string::const_iterator it = utf32string.begin(); it != utf32string.end(); ++it)
-            MyGUI::InputManager::getInstance().injectKeyPress(MyGUI::KeyCode::None, *it);
+        appendPendingText(text);
         syncInputBar();
     }
 
@@ -766,10 +712,44 @@ namespace MWGui
     {
         if (!mTargetEdit)
             return;
-        MyGUI::InputManager::getInstance().setKeyFocusWidget(mTargetEdit);
-        MyGUI::InputManager::getInstance().injectKeyPress(MyGUI::KeyCode::Backspace);
-        MyGUI::InputManager::getInstance().injectKeyRelease(MyGUI::KeyCode::Backspace);
+        backspacePendingText();
         syncInputBar();
+    }
+
+    void VirtualKeyboard::commitPendingText()
+    {
+        if (!mTargetEdit)
+            return;
+        mTargetEdit->setCaption(MyGUI::UString(mPendingText));
+        mTargetEdit->eventEditTextChange(mTargetEdit);
+    }
+
+    void VirtualKeyboard::appendPendingText(std::string_view text)
+    {
+        if (text.empty())
+            return;
+        MyGUI::UString pending(mPendingText);
+        MyGUI::UString incoming(text);
+        MyGUI::UString::utf32string utf32 = pending.asUTF32();
+        const MyGUI::UString::utf32string append = incoming.asUTF32();
+        utf32.insert(utf32.end(), append.begin(), append.end());
+        MyGUI::UString combined;
+        for (MyGUI::UString::utf32string::const_iterator it = utf32.begin(); it != utf32.end(); ++it)
+            combined.push_back(*it);
+        mPendingText = combined.asUTF8();
+    }
+
+    void VirtualKeyboard::backspacePendingText()
+    {
+        MyGUI::UString pending(mPendingText);
+        MyGUI::UString::utf32string utf32 = pending.asUTF32();
+        if (utf32.empty())
+            return;
+        utf32.pop_back();
+        MyGUI::UString combined;
+        for (MyGUI::UString::utf32string::const_iterator it = utf32.begin(); it != utf32.end(); ++it)
+            combined.push_back(*it);
+        mPendingText = combined.asUTF8();
     }
 
     void VirtualKeyboard::selectNav(size_t row, size_t col)
@@ -921,6 +901,7 @@ namespace MWGui
         }
         if (arg.button == SDL_CONTROLLER_BUTTON_B)
         {
+            commitPendingText();
             MWBase::Environment::get().getWindowManager()->toggleVirtualKeyboard();
             return true;
         }
