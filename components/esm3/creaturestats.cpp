@@ -37,6 +37,9 @@ namespace ESM
         mKnockdown = false;
         mKnockdownOneFrame = false;
         mKnockdownOverOneFrame = false;
+        mKnockedOut = false;
+        mKnockedOutOneFrame = false;
+        mKnockedOutOverOneFrame = false;
         mHitRecovery = false;
         mBlock = false;
         mRecalcDynamicStats = false;
@@ -68,6 +71,9 @@ namespace ESM
             mKnockdown = flags & Knockdown;
             mKnockdownOneFrame = flags & KnockdownOneFrame;
             mKnockdownOverOneFrame = flags & KnockdownOverOneFrame;
+            mKnockedOut = flags & KnockedOut;
+            mKnockedOutOneFrame = flags & KnockedOutOneFrame;
+            mKnockedOutOverOneFrame = flags & KnockedOutOverOneFrame;
             mHitRecovery = flags & HitRecovery;
             mBlock = flags & Block;
             mRecalcDynamicStats = flags & RecalcDynamicStats;
@@ -210,6 +216,12 @@ namespace ESM
             flags |= KnockdownOneFrame;
         if (mKnockdownOverOneFrame)
             flags |= KnockdownOverOneFrame;
+        if (mKnockedOut)
+            flags |= KnockedOut;
+        if (mKnockedOutOneFrame)
+            flags |= KnockedOutOneFrame;
+        if (mKnockedOutOverOneFrame)
+            flags |= KnockedOutOverOneFrame;
         if (mHitRecovery)
             flags |= HitRecovery;
         if (mBlock)
@@ -282,6 +294,9 @@ namespace ESM
         mKnockdown = false;
         mKnockdownOneFrame = false;
         mKnockdownOverOneFrame = false;
+        mKnockedOut = false;
+        mKnockedOutOneFrame = false;
+        mKnockedOutOverOneFrame = false;
         mHitRecovery = false;
         mBlock = false;
         mMovementFlags = 0;

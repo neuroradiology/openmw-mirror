@@ -303,6 +303,7 @@ namespace MWMechanics
 
         void resurrect();
         bool isDead() const { return mDeathState != CharState_None; }
+        CharacterState getDeathState() const { return mDeathState; }
 
         void forceStateUpdate();
 

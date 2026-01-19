@@ -419,6 +419,7 @@ namespace MWMechanics
                 mHitState = CharState_None;
                 mCurrentHit.clear();
                 stats.setKnockedDown(false);
+                stats.setKnockedOut(false);
                 stats.setHitRecovery(false);
                 resetCurrentIdleState();
             }
@@ -436,7 +437,7 @@ namespace MWMechanics
         if (knockout)
         {
             mHitState = isSwimming ? CharState_SwimKnockOut : CharState_KnockOut;
-            stats.setKnockedDown(true);
+            stats.setKnockedOut(true);
         }
         else if (knockdown)
         {

@@ -482,7 +482,7 @@ namespace MWClass
             if (stats.isDeathAnimationFinished())
                 return std::make_unique<MWWorld::ActionOpen>(ptr);
         }
-        else if (!stats.getKnockedDown())
+        else if (!stats.isIncapacitated())
             return std::make_unique<MWWorld::ActionTalk>(ptr);
 
         // Tribunal and some mod companions oddly enough must use open action as fallback
@@ -527,7 +527,7 @@ namespace MWClass
     {
         const MWMechanics::CreatureStats& stats = getCreatureStats(ptr);
 
-        if (stats.isParalyzed() || stats.getKnockedDown() || stats.isDead())
+        if (stats.isParalyzed() || stats.isIncapacitated() || stats.isDead())
             return 0.f;
 
         const GMST& gmst = getGmst();

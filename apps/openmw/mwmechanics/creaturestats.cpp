@@ -447,6 +447,43 @@ namespace MWMechanics
         return mKnockdownOverOneFrame;
     }
 
+    void CreatureStats::setKnockedOut(bool value)
+    {
+        mKnockedOut = value;
+        if (!value)
+            setKnockedOutOverOneFrame(false);
+    }
+
+    bool CreatureStats::getKnockedOut() const
+    {
+        return mKnockedOut;
+    }
+
+    void CreatureStats::setKnockedOutOneFrame(bool value)
+    {
+        mKnockedOutOneFrame = value;
+    }
+
+    bool CreatureStats::getKnockedOutOneFrame() const
+    {
+        return mKnockedOutOneFrame;
+    }
+
+    void CreatureStats::setKnockedOutOverOneFrame(bool value)
+    {
+        mKnockedOutOverOneFrame = value;
+    }
+
+    bool CreatureStats::getKnockedOutOverOneFrame() const
+    {
+        return mKnockedOutOverOneFrame;
+    }
+
+    bool CreatureStats::isIncapacitated() const
+    {
+        return mKnockedOut || mKnockdown;
+    }
+
     void CreatureStats::setHitRecovery(bool value)
     {
         mHitRecovery = value;
@@ -529,6 +566,9 @@ namespace MWMechanics
         state.mKnockdown = mKnockdown;
         state.mKnockdownOneFrame = mKnockdownOneFrame;
         state.mKnockdownOverOneFrame = mKnockdownOverOneFrame;
+        state.mKnockedOut = mKnockedOut;
+        state.mKnockedOutOneFrame = mKnockedOutOneFrame;
+        state.mKnockedOutOverOneFrame = mKnockedOutOverOneFrame;
         state.mHitRecovery = mHitRecovery;
         state.mBlock = mBlock;
         state.mMovementFlags = mMovementFlags;
@@ -582,6 +622,9 @@ namespace MWMechanics
         mKnockdown = state.mKnockdown;
         mKnockdownOneFrame = state.mKnockdownOneFrame;
         mKnockdownOverOneFrame = state.mKnockdownOverOneFrame;
+        mKnockedOut = state.mKnockedOut;
+        mKnockedOutOneFrame = state.mKnockedOutOneFrame;
+        mKnockedOutOverOneFrame = state.mKnockedOutOverOneFrame;
         mHitRecovery = state.mHitRecovery;
         mBlock = state.mBlock;
         mMovementFlags = state.mMovementFlags;

@@ -57,6 +57,9 @@ namespace MWMechanics
         bool mKnockdown = false;
         bool mKnockdownOneFrame = false;
         bool mKnockdownOverOneFrame = false;
+        bool mKnockedOut = false;
+        bool mKnockedOutOneFrame = false;
+        bool mKnockedOutOverOneFrame = false;
         bool mHitRecovery = false;
         bool mBlock = false;
         unsigned int mMovementFlags = 0;
@@ -226,6 +229,20 @@ namespace MWMechanics
         /// Returns true for all but the first frame of being knocked out; used to know to not reset
         /// mKnockedDownOneFrame
         bool getKnockedDownOverOneFrame() const;
+
+        void setKnockedOut(bool value);
+        /// Returns true for the entire duration of the actor being knocked out (fatigue-based unconsciousness)
+        bool getKnockedOut() const;
+        void setKnockedOutOneFrame(bool value);
+        /// Returns true only for the first frame of the actor being knocked out; used for "onKnockedOut" command
+        bool getKnockedOutOneFrame() const;
+        void setKnockedOutOverOneFrame(bool value);
+        /// Returns true for all but the first frame of being knocked out
+        bool getKnockedOutOverOneFrame() const;
+
+        /// Returns true if the actor is either knocked down (combat stagger) or knocked out (fatigue-based)
+        bool isIncapacitated() const;
+
         void setHitRecovery(bool value);
         bool getHitRecovery() const;
         void setBlock(bool value);
