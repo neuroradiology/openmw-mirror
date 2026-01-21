@@ -2797,6 +2797,16 @@ namespace MWMechanics
         mWeaponType = ESM::Weapon::None;
     }
 
+    bool CharacterController::deathAnimationHasSoundGen(std::string_view soundgen) const
+    {
+        if (!mAnimation || mCurrentDeath.empty())
+            return false;
+
+        std::string fullKey = "soundgen: ";
+        fullKey += soundgen;
+        return mAnimation->hasTextKeyInGroup(mCurrentDeath, fullKey);
+    }
+
     void CharacterController::updateContinuousVfx() const
     {
         // Keeping track of when to stop a continuous VFX seems to be very difficult to do inside the spells code,

@@ -844,6 +844,26 @@ namespace MWRender
         return loopingAnimations.count(group) > 0;
     }
 
+    bool Animation::hasTextKeyInGroup(std::string_view groupname, std::string_view textKey) const
+    {
+        auto stateIter = mStates.find(groupname);
+        if (stateIter == mStates.end() || !stateIter->second.mSource)
+            return false;
+
+        const AnimState& state = stateIter->second;
+        const SceneUtil::TextKeyMap& keys = state.mSource->getTextKeys();
+
+        auto iter = keys.lowerBound(state.mStartTime);
+        auto end = keys.upperBound(state.mStopTime);
+
+        for (; iter != end; ++iter)
+        {
+            if (iter->second.starts_with(textKey))
+                return true;
+        }
+        return false;
+    }
+
     float Animation::getStartTime(const std::string& groupname) const
     {
         for (AnimSourceList::const_reverse_iterator iter(mAnimSources.rbegin()); iter != mAnimSources.rend(); ++iter)

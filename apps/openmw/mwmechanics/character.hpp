@@ -305,6 +305,9 @@ namespace MWMechanics
         bool isDead() const { return mDeathState != CharState_None; }
         CharacterState getDeathState() const { return mDeathState; }
 
+        /// Returns true if the current death animation contains the specified soundgen text key.
+        bool deathAnimationHasSoundGen(std::string_view soundgen) const;
+
         void forceStateUpdate();
 
         bool isAttackPreparing() const;

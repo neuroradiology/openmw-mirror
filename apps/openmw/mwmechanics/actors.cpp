@@ -1805,33 +1805,24 @@ namespace MWMechanics
                 stats.setKnockedDown(false);
                 stats.setKnockedOut(false);
 
-                // Play death sound - different handling for NPCs vs Creatures
                 if (cls.isNpc())
                 {
-                    // NPCs use dialogue system
-                    // Note: It's not known whether the soundgen tags scream, roar, and moan are reliable
-                    // for NPCs since some of the npc death animation files are missing them.
+                    // NPCs use dialogue system for dying words
                     MWBase::Environment::get().getDialogueManager()->say(
                         actor.getPtr(), ESM::RefId::stringRefId("hit"));
                 }
                 else
                 {
-                    // Creatures use SoundGen - manually trigger for KO death states
-                    // since those animations may lack soundgen:scream text keys
-                    CharacterState deathState = actor.getCharacterController().getDeathState();
-                    if (deathState == CharState_DeathKnockDown || deathState == CharState_DeathKnockOut
-                        || deathState == CharState_SwimDeathKnockDown || deathState == CharState_SwimDeathKnockOut)
+                    // Creatures use SoundGen system, not dialogue.
+                    // Only manually trigger if the death animation lacks soundgen: scream
+                    if (!actor.getCharacterController().deathAnimationHasSoundGen("scream"))
                     {
                         const ESM::RefId sound = cls.getSoundIdFromSndGen(actor.getPtr(), "scream");
                         if (!sound.empty())
-                        {
                             MWBase::Environment::get().getSoundManager()->playSound3D(
                                 actor.getPtr(), sound, 1.0f, 1.0f);
-                        }
                     }
-                    // For regular Death1-5, rely on animation text keys (they typically have soundgen:scream)
 
-                    // Apply soultrap
                     soulTrap(actor.getPtr());
                 }
 

@@ -364,6 +364,9 @@ namespace MWRender
 
         bool isLoopingAnimation(std::string_view group) const;
 
+        /// Returns true if the specified text key exists within the given animation group's time range.
+        bool hasTextKeyInGroup(std::string_view groupname, std::string_view textKey) const;
+
         // Specifies the axis' to accumulate on. Non-accumulated axis will just
         // move visually, but not affect the actual movement. Each x/y/z value
         // should be on the scale of 0 to 1.
