@@ -204,9 +204,30 @@ namespace MWWorld
         float mRainMinHeight;
         float mRainMaxHeight;
 
+        // Snow fall speed
+        float mSnowSpeed;
+
+        // How often does a new snowflake spawn?
+        float mSnowEntranceSpeed;
+
+        // Maximum count of snow particles
+        int mSnowMaxFlakes;
+
+        // Radius of snow effect
+        float mSnowDiameter;
+
+        // Transition threshold to spawn snow
+        float mSnowThreshold;
+
+        // Height of snow particles spawn
+        float mSnowMinHeight;
+        float mSnowMaxHeight;
+
         std::string mParticleEffect;
 
         std::string mRainEffect;
+
+        std::string mSnowEffect;
 
         osg::Vec3f mStormDirection;
 
@@ -405,6 +426,10 @@ namespace MWWorld
         int mQueuedWeather;
         std::map<ESM::RefId, RegionWeather> mRegions;
         MWRender::WeatherResult mResult;
+
+        float mSnowDensityFactor = 1.0f;
+        float mSnowWindAngle = 0.0f;
+        float mSnowWindIntensity = 0.0f;
 
         MWBase::Sound* mAmbientSound{ nullptr };
         ESM::RefId mPlayingAmbientSoundID;

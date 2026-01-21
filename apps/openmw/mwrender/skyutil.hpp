@@ -79,6 +79,19 @@ namespace MWRender
         float mRainEntranceSpeed;
         int mRainMaxRaindrops;
 
+        float mSnowDiameter;
+        float mSnowMinHeight;
+        float mSnowMaxHeight;
+        float mSnowSpeed;
+        float mSnowEntranceSpeed;
+        int mSnowMaxFlakes;
+
+        std::string mSnowEffect;
+
+        float mSnowDensityFactor;
+        float mSnowWindAngle;
+        float mSnowWindIntensity;
+
         osg::Vec3f mStormDirection;
         osg::Vec3f mNextStormDirection;
     };
@@ -312,6 +325,31 @@ namespace MWRender
     {
     public:
         RainShooter();
+
+        osg::Object* cloneType() const override;
+
+        osg::Object* clone(const osg::CopyOp&) const override;
+
+        void shoot(osgParticle::Particle* particle) const override;
+
+        void setVelocity(const osg::Vec3f& velocity);
+        void setAngle(float angle);
+
+    private:
+        osg::Vec3f mVelocity;
+        float mAngle;
+    };
+
+    class SnowCounter : public osgParticle::ConstantRateCounter
+    {
+    public:
+        int numParticlesToCreate(double dt) const override;
+    };
+
+    class SnowShooter : public osgParticle::Shooter
+    {
+    public:
+        SnowShooter();
 
         osg::Object* cloneType() const override;
 

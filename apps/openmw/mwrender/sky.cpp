@@ -1,9 +1,12 @@
 #include "sky.hpp"
 
+#include <osg/AlphaFunc>
+#include <osg/BlendFunc>
 #include <osg/Depth>
 #include <osg/PositionAttitudeTransform>
 
 #include <osgParticle/BoxPlacer>
+#include <osgParticle/ConstantRateCounter>
 #include <osgParticle/ModularEmitter>
 #include <osgParticle/ModularProgram>
 #include <osgParticle/Operator>
@@ -131,6 +134,37 @@ namespace
         bool mIsRain;
     };
 
+    class SnowWindOperator : public osgParticle::Operator
+    {
+    public:
+        SnowWindOperator(float& windAngle, float& windIntensity)
+            : osgParticle::Operator()
+            , mWindAngle(windAngle)
+            , mWindIntensity(windIntensity)
+        {
+        }
+
+        osg::Object* cloneType() const override { return nullptr; }
+
+        osg::Object* clone(const osg::CopyOp& op) const override { return nullptr; }
+
+        void operate(osgParticle::Particle* particle, double dt) override
+        {
+            // Intensity alone controls drift strength
+            // 0 = snow falls straight, 1 = maximum drift
+            constexpr float maxBaseDrift = 15.0f;
+            float driftMagnitude = maxBaseDrift * mWindIntensity * static_cast<float>(dt) * 3.0f;
+            osg::Vec3f velocity = particle->getVelocity();
+            velocity.x() += driftMagnitude * std::sin(mWindAngle);
+            velocity.y() += driftMagnitude * std::cos(mWindAngle);
+            particle->setVelocity(velocity);
+        }
+
+    private:
+        float& mWindAngle;
+        float& mWindIntensity;
+    };
+
     // Updater for alpha value on a node's StateSet. Assumes the node has an existing Material StateAttribute.
     class AlphaFader : public SceneUtil::StateSetUpdater
     {
@@ -253,6 +287,12 @@ namespace MWRender
         , mRainMaxHeight(0.f)
         , mRainEntranceSpeed(1.f)
         , mRainMaxRaindrops(0)
+        , mSnowSpeed(0.f)
+        , mSnowDiameter(0.f)
+        , mSnowMinHeight(0.f)
+        , mSnowMaxHeight(0.f)
+        , mSnowEntranceSpeed(1.f)
+        , mSnowMaxFlakes(0)
         , mRainRipplesEnabled(Fallback::Map::getBool("Weather_Rain_Ripples"))
         , mSnowRipplesEnabled(Fallback::Map::getBool("Weather_Snow_Ripples"))
         , mWindSpeed(0.f)
@@ -388,6 +428,7 @@ namespace MWRender
         mRainNode = new osg::Group;
 
         mRainParticleSystem = new NifOsg::ParticleSystem;
+        mRainParticleSystem->setSortMode(osgParticle::ParticleSystem::SORT_BACK_TO_FRONT);
         osg::Vec3 rainRange = osg::Vec3(mRainDiameter, mRainDiameter, (mRainMinHeight + mRainMaxHeight) / 2.f);
 
         mRainParticleSystem->setParticleAlignment(osgParticle::ParticleSystem::FIXED);
@@ -413,6 +454,14 @@ namespace MWRender
         mat->setDiffuse(osg::Material::FRONT_AND_BACK, osg::Vec4f(1, 1, 1, 1));
         mat->setColorMode(osg::Material::AMBIENT_AND_DIFFUSE);
         stateset->setAttributeAndModes(mat);
+
+        osg::ref_ptr<osg::Depth> depth = new osg::Depth;
+        depth->setWriteMask(false);
+        stateset->setAttributeAndModes(depth);
+
+        osg::ref_ptr<osg::BlendFunc> blendFunc = new osg::BlendFunc;
+        blendFunc->setFunction(osg::BlendFunc::SRC_ALPHA, osg::BlendFunc::ONE_MINUS_SRC_ALPHA);
+        stateset->setAttributeAndModes(blendFunc);
 
         osgParticle::Particle& particleTemplate = mRainParticleSystem->getDefaultParticleTemplate();
         particleTemplate.setSizeRange(osgParticle::rangef(5.f, 15.f));
@@ -479,7 +528,148 @@ namespace MWRender
         mCounter = nullptr;
         mRainParticleSystem = nullptr;
         mRainShooter = nullptr;
-        mPrecipitationOccluder->disable();
+        if (!mSnowNode)
+            mPrecipitationOccluder->disable();
+    }
+
+    void SkyManager::createSnow()
+    {
+        if (mSnowNode)
+            return;
+
+        mSnowNode = new osg::Group;
+
+        mSnowParticleSystem = new NifOsg::ParticleSystem;
+        mSnowParticleSystem->setSortMode(osgParticle::ParticleSystem::SORT_BACK_TO_FRONT);
+        osg::Vec3 snowRange = osg::Vec3(mSnowDiameter, mSnowDiameter, (mSnowMinHeight + mSnowMaxHeight) / 2.f);
+
+        mSnowParticleSystem->setParticleAlignment(osgParticle::ParticleSystem::BILLBOARD);
+
+        osg::ref_ptr<osg::StateSet> stateset = mSnowParticleSystem->getOrCreateStateSet();
+
+        constexpr VFS::Path::NormalizedView snowflakeImage("textures/tx_bm_snow_01.dds");
+        osg::ref_ptr<osg::Texture2D> snowflakeTex
+            = new osg::Texture2D(mSceneManager->getImageManager()->getImage(snowflakeImage));
+        snowflakeTex->setWrap(osg::Texture::WRAP_S, osg::Texture::CLAMP_TO_EDGE);
+        snowflakeTex->setWrap(osg::Texture::WRAP_T, osg::Texture::CLAMP_TO_EDGE);
+
+        stateset->setTextureAttributeAndModes(0, snowflakeTex);
+        stateset->setNestRenderBins(false);
+        stateset->setRenderingHint(osg::StateSet::TRANSPARENT_BIN);
+        stateset->setMode(GL_CULL_FACE, osg::StateAttribute::OFF);
+        stateset->setMode(GL_BLEND, osg::StateAttribute::ON);
+
+        osg::ref_ptr<osg::Material> mat = new osg::Material;
+        mat->setAmbient(osg::Material::FRONT_AND_BACK, osg::Vec4f(1, 1, 1, 1));
+        mat->setDiffuse(osg::Material::FRONT_AND_BACK, osg::Vec4f(1, 1, 1, 1));
+        mat->setColorMode(osg::Material::AMBIENT_AND_DIFFUSE);
+        stateset->setAttributeAndModes(mat);
+
+        osg::ref_ptr<osg::Depth> depth = new osg::Depth;
+        depth->setWriteMask(false);
+        stateset->setAttributeAndModes(depth);
+
+        osg::ref_ptr<osg::BlendFunc> blendFunc = new osg::BlendFunc;
+        blendFunc->setFunction(osg::BlendFunc::SRC_ALPHA, osg::BlendFunc::ONE_MINUS_SRC_ALPHA);
+        stateset->setAttributeAndModes(blendFunc);
+
+        osg::ref_ptr<osg::AlphaFunc> alphaFunc = new osg::AlphaFunc;
+        alphaFunc->setFunction(osg::AlphaFunc::GREATER, 0.01f);
+        stateset->setAttributeAndModes(alphaFunc);
+
+        osgParticle::Particle& particleTemplate = mSnowParticleSystem->getDefaultParticleTemplate();
+        particleTemplate.setSizeRange(osgParticle::rangef(1.f, 2.f));
+        particleTemplate.setAlphaRange(osgParticle::rangef(1.f, 1.f));
+        particleTemplate.setLifeTime(5);
+
+        osg::ref_ptr<osgParticle::ModularEmitter> emitter = new osgParticle::ModularEmitter;
+        emitter->setParticleSystem(mSnowParticleSystem);
+
+        osg::ref_ptr<osgParticle::BoxPlacer> placer = new osgParticle::BoxPlacer;
+        placer->setXRange(-snowRange.x() / 2, snowRange.x() / 2);
+        placer->setYRange(-snowRange.y() / 2, snowRange.y() / 2);
+        placer->setZRange(-snowRange.z() / 2, snowRange.z() / 2);
+        emitter->setPlacer(placer);
+        mSnowPlacer = placer;
+
+        osg::ref_ptr<SnowCounter> counter = new SnowCounter;
+        float baseRate = mSnowMaxFlakes / mSnowEntranceSpeed * 20;
+        counter->setNumberOfParticlesPerSecondToCreate(baseRate * mSnowDensityFactor);
+        emitter->setCounter(counter);
+        mSnowCounter = counter;
+
+        osg::ref_ptr<SnowShooter> shooter = new SnowShooter;
+        mSnowShooter = shooter;
+        emitter->setShooter(shooter);
+
+        osg::ref_ptr<osgParticle::ParticleSystemUpdater> updater = new osgParticle::ParticleSystemUpdater;
+        updater->addParticleSystem(mSnowParticleSystem);
+
+        osg::ref_ptr<osgParticle::ModularProgram> program = new osgParticle::ModularProgram;
+        program->addOperator(new WrapAroundOperator(mCamera, snowRange));
+        program->addOperator(new WeatherAlphaOperator(mPrecipitationAlpha, false));
+        program->addOperator(new SnowWindOperator(mSnowWindAngle, mSnowWindIntensity));
+        program->setParticleSystem(mSnowParticleSystem);
+        mSnowNode->addChild(program);
+
+        mSnowNode->addChild(emitter);
+        mSnowNode->addChild(mSnowParticleSystem);
+        mSnowNode->addChild(updater);
+
+        mSnowNode->addCullCallback(mUnderwaterSwitch);
+        mSnowNode->setNodeMask(Mask_WeatherParticles);
+
+        mSnowParticleSystem->setUserValue("simpleLighting", true);
+        mSnowParticleSystem->setUserValue("particleOcclusion", true);
+        mSceneManager->recreateShaders(mSnowNode);
+
+        mSkyNode->addChild(mSnowNode);
+        if (mPrecipitationOcclusion)
+            mPrecipitationOccluder->enable();
+    }
+
+    void SkyManager::destroySnow()
+    {
+        if (!mSnowNode)
+            return;
+
+        mSkyNode->removeChild(mSnowNode);
+        mSnowNode = nullptr;
+        mSnowPlacer = nullptr;
+        mSnowCounter = nullptr;
+        mSnowParticleSystem = nullptr;
+        mSnowShooter = nullptr;
+        if (!mRainNode)
+            mPrecipitationOccluder->disable();
+    }
+
+    void SkyManager::switchUnderwaterSnow()
+    {
+        if (!mSnowParticleSystem)
+            return;
+
+        bool freeze = mUnderwaterSwitch->isUnderwater();
+        mSnowParticleSystem->setFrozen(freeze);
+    }
+
+    void SkyManager::updateSnowParameters()
+    {
+        if (mSnowShooter)
+        {
+            // Snow is more affected by wind than rain (drifts more easily)
+            float angle = -std::atan(mWindSpeed / 30.f);
+            mSnowShooter->setVelocity(osg::Vec3f(0, mSnowSpeed * std::sin(angle), -mSnowSpeed / std::cos(angle)));
+            mSnowShooter->setAngle(angle * 0.5f);
+
+            osg::Vec3 snowRange = osg::Vec3(mSnowDiameter, mSnowDiameter, (mSnowMinHeight + mSnowMaxHeight) / 2.f);
+
+            mSnowPlacer->setXRange(-snowRange.x() / 2, snowRange.x() / 2);
+            mSnowPlacer->setYRange(-snowRange.y() / 2, snowRange.y() / 2);
+            mSnowPlacer->setZRange(-snowRange.z() / 2, snowRange.z() / 2);
+
+            mSnowCounter->setNumberOfParticlesPerSecondToCreate(mSnowMaxFlakes / mSnowEntranceSpeed * 20);
+            mPrecipitationOccluder->updateRange(snowRange);
+        }
     }
 
     SkyManager::~SkyManager()
@@ -515,6 +705,11 @@ namespace MWRender
         return mRainNode != nullptr;
     }
 
+    bool SkyManager::hasSnow() const
+    {
+        return mSnowNode != nullptr;
+    }
+
     bool SkyManager::getRainRipplesEnabled() const
     {
         if (!mEnabled)
@@ -523,7 +718,7 @@ namespace MWRender
         if (hasRain())
             return mRainRipplesEnabled;
 
-        if (mParticleNode && mCurrentParticleEffect == Settings::models().mWeathersnow.get())
+        if (hasSnow())
             return mSnowRipplesEnabled;
 
         return false;
@@ -540,6 +735,7 @@ namespace MWRender
             return;
 
         switchUnderwaterRain();
+        switchUnderwaterSnow();
 
         if (mIsStorm && mParticleNode)
         {
@@ -651,6 +847,16 @@ namespace MWRender
         mWindSpeed = weather.mWindSpeed;
         mBaseWindSpeed = weather.mBaseWindSpeed;
 
+        mSnowEntranceSpeed = weather.mSnowEntranceSpeed;
+        mSnowMaxFlakes = weather.mSnowMaxFlakes;
+        mSnowDiameter = weather.mSnowDiameter;
+        mSnowMinHeight = weather.mSnowMinHeight;
+        mSnowMaxHeight = weather.mSnowMaxHeight;
+        mSnowSpeed = weather.mSnowSpeed;
+        mSnowWindAngle = weather.mSnowWindAngle;
+        mSnowWindIntensity = weather.mSnowWindIntensity;
+        mSnowDensityFactor = weather.mSnowDensityFactor;
+
         if (mRainEffect != weather.mRainEffect)
         {
             mRainEffect = weather.mRainEffect;
@@ -665,6 +871,21 @@ namespace MWRender
         }
 
         updateRainParameters();
+
+        if (mSnowEffect != weather.mSnowEffect)
+        {
+            mSnowEffect = weather.mSnowEffect;
+            if (!mSnowEffect.empty())
+            {
+                createSnow();
+            }
+            else
+            {
+                destroySnow();
+            }
+        }
+
+        updateSnowParameters();
 
         mIsStorm = weather.mIsStorm;
 
@@ -683,14 +904,18 @@ namespace MWRender
                 mParticleEffect = nullptr;
             }
 
-            if (mCurrentParticleEffect.empty())
+            // Skip loading the snow NIF if we're using the new manually-managed snow particle system
+            bool isSnowEffect = mCurrentParticleEffect == Settings::models().mWeathersnow.get();
+            bool useNewSnowSystem = isSnowEffect && !mSnowEffect.empty();
+
+            if (mCurrentParticleEffect.empty() || useNewSnowSystem)
             {
                 if (mParticleNode)
                 {
                     mSkyNode->removeChild(mParticleNode);
                     mParticleNode = nullptr;
                 }
-                if (mRainEffect.empty())
+                if (mRainEffect.empty() && mSnowEffect.empty())
                 {
                     mPrecipitationOccluder->disable();
                 }
@@ -717,8 +942,8 @@ namespace MWRender
                 mParticleEffect->accept(findPSVisitor);
 
                 const osg::Vec3 defaultWrapRange = osg::Vec3(1024, 1024, 800);
-                const bool occlusionEnabledForEffect
-                    = !mRainEffect.empty() || mCurrentParticleEffect == Settings::models().mWeathersnow.get();
+                const bool isBlizzard = (mCurrentParticleEffect == Settings::models().mWeatherblizzard.get());
+                const bool isSnow = (mCurrentParticleEffect == Settings::models().mWeathersnow.get());
 
                 for (unsigned int i = 0; i < findPSVisitor.mFoundNodes.size(); ++i)
                 {
@@ -726,9 +951,11 @@ namespace MWRender
                         = static_cast<osgParticle::ParticleSystem*>(findPSVisitor.mFoundNodes[i]);
 
                     osg::ref_ptr<osgParticle::ModularProgram> program = new osgParticle::ModularProgram;
-                    if (occlusionEnabledForEffect)
+                    if (!isBlizzard)
                         program->addOperator(new WrapAroundOperator(mCamera, defaultWrapRange));
                     program->addOperator(new WeatherAlphaOperator(mPrecipitationAlpha, false));
+                    if (isSnow)
+                        program->addOperator(new SnowWindOperator(mSnowWindAngle, mSnowWindIntensity));
                     program->setParticleSystem(ps);
                     mParticleNode->addChild(program);
 
@@ -739,15 +966,39 @@ namespace MWRender
                         ps->getParticle(particleIndex)->update(0, true);
                     }
 
-                    ps->setUserValue("simpleLighting", true);
-
-                    if (occlusionEnabledForEffect)
+                    if (!isBlizzard)
+                    {
+                        ps->setUserValue("simpleLighting", true);
                         ps->setUserValue("particleOcclusion", true);
+                    }
+                }
+
+                if (isSnow)
+                {
+                    SceneUtil::FindByClassVisitor findEmitterVisitor("Emitter");
+                    mParticleEffect->accept(findEmitterVisitor);
+
+                    for (unsigned int i = 0; i < findEmitterVisitor.mFoundNodes.size(); ++i)
+                    {
+                        NifOsg::Emitter* emitter = dynamic_cast<NifOsg::Emitter*>(findEmitterVisitor.mFoundNodes[i]);
+                        if (emitter)
+                        {
+                            osgParticle::Counter* counter = emitter->getCounter();
+                            osgParticle::ConstantRateCounter* rateCounter
+                                = dynamic_cast<osgParticle::ConstantRateCounter*>(counter);
+                            if (rateCounter)
+                            {
+                                float baseRate = rateCounter->getNumberOfParticlesPerSecondToCreate();
+                                float scaledRate = baseRate * mSnowDensityFactor;
+                                rateCounter->setNumberOfParticlesPerSecondToCreate(scaledRate);
+                            }
+                        }
+                    }
                 }
 
                 mSceneManager->recreateShaders(mParticleNode);
 
-                if (mPrecipitationOcclusion && occlusionEnabledForEffect)
+                if (mPrecipitationOcclusion)
                 {
                     mPrecipitationOccluder->enable();
                     mPrecipitationOccluder->updateRange(defaultWrapRange);
@@ -960,6 +1211,7 @@ namespace MWRender
         textures.emplace_back("textures/tx_sun_flash_grey_05.dds");
 
         textures.emplace_back("textures/tx_raindrop_01.dds");
+        textures.emplace_back("textures/tx_bm_snow_01.dds");
     }
 
     void SkyManager::setWaterEnabled(bool enabled)

@@ -59,6 +59,55 @@ namespace MWWorld
             }
             return stormDirection;
         }
+
+        float generateSnowDensityFactor()
+        {
+            auto& prng = MWBase::Environment::get().getWorld()->getPrng();
+            // Range: [0.05, 0.25] - very light to light snowfall
+            // NIF base rate is very high, so we scale down aggressively
+            return 0.05f + Misc::Rng::rollClosedProbability(prng) * 0.2f;
+        }
+
+        float generateSnowWindAngle()
+        {
+            auto& prng = MWBase::Environment::get().getWorld()->getPrng();
+            return Misc::Rng::rollClosedProbability(prng) * 2.0f * osg::PIf;
+        }
+
+        float generateSnowWindIntensity()
+        {
+            auto& prng = MWBase::Environment::get().getWorld()->getPrng();
+            // Squared distribution biases toward calm wind
+            // Average ~0.33 instead of 0.5, but full range still possible
+            float roll = Misc::Rng::rollClosedProbability(prng);
+            return roll * roll;
+        }
+
+        bool isSnowWeather(const std::string& particleEffect)
+        {
+            return particleEffect == Settings::models().mWeathersnow.get();
+        }
+
+        float calculateSolstheimIntensityMultiplier()
+        {
+            osg::Vec3f playerPos = MWMechanics::getPlayer().getRefData().getPosition().asVec3();
+
+            // Fort Frostmoth (eastern Solstheim) - baseline
+            constexpr float fortFrostmothX = -180000.f;
+            // Castle Karstaag (western Solstheim) - max intensity
+            constexpr float karstaagX = -238000.f;
+
+            // Only apply on Solstheim (roughly X < -150000)
+            if (playerPos.x() > -150000.f)
+                return 1.0f;
+
+            // Calculate westward progress (0 at fort, 1 at Karstaag)
+            float westProgress = (fortFrostmothX - playerPos.x()) / (fortFrostmothX - karstaagX);
+            westProgress = std::clamp(westProgress, 0.f, 1.f);
+
+            // Multiplier: 1.0 at fort, up to 1.5 at Karstaag
+            return 1.0f + westProgress * 0.5f;
+        }
     }
 
     template <typename T>
@@ -180,8 +229,16 @@ namespace MWWorld
         , mRainThreshold(Fallback::Map::getFloat("Weather_" + name + "_Rain_Threshold"))
         , mRainMinHeight(Fallback::Map::getFloat("Weather_" + name + "_Rain_Height_Min"))
         , mRainMaxHeight(Fallback::Map::getFloat("Weather_" + name + "_Rain_Height_Max"))
+        , mSnowSpeed(Fallback::Map::getFloat("Weather_Snow_Gravity_Scale") * 100.f)
+        , mSnowEntranceSpeed(Fallback::Map::getFloat("Weather_Snow_Snow_Entrance_Speed"))
+        , mSnowMaxFlakes(Fallback::Map::getInt("Weather_Snow_Max_Snowflakes"))
+        , mSnowDiameter(Fallback::Map::getFloat("Weather_Snow_Snow_Diameter"))
+        , mSnowThreshold(Fallback::Map::getFloat("Weather_Snow_Snow_Threshold"))
+        , mSnowMinHeight(Fallback::Map::getFloat("Weather_Snow_Snow_Height_Min"))
+        , mSnowMaxHeight(Fallback::Map::getFloat("Weather_Snow_Snow_Height_Max"))
         , mParticleEffect(particleEffect)
         , mRainEffect(Fallback::Map::getBool("Weather_" + name + "_Using_Precip") ? "meshes\\raindrop.nif" : "")
+        , mSnowEffect("")
         , mStormDirection(Weather::defaultDirection())
         , mCloudsMaximumPercent(Fallback::Map::getFloat("Weather_" + name + "_Clouds_Maximum_Percent"))
         , mTransitionDelta(Fallback::Map::getFloat("Weather_" + name + "_Transition_Delta"))
@@ -216,6 +273,8 @@ namespace MWWorld
             = ESM::RefId::stringRefId(Fallback::Map::getString("Weather_" + name + "_Ambient_Loop_Sound_ID"));
         if (mAmbientLoopSoundID == "None")
             mAmbientLoopSoundID = ESM::RefId();
+
+        // Snow uses NIF-based particles like Blizzard (wind applied via SnowWindOperator in sky.cpp)
     }
 
     float Weather::transitionDelta() const
@@ -1204,6 +1263,13 @@ namespace MWWorld
         mCurrentWeather = weatherID;
         mNextWeather = invalidWeatherID;
         mQueuedWeather = invalidWeatherID;
+
+        if (isSnowWeather(mWeatherSettings[weatherID].mParticleEffect))
+        {
+            mSnowDensityFactor = generateSnowDensityFactor();
+            mSnowWindAngle = generateSnowWindAngle();
+            mSnowWindIntensity = generateSnowWindIntensity();
+        }
     }
 
     inline bool WeatherManager::inTransition() const
@@ -1222,6 +1288,13 @@ namespace MWWorld
         {
             mNextWeather = weatherID;
             mTransitionFactor = 1.0f;
+
+            if (isSnowWeather(mWeatherSettings[weatherID].mParticleEffect))
+            {
+                mSnowDensityFactor = generateSnowDensityFactor();
+                mSnowWindAngle = generateSnowWindAngle();
+                mSnowWindIntensity = generateSnowWindIntensity();
+            }
         }
         else if (inTransition() && (weatherID != mNextWeather))
         {
@@ -1280,8 +1353,20 @@ namespace MWWorld
         mResult.mRainMaxHeight = current.mRainMaxHeight;
         mResult.mRainMaxRaindrops = current.mRainMaxRaindrops;
 
+        mResult.mSnowSpeed = current.mSnowSpeed;
+        mResult.mSnowEntranceSpeed = current.mSnowEntranceSpeed;
+        mResult.mSnowDiameter = current.mSnowDiameter;
+        mResult.mSnowMinHeight = current.mSnowMinHeight;
+        mResult.mSnowMaxHeight = current.mSnowMaxHeight;
+        mResult.mSnowMaxFlakes = current.mSnowMaxFlakes;
+
         mResult.mParticleEffect = current.mParticleEffect;
         mResult.mRainEffect = current.mRainEffect;
+        mResult.mSnowEffect = current.mSnowEffect;
+
+        mResult.mSnowDensityFactor = mSnowDensityFactor;
+        mResult.mSnowWindAngle = mSnowWindAngle;
+        mResult.mSnowWindIntensity = std::min(1.0f, mSnowWindIntensity * calculateSolstheimIntensityMultiplier());
 
         mResult.mNight = (gameHour < mSunriseTime
             || gameHour
@@ -1382,6 +1467,7 @@ namespace MWWorld
             mResult.mIsStorm = current.mIsStorm;
             mResult.mParticleEffect = current.mParticleEffect;
             mResult.mRainEffect = current.mRainEffect;
+            mResult.mSnowEffect = current.mSnowEffect;
             mResult.mRainSpeed = current.mRainSpeed;
             mResult.mRainEntranceSpeed = current.mRainEntranceSpeed;
             mResult.mAmbientSoundVolume = 1.f - factor / threshold;
@@ -1392,12 +1478,19 @@ namespace MWWorld
             mResult.mRainMinHeight = current.mRainMinHeight;
             mResult.mRainMaxHeight = current.mRainMaxHeight;
             mResult.mRainMaxRaindrops = current.mRainMaxRaindrops;
+            mResult.mSnowSpeed = current.mSnowSpeed;
+            mResult.mSnowEntranceSpeed = current.mSnowEntranceSpeed;
+            mResult.mSnowDiameter = current.mSnowDiameter;
+            mResult.mSnowMinHeight = current.mSnowMinHeight;
+            mResult.mSnowMaxHeight = current.mSnowMaxHeight;
+            mResult.mSnowMaxFlakes = current.mSnowMaxFlakes;
         }
         else
         {
             mResult.mIsStorm = other.mIsStorm;
             mResult.mParticleEffect = other.mParticleEffect;
             mResult.mRainEffect = other.mRainEffect;
+            mResult.mSnowEffect = other.mSnowEffect;
             mResult.mRainSpeed = other.mRainSpeed;
             mResult.mRainEntranceSpeed = other.mRainEntranceSpeed;
             mResult.mAmbientSoundVolume = (factor - threshold) / (1 - threshold);
@@ -1409,6 +1502,16 @@ namespace MWWorld
             mResult.mRainMinHeight = other.mRainMinHeight;
             mResult.mRainMaxHeight = other.mRainMaxHeight;
             mResult.mRainMaxRaindrops = other.mRainMaxRaindrops;
+            mResult.mSnowSpeed = other.mSnowSpeed;
+            mResult.mSnowEntranceSpeed = other.mSnowEntranceSpeed;
+            mResult.mSnowDiameter = other.mSnowDiameter;
+            mResult.mSnowMinHeight = other.mSnowMinHeight;
+            mResult.mSnowMaxHeight = other.mSnowMaxHeight;
+            mResult.mSnowMaxFlakes = other.mSnowMaxFlakes;
         }
+
+        mResult.mSnowDensityFactor = mSnowDensityFactor;
+        mResult.mSnowWindAngle = mSnowWindAngle;
+        mResult.mSnowWindIntensity = std::min(1.0f, mSnowWindIntensity * calculateSolstheimIntensityMultiplier());
     }
 }

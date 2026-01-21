@@ -263,6 +263,7 @@ namespace NifOsg
         void setShooter(osgParticle::Shooter* shooter) { mShooter = shooter; }
         void setPlacer(osgParticle::Placer* placer) { mPlacer = placer; }
         void setCounter(osgParticle::Counter* counter) { mCounter = counter; }
+        osgParticle::Counter* getCounter() { return mCounter.get(); }
         void setGeometryEmitterTarget(std::optional<int> recordIndex) { mGeometryEmitterTarget = recordIndex; }
         void setFlags(int flags) { mFlags = flags; }
 

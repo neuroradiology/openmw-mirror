@@ -1169,6 +1169,45 @@ namespace MWRender
         return new RainShooter(*this);
     }
 
+    int SnowCounter::numParticlesToCreate(double dt) const
+    {
+        // limit dt to avoid large particle emissions if there are jumps in the simulation time
+        // 0.2 seconds is the same cap as used in Engine's frame loop
+        dt = std::min(dt, 0.2);
+        return ConstantRateCounter::numParticlesToCreate(dt);
+    }
+
+    SnowShooter::SnowShooter()
+        : mAngle(0.f)
+    {
+    }
+
+    void SnowShooter::shoot(osgParticle::Particle* particle) const
+    {
+        particle->setVelocity(mVelocity);
+        particle->setAngle(osg::Vec3f(-mAngle, 0.f, 0.f));
+    }
+
+    void SnowShooter::setVelocity(const osg::Vec3f& velocity)
+    {
+        mVelocity = velocity;
+    }
+
+    void SnowShooter::setAngle(float angle)
+    {
+        mAngle = angle;
+    }
+
+    osg::Object* SnowShooter::cloneType() const
+    {
+        return new SnowShooter;
+    }
+
+    osg::Object* SnowShooter::clone(const osg::CopyOp&) const
+    {
+        return new SnowShooter(*this);
+    }
+
     ModVertexAlphaVisitor::ModVertexAlphaVisitor(ModVertexAlphaVisitor::MeshType type)
         : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN)
         , mType(type)
