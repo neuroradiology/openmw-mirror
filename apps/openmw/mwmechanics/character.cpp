@@ -442,6 +442,7 @@ namespace MWMechanics
         else if (knockdown)
         {
             mHitState = isSwimming ? CharState_SwimKnockDown : CharState_KnockDown;
+            stats.setKnockedDown(true);
         }
         else if (recovery)
         {
