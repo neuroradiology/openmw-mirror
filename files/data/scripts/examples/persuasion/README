@@ -1,0 +1,2 @@
+An example mod which is used to showcase/test dehardcoded Persuasion modal window.
+This mod copies part of the persuasion calculation logic into the lua and uses it to show probability of success for each possible persuasion action

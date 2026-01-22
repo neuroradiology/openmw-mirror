@@ -96,6 +96,7 @@ ConfirmResolution: "New resolution will be applied immediately. Do you want to c
 Controller: "Controller"
 Controls: "Controls"
 Crosshair: "Crosshair"
+UseLuaUI: "Use Lua UI"
 DelayLow: "Fast"
 DelayHigh: "Slow"
 DetailLevel: "Detail Level"

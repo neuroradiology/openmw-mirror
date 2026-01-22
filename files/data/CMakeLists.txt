@@ -138,6 +138,7 @@ set(BUILTIN_DATA_FILES
     scripts/omw/combat/interface.lua
     scripts/omw/mechanics/actorcontroller.lua
     scripts/omw/mechanics/animationcontroller.lua
+    scripts/omw/mechanics/dialoguecontroller.lua
     scripts/omw/mechanics/globalcontroller.lua
     scripts/omw/mechanics/playercontroller.lua
     scripts/omw/settings/menu.lua
@@ -153,6 +154,9 @@ set(BUILTIN_DATA_FILES
     scripts/omw/mwui/textEdit.lua
     scripts/omw/mwui/space.lua
     scripts/omw/mwui/init.lua
+    scripts/omw/mwgui/common.lua
+    scripts/omw/mwgui/buttons.lua
+    scripts/omw/mwgui/persuasion-dialog.lua
     scripts/omw/skillhandlers.lua
     scripts/omw/crimes.lua
     scripts/omw/ui.lua
@@ -261,5 +265,15 @@ set(BUILTIN_DATA_FILES
 )
 
 foreach (f ${BUILTIN_DATA_FILES})
+    copy_resource_file("${CMAKE_CURRENT_SOURCE_DIR}/${f}" "${OPENMW_RESOURCES_ROOT}" "resources/vfs/${f}")
+endforeach (f)
+
+set(EXAMPLE_DATA_FILES
+
+        scripts/examples/persuasion/persuasion.omwscripts
+        scripts/examples/persuasion/player.lua
+)
+
+foreach (f ${EXAMPLE_DATA_FILES})
     copy_resource_file("${CMAKE_CURRENT_SOURCE_DIR}/${f}" "${OPENMW_RESOURCES_ROOT}" "resources/vfs/${f}")
 endforeach (f)

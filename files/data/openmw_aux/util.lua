@@ -111,6 +111,22 @@ function aux_util.mapFilterSort(array, scoreFn)
 end
 
 ---
+-- Takes two tables and uses key-value pairs from 2nd table to add / replace values in 1st table
+-- Similar to Nix // operator
+function aux_util.overrideLeft(t1, t2)
+    if t2 == nil then
+        return t1
+    end
+
+    for k, v in pairs(t2) do
+        t1[k] = v
+    end
+
+    return t1
+
+end
+
+---
 -- Iterates over an array of event handlers, calling each in turn until one returns false.
 -- @function [parent=#util] callEventHandlers
 -- @param #table handlers An optional array of handlers to invoke

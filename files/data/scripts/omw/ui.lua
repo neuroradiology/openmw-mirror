@@ -3,9 +3,11 @@ local util = require('openmw.util')
 local self = require('openmw.self')
 local core = require('openmw.core')
 local ambient = require('openmw.ambient')
+local I = require("openmw.interfaces")
 
 local MODE = ui._getAllUiModes()
 local WINDOW = ui._getAllWindowIds()
+local luaWindows = {}
 
 local replacedWindows = {}
 local hiddenWindows = {}
@@ -96,6 +98,12 @@ local function removeMode(mode)
     if sizeBefore > #modeStack then
         ui._setUiModeStack(modeStack)
     end
+end
+
+local function onPersuasionStarted(arg)
+    local window = I.PersuasionDialog:open(self, arg)
+    luaWindows["PersuasionDialog"] = window
+    self:sendEvent("PersuasionStarted", { actor = arg })
 end
 
 local oldMode = nil
@@ -259,7 +267,10 @@ return {
         -- @function [parent=#UI] showInteractiveMessage
         -- @param #string message Message to display
         -- @param #table options Options (none yet)
-        showInteractiveMessage = ui._showInteractiveMessage
+        showInteractiveMessage = ui._showInteractiveMessage,
+
+        getLuaWindow = function(name) return luaWindows[name]  end,
+        onPersuasionStarted = function(arg) onPersuasionStarted(arg) end
 
         -- TODO
         -- registerHudElement = function(name, showFn, hideFn) end,
@@ -267,11 +278,12 @@ return {
         -- hudElements,  -- map from element name to its visibility
     },
     engineHandlers = {
-        _onUiModeChanged = onUiModeChanged,
+        _onUiModeChanged = onUiModeChanged
     },
     eventHandlers = {
         UiModeChanged = onUiModeChangedEvent,
         AddUiMode = function(options) addMode(options.mode, options) end,
         SetUiMode = function(options) setMode(options.mode, options) end,
+        PersuasionFinished = function() luaWindows["PersuasionDialog"] = nil end
     },
 }

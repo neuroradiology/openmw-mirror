@@ -1640,6 +1640,10 @@ namespace MWGui
     {
         return mInventoryWindow;
     }
+    MWGui::DialogueWindow* WindowManager::getDialogueWindow()
+    {
+        return mDialogueWindow;
+    }
     MWGui::CountDialog* WindowManager::getCountDialog()
     {
         return mCountDialog;

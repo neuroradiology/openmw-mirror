@@ -7,6 +7,7 @@ return {
     textHeaderSize = ui._getDefaultFontSize(),
     headerColor = util.color.commaString(core.getGMST("FontColor_color_header")),
     normalColor = util.color.commaString(core.getGMST("FontColor_color_normal")),
+    fontColorDisabled = util.color.commaString(core.getGMST("FontColor_color_disabled")),
     border = 2,
     thickBorder = 4,
     padding = 2,

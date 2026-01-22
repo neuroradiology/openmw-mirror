@@ -22,6 +22,9 @@
 #include "../luamanagerimp.hpp"
 #include "../racebindings.hpp"
 #include "../stats.hpp"
+#include "apps/openmw/mwbase/dialoguemanager.hpp"
+#include "apps/openmw/mwbase/windowmanager.hpp"
+#include "apps/openmw/mwgui/dialogue.hpp"
 
 namespace sol
 {
@@ -435,6 +438,19 @@ namespace MWLua
             ESM::RefId factionId = parseFactionId(faction);
 
             return ptr.getClass().getNpcStats(ptr).getFactionReputation(factionId);
+        };
+
+        npc["getReputation"] = [](const Object& actor) {
+            const MWWorld::Ptr ptr = actor.ptr();
+
+            return ptr.getClass().getNpcStats(ptr).getReputation();
+        };
+
+        npc["persuade"] = [](MWBase::MechanicsManager::PersuasionType type) {
+            //temporary tied to MyGui dialogue window, until dehardcoded
+            auto dialogueWindow = MWBase::Environment::get().getWindowManager()->getDialogueWindow();
+            auto cb = MWGui::ResponseCallback(dialogueWindow);
+            MWBase::Environment::get().getDialogueManager()->persuade(type, &cb);
         };
 
         npc["setFactionReputation"] = [](Object& actor, std::string_view faction, int value) {

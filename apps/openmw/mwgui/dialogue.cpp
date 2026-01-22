@@ -32,6 +32,8 @@
 #include "bookpage.hpp"
 #include "textcolours.hpp"
 
+#include "apps/openmw/mwbase/luamanager.hpp"
+
 namespace MWGui
 {
     void ResponseCallback::addResponse(std::string_view title, std::string_view text)
@@ -466,7 +468,10 @@ namespace MWGui
                 MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(mGoodbyeButton);
         }
         else if (topic == sPersuasion)
-            mPersuasionDialog.setVisible(true);
+            if (Settings::hud().mUseLuaUI)
+                MWBase::Environment::get().getLuaManager()->onPersuasionStarted(mPtr);
+            else
+                mPersuasionDialog.setVisible(true);
         else if (topic == sCompanionShare)
             MWBase::Environment::get().getWindowManager()->pushGuiMode(GM_Companion, mPtr);
         else if (!dialogueManager->checkServiceRefused(mCallback.get()))

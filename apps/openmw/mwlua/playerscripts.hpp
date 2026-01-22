@@ -47,6 +47,11 @@ namespace MWLua
                 callEngineHandlers(mUiModeChanged, byLuaAction, LObject(arg));
         }
 
+        void onPersuasionStarted(ObjectId actorId)
+        {
+            callPlayerInterface<bool>("UI", "onPersuasionStarted", LObject(actorId));
+        }
+
     private:
         friend class MWLua::InputProcessor<PlayerScripts>;
         InputProcessor<PlayerScripts> mInputProcessor;

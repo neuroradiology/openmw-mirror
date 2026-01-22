@@ -1,4 +1,5 @@
 local ui = require('openmw.ui')
+local aux_util = require('openmw_aux.util')
 
 ---
 -- `openmw_aux.ui` defines utility functions for UI.
@@ -75,6 +76,54 @@ function aux_ui.deepDestroy(elementOrLayout)
         layout = elementOrLayout.layout
     end
     deepElementCallback(layout, function (e) e:destroy() end)
+end
+
+---
+-- Recursively iterates nested UI elements and return ones which satisfy predicate
+function aux_ui.iterateNestedElements(rootElement, predicate)
+    local stack = {}
+    local layout
+    if isUiElement(rootElement) then
+        layout = rootElement.layout
+    else
+        layout = rootElement
+    end
+    for _,v in ipairs(layout.content) do
+        table.insert(stack, v)
+    end
+    local i = 1
+    return function()
+        while i <= #stack do
+            local v = stack[i]
+            --print(aux_util.deepToString(v,3))
+
+            if isUiElement(v) then
+                layout = v.layout
+            else
+                layout = v
+            end
+
+            if (predicate(layout)) then
+                return v
+            end
+
+            if (layout.content and #layout.content > 0) then
+                for _, v1 in ipairs(layout.content) do
+                    table.insert(stack, v1)
+                end
+            end
+
+            i = i + 1
+        end
+    end
+end
+
+---
+-- Finds first UI element with a given name
+function aux_ui.getNamedChild(rootElement, name)
+    for v in aux_ui.iterateNestedElements(rootElement, function (e) return e.name == name end) do
+        return v
+    end
 end
 
 return aux_ui

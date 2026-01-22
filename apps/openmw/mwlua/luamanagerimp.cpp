@@ -441,6 +441,17 @@ namespace MWLua
             playerScripts->uiModeChanged(argId, false);
     }
 
+    void LuaManager::onPersuasionStarted(const MWWorld::Ptr& actor)
+    {
+        if (mPlayer.isEmpty() || actor.isEmpty())
+            return;
+        auto actorId = getId(actor);
+
+        PlayerScripts* playerScripts = dynamic_cast<PlayerScripts*>(mPlayer.getRefData().getLuaScripts());
+        if (playerScripts)
+            playerScripts->onPersuasionStarted(actorId);
+    }
+
     void LuaManager::actorDied(const MWWorld::Ptr& actor)
     {
         if (actor.isEmpty())
@@ -831,8 +842,9 @@ namespace MWLua
 
     void LuaManager::addAction(std::function<void()> action, std::string_view name)
     {
-        if (mApplyingDelayedActions)
-            throw std::runtime_error("DelayedAction is not allowed to create another DelayedAction");
+        //Can't set focus and define focus handlers - it breaks DelayedActions queue
+        // if (mApplyingDelayedActions)
+        //     throw std::runtime_error("DelayedAction is not allowed to create another DelayedAction");
         mActionQueue.emplace_back(&mLua, std::move(action), name);
     }
 
