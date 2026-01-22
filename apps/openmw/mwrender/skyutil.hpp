@@ -315,16 +315,16 @@ namespace MWRender
         void setPhase(const MoonState::Phase& phase);
     };
 
-    class RainCounter : public osgParticle::ConstantRateCounter
+    class PrecipitationCounter : public osgParticle::ConstantRateCounter
     {
     public:
         int numParticlesToCreate(double dt) const override;
     };
 
-    class RainShooter : public osgParticle::Shooter
+    class PrecipitationShooter : public osgParticle::Shooter
     {
     public:
-        RainShooter();
+        PrecipitationShooter();
 
         osg::Object* cloneType() const override;
 
@@ -340,30 +340,11 @@ namespace MWRender
         float mAngle;
     };
 
-    class SnowCounter : public osgParticle::ConstantRateCounter
-    {
-    public:
-        int numParticlesToCreate(double dt) const override;
-    };
-
-    class SnowShooter : public osgParticle::Shooter
-    {
-    public:
-        SnowShooter();
-
-        osg::Object* cloneType() const override;
-
-        osg::Object* clone(const osg::CopyOp&) const override;
-
-        void shoot(osgParticle::Particle* particle) const override;
-
-        void setVelocity(const osg::Vec3f& velocity);
-        void setAngle(float angle);
-
-    private:
-        osg::Vec3f mVelocity;
-        float mAngle;
-    };
+    // Backwards compatibility aliases
+    using RainCounter = PrecipitationCounter;
+    using SnowCounter = PrecipitationCounter;
+    using RainShooter = PrecipitationShooter;
+    using SnowShooter = PrecipitationShooter;
 
     class ModVertexAlphaVisitor : public osg::NodeVisitor
     {

@@ -1,5 +1,8 @@
 #include "weather.hpp"
 
+#include <osg/Math>
+#include <osg/Vec3>
+
 #include <components/esm/stringrefid.hpp>
 #include <components/settings/values.hpp>
 
@@ -48,8 +51,8 @@ namespace MWWorld
         osg::Vec3f calculateStormDirection(const std::string& particleEffect)
         {
             osg::Vec3f stormDirection = MWWorld::Weather::defaultDirection();
-            if (particleEffect == Settings::models().mWeatherashcloud.get()
-                || particleEffect == Settings::models().mWeatherblightcloud.get())
+            if (particleEffect == Settings::models().mWeatherashcloud.get().value()
+                || particleEffect == Settings::models().mWeatherblightcloud.get().value())
             {
                 osg::Vec3f playerPos = MWMechanics::getPlayer().getRefData().getPosition().asVec3();
                 playerPos.z() = 0;
@@ -85,7 +88,7 @@ namespace MWWorld
 
         bool isSnowWeather(const std::string& particleEffect)
         {
-            return particleEffect == Settings::models().mWeathersnow.get();
+            return particleEffect == Settings::models().mWeathersnow.get().value();
         }
 
         float calculateSolstheimIntensityMultiplier()
@@ -238,7 +241,7 @@ namespace MWWorld
         , mSnowMaxHeight(Fallback::Map::getFloat("Weather_Snow_Snow_Height_Max"))
         , mParticleEffect(particleEffect)
         , mRainEffect(Fallback::Map::getBool("Weather_" + name + "_Using_Precip") ? "meshes\\raindrop.nif" : "")
-        , mSnowEffect("")
+        , mSnowEffect(name == "Snow" ? "textures/tx_bm_snowflakes_01.dds" : "")
         , mStormDirection(Weather::defaultDirection())
         , mCloudsMaximumPercent(Fallback::Map::getFloat("Weather_" + name + "_Clouds_Maximum_Percent"))
         , mTransitionDelta(Fallback::Map::getFloat("Weather_" + name + "_Transition_Delta"))

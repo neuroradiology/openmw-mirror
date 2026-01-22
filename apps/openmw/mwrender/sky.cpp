@@ -50,7 +50,7 @@ namespace
             : osgParticle::Operator()
             , mCamera(camera)
             , mWrapRange(wrapRange)
-            , mHalfWrapRange(mWrapRange / 2.0)
+            , mHalfWrapRange(mWrapRange / 2.0f)
         {
             mPreviousCameraPosition = getCameraPosition();
         }
@@ -241,7 +241,7 @@ namespace
     public:
         SkyRTT(osg::Vec2f size, osg::Group* earlyRenderBinRoot)
             : RTTNode(static_cast<int>(size.x()), static_cast<int>(size.y()), 0, false, 1, StereoAwareness::Aware,
-                MWRender::shouldAddMSAAIntermediateTarget())
+                  MWRender::shouldAddMSAAIntermediateTarget())
             , mEarlyRenderBinRoot(earlyRenderBinRoot)
         {
             setDepthBufferInternalFormat(GL_DEPTH24_STENCIL8);
@@ -547,7 +547,7 @@ namespace MWRender
 
         osg::ref_ptr<osg::StateSet> stateset = mSnowParticleSystem->getOrCreateStateSet();
 
-        constexpr VFS::Path::NormalizedView snowflakeImage("textures/tx_bm_snow_01.dds");
+        constexpr VFS::Path::NormalizedView snowflakeImage("textures/tx_bm_snowflakes_01.dds");
         osg::ref_ptr<osg::Texture2D> snowflakeTex
             = new osg::Texture2D(mSceneManager->getImageManager()->getImage(snowflakeImage));
         snowflakeTex->setWrap(osg::Texture::WRAP_S, osg::Texture::CLAMP_TO_EDGE);
@@ -578,7 +578,7 @@ namespace MWRender
         stateset->setAttributeAndModes(alphaFunc);
 
         osgParticle::Particle& particleTemplate = mSnowParticleSystem->getDefaultParticleTemplate();
-        particleTemplate.setSizeRange(osgParticle::rangef(1.f, 2.f));
+        particleTemplate.setSizeRange(osgParticle::rangef(15.f, 30.f));
         particleTemplate.setAlphaRange(osgParticle::rangef(1.f, 1.f));
         particleTemplate.setLifeTime(5);
 
@@ -904,11 +904,10 @@ namespace MWRender
                 mParticleEffect = nullptr;
             }
 
-            // Skip loading the snow NIF if we're using the new manually-managed snow particle system
+            // Skip loading the snow NIF - snow uses the manually-managed particle system (like rain)
             bool isSnowEffect = mCurrentParticleEffect == Settings::models().mWeathersnow.get();
-            bool useNewSnowSystem = isSnowEffect && !mSnowEffect.empty();
 
-            if (mCurrentParticleEffect.empty() || useNewSnowSystem)
+            if (mCurrentParticleEffect.empty() || isSnowEffect)
             {
                 if (mParticleNode)
                 {
@@ -943,7 +942,6 @@ namespace MWRender
 
                 const osg::Vec3 defaultWrapRange = osg::Vec3(1024, 1024, 800);
                 const bool isBlizzard = (mCurrentParticleEffect == Settings::models().mWeatherblizzard.get());
-                const bool isSnow = (mCurrentParticleEffect == Settings::models().mWeathersnow.get());
 
                 for (unsigned int i = 0; i < findPSVisitor.mFoundNodes.size(); ++i)
                 {
@@ -954,8 +952,6 @@ namespace MWRender
                     if (!isBlizzard)
                         program->addOperator(new WrapAroundOperator(mCamera, defaultWrapRange));
                     program->addOperator(new WeatherAlphaOperator(mPrecipitationAlpha, false));
-                    if (isSnow)
-                        program->addOperator(new SnowWindOperator(mSnowWindAngle, mSnowWindIntensity));
                     program->setParticleSystem(ps);
                     mParticleNode->addChild(program);
 
@@ -966,34 +962,8 @@ namespace MWRender
                         ps->getParticle(particleIndex)->update(0, true);
                     }
 
-                    if (!isBlizzard)
-                    {
-                        ps->setUserValue("simpleLighting", true);
-                        ps->setUserValue("particleOcclusion", true);
-                    }
-                }
-
-                if (isSnow)
-                {
-                    SceneUtil::FindByClassVisitor findEmitterVisitor("Emitter");
-                    mParticleEffect->accept(findEmitterVisitor);
-
-                    for (unsigned int i = 0; i < findEmitterVisitor.mFoundNodes.size(); ++i)
-                    {
-                        NifOsg::Emitter* emitter = dynamic_cast<NifOsg::Emitter*>(findEmitterVisitor.mFoundNodes[i]);
-                        if (emitter)
-                        {
-                            osgParticle::Counter* counter = emitter->getCounter();
-                            osgParticle::ConstantRateCounter* rateCounter
-                                = dynamic_cast<osgParticle::ConstantRateCounter*>(counter);
-                            if (rateCounter)
-                            {
-                                float baseRate = rateCounter->getNumberOfParticlesPerSecondToCreate();
-                                float scaledRate = baseRate * mSnowDensityFactor;
-                                rateCounter->setNumberOfParticlesPerSecondToCreate(scaledRate);
-                            }
-                        }
-                    }
+                    ps->setUserValue("simpleLighting", true);
+                    ps->setUserValue("particleOcclusion", true);
                 }
 
                 mSceneManager->recreateShaders(mParticleNode);
@@ -1211,7 +1181,7 @@ namespace MWRender
         textures.emplace_back("textures/tx_sun_flash_grey_05.dds");
 
         textures.emplace_back("textures/tx_raindrop_01.dds");
-        textures.emplace_back("textures/tx_bm_snow_01.dds");
+        textures.emplace_back("textures/tx_bm_snowflakes_01.dds");
     }
 
     void SkyManager::setWaterEnabled(bool enabled)
