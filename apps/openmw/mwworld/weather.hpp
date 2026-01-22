@@ -427,10 +427,6 @@ namespace MWWorld
         std::map<ESM::RefId, RegionWeather> mRegions;
         MWRender::WeatherResult mResult;
 
-        float mSnowDensityFactor = 1.0f;
-        float mSnowWindAngle = 0.0f;
-        float mSnowWindIntensity = 0.0f;
-
         MWBase::Sound* mAmbientSound{ nullptr };
         ESM::RefId mPlayingAmbientSoundID;
         MWBase::Sound* mRainSound{ nullptr };

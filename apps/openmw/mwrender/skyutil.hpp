@@ -88,10 +88,6 @@ namespace MWRender
 
         std::string mSnowEffect;
 
-        float mSnowDensityFactor;
-        float mSnowWindAngle;
-        float mSnowWindIntensity;
-
         osg::Vec3f mStormDirection;
         osg::Vec3f mNextStormDirection;
     };
@@ -339,12 +335,6 @@ namespace MWRender
         osg::Vec3f mVelocity;
         float mAngle;
     };
-
-    // Backwards compatibility aliases
-    using RainCounter = PrecipitationCounter;
-    using SnowCounter = PrecipitationCounter;
-    using RainShooter = PrecipitationShooter;
-    using SnowShooter = PrecipitationShooter;
 
     class ModVertexAlphaVisitor : public osg::NodeVisitor
     {

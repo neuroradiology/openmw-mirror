@@ -134,37 +134,6 @@ namespace
         bool mIsRain;
     };
 
-    class SnowWindOperator : public osgParticle::Operator
-    {
-    public:
-        SnowWindOperator(float& windAngle, float& windIntensity)
-            : osgParticle::Operator()
-            , mWindAngle(windAngle)
-            , mWindIntensity(windIntensity)
-        {
-        }
-
-        osg::Object* cloneType() const override { return nullptr; }
-
-        osg::Object* clone(const osg::CopyOp& op) const override { return nullptr; }
-
-        void operate(osgParticle::Particle* particle, double dt) override
-        {
-            // Intensity alone controls drift strength
-            // 0 = snow falls straight, 1 = maximum drift
-            constexpr float maxBaseDrift = 15.0f;
-            float driftMagnitude = maxBaseDrift * mWindIntensity * static_cast<float>(dt) * 3.0f;
-            osg::Vec3f velocity = particle->getVelocity();
-            velocity.x() += driftMagnitude * std::sin(mWindAngle);
-            velocity.y() += driftMagnitude * std::cos(mWindAngle);
-            particle->setVelocity(velocity);
-        }
-
-    private:
-        float& mWindAngle;
-        float& mWindIntensity;
-    };
-
     // Updater for alpha value on a node's StateSet. Assumes the node has an existing Material StateAttribute.
     class AlphaFader : public SceneUtil::StateSetUpdater
     {
@@ -482,12 +451,12 @@ namespace MWRender
         // it. It spawns the (maxRaindrops-getParticleSystem()->numParticles())*dt/rainEntranceSpeed batches every frame
         // (near 1-2). Since the rain is a regular geometry, it produces water ripples, also in theory it can be removed
         // if collides with something.
-        osg::ref_ptr<RainCounter> counter = new RainCounter;
+        osg::ref_ptr<PrecipitationCounter> counter = new PrecipitationCounter;
         counter->setNumberOfParticlesPerSecondToCreate(mRainMaxRaindrops / mRainEntranceSpeed * 20);
         emitter->setCounter(counter);
         mCounter = counter;
 
-        osg::ref_ptr<RainShooter> shooter = new RainShooter;
+        osg::ref_ptr<PrecipitationShooter> shooter = new PrecipitationShooter;
         mRainShooter = shooter;
         emitter->setShooter(shooter);
 
@@ -592,13 +561,12 @@ namespace MWRender
         emitter->setPlacer(placer);
         mSnowPlacer = placer;
 
-        osg::ref_ptr<SnowCounter> counter = new SnowCounter;
-        float baseRate = mSnowMaxFlakes / mSnowEntranceSpeed * 20;
-        counter->setNumberOfParticlesPerSecondToCreate(baseRate * mSnowDensityFactor);
+        osg::ref_ptr<PrecipitationCounter> counter = new PrecipitationCounter;
+        counter->setNumberOfParticlesPerSecondToCreate(mSnowMaxFlakes / mSnowEntranceSpeed * 20);
         emitter->setCounter(counter);
         mSnowCounter = counter;
 
-        osg::ref_ptr<SnowShooter> shooter = new SnowShooter;
+        osg::ref_ptr<PrecipitationShooter> shooter = new PrecipitationShooter;
         mSnowShooter = shooter;
         emitter->setShooter(shooter);
 
@@ -608,7 +576,6 @@ namespace MWRender
         osg::ref_ptr<osgParticle::ModularProgram> program = new osgParticle::ModularProgram;
         program->addOperator(new WrapAroundOperator(mCamera, snowRange));
         program->addOperator(new WeatherAlphaOperator(mPrecipitationAlpha, false));
-        program->addOperator(new SnowWindOperator(mSnowWindAngle, mSnowWindIntensity));
         program->setParticleSystem(mSnowParticleSystem);
         mSnowNode->addChild(program);
 
@@ -853,9 +820,6 @@ namespace MWRender
         mSnowMinHeight = weather.mSnowMinHeight;
         mSnowMaxHeight = weather.mSnowMaxHeight;
         mSnowSpeed = weather.mSnowSpeed;
-        mSnowWindAngle = weather.mSnowWindAngle;
-        mSnowWindIntensity = weather.mSnowWindIntensity;
-        mSnowDensityFactor = weather.mSnowDensityFactor;
 
         if (mRainEffect != weather.mRainEffect)
         {
@@ -940,17 +904,12 @@ namespace MWRender
                 SceneUtil::FindByClassVisitor findPSVisitor("ParticleSystem");
                 mParticleEffect->accept(findPSVisitor);
 
-                const osg::Vec3 defaultWrapRange = osg::Vec3(1024, 1024, 800);
-                const bool isBlizzard = (mCurrentParticleEffect == Settings::models().mWeatherblizzard.get());
-
                 for (unsigned int i = 0; i < findPSVisitor.mFoundNodes.size(); ++i)
                 {
                     osgParticle::ParticleSystem* ps
                         = static_cast<osgParticle::ParticleSystem*>(findPSVisitor.mFoundNodes[i]);
 
                     osg::ref_ptr<osgParticle::ModularProgram> program = new osgParticle::ModularProgram;
-                    if (!isBlizzard)
-                        program->addOperator(new WrapAroundOperator(mCamera, defaultWrapRange));
                     program->addOperator(new WeatherAlphaOperator(mPrecipitationAlpha, false));
                     program->setParticleSystem(ps);
                     mParticleNode->addChild(program);
@@ -963,16 +922,9 @@ namespace MWRender
                     }
 
                     ps->setUserValue("simpleLighting", true);
-                    ps->setUserValue("particleOcclusion", true);
                 }
 
                 mSceneManager->recreateShaders(mParticleNode);
-
-                if (mPrecipitationOcclusion)
-                {
-                    mPrecipitationOccluder->enable();
-                    mPrecipitationOccluder->updateRange(defaultWrapRange);
-                }
             }
         }
 
