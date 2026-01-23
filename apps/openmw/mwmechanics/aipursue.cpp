@@ -67,6 +67,9 @@ namespace MWMechanics
         {
             if (!MWBase::Environment::get().getWorld()->getLOS(target, actor))
                 return false;
+            // Cannot arrest magically hidden targets (100% chameleon)
+            if (isTargetMagicallyHidden(target))
+                return true;
             MWBase::Environment::get().getWindowManager()->pushGuiMode(
                 MWGui::GM_Dialogue, actor); // Arrest player when reached
             return true;
