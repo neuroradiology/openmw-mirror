@@ -1147,7 +1147,7 @@ namespace MWMechanics
             // Force dialogue on sight if bounty is greater than the cutoff
             // In vanilla morrowind, the greeting dialogue is scripted to either arrest the player (< 5000 bounty) or
             // attack (>= 5000 bounty)
-            if (playerStats.getBounty() >= cutoff
+            if (playerStats.getBounty() >= cutoff && !isTargetMagicallyHidden(player)
                 // TODO: do not run these two every frame. keep an Aware state for each actor and update it every 0.2 s
                 // or so?
                 && world->getLOS(ptr, player) && mechanicsManager->awarenessCheck(player, ptr))
