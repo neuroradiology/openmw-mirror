@@ -435,24 +435,19 @@ namespace MWMechanics
 
         inflict(mCaster, spell->mEffects, ESM::RT_Self);
 
-        const bool hasTarget = !mTarget.isEmpty();
-        const bool hasActorTarget = hasTarget && mTarget.getClass().isActor();
-
-        if (hasTarget)
+        if (!mTarget.isEmpty())
         {
-            ESM::EffectList newEffects = spell->mEffects;
-            if (hasActorTarget)
-                // We're in touch distance of an actor, so convert all on-target to on-range
-                for (auto& e : newEffects.mList)
-                    if (e.mData.mRange == ESM::RT_Target)
-                        e.mData.mRange = ESM::RT_Touch;
+            inflict(mTarget, spell->mEffects, ESM::RT_Touch);
 
-            inflict(mTarget, hasActorTarget ? newEffects : spell->mEffects, ESM::RT_Touch);
+            // Inflict target spells directly on target actors in touch distance
+            if (mTarget.getClass().isActor())
+            {
+                inflict(mTarget, spell->mEffects, ESM::RT_Target);
+                return true;
+            }
         }
 
-        if (!hasActorTarget)
-            launchMagicBolt();
-
+        launchMagicBolt();
         return true;
     }
 
