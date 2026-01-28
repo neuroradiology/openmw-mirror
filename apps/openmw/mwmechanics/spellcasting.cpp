@@ -143,6 +143,11 @@ namespace MWMechanics
     void CastSpell::inflict(
         const MWWorld::Ptr& target, const ESM::EffectList& effects, ESM::RangeType range, bool exploded) const
     {
+        inflict(target, effects, mRangeTypeMapping[range], exploded);
+    }
+
+    void CastSpell::inflict(const MWWorld::Ptr& target, const ESM::EffectList& effects, int ranges, bool exploded) const
+    {
         bool targetIsDeadActor = false;
         const bool targetIsActor = !target.isEmpty() && target.getClass().isActor();
         if (targetIsActor)
@@ -158,7 +163,7 @@ namespace MWMechanics
         const auto& store = MWBase::Environment::get().getESMStore()->get<ESM::MagicEffect>();
         for (const ESM::IndexedENAMstruct& effect : effects.mList)
         {
-            if (effect.mData.mRange == range)
+            if (ranges & mRangeTypeMapping[effect.mData.mRange])
             {
                 found = true;
                 const ESM::MagicEffect* magicEffect = store.find(effect.mData.mEffectID);
@@ -190,7 +195,7 @@ namespace MWMechanics
             if (target.isEmpty())
                 break;
 
-            if (enam.mData.mRange != range)
+            if (!(ranges & mRangeTypeMapping[enam.mData.mRange]))
                 continue;
             const ESM::MagicEffect* magicEffect = store.find(enam.mData.mEffectID);
             if (!magicEffect)
@@ -236,7 +241,14 @@ namespace MWMechanics
         }
 
         if (!exploded)
-            explodeSpell(effects, target, range);
+        {
+            if (ranges & mRangeTypeMapping[ESM::RT_Self])
+                explodeSpell(effects, target, ESM::RT_Self);
+            if (ranges & mRangeTypeMapping[ESM::RT_Touch])
+                explodeSpell(effects, target, ESM::RT_Touch);
+            if (ranges & mRangeTypeMapping[ESM::RT_Target])
+                explodeSpell(effects, target, ESM::RT_Target);
+        }
 
         if (!target.isEmpty())
         {
@@ -351,18 +363,26 @@ namespace MWMechanics
                 mCaster.getClass().skillUsageSucceeded(mCaster, ESM::Skill::Enchant, ESM::Skill::Enchant_CastOnStrike);
         }
 
+        int rangeTypes = 0;
         if (isProjectile)
-            inflict(mTarget, enchantment->mEffects, ESM::RT_Self);
+            rangeTypes |= MWMechanics::RangeTypes::Self;
         else
             inflict(mCaster, enchantment->mEffects, ESM::RT_Self);
 
-        if (isProjectile || !mTarget.isEmpty())
-            inflict(mTarget, enchantment->mEffects, ESM::RT_Touch);
+        bool hasTarget = !mTarget.isEmpty();
+        if (isProjectile || hasTarget)
+            rangeTypes |= MWMechanics::RangeTypes::Touch;
 
         if (launchProjectile)
-            launchMagicBolt();
-        else if (isProjectile || !mTarget.isEmpty())
-            inflict(mTarget, enchantment->mEffects, ESM::RT_Target);
+            if (hasTarget && mTarget.getClass().isActor())
+                rangeTypes |= MWMechanics::RangeTypes::Target;
+            else
+                launchMagicBolt();
+        else if (isProjectile || hasTarget)
+            rangeTypes |= MWMechanics::RangeTypes::Target;
+
+        if (rangeTypes != 0)
+            inflict(mTarget, enchantment->mEffects, rangeTypes);
 
         return true;
     }
@@ -375,9 +395,9 @@ namespace MWMechanics
             ESM::ActiveSpells::Flag_Temporary | ESM::ActiveSpells::Flag_Stackable);
 
         // Ignore range and don't apply area of effect
-        inflict(mCaster, potion->mEffects, ESM::RT_Self, true);
-        inflict(mCaster, potion->mEffects, ESM::RT_Touch, true);
-        inflict(mCaster, potion->mEffects, ESM::RT_Target, true);
+        int rangeTypes
+            = MWMechanics::RangeTypes::Self | MWMechanics::RangeTypes::Touch | MWMechanics::RangeTypes::Target;
+        inflict(mCaster, potion->mEffects, rangeTypes, true);
 
         return true;
     }
@@ -435,19 +455,23 @@ namespace MWMechanics
 
         inflict(mCaster, spell->mEffects, ESM::RT_Self);
 
-        if (!mTarget.isEmpty())
+        // With no target, only a bolt is launched.
+        // With an actor target, both range types are directly inflicted.
+        // With a non-actor target, touch is directly inflicted and a bolt is launched.
+        if (mTarget.isEmpty())
         {
-            inflict(mTarget, spell->mEffects, ESM::RT_Touch);
-
-            // Inflict target spells directly on target actors in touch distance
-            if (mTarget.getClass().isActor())
-            {
-                inflict(mTarget, spell->mEffects, ESM::RT_Target);
-                return true;
-            }
+            launchMagicBolt();
         }
-
-        launchMagicBolt();
+        else if (mTarget.getClass().isActor())
+        {
+            int rangeTypes = MWMechanics::RangeTypes::Touch | MWMechanics::RangeTypes::Target;
+            inflict(mTarget, spell->mEffects, rangeTypes);
+        }
+        else
+        {
+            inflict(mTarget, spell->mEffects, MWMechanics::RangeTypes::Touch);
+            launchMagicBolt();
+        }
         return true;
     }
 

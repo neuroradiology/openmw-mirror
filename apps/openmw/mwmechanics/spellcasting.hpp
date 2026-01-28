@@ -4,6 +4,8 @@
 #include <components/esm3/activespells.hpp>
 #include <components/esm3/effectlist.hpp>
 
+#include "spellpriority.hpp"
+
 #include "../mwworld/ptr.hpp"
 
 namespace ESM
@@ -46,6 +48,10 @@ namespace MWMechanics
         ESM::RefNum mItem;
         ESM::ActiveSpells::Flags mFlags{ ESM::ActiveSpells::Flag_Temporary };
 
+        // Maps between ESM::RangeTypes and MWMechanics::RangeTypes
+        inline static constexpr int mRangeTypeMapping[3]
+            = { MWMechanics::Self, MWMechanics::Touch, MWMechanics::Target };
+
         CastSpell(const MWWorld::Ptr& caster, const MWWorld::Ptr& target, const bool fromProjectile = false,
             const bool scriptedSpell = false);
 
@@ -69,6 +75,8 @@ namespace MWMechanics
         void playSpellCastingEffects(const ESM::Spell* spell) const;
 
         /// @note \a target can be any type of object, not just actors.
+        void inflict(
+            const MWWorld::Ptr& target, const ESM::EffectList& effects, int ranges, bool exploded = false) const;
         void inflict(const MWWorld::Ptr& target, const ESM::EffectList& effects, ESM::RangeType range,
             bool exploded = false) const;
     };
