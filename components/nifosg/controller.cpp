@@ -796,23 +796,35 @@ namespace NifOsg
         osg::Vec3f rowX, rowY, rowZ;
         if (mLookAtFlags & Nif::NiLookAtController::Flag_LookZAxis)
         {
-            rowZ = forward; rowX = left; rowY = up;
+            rowZ = forward;
+            rowX = left;
+            rowY = up;
         }
         else if (mLookAtFlags & Nif::NiLookAtController::Flag_LookYAxis)
         {
-            rowY = forward; rowZ = up; rowX = forward ^ up;
+            rowY = forward;
+            rowZ = up;
+            rowX = forward ^ up;
         }
         else
         {
             // Default: X axis looks at target
             // TODO: verify this assumption
             // (generally should have Flag_LookXAxis set)
-            rowX = forward; rowZ = up; rowY = left;
+            rowX = forward;
+            rowZ = up;
+            rowY = left;
         }
 
-        rotMat(0, 0) = rowX.x(); rotMat(0, 1) = rowX.y(); rotMat(0, 2) = rowX.z();
-        rotMat(1, 0) = rowY.x(); rotMat(1, 1) = rowY.y(); rotMat(1, 2) = rowY.z();
-        rotMat(2, 0) = rowZ.x(); rotMat(2, 1) = rowZ.y(); rotMat(2, 2) = rowZ.z();
+        rotMat(0, 0) = rowX.x();
+        rotMat(0, 1) = rowX.y();
+        rotMat(0, 2) = rowX.z();
+        rotMat(1, 0) = rowY.x();
+        rotMat(1, 1) = rowY.y();
+        rotMat(1, 2) = rowY.z();
+        rotMat(2, 0) = rowZ.x();
+        rotMat(2, 1) = rowZ.y();
+        rotMat(2, 2) = rowZ.z();
 
         osg::Quat rotation;
         rotation.set(rotMat);

@@ -5,8 +5,8 @@
 #include <string>
 #include <type_traits>
 
-#include <osg/observer_ptr>
 #include <osg/Texture2D>
+#include <osg/observer_ptr>
 
 #include <components/nif/controller.hpp>
 #include <components/nif/data.hpp>

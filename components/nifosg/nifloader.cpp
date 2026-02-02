@@ -1403,7 +1403,10 @@ namespace NifOsg
                     std::string mName;
                     osg::Group* mFound = nullptr;
                     FindGroupByName(const std::string& name)
-                        : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN), mName(name) {}
+                        : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN)
+                        , mName(name)
+                    {
+                    }
                     void apply(osg::Group& node) override
                     {
                         if (!mFound && node.getName() == mName)
@@ -1418,8 +1421,8 @@ namespace NifOsg
 
                 if (!targetNode)
                 {
-                    Log(Debug::Warning) << "NIFFile Warning: Failed to find look-at target node '"
-                                        << targetName << "'. File: " << mFilename;
+                    Log(Debug::Warning) << "NIFFile Warning: Failed to find look-at target node '" << targetName
+                                        << "'. File: " << mFilename;
                     continue;
                 }
 
