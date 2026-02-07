@@ -90,19 +90,5 @@
 -- To reload modified shaders
 -- @function [parent=#Debug] triggerShaderReload
 
----
--- Log Levels
--- @type LOG_LEVEL
--- @field [parent=#LOG_LEVEL] #number Error
--- @field [parent=#LOG_LEVEL] #number Warning
--- @field [parent=#LOG_LEVEL] #number Info
--- @field [parent=#LOG_LEVEL] #number Verbose
--- @field [parent=#LOG_LEVEL] #number Debug
-
----
--- Log message with log level
--- @function [parent=#Debug] log
--- @param #string message
--- @param #LOG_LEVEL level
 
 return nil

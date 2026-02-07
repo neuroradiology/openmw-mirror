@@ -94,17 +94,6 @@ namespace MWLua
             });
         };
 
-        api["LOG_LEVEL"] = LuaUtil::makeStrictReadOnly(LuaUtil::tableFromPairs<std::string_view, Debug::Level>(view,
-            {
-                { "Error", Debug::Level::Error },
-                { "Warning", Debug::Level::Warning },
-                { "Info", Debug::Level::Info },
-                { "Verbose", Debug::Level::Verbose },
-                { "Debug", Debug::Level::Debug },
-            }));
-
-        api["log"] = [](std::string_view message, Debug::Level level) { Log(level) << message; };
-
         return LuaUtil::makeReadOnly(api);
     }
 }

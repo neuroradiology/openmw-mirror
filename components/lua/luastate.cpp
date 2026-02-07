@@ -202,7 +202,7 @@ namespace LuaUtil
 
             sol["utf8"] = LuaUtf8::initUtf8Package(sol);
 
-            sol["writeToLog"] = [](std::string_view s) { Log(Debug::Level::Info) << s; };
+            sol["writeToLog"] = [](Debug::Level level, std::string_view s) { Log(level) << s; };
 
             sol["setEnvironment"]
                 = [](const sol::environment& env, const sol::function& fn) { sol::set_environment(env, fn); };
@@ -227,14 +227,14 @@ namespace LuaUtil
             }
 
             sol.script(R"(
-                local printToLog = function(...)
+                local printToLog = function(level, ...)
                     local strs = {}
                     for i = 1, select('#', ...) do
                         strs[i] = tostring(select(i, ...))
                     end
-                    return writeToLog(table.concat(strs, '\t'))
+                    return writeToLog(level, table.concat(strs, '\t'))
                 end
-                printGen = function(name) return function(...) return printToLog(name, ...) end end
+                printGen = function(level, name) return function(...) return printToLog(level, name, ...) end end
 
                 function requireGen(env, loaded, loadFn)
                     return function(packageName)
@@ -355,9 +355,20 @@ namespace LuaUtil
         sol::protected_function script = loadScriptAndCache(path);
 
         sol::environment env(mSol, sol::create, mSandboxEnv);
-        env["print"] = mSol["printGen"](envName + ":");
+        env["print"] = mSol["printGen"](Debug::Level::Info, envName + ":");
         env["_G"] = env;
         env[sol::metatable_key]["__metatable"] = false;
+
+        sol::table log(mSol, sol::create);
+        log["error"] = mSol["printGen"](Debug::Level::Error, envName + ":");
+        log["warn"] = mSol["printGen"](Debug::Level::Warning, envName + ":");
+        log["info"] = mSol["printGen"](Debug::Level::Info, envName + ":");
+        log["verbose"] = mSol["printGen"](Debug::Level::Verbose, envName + ":");
+        log["debug"] = mSol["printGen"](Debug::Level::Debug, envName + ":");
+
+        sol::table openmw(mSol, sol::create);
+        openmw["log"] = log;
+        env["openmw"] = openmw;
 
         ScriptId scriptId;
         if (hiddenData.is<sol::table>())
