@@ -365,9 +365,11 @@ namespace LuaUtil
         log["info"] = mSol["printGen"](Debug::Level::Info, envName + ":");
         log["verbose"] = mSol["printGen"](Debug::Level::Verbose, envName + ":");
         log["debug"] = mSol["printGen"](Debug::Level::Debug, envName + ":");
+        log = makeStrictReadOnly(log);
 
         sol::table openmw(mSol, sol::create);
         openmw["log"] = log;
+        openmw = makeStrictReadOnly(openmw);
         env["openmw"] = openmw;
 
         ScriptId scriptId;
