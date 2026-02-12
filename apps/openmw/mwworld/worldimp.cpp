@@ -1,6 +1,7 @@
 #include "worldimp.hpp"
 
 #include <charconv>
+#include <optional>
 #include <vector>
 
 #include <osg/ComputeBoundsVisitor>
@@ -154,6 +155,20 @@ namespace MWWorld
                 { "iWereWolfBounty", ESM::Variant(1000) },
                 { "fCombatDistanceWerewolfMod", ESM::Variant(0.3f) },
             };
+        }
+
+        void notifyCellContentChanged(
+            MWWorld::CellStore& cell, MWBase::LuaManager::CellContentChangeType changeType, unsigned int objectType)
+        {
+            if (MWBase::LuaManager* lua = MWBase::Environment::get().getLuaManager())
+                lua->cellContentChanged(cell, changeType, objectType);
+        }
+
+        void notifyCellContentChanged(const MWWorld::Ptr& object, MWBase::LuaManager::CellContentChangeType changeType)
+        {
+            if (!object.isInCell())
+                return;
+            notifyCellContentChanged(*object.getCell(), changeType, static_cast<unsigned int>(object.getType()));
         }
 
         std::vector<std::pair<GlobalVariableName, ESM::Variant>> generateDefaultGlobals()
@@ -832,6 +847,8 @@ namespace MWWorld
                 if (mRendering->pagingEnableObject(type, reference, true))
                     mWorldScene->reloadTerrain();
             }
+
+            notifyCellContentChanged(reference, MWBase::LuaManager::CellContentChangeType::Enabled);
         }
     }
 
@@ -880,6 +897,8 @@ namespace MWWorld
             mWorldScene->removeObjectFromScene(reference);
             mWorldScene->addPostponedPhysicsObjects();
         }
+
+        notifyCellContentChanged(reference, MWBase::LuaManager::CellContentChangeType::Disabled);
     }
 
     void World::advanceTime(double hours, bool incremental)
@@ -1052,6 +1071,8 @@ namespace MWWorld
                 mLocalScripts.remove(ptr);
                 removeContainerScripts(ptr);
             }
+
+            notifyCellContentChanged(ptr, MWBase::LuaManager::CellContentChangeType::Removed);
         }
     }
 
@@ -1071,6 +1092,8 @@ namespace MWWorld
                     mLocalScripts.add(script, ptr);
                 addContainerScripts(ptr, ptr.getCell());
             }
+
+            notifyCellContentChanged(ptr, MWBase::LuaManager::CellContentChangeType::Added);
         }
     }
 
@@ -1098,6 +1121,10 @@ namespace MWWorld
 
         if (currCell != newCell)
         {
+            const unsigned int objectType = static_cast<unsigned int>(ptr.getType());
+            if (currCell)
+                notifyCellContentChanged(*currCell, MWBase::LuaManager::CellContentChangeType::MovedOut, objectType);
+
             removeContainerScripts(ptr);
 
             if (isPlayer)
@@ -1170,6 +1197,8 @@ namespace MWWorld
 
             MWBase::Environment::get().getWindowManager()->updateConsoleObjectPtr(ptr, newPtr);
             MWBase::Environment::get().getScriptManager()->getGlobalScripts().updatePtrs(ptr, newPtr);
+
+            notifyCellContentChanged(*newCell, MWBase::LuaManager::CellContentChangeType::MovedIn, objectType);
         }
         if (haveToMove && newPtr.getRefData().getBaseNode())
         {
@@ -2050,6 +2079,8 @@ namespace MWWorld
 
         initObjectInCell(dropped, *cell, adjustPos);
 
+        notifyCellContentChanged(dropped, MWBase::LuaManager::CellContentChangeType::Added);
+
         return dropped;
     }
 
@@ -2067,6 +2098,8 @@ namespace MWWorld
         MWWorld::Ptr dropped = object.getClass().moveToCell(object, *cell, pos);
 
         initObjectInCell(dropped, *cell, adjustPos);
+
+        notifyCellContentChanged(dropped, MWBase::LuaManager::CellContentChangeType::Added);
 
         return dropped;
     }

@@ -22,6 +22,7 @@
 #include "../mwmechanics/creaturestats.hpp"
 
 #include "../mwbase/environment.hpp"
+#include "../mwbase/luamanager.hpp"
 #include "../mwbase/world.hpp"
 
 #include "luaevents.hpp"
@@ -437,6 +438,7 @@ namespace MWLua
                     int rawCount = ptr.getCellRef().getCount(false);
                     int currentCount = std::abs(rawCount);
                     int signedCountToRemove = (rawCount < 0 ? -1 : 1) * countToRemove;
+                    const bool wasWorldReference = ptr.getContainerStore() == nullptr;
 
                     if (countToRemove <= 0 || countToRemove > currentCount)
                         throw std::runtime_error("Can't remove " + std::to_string(countToRemove) + " of "
@@ -445,16 +447,17 @@ namespace MWLua
                     if (!ptr.getContainerStore() && currentCount > countToRemove)
                         return std::nullopt;
                     // Delayed action to trigger side effects
-                    return [signedCountToRemove](MWWorld::Ptr p) {
+                    return [signedCountToRemove, wasWorldReference](MWWorld::Ptr p) {
                         // Restore the original count
                         p.getCellRef().setCount(p.getCellRef().getCount(false) + signedCountToRemove);
                         // And now remove properly
-                        if (p.getContainerStore())
+                        if (!wasWorldReference && p.getContainerStore())
                             p.getContainerStore()->remove(p, std::abs(signedCountToRemove), false);
                         else
                         {
-                            MWBase::Environment::get().getWorld()->disable(p);
-                            MWBase::Environment::get().getWorld()->deleteObject(p);
+                            MWBase::World* world = MWBase::Environment::get().getWorld();
+                            world->disable(p);
+                            world->deleteObject(p);
                         }
                     };
                 };
@@ -492,12 +495,20 @@ namespace MWLua
                     context.mLuaManager->addAction([item = object, count, cont = GObject(destPtr), delayedRemovalFn] {
                         const MWWorld::Ptr& oldPtr = item.ptr();
                         auto& refData = oldPtr.getCellRef();
-                        refData.setCount(count); // temporarily undo removal to run ContainerStore::add
+                        refData.setCount(count); // temporarily restore for transfer
                         oldPtr.getRefData().enable();
                         cont.ptr().getClass().getContainerStore(cont.ptr()).add(oldPtr, count, false);
-                        refData.setCount(0);
-                        if (delayedRemovalFn.has_value())
-                            (*delayedRemovalFn)(oldPtr);
+                        if (!oldPtr.getContainerStore())
+                        {
+                            MWBase::Environment::get().getWorld()->disable(oldPtr);
+                            MWBase::Environment::get().getWorld()->deleteObject(oldPtr);
+                        }
+                        else
+                        {
+                            refData.setCount(0);
+                            if (delayedRemovalFn.has_value())
+                                (*delayedRemovalFn)(oldPtr);
+                        }
                     });
                 };
                 objectT["teleport"] = [removeFn, context](const GObject& object, const sol::object& cellOrName,
@@ -530,6 +541,11 @@ namespace MWLua
                                 oldPtr.getCellRef().setCount(0);
                                 newPtr.getRefData().disable();
                                 teleportNotPlayer(newPtr, cell, pos, rot, placeOnGround);
+                                if (MWBase::LuaManager* lua = MWBase::Environment::get().getLuaManager())
+                                {
+                                    lua->cellContentChanged(*cell, MWBase::LuaManager::CellContentChangeType::Added,
+                                        static_cast<unsigned int>(newPtr.getType()));
+                                }
                                 delayedRemovalFn(oldPtr);
                             },
                             "TeleportFromContainerAction");

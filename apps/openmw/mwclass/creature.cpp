@@ -840,6 +840,9 @@ namespace MWClass
         if (!creatureStats.isDeathAnimationFinished())
             return;
 
+        MWWorld::CellStore* respawnCell = ptr.isInCell() ? ptr.getCell()->getOriginCell(ptr) : nullptr;
+        bool respawned = false;
+
         const MWWorld::Store<ESM::GameSetting>& gmst
             = MWBase::Environment::get().getESMStore()->get<ESM::GameSetting>();
         static const float fCorpseRespawnDelay = gmst.find("fCorpseRespawnDelay")->mValue.getFloat();
@@ -859,6 +862,7 @@ namespace MWClass
                     const ESM::RefId& script = getScript(ptr);
                     if (!script.empty())
                         MWBase::Environment::get().getWorld()->getLocalScripts().add(script, ptr);
+                    respawned = true;
                 }
 
                 MWBase::Environment::get().getWorld()->removeContainerScripts(ptr);
@@ -867,9 +871,23 @@ namespace MWClass
 
                 // Reset to original position
                 MWBase::Environment::get().getWorld()->moveObject(
-                    ptr, ptr.getCell()->getOriginCell(ptr), ptr.getCellRef().getPosition().asVec3());
+                    ptr, respawnCell ? respawnCell : ptr.getCell(), ptr.getCellRef().getPosition().asVec3());
                 MWBase::Environment::get().getWorld()->rotateObject(
                     ptr, ptr.getCellRef().getPosition().asRotationVec3(), MWBase::RotationFlag_none);
+            }
+        }
+
+        if (respawned)
+        {
+            if (!respawnCell)
+                respawnCell = ptr.getCell();
+            if (respawnCell)
+            {
+                if (MWBase::LuaManager* lua = MWBase::Environment::get().getLuaManager())
+                {
+                    lua->cellContentChanged(*respawnCell, MWBase::LuaManager::CellContentChangeType::Added,
+                        static_cast<unsigned int>(ptr.getType()));
+                }
             }
         }
     }
