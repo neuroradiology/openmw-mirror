@@ -81,6 +81,9 @@ namespace CSMWorld
 
         virtual bool touchRecord(const ESM::RefId& id) = 0;
 
+        virtual bool reorderRecord(const ESM::RefId& id, bool coerceToOriginalOrder, std::vector<int>& affectedIndicies)
+            = 0;
+
         virtual const RecordBase& getRecord(const ESM::RefId& id) const = 0;
 
         virtual const RecordBase& getRecord(int index) const = 0;
@@ -93,7 +96,8 @@ namespace CSMWorld
         ///
         /// \param listDeleted include deleted record in the list
 
-        virtual bool reorderRows(int baseIndex, const std::vector<int>& newOrder) = 0;
+        virtual bool reorderRows(int baseIndex, const std::vector<int>& newOrder, std::vector<int>& affectedIndicies)
+            = 0;
         ///< Reorder the rows [baseIndex, baseIndex+newOrder.size()) according to the indices
         /// given in \a newOrder (baseIndex+newOrder[0] specifies the new index of row baseIndex).
         ///

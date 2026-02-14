@@ -433,8 +433,8 @@ namespace CSMPrefs
         Settings::SettingValue<std::string> mTouchRecord{ mIndex, sName, "touch-record", "" };
         Settings::SettingValue<std::string> mTableRevert{ mIndex, sName, "table-revert", "" };
         Settings::SettingValue<std::string> mTableRemove{ mIndex, sName, "table-remove", "Delete" };
-        Settings::SettingValue<std::string> mTableMoveup{ mIndex, sName, "table-moveup", "" };
-        Settings::SettingValue<std::string> mTableMovedown{ mIndex, sName, "table-movedown", "" };
+        Settings::SettingValue<std::string> mTableMoveup{ mIndex, sName, "table-moveup", "Shift+Greater" };
+        Settings::SettingValue<std::string> mTableMovedown{ mIndex, sName, "table-movedown", "Shift+Less" };
         Settings::SettingValue<std::string> mTableView{ mIndex, sName, "table-view", "Shift+C" };
         Settings::SettingValue<std::string> mTablePreview{ mIndex, sName, "table-preview", "Shift+V" };
         Settings::SettingValue<std::string> mTableExtendeddelete{ mIndex, sName, "table-extendeddelete", "" };

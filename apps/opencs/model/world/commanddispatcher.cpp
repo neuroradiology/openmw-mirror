@@ -72,11 +72,6 @@ std::vector<std::string> CSMWorld::CommandDispatcher::getRevertableRecords() con
 
     IdTable& model = dynamic_cast<IdTable&>(*mDocument.getData().getTableModel(mId));
 
-    /// \todo Reverting temporarily disabled on tables that support reordering, because
-    /// revert logic currently can not handle reordering.
-    if (model.getFeatures() & IdTable::Feature_ReorderWithinTopic)
-        return result;
-
     int stateColumnIndex = model.findColumnIndex(Columns::ColumnId_Modification);
 
     for (std::vector<std::string>::const_iterator iter(mSelection.begin()); iter != mSelection.end(); ++iter)

@@ -756,6 +756,12 @@ bool CSMWorld::RefIdCollection::touchRecord(const ESM::RefId& id)
     throw std::runtime_error("RefIdCollection::touchRecord is unimplemented");
 }
 
+bool CSMWorld::RefIdCollection::reorderRecord(
+    const ESM::RefId& id, bool coerceToOriginalOrder, std::vector<int>& affectedIndicies)
+{
+    throw std::runtime_error("RefIdCollection::reorderRecord is unimplemented");
+}
+
 void CSMWorld::RefIdCollection::appendRecord(std::unique_ptr<RecordBase> record, UniversalId::Type type)
 {
     auto id = findAdapter(type).getId(*record.get());
@@ -792,7 +798,8 @@ std::vector<ESM::RefId> CSMWorld::RefIdCollection::getIds(bool listDeleted) cons
     return mData.getIds(listDeleted);
 }
 
-bool CSMWorld::RefIdCollection::reorderRows(int baseIndex, const std::vector<int>& newOrder)
+bool CSMWorld::RefIdCollection::reorderRows(
+    int baseIndex, const std::vector<int>& newOrder, std::vector<int>& affectedIndicies)
 {
     return false;
 }

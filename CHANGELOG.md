@@ -1,7 +1,10 @@
 0.51.0
 ------
 
+    Bug #4699: Editor: Rewrite reordering function to avoid over-aggressive touching of neighbouring records
+    Bug #4771: Editor: Make Revert action support reordering
     Bug #6494: Some Raven Rock buildings are enabled from the beginning of the game
+    Bug #6555: Allow/Implement "Revert Record" context menu for records that are reorderable
     Bug #8123: Can't switch ammo while attacking with a weapon/spell that doesn't use it
     Bug #8270: Editor: Parts of landscape textures are transparent in the cell view, allowing you to see wallpaper or other windows below them
     Bug #8351: Malformed potion model should consistently error out

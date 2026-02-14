@@ -90,6 +90,9 @@ namespace CSMWorld
 
         bool touchRecord(const ESM::RefId& id) override;
 
+        bool reorderRecord(
+            const ESM::RefId& id, bool coerceToOriginalOrder, std::vector<int>& affectedIndicies) override;
+
         void appendBlankRecord(const ESM::RefId& id, UniversalId::Type type) override;
         ///< \param type Will be ignored, unless the collection supports multiple record types
 
@@ -121,7 +124,7 @@ namespace CSMWorld
         ///
         /// \param listDeleted include deleted record in the list
 
-        bool reorderRows(int baseIndex, const std::vector<int>& newOrder) override;
+        bool reorderRows(int baseIndex, const std::vector<int>& newOrder, std::vector<int>& affectedIndicies) override;
         ///< Reorder the rows [baseIndex, baseIndex+newOrder.size()) according to the indices
         /// given in \a newOrder (baseIndex+newOrder[0] specifies the new index of row baseIndex).
         ///

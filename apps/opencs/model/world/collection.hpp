@@ -151,6 +151,10 @@ namespace CSMWorld
         ///< Change the state of a record from base to modified, if it is not already.
         ///  \return True if the record was changed.
 
+        bool reorderRecord(
+            const ESM::RefId& id, bool coerceToOriginalOrder, std::vector<int>& affectedIndicies) override;
+        ///< reorder record based on its base or modified state (basically, only for Id records)
+
         int searchId(const ESM::RefId& id) const override;
         ////< Search record with \a id.
         /// \return index of record (if found) or -1 (not found)
@@ -185,7 +189,7 @@ namespace CSMWorld
         /// If the index is invalid either generally (by being out of range) or for the particular
         /// record, an exception is thrown.
 
-        bool reorderRows(int baseIndex, const std::vector<int>& newOrder) override;
+        bool reorderRows(int baseIndex, const std::vector<int>& newOrder, std::vector<int>& affectedIndicies) override;
         ///< Reorder the rows [baseIndex, baseIndex+newOrder.size()) according to the indices
         /// given in \a newOrder (baseIndex+newOrder[0] specifies the new index of row baseIndex).
         ///
@@ -236,11 +240,7 @@ namespace CSMWorld
             std::vector<std::unique_ptr<Record<ESXRecordT>>> buffer(size);
 
             for (int i = 0; i < size; ++i)
-            {
                 buffer[newOrder[i]] = std::move(mRecords[baseIndex + i]);
-                if (buffer[newOrder[i]])
-                    buffer[newOrder[i]]->setModified(buffer[newOrder[i]]->get());
-            }
 
             std::move(buffer.begin(), buffer.end(), mRecords.begin() + baseIndex);
 
@@ -310,6 +310,13 @@ namespace CSMWorld
     bool Collection<ESXRecordT>::touchRecord(const ESM::RefId& id)
     {
         return touchRecordImp(id) != -1;
+    }
+
+    template <typename ESXRecordT>
+    bool Collection<ESXRecordT>::reorderRecord(
+        const ESM::RefId& id, bool coerceToOriginalOrder, std::vector<int>& affectedIndicies)
+    {
+        return false;
     }
 
     template <>
@@ -581,7 +588,8 @@ namespace CSMWorld
     }
 
     template <typename ESXRecordT>
-    bool Collection<ESXRecordT>::reorderRows(int baseIndex, const std::vector<int>& newOrder)
+    bool Collection<ESXRecordT>::reorderRows(
+        int baseIndex, const std::vector<int>& newOrder, std::vector<int>& affectedIndicies)
     {
         return false;
     }

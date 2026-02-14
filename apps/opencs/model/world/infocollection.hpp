@@ -42,6 +42,8 @@ namespace CSMWorld
     class InfoCollection : public Collection<Info>
     {
     private:
+        std::map<ESM::RefId, std::vector<ESM::RefId>> mOriginalTopicOrder;
+        void checkForReorder(ESM::RefId topicId, std::vector<int>& affectedIndicies);
         void load(const Info& value, bool base);
 
     public:
@@ -53,7 +55,10 @@ namespace CSMWorld
 
         int getAppendIndex(const ESM::RefId& id, UniversalId::Type type = UniversalId::Type_None) const override;
 
-        bool reorderRows(int baseIndex, const std::vector<int>& newOrder) override;
+        bool reorderRows(int baseIndex, const std::vector<int>& newOrder, std::vector<int>& affectedIndicies) override;
+
+        bool reorderRecord(
+            const ESM::RefId& id, bool coerceToOriginalOrder, std::vector<int>& affectedIndicies) override;
     };
 
     ESM::RefId makeCompositeInfoRefId(const ESM::RefId& topicId, const ESM::RefId& infoId);
