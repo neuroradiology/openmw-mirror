@@ -40,8 +40,8 @@ namespace MWInput
 
             constexpr int sourceWidth = 32;
             constexpr int sourceHeight = 32;
-            constexpr int renderWidth = sourceWidth / 2;
-            constexpr int renderHeight = sourceHeight / 2;
+            constexpr int renderWidth = (sourceWidth * 5) / 8;
+            constexpr int renderHeight = (sourceHeight * 5) / 8;
 
             cursor = MyGUI::Gui::getInstance().createWidget<MyGUI::ImageBox>(
                 "ImageBox", 0, 0, renderWidth, renderHeight, MyGUI::Align::Default, "Pointer");
@@ -64,8 +64,8 @@ namespace MWInput
 
             constexpr int sourceWidth = 32;
             constexpr int sourceHeight = 32;
-            constexpr int cursorWidth = sourceWidth / 2;
-            constexpr int cursorHeight = sourceHeight / 2;
+            constexpr int cursorWidth = (sourceWidth * 5) / 8;
+            constexpr int cursorHeight = (sourceHeight * 5) / 8;
             constexpr int hotspotX = (7 * cursorWidth + sourceWidth / 2) / sourceWidth;
             constexpr int hotspotY = 0;
 
