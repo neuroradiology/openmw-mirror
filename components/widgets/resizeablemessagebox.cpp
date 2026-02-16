@@ -4,7 +4,7 @@
 #include <QStyle>
 #include <QVBoxLayout>
 
-ResizableMessageBox::ResizableMessageBox(QWidget* parent)
+CustomQt::ResizableMessageBox::ResizableMessageBox(QWidget* parent)
     : QDialog(parent)
     , mIconLabel(new QLabel(this))
     , mTextLabel(new QLabel(this))
@@ -39,7 +39,7 @@ ResizableMessageBox::ResizableMessageBox(QWidget* parent)
     setSizeGripEnabled(true);
 }
 
-void ResizableMessageBox::setIcon(QMessageBox::Icon icon)
+void CustomQt::ResizableMessageBox::setIcon(QMessageBox::Icon icon)
 {
     QStyle* style = this->style();
     int iconSize = style->pixelMetric(QStyle::PM_MessageBoxIconSize, nullptr, this);
@@ -66,12 +66,12 @@ void ResizableMessageBox::setIcon(QMessageBox::Icon icon)
     mIconLabel->setPixmap(tmpIcon.pixmap(iconSize, iconSize));
 }
 
-void ResizableMessageBox::setText(const QString& text)
+void CustomQt::ResizableMessageBox::setText(const QString& text)
 {
     mTextLabel->setText(text);
 }
 
-void ResizableMessageBox::setDetailedText(const QString& text)
+void CustomQt::ResizableMessageBox::setDetailedText(const QString& text)
 {
     if (!text.isEmpty())
     {
@@ -87,12 +87,12 @@ void ResizableMessageBox::setDetailedText(const QString& text)
     }
 }
 
-void ResizableMessageBox::setStandardButtons(QDialogButtonBox::StandardButtons buttons)
+void CustomQt::ResizableMessageBox::setStandardButtons(QDialogButtonBox::StandardButtons buttons)
 {
     mButtonBox->setStandardButtons(buttons);
 }
 
-void ResizableMessageBox::toggleDetails()
+void CustomQt::ResizableMessageBox::toggleDetails()
 {
     if (mDetailedText->isVisible())
     {

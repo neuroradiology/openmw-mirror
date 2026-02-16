@@ -257,7 +257,7 @@ void Wizard::InstallationPage::installationError(const QString& text, const QStr
     Log(Debug::Error) << qUtf8Printable(details);
 
     mWizard->mError = true;
-    ResizableMessageBox msgBox(this);
+    CustomQt::ResizableMessageBox msgBox(this);
     msgBox.setWindowTitle(tr("An error occurred"));
     msgBox.setIcon(QMessageBox::Critical);
     msgBox.setStandardButtons(QDialogButtonBox::Ok);
