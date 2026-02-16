@@ -8,18 +8,30 @@
 #include <QPushButton>
 #include <QTextEdit>
 
+/// \brief A custom message box dialog that supports resizing and showing/hiding detailed text.
+///
+/// This class is designed to be a more flexible alternative to QMessageBox,
+/// allowing for a resizable dialog and the ability to show or hide detailed text on demand.
+/// Made to be a replacement for QMessageBox when the user may want to resize the dialog or view additional details
+/// without overwhelming the main message. It includes an icon, a main text label, a detailed text area, and standard
+/// buttons.
 class ResizableMessageBox : public QDialog
 {
     Q_OBJECT
 public:
     explicit ResizableMessageBox(QWidget* parent = nullptr);
 
+    /// \brief Set the icon to be displayed in the message box.
+    /// Uses switch to convert from QMessageBox::Icon to the appropriate standard icon from the current style.
     void setIcon(QMessageBox::Icon icon);
 
+    /// \brief Set the main text to be displayed in the message box.
     void setText(const QString& text);
 
+    /// \brief Set the detailed text to be displayed in the message box. This text can be shown or hidden by the user.
     void setDetailedText(const QString& text);
 
+    /// \brief Set the standard buttons to be displayed in the message box.
     void setStandardButtons(QDialogButtonBox::StandardButtons buttons);
 
 private slots:

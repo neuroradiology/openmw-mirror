@@ -1,13 +1,12 @@
 #include "installationpage.hpp"
 
-#include <components/widgets/resizeablemessagebox.hpp>
-
 #include <QComboBox>
 #include <QFileDialog>
 #include <QMessageBox>
 #include <QThread>
 
 #include <components/debug/debugging.hpp>
+#include <components/widgets/resizeablemessagebox.hpp>
 
 #include "mainwizard.hpp"
 

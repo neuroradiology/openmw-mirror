@@ -1,12 +1,12 @@
 #include "processinvoker.hpp"
 
-#include <components/widgets/resizeablemessagebox.hpp>
-
 #include <QCoreApplication>
 #include <QDir>
 #include <QMessageBox>
 #include <QString>
 #include <QStringList>
+
+#include <components/widgets/resizeablemessagebox.hpp>
 
 Process::ProcessInvoker::ProcessInvoker(QObject* parent)
     : QObject(parent)
