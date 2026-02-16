@@ -560,6 +560,10 @@ if (USE_QT)
         qtconversion
         )
 
+    add_component_qt_dir (widgets
+        resizeablemessagebox
+        )
+
 endif()
 
 if (MSVC)

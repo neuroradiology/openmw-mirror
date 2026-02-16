@@ -1,5 +1,7 @@
 #include "installationpage.hpp"
 
+#include <components/widgets/resizeablemessagebox.hpp>
+
 #include <QComboBox>
 #include <QFileDialog>
 #include <QMessageBox>
@@ -256,10 +258,10 @@ void Wizard::InstallationPage::installationError(const QString& text, const QStr
     Log(Debug::Error) << qUtf8Printable(details);
 
     mWizard->mError = true;
-    QMessageBox msgBox(this);
+    ResizableMessageBox msgBox(this);
     msgBox.setWindowTitle(tr("An error occurred"));
     msgBox.setIcon(QMessageBox::Critical);
-    msgBox.setStandardButtons(QMessageBox::Ok);
+    msgBox.setStandardButtons(QDialogButtonBox::Ok);
     msgBox.setText(
         tr("<html><head/><body><p><b>The Wizard has encountered an error</b></p>"
            "<p>The error reported was:</p><p>%1</p>"
