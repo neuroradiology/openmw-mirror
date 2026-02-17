@@ -6,7 +6,7 @@
 #include <QString>
 #include <QStringList>
 
-#include <components/widgets/resizeablemessagebox.hpp>
+#include <components/misc/resizeablemessagebox.hpp>
 
 Process::ProcessInvoker::ProcessInvoker(QObject* parent)
     : QObject(parent)
@@ -100,7 +100,7 @@ bool Process::ProcessInvoker::startProcess(const QString& name, const QStringLis
     {
         if (!mProcess->startDetached(path, arguments))
         {
-            CustomQt::ResizableMessageBox msgBox;
+            Misc::ResizableMessageBox msgBox;
             msgBox.setWindowTitle(tr("Error starting executable"));
             msgBox.setIcon(QMessageBox::Critical);
             msgBox.setStandardButtons(QDialogButtonBox::Ok);
@@ -159,7 +159,7 @@ void Process::ProcessInvoker::processError(QProcess::ProcessError error)
 {
     if (mIgnoreErrors)
         return;
-    CustomQt::ResizableMessageBox msgBox;
+    Misc::ResizableMessageBox msgBox;
     msgBox.setWindowTitle(tr("Error running executable"));
     msgBox.setIcon(QMessageBox::Critical);
     msgBox.setStandardButtons(QDialogButtonBox::Ok);
@@ -182,7 +182,7 @@ void Process::ProcessInvoker::processFinished(int exitCode, QProcess::ExitStatus
         error.append(tr("\nArguments:\n"));
         error.append(mArguments.join(" "));
 
-        CustomQt::ResizableMessageBox msgBox;
+        Misc::ResizableMessageBox msgBox;
         msgBox.setWindowTitle(tr("Error running executable"));
         msgBox.setIcon(QMessageBox::Critical);
         msgBox.setStandardButtons(QDialogButtonBox::Ok);

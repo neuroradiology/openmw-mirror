@@ -4,7 +4,7 @@
 #include <QStyle>
 #include <QVBoxLayout>
 
-CustomQt::ResizableMessageBox::ResizableMessageBox(QWidget* parent)
+Misc::ResizableMessageBox::ResizableMessageBox(QWidget* parent)
     : QDialog(parent)
     , mIconLabel(new QLabel(this))
     , mTextLabel(new QLabel(this))
@@ -39,7 +39,7 @@ CustomQt::ResizableMessageBox::ResizableMessageBox(QWidget* parent)
     setSizeGripEnabled(true);
 }
 
-void CustomQt::ResizableMessageBox::setIcon(QMessageBox::Icon icon)
+void Misc::ResizableMessageBox::setIcon(QMessageBox::Icon icon)
 {
     QStyle* style = this->style();
     int iconSize = style->pixelMetric(QStyle::PM_MessageBoxIconSize, nullptr, this);
@@ -66,12 +66,12 @@ void CustomQt::ResizableMessageBox::setIcon(QMessageBox::Icon icon)
     mIconLabel->setPixmap(tmpIcon.pixmap(iconSize, iconSize));
 }
 
-void CustomQt::ResizableMessageBox::setText(const QString& text)
+void Misc::ResizableMessageBox::setText(const QString& text)
 {
     mTextLabel->setText(text);
 }
 
-void CustomQt::ResizableMessageBox::setDetailedText(const QString& text)
+void Misc::ResizableMessageBox::setDetailedText(const QString& text)
 {
     if (!text.isEmpty())
     {
@@ -82,17 +82,17 @@ void CustomQt::ResizableMessageBox::setDetailedText(const QString& text)
         {
             mDetailsButton = new QPushButton(tr("Show Details..."), this);
             mButtonBox->addButton(mDetailsButton, QDialogButtonBox::ActionRole);
-            connect(mDetailsButton, &QPushButton::clicked, this, &ResizableMessageBox::toggleDetails);
+            connect(mDetailsButton, &QPushButton::clicked, this, &Misc::ResizableMessageBox::toggleDetails);
         }
     }
 }
 
-void CustomQt::ResizableMessageBox::setStandardButtons(QDialogButtonBox::StandardButtons buttons)
+void Misc::ResizableMessageBox::setStandardButtons(QDialogButtonBox::StandardButtons buttons)
 {
     mButtonBox->setStandardButtons(buttons);
 }
 
-void CustomQt::ResizableMessageBox::toggleDetails()
+void Misc::ResizableMessageBox::toggleDetails()
 {
     if (mDetailedText->isVisible())
     {

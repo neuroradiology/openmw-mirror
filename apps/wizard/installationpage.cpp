@@ -6,7 +6,7 @@
 #include <QThread>
 
 #include <components/debug/debugging.hpp>
-#include <components/widgets/resizeablemessagebox.hpp>
+#include <components/widgets/resizablemessagebox.hpp>
 
 #include "mainwizard.hpp"
 
@@ -257,7 +257,7 @@ void Wizard::InstallationPage::installationError(const QString& text, const QStr
     Log(Debug::Error) << qUtf8Printable(details);
 
     mWizard->mError = true;
-    CustomQt::ResizableMessageBox msgBox(this);
+    Misc::ResizableMessageBox msgBox(this);
     msgBox.setWindowTitle(tr("An error occurred"));
     msgBox.setIcon(QMessageBox::Critical);
     msgBox.setStandardButtons(QDialogButtonBox::Ok);

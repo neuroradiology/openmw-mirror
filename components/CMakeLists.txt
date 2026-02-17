@@ -544,7 +544,11 @@ if (USE_QT)
         )
 
     add_component_qt_dir (misc
-        helpviewer utf8qtextstream hash scalableicon
+        resizeablemessagebox
+        helpviewer
+        utf8qtextstream
+        hash
+        scalableicon
         )
 
     add_component_qt_dir (files
@@ -558,10 +562,6 @@ if (USE_QT)
 
     add_component_qt_dir (vfs
         qtconversion
-        )
-
-    add_component_qt_dir (widgets
-        resizeablemessagebox
         )
 
 endif()

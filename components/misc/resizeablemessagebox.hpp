@@ -8,9 +8,8 @@
 #include <QPushButton>
 #include <QTextEdit>
 
-namespace CustomQt
+namespace Misc
 {
-
     /// \brief A custom message box dialog that supports resizing and showing/hiding detailed text.
     ///
     /// This class is designed to be a more flexible alternative to QMessageBox,
@@ -48,6 +47,7 @@ namespace CustomQt
         QDialogButtonBox* mButtonBox;
         QPushButton* mDetailsButton;
     };
-}
+
+} // namespace Misc
 
 #endif // RESIZABLEMESSAGEBOX_HPP
