@@ -1224,9 +1224,8 @@ namespace MWMechanics
         updateVisibility(*it, it->getCharacterController(), nullptr, osg::Vec3f{}, osg::Vec3f{}, 0);
     }
 
-    void Actors::updateVisibility(Actor& actorState, CharacterController& ctrl,
-        const osg::Polytope* frustum, const osg::Vec3f& cameraPos,
-        const osg::Vec3f& cameraRight, int actorIndex)
+    void Actors::updateVisibility(Actor& actorState, CharacterController& ctrl, const osg::Polytope* frustum,
+        const osg::Vec3f& cameraPos, const osg::Vec3f& cameraRight, int actorIndex)
     {
         const MWWorld::Ptr& ptr = actorState.getPtr();
         MWWorld::Ptr player = MWMechanics::getPlayer();
@@ -1305,13 +1304,13 @@ namespace MWMechanics
 
                 // [0-3] tight corners (75% of actor bounds), [4-7] expanded corners (distance-scaled)
                 const osg::Vec3f targets[8] = {
-                    actorPos + osg::Vec3f( horizTight.x(),  horizTight.y(), topTight), // tight top-right
+                    actorPos + osg::Vec3f(horizTight.x(), horizTight.y(), topTight), // tight top-right
                     actorPos + osg::Vec3f(-horizTight.x(), -horizTight.y(), topTight), // tight top-left
-                    actorPos + osg::Vec3f( horizTight.x(),  horizTight.y(), botTight), // tight bot-right
+                    actorPos + osg::Vec3f(horizTight.x(), horizTight.y(), botTight), // tight bot-right
                     actorPos + osg::Vec3f(-horizTight.x(), -horizTight.y(), botTight), // tight bot-left
-                    actorPos + osg::Vec3f( horizWide.x(),  horizWide.y(), topWide), // wide top-right
+                    actorPos + osg::Vec3f(horizWide.x(), horizWide.y(), topWide), // wide top-right
                     actorPos + osg::Vec3f(-horizWide.x(), -horizWide.y(), topWide), // wide top-left
-                    actorPos + osg::Vec3f( horizWide.x(),  horizWide.y(), botWide), // wide bot-right
+                    actorPos + osg::Vec3f(horizWide.x(), horizWide.y(), botWide), // wide bot-right
                     actorPos + osg::Vec3f(-horizWide.x(), -horizWide.y(), botWide), // wide bot-left
                 };
 
@@ -1863,10 +1862,8 @@ namespace MWMechanics
 
                 ctrl.update(duration);
 
-                updateVisibility(actor, ctrl,
-                    cameraFrustum.getPlaneList().empty() ? nullptr : &cameraFrustum,
-                    cameraPos, cameraRight,
-                    actorIndex);
+                updateVisibility(actor, ctrl, cameraFrustum.getPlaneList().empty() ? nullptr : &cameraFrustum,
+                    cameraPos, cameraRight, actorIndex);
                 ++actorIndex;
             }
             ++mOcclusionFrameCounter;
