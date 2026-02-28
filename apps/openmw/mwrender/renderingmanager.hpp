@@ -255,6 +255,8 @@ namespace MWRender
 
         Debug::DebugDrawer& getDebugDrawer() const { return *mDebugDraw; }
 
+        bool getOcclusionDebug() const { return mOcclusionDebug; }
+
         LandManager* getLandManager() const;
 
         bool toggleBorders();
@@ -338,6 +340,7 @@ namespace MWRender
         osg::ref_ptr<SceneUtil::PositionAttitudeTransform> mPlayerNode;
         std::unique_ptr<Camera> mCamera;
         osg::ref_ptr<Debug::DebugDrawer> mDebugDraw;
+        bool mOcclusionDebug = false;
 
         osg::ref_ptr<StateUpdater> mStateUpdater;
         osg::ref_ptr<SharedUniformStateUpdater> mSharedUniformStateUpdater;

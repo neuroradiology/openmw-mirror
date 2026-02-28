@@ -872,6 +872,11 @@ namespace MWRender
         {
             return mRecastMesh->toggle();
         }
+        else if (mode == Render_OcclusionDebug)
+        {
+            mOcclusionDebug = !mOcclusionDebug;
+            return mOcclusionDebug;
+        }
         return false;
     }
 
