@@ -53,6 +53,82 @@ testing.registerMenuTest('load while teleporting', function()
     menu.deleteGame(' - 1', 'load_while_teleporting.omwsave')
 end)
 
+testing.registerMenuTest('iterating nested layouts works', function()
+    local aux_ui = require('openmw_aux.ui')
+    local ui = require('openmw.ui')
+
+    local element = ui.create({
+        type = ui.TYPE.Container,
+        name = "1",
+        props = {},
+        content = {
+            {
+                type = ui.TYPE.Container,
+                name = "2",
+                props = {
+                    visible = true
+                },
+                content = {
+                    {
+                    type = ui.TYPE.Text,
+                    name = "3",
+                    props = {
+                        text = "Hello there",
+                        visible = true
+                    },
+                    }
+                }
+            }
+        }
+    })
+
+    local results = {}
+    for v in aux_ui.iterateNestedElements(element, function (e) return e.props and e.props.visible end) do
+        table.insert(results, v)
+    end
+
+    if #results ~= 2 then
+        error("iterateNestedElements returned unexpected number of results: " .. #results)
+    end
+
+    if results[1].name ~= "2" then
+        error("first found element must have a name=2")
+    end
+
+    if results[2].name ~= "3" then
+        error("second found element must have a name=3")
+    end
+end)
+
+testing.registerMenuTest('searching layouts by name works', function()
+    local aux_ui = require('openmw_aux.ui')
+    local ui = require('openmw.ui')
+
+    local element = ui.create({
+        type = ui.TYPE.Container,
+        name = "target1",
+        props = {},
+        content = {
+            {
+                type = ui.TYPE.Text,
+                name = "target2",
+                props = {
+                    text = "This is target"
+                }
+            }
+        }
+    })
+
+    local child = aux_ui.getNamedChild(element, "not-exist")
+    if child then error("Element should not exist!") end
+
+    child = aux_ui.getNamedChild(element, "target1")
+    if not child then error("Element not found!") end
+
+    child = aux_ui.getNamedChild(element, "target2")
+    if not child then error("Element not found!") end
+end)
+
 local function registerGlobalTest(name, description)
    testing.registerMenuTest(description or name, function()
        menu.newGame()

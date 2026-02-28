@@ -77,4 +77,53 @@ function aux_ui.deepDestroy(elementOrLayout)
     deepElementCallback(layout, function (e) e:destroy() end)
 end
 
+---
+-- Recursively iterates nested UI layouts and return ones which satisfy predicate
+-- @function [parent=#ui] iterateNestedElements
+-- @param #any elementOrLayout Root @{openmw.ui#Layout} or @{openmw.ui#Element} for search
+-- @param #function predicate Predicate which accepts elementOrLayout and whose return value is checked for truthiness
+-- @return Iterator with found layouts or elements
+function aux_ui.iterateNestedElements(elementOrLayout, predicate)
+    local queue = {}
+    local layout
+
+    table.insert(queue, elementOrLayout)
+
+    local i = 1
+    return function()
+        while i <= #queue do
+            local v = queue[i]
+
+            if isUiElement(v) then
+                layout = v.layout
+            else
+                layout = v
+            end
+
+            i = i + 1
+
+            if layout.content and #layout.content > 0 then
+                for _, v1 in ipairs(layout.content) do
+                    table.insert(queue, v1)
+                end
+            end
+
+            if predicate(layout) then
+                return v
+            end
+        end
+    end
+end
+
+---
+-- Finds the first element or layout with the given name
+-- @function [parent=#ui] getNamedChild
+-- @param #any elementOrLayout Root @{openmw.ui#Layout} or @{openmw.ui#Element} for search
+-- @return #any @{openmw.ui#Element} or @{openmw.ui#Layout} with given name or nil
+function aux_ui.getNamedChild(elementOrLayout, name)
+    for v in aux_ui.iterateNestedElements(elementOrLayout, function (e) return e.name == name end) do
+        return v
+    end
+end
+
 return aux_ui

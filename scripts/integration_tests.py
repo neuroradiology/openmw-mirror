@@ -20,6 +20,9 @@ parser.add_argument("--omw", type=str, default="openmw", help="path to openmw bi
 parser.add_argument(
     "--workdir", type=str, default="integration_tests_output", help="directory for temporary files and logs"
 )
+parser.add_argument(
+    "--include", default=[], nargs="*", help="which test dirs to include (optional)"
+)
 parser.add_argument("--verbose", action='store_true', help="print all openmw output")
 args = parser.parse_args()
 
@@ -151,6 +154,9 @@ def run_test(test_name):
 status = 0
 for entry in tests_dir.glob("test_*"):
     if entry.is_dir():
+        if args.include and entry.name not in args.include:
+            print(f"Skipping test dir {entry.name} because it's not included")
+            continue
         if not run_test(entry.name):
             status = -1
 if status == 0:
