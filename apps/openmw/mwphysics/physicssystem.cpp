@@ -48,6 +48,7 @@
 #include "collisiontype.hpp"
 
 #include "closestnotmerayresultcallback.hpp"
+#include "constants.hpp"
 #include "contacttestresultcallback.hpp"
 #include "hasspherecollisioncallback.hpp"
 #include "heightfield.hpp"
@@ -55,6 +56,7 @@
 #include "mtphysics.hpp"
 #include "object.hpp"
 #include "projectile.hpp"
+#include "raycasting.hpp"
 
 namespace
 {
@@ -377,9 +379,27 @@ namespace MWPhysics
     osg::Vec3f PhysicsSystem::traceDown(const MWWorld::Ptr& ptr, const osg::Vec3f& position, float maxHeight)
     {
         ActorMap::iterator found = mActors.find(ptr.mRef);
-        if (found == mActors.end())
-            return ptr.getRefData().getPosition().asVec3();
-        return MovementSolver::traceDown(ptr, position, found->second.get(), mCollisionWorld.get(), maxHeight);
+        if (found != mActors.end())
+            return MovementSolver::traceDown(ptr, position, found->second.get(), mCollisionWorld.get(), maxHeight);
+
+        return raycastDown(position, maxHeight);
+    }
+
+    osg::Vec3f PhysicsSystem::raycastDown(const osg::Vec3f& position, float maxHeight) const
+    {
+        btVector3 from = Misc::Convert::toBullet(position);
+        btVector3 to = from - btVector3(0, 0, maxHeight);
+
+        btCollisionWorld::ClosestRayResultCallback resultCallback(from, to);
+        resultCallback.m_collisionFilterGroup = CollisionType_AnyPhysical;
+        resultCallback.m_collisionFilterMask = CollisionType_World | CollisionType_HeightMap;
+
+        mCollisionWorld->rayTest(from, to, resultCallback);
+
+        if (resultCallback.hasHit())
+            return Misc::Convert::toOsg(resultCallback.m_hitPointWorld) + osg::Vec3f(0.f, 0.f, sGroundOffset);
+
+        return position;
     }
 
     void PhysicsSystem::addHeightField(
