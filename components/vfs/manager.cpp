@@ -3,25 +3,30 @@
 #include <cassert>
 #include <stdexcept>
 
+#include <components/debug/debuglog.hpp>
 #include <components/files/conversion.hpp>
 #include <components/misc/strings/lower.hpp>
 #include <components/vfs/recursivedirectoryiterator.hpp>
 
 #include "archive.hpp"
 #include "file.hpp"
+#include "filesystemarchive.hpp"
 #include "pathutil.hpp"
 #include "recursivedirectoryiterator.hpp"
 
 namespace VFS
 {
     Manager::Manager() = default;
-
     Manager::~Manager() = default;
 
     void Manager::reset()
     {
         mIndex.clear();
         mArchives.clear();
+        {
+            std::lock_guard lock(mWritableMutex);
+            mWritableFiles.clear();
+        }
     }
 
     void Manager::addArchive(std::unique_ptr<Archive>&& archive)
@@ -32,9 +37,40 @@ namespace VFS
     void Manager::buildIndex()
     {
         mIndex.clear();
-
         for (const auto& archive : mArchives)
             archive->listResources(mIndex);
+    }
+
+    void Manager::setWritableBasePath(const std::filesystem::path& path)
+    {
+        mWritableBasePath = path;
+        if (!mWritableBasePath.empty())
+        {
+            std::error_code ec;
+            std::filesystem::create_directories(mWritableBasePath, ec);
+            if (ec)
+                Log(Debug::Warning) << "Failed to create writable VFS directory: " << path << " - " << ec.message();
+        }
+    }
+
+    bool Manager::registerWritableFile(const Path::Normalized& vfsPath, const std::filesystem::path& fsPath)
+    {
+        std::lock_guard lock(mWritableMutex);
+        auto file = std::make_unique<FileSystemArchiveFile>(fsPath);
+        mIndex[vfsPath] = file.get();
+        mWritableFiles[vfsPath] = std::move(file);
+        return true;
+    }
+
+    bool Manager::removeWritableFile(const Path::Normalized& vfsPath)
+    {
+        std::lock_guard lock(mWritableMutex);
+        auto it = mWritableFiles.find(vfsPath);
+        if (it == mWritableFiles.end())
+            return false;
+        mIndex.erase(vfsPath);
+        mWritableFiles.erase(it);
+        return true;
     }
 
     Files::IStreamPtr Manager::find(Path::NormalizedView name) const

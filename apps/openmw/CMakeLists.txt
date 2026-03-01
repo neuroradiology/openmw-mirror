@@ -116,7 +116,7 @@ add_openmw_dir (mwbase
     inputmanager windowmanager statemanager luamanager
     )
 
-# Main executable
+#Main executable
 
 add_library(openmw-lib STATIC
     ${OPENMW_FILES}
@@ -155,24 +155,24 @@ if(BUILD_OPENMW)
 
     target_link_libraries(openmw openmw-lib)
 
-    # Workaround necessary to ensure osgAnimation::MatrixLinearSampler dynamic casts work under Clang
-    # NOTE: it's unclear whether the broken behavior is spec-compliant
+#Workaround necessary to ensure osgAnimation::MatrixLinearSampler dynamic casts work under Clang
+#NOTE : it's unclear whether the broken behavior is spec-compliant
     if (CMAKE_CXX_COMPILER_ID STREQUAL Clang)
         set_target_properties(openmw PROPERTIES ENABLE_EXPORTS ON)
     endif()
 endif()
 
-# Sound stuff - here so CMake doesn't stupidly recompile EVERYTHING
-# when we change the backend.
+#Sound stuff - here so CMake doesn't stupidly recompile EVERYTHING
+#when we change the backend.
 include_directories(
     ${FFmpeg_INCLUDE_DIRS}
 )
 
 target_link_libraries(openmw-lib
-    # CMake's built-in OSG finder does not use pkgconfig, so we have to
-    # manually ensure the order is correct for inter-library dependencies.
-    # This only makes a difference with `-DOPENMW_USE_SYSTEM_OSG=ON -DOSG_STATIC=ON`.
-    # https://gitlab.kitware.com/cmake/cmake/-/issues/21701
+#CMake's built-in OSG finder does not use pkgconfig, so we have to
+#manually ensure the order is correct for inter - library dependencies.
+#This only makes a difference with `- DOPENMW_USE_SYSTEM_OSG = ON - DOSG_STATIC = ON`.
+#https: // gitlab.kitware.com/cmake/cmake/-/issues/21701
     ${OSGPARTICLE_LIBRARIES}
     ${OSGVIEWER_LIBRARIES}
     ${OSGGA_LIBRARIES}
@@ -229,7 +229,7 @@ if (NOT UNIX)
     target_link_libraries(openmw-lib ${SDL2MAIN_LIBRARY})
 endif()
 
-# Fix for not visible pthreads functions for linker with glibc 2.15
+#Fix for not visible pthreads functions for linker with glibc 2.15
 if (UNIX AND NOT APPLE)
     target_link_libraries(openmw-lib ${CMAKE_THREAD_LIBS_INIT})
 endif()

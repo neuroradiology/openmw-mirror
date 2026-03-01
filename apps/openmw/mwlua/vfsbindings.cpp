@@ -1,7 +1,11 @@
 #include "vfsbindings.hpp"
 
+#include <filesystem>
+#include <fstream>
+
 #include <sol/object.hpp>
 
+#include <components/debug/debuglog.hpp>
 #include <components/files/istreamptr.hpp>
 #include <components/lua/luastate.hpp>
 #include <components/resource/resourcesystem.hpp>
@@ -23,6 +27,17 @@ namespace MWLua
 
         // Print a message if we read a large chunk of file to string.
         constexpr std::size_t sFileSizeWarningThreshold = 1024 * 1024;
+
+        constexpr std::string_view sModDataPrefix = "mod-data/";
+        constexpr std::string_view sInvalidFilenameChars = "<>:\"|?*";
+
+        constexpr std::string_view sErrInvalidPath = "Invalid file path. Path must be relative, cannot contain '..'";
+        constexpr std::string_view sErrNoNamespace
+            = "No valid namespace found. Place your script in a subfolder (e.g., 'scripts/MyMod/player.lua') or "
+              "provide a custom namespace using options = { namespace = 'MyModName' }";
+        constexpr std::string_view sErrInvalidNamespace
+            = "Invalid namespace folder name. Use only letters, numbers, underscores, and hyphens";
+        constexpr std::string_view sErrNoWritableDir = "No writable VFS directory configured";
 
         struct FileHandle
         {
@@ -159,13 +174,127 @@ namespace MWLua
 
             return values;
         }
+
+        void pushSuccess(sol::variadic_results& results, lua_State* lua)
+        {
+            results.push_back(sol::make_object(lua, true));
+        }
+
+        void pushError(sol::variadic_results& results, lua_State* lua, std::string_view msg)
+        {
+            results.push_back(sol::make_object(lua, false));
+            results.push_back(sol::make_object<std::string>(lua, std::string(msg)));
+        }
+
+        void pushNilError(sol::variadic_results& results, lua_State* lua, std::string_view msg)
+        {
+            results.push_back(sol::nil);
+            results.push_back(sol::make_object<std::string>(lua, std::string(msg)));
+        }
+
+        bool containsInvalidChars(std::string_view str)
+        {
+            return str.find_first_of(sInvalidFilenameChars) != std::string_view::npos;
+        }
+
+        std::string toForwardSlashes(std::string_view path)
+        {
+            std::string result(path);
+            for (char& c : result)
+            {
+                if (c == '\\')
+                    c = '/';
+            }
+            while (!result.empty() && result[0] == '/')
+                result.erase(0, 1);
+            return result;
+        }
+
+        bool isPathSafe(std::string_view path)
+        {
+            if (path.empty())
+                return false;
+            if (path.size() >= 2 && path[1] == ':')
+                return false;
+
+            std::string normalized = toForwardSlashes(path);
+            std::string_view remaining = normalized;
+            while (!remaining.empty())
+            {
+                auto sep = remaining.find('/');
+                std::string_view component = remaining.substr(0, sep);
+                if (component == "..")
+                    return false;
+                if (containsInvalidChars(component))
+                    return false;
+                if (sep == std::string_view::npos)
+                    break;
+                remaining = remaining.substr(sep + 1);
+            }
+            return true;
+        }
+
+        std::string extractNamespace(std::string_view scriptPath)
+        {
+            if (scriptPath.size() >= 8 && scriptPath.substr(0, 8) == "scripts/")
+                scriptPath = scriptPath.substr(8);
+
+            auto sep = scriptPath.find_first_of("/\\");
+            if (sep != std::string_view::npos)
+                return std::string(scriptPath.substr(0, sep));
+
+            auto dot = scriptPath.rfind('.');
+            if (dot != std::string_view::npos)
+                return std::string(scriptPath.substr(0, dot));
+
+            return std::string(scriptPath);
+        }
+
+        std::string getNamespaceFromStack(sol::this_state lua, sol::optional<sol::table> options)
+        {
+            if (options)
+            {
+                sol::optional<std::string> nsOpt = (*options)["namespace"];
+                if (nsOpt && !nsOpt->empty())
+                    return *nsOpt;
+            }
+
+            lua_Debug ar;
+            for (int level = 0; level < 20; ++level)
+            {
+                if (!lua_getstack(lua, level, &ar))
+                    break;
+                if (!lua_getinfo(lua, "S", &ar))
+                    continue;
+
+                std::string_view source = ar.source;
+                if (source.empty())
+                    continue;
+                if (source[0] == '@')
+                    source = source.substr(1);
+                if (source[0] == '=' || source[0] == '[')
+                    continue;
+
+                std::string ns = extractNamespace(source);
+                if (!ns.empty())
+                    return ns;
+            }
+            return {};
+        }
     }
 
-    sol::table initVFSPackage(const Context& context)
+    sol::table initVFSPackage(const Context& context, const std::filesystem::path& dataLocalPath)
     {
         sol::table api(context.mLua->unsafeState(), sol::create);
 
         auto vfs = MWBase::Environment::get().getResourceSystem()->getVFS();
+
+        if (!dataLocalPath.empty())
+        {
+            std::filesystem::path writableBase = dataLocalPath / sModDataPrefix;
+            const_cast<VFS::Manager*>(vfs)->setWritableBasePath(writableBase);
+            Log(Debug::Info) << "VFS writable path set to: " << writableBase;
+        }
 
         sol::usertype<FileHandle> fileHandle = context.sol().new_usertype<FileHandle>("FileHandle");
         fileHandle["fileName"]
@@ -351,6 +480,269 @@ namespace MWLua
                 return sol::nullopt;
             });
         };
+
+        sol::table mod(context.mLua->unsafeState(), sol::create);
+
+        mod["write"] = [vfs](sol::this_state lua, std::string_view path, std::string_view content,
+                           sol::optional<sol::table> options) -> sol::variadic_results {
+            sol::variadic_results results;
+
+            if (!vfs->hasWritableDirectory())
+            {
+                pushError(results, lua, sErrNoWritableDir);
+                return results;
+            }
+
+            if (!isPathSafe(path))
+            {
+                pushError(results, lua, sErrInvalidPath);
+                return results;
+            }
+
+            bool append = false;
+            std::string namespaceFolder = getNamespaceFromStack(lua, options);
+            if (options)
+            {
+                sol::optional<bool> appendOpt = (*options)["append"];
+                if (appendOpt)
+                    append = *appendOpt;
+            }
+
+            if (namespaceFolder.empty())
+            {
+                pushError(results, lua, sErrNoNamespace);
+                return results;
+            }
+
+            if (!isPathSafe(namespaceFolder))
+            {
+                pushError(results, lua, sErrInvalidNamespace);
+                return results;
+            }
+
+            std::string normalizedPath = toForwardSlashes(path);
+            std::filesystem::path fullPath = vfs->getWritableBasePath() / namespaceFolder / normalizedPath;
+            std::string vfsPathStr = std::string(sModDataPrefix) + namespaceFolder + "/" + normalizedPath;
+            VFS::Path::Normalized vfsPath(vfsPathStr);
+
+            try
+            {
+                std::filesystem::path parentDir = fullPath.parent_path();
+                if (!parentDir.empty())
+                {
+                    std::error_code ec;
+                    std::filesystem::create_directories(parentDir, ec);
+                    if (ec)
+                    {
+                        pushError(results, lua, "Failed to create directories: " + ec.message());
+                        return results;
+                    }
+                }
+
+                std::ios_base::openmode mode
+                    = append ? (std::ios_base::out | std::ios_base::app) : (std::ios_base::out | std::ios_base::trunc);
+
+                std::ofstream file(fullPath, mode);
+                if (!file)
+                {
+                    pushError(results, lua, "Failed to open file for writing");
+                    return results;
+                }
+
+                file.write(content.data(), content.size());
+                if (!file)
+                {
+                    pushError(results, lua, "Failed to write to file");
+                    return results;
+                }
+
+                file.close();
+                const_cast<VFS::Manager*>(vfs)->registerWritableFile(vfsPath, fullPath);
+
+                pushSuccess(results, lua);
+                return results;
+            }
+            catch (const std::exception& e)
+            {
+                pushError(results, lua, std::string("Error: ") + e.what());
+                return results;
+            }
+        };
+
+        mod["read"] = [vfs](sol::this_state lua, std::string_view path,
+                          sol::optional<sol::table> options) -> sol::variadic_results {
+            sol::variadic_results results;
+
+            if (!isPathSafe(path))
+            {
+                pushNilError(results, lua, sErrInvalidPath);
+                return results;
+            }
+
+            std::string namespaceFolder = getNamespaceFromStack(lua, options);
+            if (namespaceFolder.empty())
+            {
+                pushNilError(results, lua, sErrNoNamespace);
+                return results;
+            }
+
+            if (!isPathSafe(namespaceFolder))
+            {
+                pushNilError(results, lua, sErrInvalidNamespace);
+                return results;
+            }
+
+            std::string normalizedPath = toForwardSlashes(path);
+            std::string vfsPathStr = std::string(sModDataPrefix) + namespaceFolder + "/" + normalizedPath;
+
+            try
+            {
+                VFS::Path::Normalized vfsPath(vfsPathStr);
+                if (!vfs->exists(vfsPath))
+                {
+                    pushNilError(results, lua, "File does not exist");
+                    return results;
+                }
+
+                Files::IStreamPtr stream = vfs->get(vfsPath);
+                std::ostringstream os;
+                os << stream->rdbuf();
+                results.push_back(sol::make_object<std::string>(lua, os.str()));
+                return results;
+            }
+            catch (const std::exception& e)
+            {
+                pushNilError(results, lua, std::string("Error: ") + e.what());
+                return results;
+            }
+        };
+
+        mod["fileExists"]
+            = [vfs](sol::this_state lua, std::string_view path, sol::optional<sol::table> options) -> bool {
+            if (!isPathSafe(path))
+                return false;
+
+            std::string namespaceFolder = getNamespaceFromStack(lua, options);
+            if (!isPathSafe(namespaceFolder))
+                return false;
+
+            std::string normalizedPath = toForwardSlashes(path);
+            std::string vfsPathStr = std::string(sModDataPrefix) + namespaceFolder + "/" + normalizedPath;
+            return vfs->exists(VFS::Path::Normalized(vfsPathStr));
+        };
+
+        mod["delete"] = [vfs](sol::this_state lua, std::string_view path,
+                            sol::optional<sol::table> options) -> sol::variadic_results {
+            sol::variadic_results results;
+
+            if (!vfs->hasWritableDirectory())
+            {
+                pushError(results, lua, sErrNoWritableDir);
+                return results;
+            }
+
+            if (!isPathSafe(path))
+            {
+                pushError(results, lua, sErrInvalidPath);
+                return results;
+            }
+
+            std::string namespaceFolder = getNamespaceFromStack(lua, options);
+            if (namespaceFolder.empty())
+            {
+                pushError(results, lua, sErrNoNamespace);
+                return results;
+            }
+
+            if (!isPathSafe(namespaceFolder))
+            {
+                pushError(results, lua, sErrInvalidNamespace);
+                return results;
+            }
+
+            std::string normalizedPath = toForwardSlashes(path);
+            std::filesystem::path fullPath = vfs->getWritableBasePath() / namespaceFolder / normalizedPath;
+            std::string vfsPathStr = std::string(sModDataPrefix) + namespaceFolder + "/" + normalizedPath;
+            VFS::Path::Normalized vfsPath(vfsPathStr);
+
+            try
+            {
+                if (!std::filesystem::exists(fullPath))
+                {
+                    pushError(results, lua, "File does not exist");
+                    return results;
+                }
+
+                if (!std::filesystem::is_regular_file(fullPath))
+                {
+                    pushError(results, lua, "Path is not a regular file");
+                    return results;
+                }
+
+                std::filesystem::remove(fullPath);
+                const_cast<VFS::Manager*>(vfs)->removeWritableFile(vfsPath);
+
+                pushSuccess(results, lua);
+                return results;
+            }
+            catch (const std::exception& e)
+            {
+                pushError(results, lua, std::string("Error: ") + e.what());
+                return results;
+            }
+        };
+
+        mod["listFiles"]
+            = [vfs](sol::this_state lua, sol::optional<std::string_view> pathOpt, sol::optional<sol::table> options) {
+                  std::string_view path = pathOpt.value_or("");
+
+                  if (!path.empty() && !isPathSafe(path))
+                      throw std::runtime_error(std::string(sErrInvalidPath));
+
+                  std::string namespaceFolder = getNamespaceFromStack(lua, options);
+                  if (namespaceFolder.empty())
+                      throw std::runtime_error(std::string(sErrNoNamespace));
+
+                  if (!isPathSafe(namespaceFolder))
+                      throw std::runtime_error(std::string(sErrInvalidNamespace));
+
+                  std::string normalizedPath = path.empty() ? "" : toForwardSlashes(path);
+                  std::string prefix = std::string(sModDataPrefix) + namespaceFolder + "/";
+                  if (!normalizedPath.empty())
+                      prefix += normalizedPath + "/";
+
+                  auto iterator = vfs->getRecursiveDirectoryIterator(prefix);
+                  auto entries = std::make_shared<std::vector<std::string>>();
+                  auto it = std::make_shared<std::size_t>(0);
+
+                  for (auto current = iterator.begin(); current != iterator.end(); ++current)
+                  {
+                      std::string_view fullPath = *current;
+                      if (fullPath.size() > prefix.size())
+                      {
+                          std::string_view relativePath = fullPath.substr(prefix.size());
+                          if (relativePath.find('/') == std::string_view::npos)
+                              entries->push_back(std::string(relativePath));
+                      }
+                  }
+
+                  return sol::as_function([entries, it](sol::this_state lua) -> sol::object {
+                      if (*it >= entries->size())
+                          return sol::nil;
+                      return sol::make_object<std::string>(lua, (*entries)[(*it)++]);
+                  });
+              };
+
+        mod["basePath"] = [vfs](sol::this_state lua, sol::optional<sol::table> options) -> std::string {
+            std::string namespaceFolder = getNamespaceFromStack(lua, options);
+            if (!vfs->hasWritableDirectory())
+                return "";
+            return (vfs->getWritableBasePath() / namespaceFolder).generic_string();
+        };
+
+        mod["namespace"] = [](sol::this_state lua) -> std::string { return getNamespaceFromStack(lua, sol::nullopt); };
+
+        api["mod"] = LuaUtil::makeReadOnly(mod);
 
         return LuaUtil::makeReadOnly(api);
     }

@@ -27,7 +27,8 @@
 
 namespace MWLua
 {
-    std::map<std::string, sol::object> initCommonPackages(const Context& context)
+    std::map<std::string, sol::object> initCommonPackages(
+        const Context& context, const std::filesystem::path& dataLocalPath)
     {
         sol::state_view lua = context.mLua->unsafeState();
         MWWorld::DateTimeManager* tm = MWBase::Environment::get().getWorld()->getTimeManager();
@@ -37,7 +38,7 @@ namespace MWLua
                     lua, [tm] { return tm->getSimulationTime(); }, [tm] { return tm->getGameTime(); }) },
             { "openmw.markup", initMarkupPackage(context) },
             { "openmw.util", LuaUtil::initUtilPackage(lua) },
-            { "openmw.vfs", initVFSPackage(context) },
+            { "openmw.vfs", initVFSPackage(context, dataLocalPath) },
         };
     }
 

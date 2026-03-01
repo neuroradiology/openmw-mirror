@@ -1,6 +1,6 @@
 ---
--- Provides read-only access to data directories via VFS.
--- Interface is very similar to "io" library.
+-- Provides access to data directories via VFS, and a per-mod writable mod-data directory.
+-- Interface is very similar to "io" library for read operations.
 -- @context global|menu|local|player
 -- @module vfs
 -- @usage local vfs = require('openmw.vfs')
@@ -156,5 +156,110 @@
 --   * nil - an argument is not a @{openmw.vfs#FileHandle};
 -- @usage f = vfs.open("Test\\test.txt");
 -- print(vfs.type(f));
+
+---
+-- @type mod
+-- @field #function write Write content to a file
+-- @field #function read Read content from a file
+-- @field #function fileExists Check if a file exists
+-- @field #function delete Delete a file
+-- @field #function listFiles List files in a directory
+-- @field #function basePath Get the base path for the namespace
+-- @field #function namespace Get the auto-detected namespace
+
+---
+-- Write content to a file within the mod-data directory for a namespace.
+-- Files are stored under "mod-data/<namespace>/" inside the data-local folder.
+-- Paths must be relative and cannot contain "..".
+-- @function [parent=#mod] write
+-- @param #string path Relative path to the file (e.g. "data.txt" or "exports/data.json")
+-- @param #string content The content to write to the file
+-- @param #table options Optional table with settings:
+--
+--   * `append` - #boolean If true, append to file instead of overwriting (default: false)
+--   * `namespace` - #string Custom namespace folder (default: auto-detected from script path)
+-- @return #boolean true if the write succeeded
+-- @return #boolean, #string false and an error message if the write failed
+-- @usage -- Write a file (auto-detected namespace from calling script)
+-- local ok, err = vfs.mod.write("config.json", '{"setting": true}')
+-- if not ok then
+--     print("Write failed: " .. err)
+-- end
+-- @usage -- Append to a log file
+-- vfs.mod.write("debug.log", "New log entry\n", { append = true })
+-- @usage -- Use a custom namespace
+-- vfs.mod.write("shared.txt", "data", { namespace = "SharedData" })
+
+---
+-- Read the entire content of a file from the mod-data directory.
+-- @function [parent=#mod] read
+-- @param #string path Relative path to the file within the namespace folder
+-- @param #table options Optional table with settings:
+--
+--   * `namespace` - #string Custom namespace folder (default: auto-detected from script path)
+-- @return #string The file content if successful
+-- @return #nil, #string nil and an error message if the read failed
+-- @usage local content, err = vfs.mod.read("config.json")
+-- if content then
+--     print("File content: " .. content)
+-- else
+--     print("Read failed: " .. err)
+-- end
+
+---
+-- Check if a file exists within the mod-data directory for a namespace.
+-- @function [parent=#mod] fileExists
+-- @param #string path Relative path to the file
+-- @param #table options Optional table with settings:
+--
+--   * `namespace` - #string Custom namespace folder (default: auto-detected from script path)
+-- @return #boolean true if the file exists, false otherwise
+-- @usage if vfs.mod.fileExists("config.json") then
+--     print("Config file found")
+-- end
+
+---
+-- Delete a file from the mod-data directory.
+-- @function [parent=#mod] delete
+-- @param #string path Relative path to the file
+-- @param #table options Optional table with settings:
+--
+--   * `namespace` - #string Custom namespace folder (default: auto-detected from script path)
+-- @return #boolean true if the deletion succeeded
+-- @return #boolean, #string false and an error message if the deletion failed
+-- @usage local ok, err = vfs.mod.delete("temp.txt")
+
+---
+-- List files in a directory within the mod-data directory for a namespace.
+-- Returns only immediate children of the given path.
+-- @function [parent=#mod] listFiles
+-- @param #string path Optional relative path to the directory (defaults to namespace root)
+-- @param #table options Optional table with settings:
+--
+--   * `namespace` - #string Custom namespace folder (default: auto-detected from script path)
+-- @return #function Iterator function that returns file names
+-- @usage for filename in vfs.mod.listFiles() do
+--     print("Found file: " .. filename)
+-- end
+-- @usage -- List files in a subfolder
+-- for filename in vfs.mod.listFiles("exports/data") do
+--     print("Found file: " .. filename)
+-- end
+
+---
+-- Get the full path to the mod-data directory for a namespace.
+-- @function [parent=#mod] basePath
+-- @param #table options Optional table with settings:
+--
+--   * `namespace` - #string Custom namespace folder (default: auto-detected from script path)
+-- @return #string The absolute path to the namespace folder under mod-data
+-- @usage print("Files stored in: " .. vfs.mod.basePath())
+
+---
+-- Get the auto-detected namespace for the calling script.
+-- Useful for debugging or logging.
+-- @function [parent=#mod] namespace
+-- @return #string The namespace folder name
+-- @usage print("My namespace: " .. vfs.mod.namespace())
 
 return nil
