@@ -133,6 +133,9 @@ void Misc::ResizableMessageBox::onButtonClicked(QAbstractButton* button)
         case QDialogButtonBox::DestructiveRole:
             reject();
             break;
+        case QDialogButtonBox::ActionRole:
+            // Action buttons (e.g. Show/Hide Details) don't close the dialog
+            break;
         default:
             accept();
             break;
