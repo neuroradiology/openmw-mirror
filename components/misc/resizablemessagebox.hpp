@@ -5,6 +5,7 @@
 #include <QDialogButtonBox>
 #include <QMessageBox>
 
+class QAbstractButton;
 class QLabel;
 class QPushButton;
 class QTextEdit;
@@ -39,8 +40,16 @@ namespace Misc
         /// \brief Set the standard buttons to be displayed in the message box.
         void setStandardButtons(QDialogButtonBox::StandardButtons buttons);
 
+        /// \brief Add a custom button with the given role.
+        QPushButton* addButton(const QString& text, QDialogButtonBox::ButtonRole role);
+        void addButton(QPushButton* button, QDialogButtonBox::ButtonRole role);
+
+        /// \brief Returns the button that was clicked to close the dialog, or nullptr if not yet closed.
+        QAbstractButton* clickedButton() const;
+
     private slots:
         void toggleDetails();
+        void onButtonClicked(QAbstractButton* button);
 
     private:
         QLabel* mIconLabel;
@@ -48,6 +57,7 @@ namespace Misc
         QTextEdit* mDetailedText;
         QDialogButtonBox* mButtonBox;
         QPushButton* mDetailsButton;
+        QAbstractButton* mClickedButton;
     };
 
 } // namespace Misc

@@ -15,6 +15,7 @@ Misc::ResizableMessageBox::ResizableMessageBox(QWidget* parent)
     , mDetailedText(new QTextEdit(this))
     , mButtonBox(new QDialogButtonBox(this))
     , mDetailsButton(nullptr)
+    , mClickedButton(nullptr)
 {
     auto* mainLayout = new QVBoxLayout(this);
     auto* topLayout = new QHBoxLayout();
@@ -35,9 +36,8 @@ Misc::ResizableMessageBox::ResizableMessageBox(QWidget* parent)
     mDetailedText->setReadOnly(true);
     mDetailedText->hide();
 
-    // Need both accepted and rejected to properly handle the dialog result when using standard buttons
-    connect(mButtonBox, &QDialogButtonBox::accepted, this, &QDialog::accept);
-    connect(mButtonBox, &QDialogButtonBox::rejected, this, &QDialog::reject);
+    // Route all button clicks through onButtonClicked to handle any role, not just accept/reject
+    connect(mButtonBox, &QDialogButtonBox::clicked, this, &ResizableMessageBox::onButtonClicked);
 
     setMinimumSize(400, 200);
     setSizeGripEnabled(true);
@@ -89,11 +89,54 @@ void Misc::ResizableMessageBox::setDetailedText(const QString& text)
             connect(mDetailsButton, &QPushButton::clicked, this, &Misc::ResizableMessageBox::toggleDetails);
         }
     }
+    else
+    {
+        mDetailedText->clear();
+        mDetailedText->hide();
+        if (mDetailsButton)
+        {
+            mButtonBox->removeButton(mDetailsButton);
+            mDetailsButton->deleteLater();
+            mDetailsButton = nullptr;
+        }
+        adjustSize();
+    }
 }
 
 void Misc::ResizableMessageBox::setStandardButtons(QDialogButtonBox::StandardButtons buttons)
 {
     mButtonBox->setStandardButtons(buttons);
+}
+
+QPushButton* Misc::ResizableMessageBox::addButton(const QString& text, QDialogButtonBox::ButtonRole role)
+{
+    return mButtonBox->addButton(text, role);
+}
+
+void Misc::ResizableMessageBox::addButton(QPushButton* button, QDialogButtonBox::ButtonRole role)
+{
+    mButtonBox->addButton(button, role);
+}
+
+QAbstractButton* Misc::ResizableMessageBox::clickedButton() const
+{
+    return mClickedButton;
+}
+
+void Misc::ResizableMessageBox::onButtonClicked(QAbstractButton* button)
+{
+    mClickedButton = button;
+    switch (mButtonBox->buttonRole(button))
+    {
+        case QDialogButtonBox::RejectRole:
+        case QDialogButtonBox::NoRole:
+        case QDialogButtonBox::DestructiveRole:
+            reject();
+            break;
+        default:
+            accept();
+            break;
+    }
 }
 
 void Misc::ResizableMessageBox::toggleDetails()
