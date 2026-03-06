@@ -1,7 +1,11 @@
 #include "resizablemessagebox.hpp"
 
 #include <QHBoxLayout>
+#include <QIcon>
+#include <QLabel>
+#include <QPushButton>
 #include <QStyle>
+#include <QTextEdit>
 #include <QVBoxLayout>
 
 Misc::ResizableMessageBox::ResizableMessageBox(QWidget* parent)

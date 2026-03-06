@@ -3,10 +3,12 @@
 
 #include <QDialog>
 #include <QDialogButtonBox>
-#include <QLabel>
 #include <QMessageBox>
-#include <QPushButton>
-#include <QTextEdit>
+
+class QLabel;
+class QPushButton;
+class QTextEdit;
+class QString;
 
 namespace Misc
 {
