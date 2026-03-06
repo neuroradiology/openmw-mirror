@@ -1,4 +1,4 @@
-#include "resizeablemessagebox.hpp"
+#include "resizablemessagebox.hpp"
 
 #include <QHBoxLayout>
 #include <QStyle>

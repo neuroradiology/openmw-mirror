@@ -544,7 +544,7 @@ if (USE_QT)
         )
 
     add_component_qt_dir (misc
-        resizeablemessagebox
+        resizablemessagebox
         helpviewer
         utf8qtextstream
         hash

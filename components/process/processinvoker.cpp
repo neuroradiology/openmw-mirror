@@ -6,7 +6,7 @@
 #include <QString>
 #include <QStringList>
 
-#include <components/misc/resizeablemessagebox.hpp>
+#include <components/misc/resizablemessagebox.hpp>
 
 Process::ProcessInvoker::ProcessInvoker(QObject* parent)
     : QObject(parent)
