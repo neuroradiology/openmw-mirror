@@ -46,7 +46,9 @@ namespace Misc
 
         /// \brief Returns the button that was clicked to close the dialog, or nullptr if not yet closed.
         QAbstractButton* clickedButton() const;
-
+        /// \brief Executes the dialog and returns the QMessageBox::StandardButton value of the clicked button,
+        /// or QMessageBox::NoButton if the clicked button is not a standard button.
+        int exec() override;
     private slots:
         void toggleDetails();
         void onButtonClicked(QAbstractButton* button);

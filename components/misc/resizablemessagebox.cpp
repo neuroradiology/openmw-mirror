@@ -64,10 +64,12 @@ void Misc::ResizableMessageBox::setIcon(QMessageBox::Icon icon)
             tmpIcon = style->standardIcon(QStyle::SP_MessageBoxQuestion, nullptr, this);
             break;
         default:
-            break;
+            mIconLabel->hide();
+            return;
     }
 
     mIconLabel->setPixmap(tmpIcon.pixmap(iconSize, iconSize));
+    mIconLabel->show();
 }
 
 void Misc::ResizableMessageBox::setText(const QString& text)
@@ -121,6 +123,12 @@ void Misc::ResizableMessageBox::addButton(QPushButton* button, QDialogButtonBox:
 QAbstractButton* Misc::ResizableMessageBox::clickedButton() const
 {
     return mClickedButton;
+}
+
+int Misc::ResizableMessageBox::exec()
+{
+    QDialog::exec();
+    return static_cast<int>(mButtonBox->standardButton(mClickedButton));
 }
 
 void Misc::ResizableMessageBox::onButtonClicked(QAbstractButton* button)
