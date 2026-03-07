@@ -6,7 +6,7 @@
 #include <QThread>
 
 #include <components/debug/debugging.hpp>
-#include <components/widgets/resizablemessagebox.hpp>
+#include <components/misc/resizablemessagebox.hpp>
 
 #include "mainwizard.hpp"
 
