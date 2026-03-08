@@ -15,6 +15,8 @@ int main(int argc, char** argv)
 ")
 
 message(STATUS "Checking if Bullet uses double precision")
+message(STATUS "BULLET_LIBRARIES: ${BULLET_LIBRARIES}")
+message(STATUS "BULLET_INCLUDE_DIRS: ${BULLET_INCLUDE_DIRS}")
 
 try_compile(RESULT_VAR
     ${TMP_ROOT}/temp

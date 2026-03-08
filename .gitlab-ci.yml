@@ -66,7 +66,7 @@ Ubuntu_Tarball:
     - export CCACHE_BASEDIR="`pwd`"
     - export CCACHE_DIR="`pwd`/ccache" && mkdir -pv "$CCACHE_DIR"
     - ccache -z -M "${CCACHE_SIZE}"
-    - ./CI/before_install_for_tarball.linux.sh
+    - ./CI/linux/before_install_for_tarball.sh
     - CI_OPENMW_USE_VCPKG=true ./CI/before_script.linux.sh
     - cd build
     - cmake --build . -- -j $(nproc)
