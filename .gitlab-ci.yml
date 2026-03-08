@@ -62,10 +62,10 @@ Ubuntu_Tarball:
     key: Ubuntu_Tarball.v1
   stage: build
   script:
+    - ./CI/install_debian_deps.sh gcc openmw-deps-tarball
     - export CCACHE_BASEDIR="`pwd`"
     - export CCACHE_DIR="`pwd`/ccache" && mkdir -pv "$CCACHE_DIR"
     - ccache -z -M "${CCACHE_SIZE}"
-    - ./CI/install_debian_deps.sh gcc_preprocess openmw-deps-tarball
     - ./CI/before_install_for_tarball.linux.sh
     - CI_OPENMW_USE_VCPKG=true ./CI/before_script.linux.sh
     - cd build

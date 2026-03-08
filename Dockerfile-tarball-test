@@ -2,7 +2,7 @@ FROM ubuntu:24.04
 
 COPY . .
 
-RUN ./CI/install_debian_deps.sh gcc_preprocess openmw-deps-tarball
+RUN ./CI/install_debian_deps.sh gcc openmw-deps-tarball
 # RUN ./CI/before_install_for_tarball.linux.sh
 RUN CI_OPENMW_USE_VCPKG=true ./CI/before_script.linux.sh
 
