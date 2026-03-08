@@ -1,0 +1,2 @@
+VCPKG_TAG='2026-03-06'
+VCPKG_FILE='vcpkg-x64-linux'
