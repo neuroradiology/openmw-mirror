@@ -49,8 +49,9 @@ void main()
     vec2 adjustedUV = (gl_TextureMatrix[0] * vec4(uv, 0.0, 1.0)).xy;
 
 #if @parallax
-    float height = texture2D(normalMap, adjustedUV).a;
-    adjustedUV += getParallaxOffset(transpose(normalToViewMatrix) * normalize(-passViewPos), height);
+    mat3 tbn = transpose(normalToViewMatrix);
+    vec3 eyeDir = tbn * normalize(-passViewPos);
+    adjustedUV += getIterativeParallaxOffset(normalMap, adjustedUV, eyeDir);
 #endif
     vec4 diffuseTex = texture2D(diffuseMap, adjustedUV);
     gl_FragData[0] = vec4(diffuseTex.xyz, 1.0);
