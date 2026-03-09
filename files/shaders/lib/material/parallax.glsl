@@ -3,7 +3,6 @@
 
 #define PARALLAX_SCALE 0.04
 #define PARALLAX_BIAS -0.02
-#define PARALLAX_STEPS 4
 
 // Iterative Parallax Mapping with Slope Information by Mátyás Premecz:
 // https://old.cescg.org/CESCG-2006/papers/TUBudapest-Premecz-Matyas.pdf
@@ -11,7 +10,7 @@ vec2 getIterativeParallaxOffset(sampler2D normalMap, vec2 uv, vec3 eyeDir)
 {
     vec3 ray = vec3(0.0);
 
-    for (int i = 0; i < PARALLAX_STEPS; i++)
+    for (int i = 0; i < @parallaxSteps; i++)
     {
         vec4 texSample = texture2D(normalMap, uv + ray.xy);
         float sampledHeight = texSample.a * PARALLAX_SCALE + PARALLAX_BIAS;

@@ -86,6 +86,15 @@ Shaders Settings
    Alternative pattern for normal maps containing height in alpha channel for parallax effects.
 
 .. omw-setting::
+   :title: parallax steps
+   :type: int
+   :range: 1-16
+   :default: 1
+
+   Number of iterations used for parallax mapping of both terrain and objects.
+   Higher values produce more accurate depth and deeper recesses, but are more expensive to render.
+
+.. omw-setting::
    :title: specular map pattern
    :type: string
    :default: _spec
