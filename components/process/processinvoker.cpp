@@ -103,7 +103,7 @@ bool Process::ProcessInvoker::startProcess(const QString& name, const QStringLis
             Misc::ResizableMessageBox msgBox;
             msgBox.setWindowTitle(tr("Error starting executable"));
             msgBox.setIcon(QMessageBox::Critical);
-            msgBox.setStandardButtons(QDialogButtonBox::Ok);
+            msgBox.setStandardButtons(QMessageBox::Ok);
             msgBox.setText(
                 tr("<html><head/><body><p><b>Could not start %1</b></p>"
                    "<p>An error occurred while starting %1.</p>"
@@ -162,7 +162,7 @@ void Process::ProcessInvoker::processError(QProcess::ProcessError error)
     Misc::ResizableMessageBox msgBox;
     msgBox.setWindowTitle(tr("Error running executable"));
     msgBox.setIcon(QMessageBox::Critical);
-    msgBox.setStandardButtons(QDialogButtonBox::Ok);
+    msgBox.setStandardButtons(QMessageBox::Ok);
     msgBox.setText(
         tr("<html><head/><body><p><b>Executable %1 returned an error</b></p>"
            "<p>An error occurred while running %1.</p>"
@@ -185,7 +185,7 @@ void Process::ProcessInvoker::processFinished(int exitCode, QProcess::ExitStatus
         Misc::ResizableMessageBox msgBox;
         msgBox.setWindowTitle(tr("Error running executable"));
         msgBox.setIcon(QMessageBox::Critical);
-        msgBox.setStandardButtons(QDialogButtonBox::Ok);
+        msgBox.setStandardButtons(QMessageBox::Ok);
         msgBox.setText(
             tr("<html><head/><body><p><b>Executable %1 returned an error</b></p>"
                "<p>An error occurred while running %1.</p>"

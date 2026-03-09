@@ -1,9 +1,11 @@
 #include "resizablemessagebox.hpp"
 
+#include <QFrame>
 #include <QHBoxLayout>
 #include <QIcon>
 #include <QLabel>
 #include <QPushButton>
+#include <QScreen>
 #include <QStyle>
 #include <QTextEdit>
 #include <QVBoxLayout>
@@ -13,6 +15,7 @@ Misc::ResizableMessageBox::ResizableMessageBox(QWidget* parent)
     , mIconLabel(new QLabel(this))
     , mTextLabel(new QLabel(this))
     , mDetailedText(new QTextEdit(this))
+    , mSeparator(new QFrame(this))
     , mButtonBox(new QDialogButtonBox(this))
     , mDetailsButton(nullptr)
     , mClickedButton(nullptr)
@@ -21,6 +24,7 @@ Misc::ResizableMessageBox::ResizableMessageBox(QWidget* parent)
     auto* topLayout = new QHBoxLayout();
 
     mIconLabel->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    mIconLabel->hide();
     mTextLabel->setWordWrap(true);
     mTextLabel->setTextInteractionFlags(Qt::TextBrowserInteraction);
     mTextLabel->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Minimum);
@@ -28,9 +32,14 @@ Misc::ResizableMessageBox::ResizableMessageBox(QWidget* parent)
     topLayout->addWidget(mIconLabel);
     topLayout->addWidget(mTextLabel, 1);
 
-    mainLayout->addLayout(topLayout);
-    mainLayout->addWidget(mDetailedText);
-    mainLayout->addWidget(mButtonBox);
+    mainLayout->addLayout(topLayout, 0);
+    mainLayout->addWidget(mSeparator, 0);
+    mainLayout->addWidget(mDetailedText, 1);
+    mainLayout->addWidget(mButtonBox, 0);
+
+    mSeparator->setFrameShape(QFrame::HLine);
+    mSeparator->setFrameShadow(QFrame::Sunken);
+    mSeparator->hide();
 
     // Detailed text is read-only and hidden by default
     mDetailedText->setReadOnly(true);
@@ -39,7 +48,7 @@ Misc::ResizableMessageBox::ResizableMessageBox(QWidget* parent)
     // Route all button clicks through onButtonClicked to handle any role, not just accept/reject
     connect(mButtonBox, &QDialogButtonBox::clicked, this, &ResizableMessageBox::onButtonClicked);
 
-    setMinimumSize(400, 200);
+    setMinimumWidth(400);
     setSizeGripEnabled(true);
 }
 
@@ -95,29 +104,29 @@ void Misc::ResizableMessageBox::setDetailedText(const QString& text)
     {
         mDetailedText->clear();
         mDetailedText->hide();
+        mSeparator->hide();
         if (mDetailsButton)
         {
             mButtonBox->removeButton(mDetailsButton);
             mDetailsButton->deleteLater();
             mDetailsButton = nullptr;
         }
-        adjustSize();
     }
 }
 
-void Misc::ResizableMessageBox::setStandardButtons(QDialogButtonBox::StandardButtons buttons)
+void Misc::ResizableMessageBox::setStandardButtons(QMessageBox::StandardButtons buttons)
 {
-    mButtonBox->setStandardButtons(buttons);
+    mButtonBox->setStandardButtons(QDialogButtonBox::StandardButtons(static_cast<int>(buttons)));
 }
 
-QPushButton* Misc::ResizableMessageBox::addButton(const QString& text, QDialogButtonBox::ButtonRole role)
+QPushButton* Misc::ResizableMessageBox::addButton(const QString& text, QMessageBox::ButtonRole role)
 {
-    return mButtonBox->addButton(text, role);
+    return mButtonBox->addButton(text, static_cast<QDialogButtonBox::ButtonRole>(role));
 }
 
-void Misc::ResizableMessageBox::addButton(QPushButton* button, QDialogButtonBox::ButtonRole role)
+void Misc::ResizableMessageBox::addButton(QPushButton* button, QMessageBox::ButtonRole role)
 {
-    mButtonBox->addButton(button, role);
+    mButtonBox->addButton(button, static_cast<QDialogButtonBox::ButtonRole>(role));
 }
 
 QAbstractButton* Misc::ResizableMessageBox::clickedButton() const
@@ -150,19 +159,44 @@ void Misc::ResizableMessageBox::onButtonClicked(QAbstractButton* button)
     }
 }
 
+void Misc::ResizableMessageBox::showEvent(QShowEvent* event)
+{
+    QDialog::showEvent(event);
+    // Set the minimum height based on the initial layout, so the dialog is resizable but not too small.
+    mTextLabel->setMinimumHeight(mTextLabel->heightForWidth(mTextLabel->width()));
+    layout()->activate();
+    setMinimumHeight(layout()->minimumSize().height());
+    setFixedWidth(width());
+}
+
 void Misc::ResizableMessageBox::toggleDetails()
 {
     if (mDetailedText->isVisible())
     {
         mDetailedText->hide();
+        mSeparator->hide();
         mDetailsButton->setText(tr("Show Details..."));
-        adjustSize();
     }
     else
     {
+        mSeparator->show();
         mDetailedText->show();
         mDetailsButton->setText(tr("Hide Details..."));
-        // Expand to a larger size when showing details
-        resize(qMax(width(), 600), qMax(height(), 400));
+
+        // Force the document to lay out at the current viewport width so size().height() is accurate.
+        const int frameMargins = mDetailedText->frameWidth() * 2;
+        const int contentMargins = mDetailedText->contentsMargins().top() + mDetailedText->contentsMargins().bottom();
+        const int viewportWidth = width() - frameMargins - mDetailedText->contentsMargins().left()
+            - mDetailedText->contentsMargins().right();
+        mDetailedText->document()->setTextWidth(viewportWidth);
+        const int naturalHeight
+            = static_cast<int>(mDetailedText->document()->size().height()) + frameMargins + contentMargins;
+
+        mDetailedText->document()->setTextWidth(-1); // Stops clipping into the scrollbar
+        const int maxHeight = screen()->availableGeometry().height() / 2;
+        mDetailedText->setMinimumHeight(qBound(100, naturalHeight, maxHeight));
     }
+    layout()->activate();
+    setMinimumHeight(layout()->minimumSize().height());
+    adjustSize();
 }

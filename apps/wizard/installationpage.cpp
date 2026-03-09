@@ -260,7 +260,7 @@ void Wizard::InstallationPage::installationError(const QString& text, const QStr
     Misc::ResizableMessageBox msgBox(this);
     msgBox.setWindowTitle(tr("An error occurred"));
     msgBox.setIcon(QMessageBox::Critical);
-    msgBox.setStandardButtons(QDialogButtonBox::Ok);
+    msgBox.setStandardButtons(QMessageBox::Ok);
     msgBox.setText(
         tr("<html><head/><body><p><b>The Wizard has encountered an error</b></p>"
            "<p>The error reported was:</p><p>%1</p>"
