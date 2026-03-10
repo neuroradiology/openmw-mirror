@@ -162,11 +162,7 @@ void Misc::ResizableMessageBox::onButtonClicked(QAbstractButton* button)
 void Misc::ResizableMessageBox::showEvent(QShowEvent* event)
 {
     QDialog::showEvent(event);
-    // Set the minimum height based on the initial layout, so the dialog is resizable but not too small.
-    mTextLabel->setMinimumHeight(mTextLabel->heightForWidth(mTextLabel->width()));
-    layout()->activate();
     setMinimumHeight(layout()->minimumSize().height());
-    setFixedWidth(width());
 }
 
 void Misc::ResizableMessageBox::toggleDetails()
@@ -182,21 +178,10 @@ void Misc::ResizableMessageBox::toggleDetails()
         mSeparator->show();
         mDetailedText->show();
         mDetailsButton->setText(tr("Hide Details..."));
-
-        // Force the document to lay out at the current viewport width so size().height() is accurate.
-        const int frameMargins = mDetailedText->frameWidth() * 2;
-        const int contentMargins = mDetailedText->contentsMargins().top() + mDetailedText->contentsMargins().bottom();
-        const int viewportWidth = width() - frameMargins - mDetailedText->contentsMargins().left()
-            - mDetailedText->contentsMargins().right();
-        mDetailedText->document()->setTextWidth(viewportWidth);
-        const int naturalHeight
-            = static_cast<int>(mDetailedText->document()->size().height()) + frameMargins + contentMargins;
-
-        mDetailedText->document()->setTextWidth(-1); // Stops clipping into the scrollbar
-        const int maxHeight = screen()->availableGeometry().height() / 2;
-        mDetailedText->setMinimumHeight(qBound(100, naturalHeight, maxHeight));
+        // Set a sane max then free it for resizing
+        mDetailedText->setMaximumHeight(screen()->availableGeometry().height() / 3);
     }
-    layout()->activate();
-    setMinimumHeight(layout()->minimumSize().height());
     adjustSize();
+    mDetailedText->setMaximumHeight(QWIDGETSIZE_MAX);
+    setMinimumHeight(layout()->minimumSize().height());
 }
