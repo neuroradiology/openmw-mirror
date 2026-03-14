@@ -1,6 +1,7 @@
 #include "instancemode.hpp"
 
 #include <QDragEnterEvent>
+#include <QMetaObject>
 #include <QPoint>
 #include <QString>
 
@@ -49,6 +50,7 @@
 #include "../../model/world/idtree.hpp"
 #include "../../model/world/tablemimedata.hpp"
 
+#include "../widget/scenetool.hpp"
 #include "../widget/scenetoolbar.hpp"
 #include "../widget/scenetoolmode.hpp"
 
@@ -59,6 +61,31 @@
 #include "object.hpp"
 #include "pagedworldspacewidget.hpp"
 #include "worldspacewidget.hpp"
+
+namespace
+{
+    class SceneToolOpenResourceBrowser : public CSVWidget::SceneTool
+    {
+    public:
+        SceneToolOpenResourceBrowser(CSVRender::WorldspaceWidget* worldspaceWidget, CSVWidget::SceneToolbar* parent)
+            : SceneTool(parent, Type_TopAction)
+            , mWorldspaceWidget(worldspaceWidget)
+        {
+            setIcon(Misc::ScalableIcon::load(":resources-icon"));
+            setToolTip("Open Resource Browser");
+        }
+
+        void showPanel(const QPoint&) override {}
+
+        void activate() override
+        {
+            QMetaObject::invokeMethod(mWorldspaceWidget, "toggleResourceBrowser", Qt::QueuedConnection);
+        }
+
+    private:
+        CSVRender::WorldspaceWidget* mWorldspaceWidget;
+    };
+}
 
 int CSVRender::InstanceMode::getSubModeFromId(const std::string& id) const
 {
@@ -317,8 +344,9 @@ QString CSVRender::InstanceMode::getTooltip()
 CSVRender::InstanceMode::InstanceMode(
     WorldspaceWidget* worldspaceWidget, osg::ref_ptr<osg::Group> parentNode, QWidget* parent)
     : EditMode(worldspaceWidget, Misc::ScalableIcon::load(":scenetoolbar/editing-instance"),
-        Mask_Reference | Mask_Terrain, getTooltip(), parent)
+          Mask_Reference | Mask_Terrain, getTooltip(), parent)
     , mSubMode(nullptr)
+    , mOpenResourceBrowserTool(nullptr)
     , mSubModeId("move")
     , mSelectionMode(nullptr)
     , mDragMode(DragMode_None)
@@ -414,11 +442,15 @@ void CSVRender::InstanceMode::activate(CSVWidget::SceneToolbar* toolbar)
     if (!mSelectionMode)
         mSelectionMode = new InstanceSelectionMode(toolbar, getWorldspaceWidget(), mParentNode);
 
+    if (!mOpenResourceBrowserTool)
+        mOpenResourceBrowserTool = new SceneToolOpenResourceBrowser(&getWorldspaceWidget(), toolbar);
+
     mDragMode = DragMode_None;
 
     EditMode::activate(toolbar);
 
     toolbar->addTool(mSubMode);
+    toolbar->addTool(mOpenResourceBrowserTool);
     toolbar->addTool(mSelectionMode);
 
     std::string subMode = mSubMode->getCurrentId();
@@ -443,6 +475,13 @@ void CSVRender::InstanceMode::deactivate(CSVWidget::SceneToolbar* toolbar)
         toolbar->removeTool(mSubMode);
         delete mSubMode;
         mSubMode = nullptr;
+    }
+
+    if (mOpenResourceBrowserTool)
+    {
+        toolbar->removeTool(mOpenResourceBrowserTool);
+        delete mOpenResourceBrowserTool;
+        mOpenResourceBrowserTool = nullptr;
     }
 
     EditMode::deactivate(toolbar);

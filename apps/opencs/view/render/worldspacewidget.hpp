@@ -22,6 +22,8 @@ class QDropEvent;
 class QModelIndex;
 class QMouseEvent;
 class QObject;
+class QResizeEvent;
+class QShortcut;
 class QWheelEvent;
 class QWidget;
 
@@ -48,6 +50,7 @@ namespace CSMWorld
 
 namespace CSVWidget
 {
+    class SceneResourceBrowser;
     class SceneToolMode;
     class SceneToolToggle2;
     class SceneToolbar;
@@ -91,6 +94,8 @@ namespace CSVRender
         bool mShowToolTips;
         int mToolTipDelay;
         int mSelectedNavigationMode;
+        CSVWidget::SceneResourceBrowser* mResourceBrowser;
+        QShortcut* mResourceBrowserShortcut;
 
     public:
         enum DropType
@@ -255,6 +260,7 @@ namespace CSVRender
 
         void mouseMoveEvent(QMouseEvent* event) override;
         void wheelEvent(QWheelEvent* event) override;
+        void resizeEvent(QResizeEvent* event) override;
 
         virtual void handleInteractionPress(const WorldspaceHitResult& hit, InteractionType type);
 
@@ -330,6 +336,8 @@ namespace CSVRender
         void speedMode(bool activate);
 
         void toggleHiddenInstances();
+
+        void toggleResourceBrowser();
 
     protected slots:
 
