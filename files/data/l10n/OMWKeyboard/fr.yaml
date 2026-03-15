@@ -1,0 +1,7 @@
+oskChars: "1234567890azertyuiopqsdfghjklmwxcvbn',.-"
+oskShiftedChars: "!@#$%^&*()AZERTYUIOPQSDFGHJKLMWXCVBN\";:_"
+oskShift: "Maj"
+oskShiftActive: "MAJ"
+oskSpace: "Espace"
+oskBackspace: "Ret"
+oskDone: "OK"

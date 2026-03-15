@@ -13,6 +13,7 @@ namespace LuaUi
 
     public:
         bool isTextInput() override { return !mEditBox->getEditStatic(); }
+        MyGUI::EditBox* getEditBox() const { return mEditBox; }
 
     protected:
         void initialize() override;

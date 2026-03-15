@@ -98,6 +98,9 @@ namespace MWBase
         virtual bool controlsDisabled() = 0;
 
         virtual void saveBindings() = 0;
+
+        virtual void setControllerGuiPassthrough(bool enabled) = 0;
+        virtual bool getControllerGuiPassthrough() const = 0;
     };
 }
 

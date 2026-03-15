@@ -29,6 +29,9 @@ NPC,CREATURE,PLAYER: scripts/omw/combat/interface.lua
 # User interface
 PLAYER: scripts/omw/ui.lua
 
+# On-screen keyboard for controller text input
+MENU: scripts/omw/osk/menu.lua
+
 # Lua console
 MENU: scripts/omw/console/menu.lua
 PLAYER: scripts/omw/console/player.lua

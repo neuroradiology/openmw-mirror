@@ -91,6 +91,14 @@ set(BUILTIN_DATA_FILES
     l10n/OMWControls/sv.yaml
     l10n/OMWControls/pl.yaml
 
+    # L10n for on-screen keyboard
+    l10n/OMWKeyboard/de.yaml
+    l10n/OMWKeyboard/en.yaml
+    l10n/OMWKeyboard/fr.yaml
+    l10n/OMWKeyboard/pl.yaml
+    l10n/OMWKeyboard/ru.yaml
+    l10n/OMWKeyboard/sv.yaml
+
     # L10n for OpenMW menus and non-game-specific messages
     l10n/OMWEngine/de.yaml
     l10n/OMWEngine/en.yaml
@@ -135,6 +143,7 @@ set(BUILTIN_DATA_FILES
     scripts/omw/console/local.lua
     scripts/omw/console/player.lua
     scripts/omw/console/menu.lua
+    scripts/omw/osk/menu.lua
     scripts/omw/combat/interface.lua
     scripts/omw/mechanics/actorcontroller.lua
     scripts/omw/mechanics/animationcontroller.lua

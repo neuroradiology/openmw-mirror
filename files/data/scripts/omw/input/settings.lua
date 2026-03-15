@@ -35,6 +35,7 @@ I.Settings.registerGroup({
         boolSetting('alwaysRun', false),
         boolSetting('toggleSneak', false), -- TODO: consider removing this setting when we have the advanced binding UI
         boolSetting('smoothControllerMovement', true),
+        boolSetting('onScreenKeyboard', true),
     },
 })
 
