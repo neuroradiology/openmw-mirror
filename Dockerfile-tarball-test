@@ -1,13 +1,11 @@
 FROM ubuntu:24.04
 
-COPY ./CI ./CI
+COPY ./CI/install_debian_deps.sh ./CI/install_debian_deps.sh
+COPY ./CI/linux/before_install_for_tarball.sh ./CI/linux/before_install_for_tarball.sh
+COPY ./CI/linux/deps_versions.sh ./CI/linux/deps_versions.sh
 
 RUN ./CI/install_debian_deps.sh gcc openmw-deps-tarball
 RUN ./CI/linux/before_install_for_tarball.sh
-
-COPY foo.cpp foo.cpp
-
-RUN gcc -DBT_USE_DOUBLE_PRECISION foo.cpp -I/tmp/openmw-deps/installed/x64-linux/include/bullet -L/tmp/openmw-deps/installed/x64-linux/lib
 
 COPY . .
 
