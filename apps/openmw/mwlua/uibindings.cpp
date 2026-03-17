@@ -321,22 +321,6 @@ namespace MWLua
             MyGUI::Widget* focused = MyGUI::InputManager::getInstance().getKeyFocusWidget();
             return focused && focused->castType<Gui::NumericEditBox>(false) != nullptr;
         };
-        api["getTextInput"] = []() -> sol::optional<std::string> {
-            MyGUI::Widget* focused = MyGUI::InputManager::getInstance().getKeyFocusWidget();
-            if (focused)
-                if (auto* edit = focused->castType<MyGUI::EditBox>(false))
-                    return edit->getCaption().asUTF8();
-            return sol::nullopt;
-        };
-        api["setTextInput"] = [](std::string_view text) {
-            MyGUI::Widget* focused = MyGUI::InputManager::getInstance().getKeyFocusWidget();
-            if (focused)
-                if (auto* edit = focused->castType<MyGUI::EditBox>(false))
-                    edit->setCaption(std::string(text));
-        };
-        api["clearFocus"] = []() {
-            MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(nullptr);
-        };
         api["KEY"] = LuaUtil::makeStrictReadOnly(LuaUtil::tableFromPairs<std::string_view, int>(lua,
             {
                 { "Backspace", MyGUI::KeyCode::Backspace },
