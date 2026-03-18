@@ -851,9 +851,8 @@ namespace MWLua
         {
             sol::object selected = sol::nil;
             if (!selectedPtr.isEmpty())
-                mLua.protectedCall([&](LuaUtil::LuaView& view) {
-                    selected = sol::make_object(view.sol(), LObject(getId(selectedPtr)));
-                });
+                mLua.protectedCall(
+                    [&](LuaUtil::LuaView& view) { selected = makeOrGet<LObject>(selectedPtr, view.sol()); });
             if (playerScripts->consoleCommand(consoleMode, command, selected))
                 processed = true;
         }

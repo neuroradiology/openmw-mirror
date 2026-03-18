@@ -73,7 +73,8 @@ namespace MWLua
             = lua.new_usertype<SelfObject>("SelfObject", sol::base_classes, sol::bases<LObject, Object>());
         selfAPI[sol::meta_function::to_string]
             = [](SelfObject& self) { return "openmw.self[" + self.toString() + "]"; };
-        selfAPI["object"] = sol::readonly_property([](SelfObject& self) -> LObject { return LObject(self); });
+        selfAPI["object"] = sol::readonly_property(
+            [lua](SelfObject& self) -> sol::object { return makeOrGet<LObject>(self.ptr(), lua); });
         selfAPI["controls"] = sol::readonly_property([](SelfObject& self) { return &self.mControls; });
         selfAPI["isActive"] = [](SelfObject& self) -> bool { return self.mIsActive; };
         selfAPI["enableAI"] = [](SelfObject& self, bool v) { self.mControls.mDisableAI = !v; };

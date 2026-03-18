@@ -35,6 +35,9 @@ namespace MWLua
         }
     };
 
+    template <typename userT, typename ArgT>
+    sol::object makeOrGet(ArgT arg, sol::state_view lua);
+
     // Used only in local scripts
     struct LCell
     {

@@ -170,11 +170,11 @@ namespace MWLua
             listT[sol::meta_function::to_string]
                 = [](const ListT& list) { return "{" + std::to_string(list.mIds->size()) + " objects}"; };
             listT[sol::meta_function::length] = [](const ListT& list) { return list.mIds->size(); };
-            listT[sol::meta_function::index] = [](const ListT& list, size_t index) -> sol::optional<ObjectT> {
+            listT[sol::meta_function::index] = [lua](const ListT& list, size_t index) -> sol::object {
                 if (index > 0 && index <= list.mIds->size())
-                    return ObjectT((*list.mIds)[LuaUtil::fromLuaIndex(index)]);
+                    return makeOrGet<ObjectT>((*list.mIds)[LuaUtil::fromLuaIndex(index)], lua);
                 else
-                    return sol::nullopt;
+                    return sol::nil;
             };
             listT[sol::meta_function::pairs] = lua["ipairsForArray"].template get<sol::function>();
             listT[sol::meta_function::ipairs] = lua["ipairsForArray"].template get<sol::function>();
@@ -279,6 +279,7 @@ namespace MWLua
         template <class ObjectT>
         void addBasicBindings(sol::usertype<ObjectT>& objectT, const Context& context)
         {
+            sol::state_view lua = context.sol();
             objectT["id"] = sol::readonly_property([](const ObjectT& o) -> std::string { return o.id().toString(); });
             objectT["contentFile"] = sol::readonly_property([](const ObjectT& o) -> sol::optional<std::string> {
                 int contentFileIndex = o.id().mContentFile;
@@ -297,13 +298,13 @@ namespace MWLua
                 else
                     return ESM::RefId::stringRefId(globalVariable).serializeText();
             });
-            objectT["cell"] = sol::readonly_property([](const ObjectT& o) -> sol::optional<Cell<ObjectT>> {
+            objectT["cell"] = sol::readonly_property([lua](const ObjectT& o) -> sol::object {
                 const MWWorld::Ptr& ptr = o.ptr();
                 MWWorld::WorldModel* wm = MWBase::Environment::get().getWorldModel();
                 if (ptr.isInCell() && ptr.getCell() != &wm->getDraftCell())
-                    return Cell<ObjectT>{ ptr.getCell() };
+                    return makeOrGet<Cell<ObjectT>>(ptr.getCell(), lua);
                 else
-                    return sol::nullopt;
+                    return sol::nil;
             });
             objectT["parentContainer"] = sol::readonly_property([](const ObjectT& o) -> sol::optional<ObjectT> {
                 const MWWorld::Ptr& ptr = o.ptr();
@@ -562,6 +563,7 @@ namespace MWLua
         void addInventoryBindings(sol::usertype<ObjectT>& objectT, const std::string& prefix, const Context& context)
         {
             using InventoryT = Inventory<ObjectT>;
+            sol::state_view lua = context.sol();
             sol::usertype<InventoryT> inventoryT = context.sol().new_usertype<InventoryT>(prefix + "Inventory");
 
             inventoryT[sol::meta_function::to_string]
@@ -658,7 +660,7 @@ namespace MWLua
                 MWWorld::ContainerStore& store = ptr.getClass().getContainerStore(ptr);
                 return store.isResolved();
             };
-            inventoryT["find"] = [](const InventoryT& inventory, std::string_view recordId) -> sol::optional<ObjectT> {
+            inventoryT["find"] = [lua](const InventoryT& inventory, std::string_view recordId) -> sol::object {
                 const MWWorld::Ptr& ptr = inventory.mObj.ptr();
                 MWWorld::ContainerStore& store = ptr.getClass().getContainerStore(ptr);
                 auto itemId = ESM::RefId::deserializeText(recordId);
@@ -667,10 +669,10 @@ namespace MWLua
                     if (item.getCellRef().getRefId() == itemId)
                     {
                         MWBase::Environment::get().getWorldModel()->registerPtr(item);
-                        return ObjectT(getId(item));
+                        return makeOrGet<ObjectT>(getId(item), lua);
                     }
                 }
-                return sol::nullopt;
+                return sol::nil;
             };
             inventoryT["findAll"] = [](const InventoryT& inventory, std::string_view recordId) {
                 const MWWorld::Ptr& ptr = inventory.mObj.ptr();
