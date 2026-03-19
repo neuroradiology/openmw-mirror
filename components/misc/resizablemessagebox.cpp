@@ -49,7 +49,7 @@ Misc::ResizableMessageBox::ResizableMessageBox(QWidget* parent)
     connect(mButtonBox, &QDialogButtonBox::clicked, this, &ResizableMessageBox::onButtonClicked);
 
     setMinimumWidth(400);
-    setSizeGripEnabled(true);
+    setSizeGripEnabled(false);
 }
 
 void Misc::ResizableMessageBox::setIcon(QMessageBox::Icon icon)
@@ -162,7 +162,23 @@ void Misc::ResizableMessageBox::onButtonClicked(QAbstractButton* button)
 void Misc::ResizableMessageBox::showEvent(QShowEvent* event)
 {
     QDialog::showEvent(event);
-    setMinimumHeight(layout()->minimumSize().height());
+    if (mDetailedText->isVisible())
+    {
+        setMinimumWidth(400);
+        setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
+        adjustSize();
+        setSizeGripEnabled(true);
+    }
+    else
+    {
+        // Free any stale constraints, snap to exactly 400px wide,
+        // then let adjustSize() compute the natural height at that width.
+        setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
+        setMinimumWidth(400);
+        adjustSize();
+        setFixedSize(size());
+        setSizeGripEnabled(false);
+    }
 }
 
 void Misc::ResizableMessageBox::toggleDetails()
@@ -172,16 +188,25 @@ void Misc::ResizableMessageBox::toggleDetails()
         mDetailedText->hide();
         mSeparator->hide();
         mDetailsButton->setText(tr("Show Details..."));
+        // Snap back to original size by setting a minimum width
+        // then let adjustSize() compute the correct collapsed height and width
+        setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
+        setMinimumWidth(400);
+        adjustSize();
+        setFixedSize(size());
+        setSizeGripEnabled(false);
     }
     else
     {
         mSeparator->show();
         mDetailedText->show();
         mDetailsButton->setText(tr("Hide Details..."));
-        // Set a sane max then free it for resizing
-        mDetailedText->setMaximumHeight(screen()->availableGeometry().height() / 3);
+        // Release the fixed-size lock and restore free resizing with a sane minimum width.
+        setMinimumWidth(400);
+        setMaximumWidth(QWIDGETSIZE_MAX);
+        setMaximumHeight(screen()->availableGeometry().height() / 3);
+        adjustSize();
+        setMaximumHeight(QWIDGETSIZE_MAX);
+        setSizeGripEnabled(true);
     }
-    adjustSize();
-    mDetailedText->setMaximumHeight(QWIDGETSIZE_MAX);
-    setMinimumHeight(layout()->minimumSize().height());
 }
