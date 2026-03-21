@@ -148,10 +148,11 @@ namespace MWPhysics
 
         DetourNavigator::CollisionShapeType getCollisionShapeType() const { return mCollisionShapeType; }
 
+        /// Gives precendence to overrides from Lua scripts
+        void updateCollisionMask();
+
     private:
         MWWorld::Ptr mStandingOnPtr;
-        /// Removes then re-adds the collision object to the dynamics world
-        void updateCollisionMask();
         void addCollisionMask(int collisionMask);
         int getCollisionMask() const;
 
