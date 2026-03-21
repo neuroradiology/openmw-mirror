@@ -6,6 +6,7 @@ namespace MWPhysics
 
     enum CollisionType
     {
+        CollisionType_None = 0,
         CollisionType_World = 1 << 0,
         CollisionType_Door = 1 << 1,
         CollisionType_Actor = 1 << 2,
@@ -17,7 +18,8 @@ namespace MWPhysics
         CollisionType_AnyPhysical = CollisionType_World | CollisionType_HeightMap | CollisionType_Actor
             | CollisionType_Door | CollisionType_Projectile | CollisionType_Water,
         CollisionType_CameraOnly = 1 << 6,
-        CollisionType_VisualOnly = 1 << 7
+        CollisionType_VisualOnly = 1 << 7,
+        CollisionType_AllScriptable = CollisionType_AnyPhysical | CollisionType_CameraOnly | CollisionType_VisualOnly,
     };
 
 }
