@@ -3,21 +3,21 @@
 #include <algorithm>
 #include <set>
 
+#include <QAbstractItemModel>
 #include <QDragEnterEvent>
 #include <QDragMoveEvent>
 #include <QDropEvent>
 #include <QGuiApplication>
 #include <QMouseEvent>
 #include <QScreen>
+#include <QShortcut>
 #include <QToolTip>
 #include <QWindow>
 
 #include <apps/opencs/model/doc/document.hpp>
 #include <apps/opencs/model/prefs/category.hpp>
 #include <apps/opencs/model/prefs/setting.hpp>
-#include <apps/opencs/model/world/columns.hpp>
 #include <apps/opencs/model/world/data.hpp>
-#include <apps/opencs/model/world/record.hpp>
 #include <apps/opencs/view/render/editmode.hpp>
 #include <apps/opencs/view/render/scenewidget.hpp>
 #include <apps/opencs/view/widget/modebutton.hpp>
@@ -36,7 +36,6 @@
 
 #include <osgUtil/LineSegmentIntersector>
 
-#include "../../model/world/idtable.hpp"
 #include "../../model/world/tablemimedata.hpp"
 #include "../../model/world/universalid.hpp"
 
@@ -45,6 +44,7 @@
 
 #include "../render/orbitcameramode.hpp"
 
+#include "../widget/sceneresourcebrowser.hpp"
 #include "../widget/scenetoolmode.hpp"
 #include "../widget/scenetoolrun.hpp"
 #include "../widget/scenetooltoggle2.hpp"
@@ -74,6 +74,8 @@ CSVRender::WorldspaceWidget::WorldspaceWidget(CSMDoc::Document& document, QWidge
     , mShowToolTips(false)
     , mToolTipDelay(0)
     , mSelectedNavigationMode(0)
+    , mResourceBrowser(nullptr)
+    , mResourceBrowserShortcut(nullptr)
     , mSelectionMarker(ObjectMarker::create(this, document.getData().getResourceSystem().get()))
 {
     setAcceptDrops(true);
@@ -152,6 +154,12 @@ CSVRender::WorldspaceWidget::WorldspaceWidget(CSMDoc::Document& document, QWidge
 
     connect(new CSMPrefs::Shortcut("scene-toggle-marker", this), qOverload<>(&CSMPrefs::Shortcut::activated), this,
         [this]() { mSelectionMarker->toggleVisibility(); });
+
+    mResourceBrowserShortcut = new QShortcut(QKeySequence(QStringLiteral("Ctrl+Space")), this);
+    mResourceBrowserShortcut->setContext(Qt::WidgetWithChildrenShortcut);
+    connect(mResourceBrowserShortcut, &QShortcut::activated, this, &WorldspaceWidget::toggleResourceBrowser);
+    mResourceBrowser = new CSVWidget::SceneResourceBrowser(document, this);
+    mResourceBrowser->updateLayout();
 }
 
 void CSVRender::WorldspaceWidget::settingChanged(const CSMPrefs::Setting* setting)
@@ -752,6 +760,13 @@ void CSVRender::WorldspaceWidget::wheelEvent(QWheelEvent* event)
         SceneWidget::wheelEvent(event);
 }
 
+void CSVRender::WorldspaceWidget::resizeEvent(QResizeEvent* event)
+{
+    SceneWidget::resizeEvent(event);
+    if (mResourceBrowser)
+        mResourceBrowser->updateLayout();
+}
+
 void CSVRender::WorldspaceWidget::handleInteractionPress(const WorldspaceHitResult& hit, InteractionType type)
 {
     EditMode& editMode = dynamic_cast<CSVRender::EditMode&>(*mEditMode->getCurrent());
@@ -821,6 +836,14 @@ void CSVRender::WorldspaceWidget::toggleHiddenInstances()
     for (const auto& object : selection)
         if (const auto objectTag = static_cast<CSVRender::ObjectTag*>(object.get()))
             objectTag->mObject->getRootNode()->setNodeMask(firstMask);
+}
+
+void CSVRender::WorldspaceWidget::toggleResourceBrowser()
+{
+    if (!mResourceBrowser)
+        return;
+
+    mResourceBrowser->toggleBrowser();
 }
 
 void CSVRender::WorldspaceWidget::cycleNavigationMode()

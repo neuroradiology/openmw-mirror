@@ -25,6 +25,7 @@ class QWidget;
 
 namespace CSVWidget
 {
+    class SceneTool;
     class SceneToolMode;
     class SceneToolbar;
 }
@@ -42,6 +43,7 @@ namespace CSVRender
         Q_OBJECT
 
         CSVWidget::SceneToolMode* mSubMode;
+        CSVWidget::SceneTool* mOpenResourceBrowserTool;
         std::string mSubModeId;
         InstanceSelectionMode* mSelectionMode;
         DragMode mDragMode;
