@@ -19,7 +19,8 @@ namespace
         Flag_SuppressActivate = 1, // If set, activation will be suppressed and redirected to the OnActivate flag, which
                                    // can then be handled by a script.
         Flag_OnActivate = 2,
-        Flag_ActivationBuffered = 4
+        Flag_ActivationBuffered = 4,
+        Flag_NoCollision = 8, // Legacy bit (pre-CMSK saves). Mapped to mask=0 on load for backwards compat.
     };
 }
 
@@ -41,6 +42,8 @@ namespace MWWorld
         mChanged = refData.mChanged;
         mDeletedByContentFile = refData.mDeletedByContentFile;
         mFlags = refData.mFlags;
+        mCollisionMask = refData.mCollisionMask;
+        mForcedFlying = refData.mForcedFlying;
         mPhysicsPostponed = refData.mPhysicsPostponed;
 
         mAnimationState = refData.mAnimationState;
@@ -60,8 +63,10 @@ namespace MWWorld
         : mBaseNode(nullptr)
         , mCustomData(nullptr)
         , mFlags(0)
+        , mCollisionMask(std::nullopt)
         , mDeletedByContentFile(false)
         , mEnabled(true)
+        , mForcedFlying(false)
         , mPhysicsPostponed(false)
         , mChanged(false)
     {
@@ -77,8 +82,10 @@ namespace MWWorld
         , mPosition(cellRef.mPos)
         , mCustomData(nullptr)
         , mFlags(0) // Loading from ESM/ESP files -> assume unchanged
+        , mCollisionMask(std::nullopt)
         , mDeletedByContentFile(false)
         , mEnabled(true)
+        , mForcedFlying(false)
         , mPhysicsPostponed(false)
         , mChanged(false)
     {
@@ -89,8 +96,10 @@ namespace MWWorld
         , mPosition(ref.mPos)
         , mCustomData(nullptr)
         , mFlags(0)
+        , mCollisionMask(std::nullopt)
         , mDeletedByContentFile(ref.mFlags & ESM4::Rec_Deleted)
         , mEnabled(!(ref.mFlags & ESM4::Rec_Disabled))
+        , mForcedFlying(false)
         , mPhysicsPostponed(false)
         , mChanged(false)
     {
@@ -101,8 +110,10 @@ namespace MWWorld
         , mPosition(ref.mPos)
         , mCustomData(nullptr)
         , mFlags(0)
+        , mCollisionMask(std::nullopt)
         , mDeletedByContentFile(ref.mFlags & ESM4::Rec_Deleted)
         , mEnabled(!(ref.mFlags & ESM4::Rec_Disabled))
+        , mForcedFlying(false)
         , mPhysicsPostponed(false)
         , mChanged(false)
     {
@@ -113,9 +124,11 @@ namespace MWWorld
         , mPosition(objectState.mPosition)
         , mAnimationState(objectState.mAnimationState)
         , mCustomData(nullptr)
-        , mFlags(objectState.mFlags) // Loading from a savegame -> assume changed
+        , mFlags(objectState.mFlags & (Flag_SuppressActivate | Flag_OnActivate | Flag_ActivationBuffered))
+        , mCollisionMask(std::nullopt)
         , mDeletedByContentFile(deletedByContentFile)
         , mEnabled(objectState.mEnabled != 0)
+        , mForcedFlying(objectState.mForcedFlying)
         , mPhysicsPostponed(false)
         , mChanged(true)
     {
@@ -124,6 +137,12 @@ namespace MWWorld
         // This occurred when removing the animated containers mod, and the fix in MCP is to reset UseEnabled to true on
         // loading a game."
         mFlags &= (~Flag_SuppressActivate);
+
+        // Load collision mask: prefer new CMSK field, fall back to legacy Flag_NoCollision
+        if (objectState.mCollisionMask.has_value())
+            mCollisionMask = objectState.mCollisionMask;
+        else if (objectState.mFlags & Flag_NoCollision)
+            mCollisionMask = 0; // Backwards compat: old saves with Flag_NoCollision
     }
 
     RefData::RefData(const RefData& refData)
@@ -148,7 +167,10 @@ namespace MWWorld
 
         objectState.mEnabled = mEnabled;
         objectState.mPosition = mPosition;
+
         objectState.mFlags = mFlags;
+        objectState.mCollisionMask = mCollisionMask;
+        objectState.mForcedFlying = mForcedFlying;
 
         objectState.mAnimationState = mAnimationState;
     }
@@ -310,6 +332,28 @@ namespace MWWorld
     ESM::AnimationState& RefData::getAnimationState()
     {
         return mAnimationState;
+    }
+
+    std::optional<int> RefData::getCollisionMask() const
+    {
+        return mCollisionMask;
+    }
+
+    void RefData::setCollisionMask(std::optional<int> mask)
+    {
+        mChanged = true;
+        mCollisionMask = mask;
+    }
+
+    bool RefData::isForcedFlying() const
+    {
+        return mForcedFlying;
+    }
+
+    void RefData::setForcedFlying(bool flying)
+    {
+        mChanged = true;
+        mForcedFlying = flying;
     }
 
 }

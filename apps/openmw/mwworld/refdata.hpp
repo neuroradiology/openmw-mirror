@@ -11,6 +11,7 @@
 #include <osg/ref_ptr>
 
 #include <memory>
+#include <optional>
 #include <string>
 
 namespace SceneUtil
@@ -51,12 +52,14 @@ namespace MWWorld
         ESM::AnimationState mAnimationState;
         std::unique_ptr<CustomData> mCustomData;
         unsigned int mFlags;
+        std::optional<int> mCollisionMask; // absent = engine default; present = script-set Bullet filter mask
 
         /// separate delete flag used for deletion by a content file
         /// @note not stored in the save game file.
         bool mDeletedByContentFile : 1;
 
         bool mEnabled : 1;
+        bool mForcedFlying : 1;
 
     public:
         bool mPhysicsPostponed : 1;
@@ -143,6 +146,15 @@ namespace MWWorld
 
         bool hasChanged() const;
         ///< Has this RefData changed since it was originally loaded?
+
+        std::optional<int> getCollisionMask() const;
+        /// @note Must only be called via World::setCollisionMask, which also calls
+        ///       PhysicsSystem::applyCollisionMask to update the live Bullet collision object.
+        ///       Calling this directly will leave the physics object with a stale filter mask.
+        void setCollisionMask(std::optional<int> mask);
+
+        bool isForcedFlying() const;
+        void setForcedFlying(bool flying);
 
         const ESM::AnimationState& getAnimationState() const;
         ESM::AnimationState& getAnimationState();
