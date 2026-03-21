@@ -56,6 +56,7 @@
 ---
 -- Collision types that are used in `castRay`.
 -- Several types can be combined with @{openmw_util#util.bitOr}.
+-- @deprecated Use @{openmw.core#core.COLLISION_TYPE} instead.
 -- @field [parent=#nearby] #COLLISION_TYPE COLLISION_TYPE
 
 ---
