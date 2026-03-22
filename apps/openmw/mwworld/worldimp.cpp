@@ -1390,9 +1390,9 @@ namespace MWWorld
             spawnPoint.z() += 30; // move up a little to account for slopes, will snap down later
 
             if (!mPhysics
-                     ->castRay(spawnPoint, osg::Vec3f(pos.x(), pos.y(), pos.z() + 20),
-                         MWPhysics::CollisionType_World | MWPhysics::CollisionType_Door)
-                     .mHit)
+                    ->castRay(spawnPoint, osg::Vec3f(pos.x(), pos.y(), pos.z() + 20),
+                        MWPhysics::CollisionType_World | MWPhysics::CollisionType_Door)
+                    .mHit)
             {
                 // safe
                 break;
@@ -1760,8 +1760,7 @@ namespace MWWorld
 
     MWWorld::Ptr World::getFocusObject(float maxDistance, bool ignorePlayer)
     {
-        const float camDist = mRendering->getCamera()->getCameraDistance();
-        maxDistance += camDist;
+        const osg::Vec3f playerHeadPos = getActorHeadTransform(mPlayer->getConstPlayer()).getTrans();
         MWWorld::Ptr focusObject;
         MWRender::RenderingManager::RayResult rayToObject;
 
@@ -1772,13 +1771,19 @@ namespace MWWorld
             rayToObject = mRendering->castCameraToViewportRay(x, y, maxDistance, ignorePlayer);
         }
         else
-            rayToObject = mRendering->castCameraToViewportRay(0.5f, 0.5f, maxDistance, ignorePlayer);
+        {
+            const MWWorld::ConstPtr player = mPlayer->getConstPlayer();
+            const osg::Quat orient = osg::Quat(player.getRefData().getPosition().rot[0], osg::Vec3f(-1, 0, 0))
+                * osg::Quat(player.getRefData().getPosition().rot[2], osg::Vec3f(0, 0, -1));
+            const osg::Vec3f dest = playerHeadPos + orient * osg::Vec3f(0, 1, 0) * maxDistance;
+            rayToObject = mRendering->castRay(playerHeadPos, dest, ignorePlayer, false);
+        }
 
         focusObject = rayToObject.mHitObject;
         if (focusObject.isEmpty() && rayToObject.mHitRefnum.isSet())
             focusObject = MWBase::Environment::get().getWorldModel()->getPtr(rayToObject.mHitRefnum);
         if (rayToObject.mHit)
-            mDistanceToFocusObject = (rayToObject.mRatio * maxDistance) - camDist;
+            mDistanceToFocusObject = (rayToObject.mHitPointWorld - playerHeadPos).length();
         else
             mDistanceToFocusObject = -1;
         return focusObject;
