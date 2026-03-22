@@ -2135,6 +2135,9 @@ namespace MWWorld
         if (!ptr.getClass().isActor())
             return false;
 
+        if (ptr.getRefData().isForcedFlying())
+            return true;
+
         const MWMechanics::CreatureStats& stats = ptr.getClass().getCreatureStats(ptr);
 
         if (stats.isDead())
@@ -2154,9 +2157,6 @@ namespace MWWorld
 
         const MWPhysics::Actor* actor = mPhysics->getActor(ptr);
         if (!actor)
-            return true;
-
-        if (ptr.getRefData().isForcedFlying())
             return true;
 
         return false;
