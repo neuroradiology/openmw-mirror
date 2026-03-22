@@ -1070,6 +1070,10 @@ elseif(NOT APPLE)
 
         # Install resources
         INSTALL(DIRECTORY "${INSTALL_SOURCE}/resources" DESTINATION "${DATADIR}" COMPONENT "Resources")
+
+        SET(CPACK_GENERATOR "TGZ")
+        SET(CPACK_PACKAGE_VERSION ${OPENMW_VERSION})
+        include(CPack)
     endif(WIN32)
 endif(OPENMW_OSX_DEPLOYMENT AND APPLE)
 

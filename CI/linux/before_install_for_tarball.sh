@@ -2,7 +2,7 @@
 
 . ./CI/linux/deps_versions.sh
 
-curl "https://gitlab.com/ssunday/openmw-deps/-/raw/vcpkg-1dfb83cc9e8bcdaa64cbbdca0d4a5fad5fb33ce6/linux/${VCPKG_FILE}-linux-triplet-test-manifest.txt?ref_type=heads" -o openmw-manifest.txt
+curl "https://gitlab.com/ssunday/openmw-deps/-/raw/vcpkg-484e17b49b91a85f8b0d5d36a2bc235ca803dd15/linux/${VCPKG_FILE}-test-manifest.txt?ref_type=heads" -o openmw-manifest.txt
 
 { read -r URL && read -r HASH FILE; } < openmw-manifest.txt
 
