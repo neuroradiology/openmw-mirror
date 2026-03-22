@@ -795,6 +795,27 @@ namespace MWWorld
         }
     }
 
+    void World::setCollisionMask(const MWWorld::Ptr& ptr, std::optional<int> collisionMask)
+    {
+        ptr.getRefData().setCollisionMask(collisionMask);
+        mPhysics->applyCollisionMask(ptr);
+    }
+
+    std::optional<int> World::getCollisionMask(const MWWorld::ConstPtr& ptr) const
+    {
+        return ptr.getRefData().getCollisionMask();
+    }
+
+    void World::setForcedFlying(const MWWorld::Ptr& ptr, bool flying)
+    {
+        ptr.getRefData().setForcedFlying(flying);
+    }
+
+    bool World::isForcedFlying(const MWWorld::ConstPtr& ptr) const
+    {
+        return ptr.getRefData().isForcedFlying();
+    }
+
     void World::removeContainerScripts(const Ptr& reference)
     {
         if (reference.getType() == ESM::Container::sRecordId || reference.getType() == ESM::NPC::sRecordId
@@ -1390,9 +1411,9 @@ namespace MWWorld
             spawnPoint.z() += 30; // move up a little to account for slopes, will snap down later
 
             if (!mPhysics
-                     ->castRay(spawnPoint, osg::Vec3f(pos.x(), pos.y(), pos.z() + 20),
-                         MWPhysics::CollisionType_World | MWPhysics::CollisionType_Door)
-                     .mHit)
+                    ->castRay(spawnPoint, osg::Vec3f(pos.x(), pos.y(), pos.z() + 20),
+                        MWPhysics::CollisionType_World | MWPhysics::CollisionType_Door)
+                    .mHit)
             {
                 // safe
                 break;
@@ -2135,6 +2156,9 @@ namespace MWWorld
         if (!actor)
             return true;
 
+        if (ptr.getRefData().isForcedFlying())
+            return true;
+
         return false;
     }
 
@@ -2609,8 +2633,12 @@ namespace MWWorld
     void World::enableActorCollision(const MWWorld::Ptr& actor, bool enable)
     {
         MWPhysics::Actor* physicActor = mPhysics->getActor(actor);
-        if (physicActor)
-            physicActor->enableCollisionBody(enable);
+        if (!physicActor)
+            return;
+        // enableCollisionBody sets mExternalCollisionMode and calls updateCollisionMask().
+        // If a script has set a custom mask (RefData), that takes priority over
+        // the engine's external collision mode.
+        physicActor->enableCollisionBody(enable);
     }
 
     static std::optional<ESM::Position> searchMarkerPosition(const CellStore& cellStore, std::string_view editorId)
