@@ -58,8 +58,6 @@ Ubuntu_GCC_preprocess:
 
 Ubuntu_Tarball:
   extends: .Ubuntu_Image
-  cache:
-    key: Ubuntu_Tarball.v1
   stage: build
   script:
     - ./CI/install_debian_deps.sh gcc openmw-deps-tarball
@@ -67,7 +65,7 @@ Ubuntu_Tarball:
     - export CCACHE_DIR="`pwd`/ccache" && mkdir -pv "$CCACHE_DIR"
     - ccache -z -M "${CCACHE_SIZE}"
     - ./CI/linux/before_install_for_tarball.sh
-    - CI_OPENMW_USE_VCPKG=true ./CI/before_script.linux.sh
+    - CI_OPENMW_USE_VCPKG=true ./CI/before_script.linux.sh -C
     - cd build
     - cmake --build . -- -j $(nproc)
     - cmake --build . --target package
@@ -76,6 +74,7 @@ Ubuntu_Tarball:
     CXX: g++
     CCACHE_SIZE: 3G
   cache:
+    key: Ubuntu_Tarball.v1
     paths:
     - apt-cache/
     - ccache/

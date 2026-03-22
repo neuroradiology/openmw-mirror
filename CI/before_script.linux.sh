@@ -7,16 +7,16 @@ free -m
 # Silence a git warning
 git config --global advice.detachedHead false
 
-USE_CCACHE=""
+USE_CCACHE=true
 
 while [ $# -gt 0 ]; do
 	ARGSTR=$1
 	shift
 
-	if [ ${ARGSTR:0:1} != "-" ]; then
+	if [ "${ARGSTR:0:1}" != "-" ]; then
 		echo "Unknown argument $ARGSTR"
 		echo "Try '$0 -h'"
-		wrappedExit 1
+		exit 1
 	fi
 
 	for (( i=1; i<${#ARGSTR}; i++ )); do
@@ -27,7 +27,7 @@ while [ $# -gt 0 ]; do
 
 			h )
 				cat <<EOF
-Usage: $0 [-VCkETh]
+Usage: $0 [-Ch]
 Options:
 	-C
 		Use ccache.
@@ -64,6 +64,7 @@ if [[ $CI_OPENMW_USE_STATIC_DEPS ]]; then
         -DOPENMW_USE_SYSTEM_OSG=OFF
         -DOPENMW_USE_SYSTEM_BULLET=OFF
         -DOPENMW_USE_SYSTEM_SQLITE3=OFF
+        -DOPENMW_USE_SYSTEM_RECASTNAVIGATION=OFF
     )
 fi
 
@@ -79,6 +80,7 @@ if [[ $CI_OPENMW_USE_VCPKG ]]; then
         -DOPENMW_USE_SYSTEM_MYGUI=OFF
         -DOPENMW_USE_SYSTEM_BULLET=OFF
         -DOPENMW_USE_SYSTEM_SQLITE3=OFF
+        -DOPENMW_USE_SYSTEM_RECASTNAVIGATION=OFF
         -DVCPKG_HOST_TRIPLET="$VCPKG_TARGET_TRIPLET"
         -DVCPKG_TARGET_TRIPLET="$VCPKG_TARGET_TRIPLET"
         -DCMAKE_TOOLCHAIN_FILE="$DEPENDENCIES_ROOT_PATH/scripts/buildsystems/vcpkg.cmake"

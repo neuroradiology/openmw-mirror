@@ -7,7 +7,7 @@ curl "https://gitlab.com/ssunday/openmw-deps/-/raw/vcpkg-1dfb83cc9e8bcdaa64cbbdc
 { read -r URL && read -r HASH FILE; } < openmw-manifest.txt
 
 curl -fSL -R -J $URL -o $FILE
-echo "${HASH:?}  ${FILE:?}" | sha512sum
+echo "${HASH:?}  ${FILE:?}" | sha512sum -c
 7z x -y -snld -o/tmp/openmw-deps-pre $FILE && \
     mv /tmp/openmw-deps-pre/*/ /tmp/openmw-deps/ && \
     rmdir /tmp/openmw-deps-pre
