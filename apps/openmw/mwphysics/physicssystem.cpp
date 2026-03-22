@@ -185,6 +185,11 @@ namespace MWPhysics
         {
             foundActor->second->updateCollisionMask();
         }
+        else
+        {
+            Log(Debug::Verbose) << "applyCollisionMask: no physics body found for " << ptr.getCellRef().getRefId()
+                                << "; mask stored in RefData and will apply when the object is loaded";
+        }
     }
 
     bool PhysicsSystem::isOnSolidGround(const MWWorld::Ptr& actor) const
