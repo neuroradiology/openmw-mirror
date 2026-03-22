@@ -1,0 +1,14 @@
+FROM ubuntu:24.04
+
+COPY ./CI/install_debian_deps.sh ./CI/install_debian_deps.sh
+COPY ./CI/linux/before_install_for_tarball.sh ./CI/linux/before_install_for_tarball.sh
+COPY ./CI/linux/deps_versions.sh ./CI/linux/deps_versions.sh
+
+RUN ./CI/install_debian_deps.sh gcc openmw-deps-tarball
+RUN ./CI/linux/before_install_for_tarball.sh
+
+COPY . .
+
+RUN CI_OPENMW_USE_VCPKG=true ./CI/before_script.linux.sh
+
+RUN cd build && cmake --build . -- -j $(nproc) && cmake --build . --target package

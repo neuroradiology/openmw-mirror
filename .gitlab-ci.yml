@@ -56,6 +56,33 @@ Ubuntu_GCC_preprocess:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_PIPELINE_SOURCE == "push" && $CI_PROJECT_ID != "7107382"
 
+Ubuntu_Tarball:
+  extends: .Ubuntu_Image
+  cache:
+    key: Ubuntu_Tarball.v1
+  stage: build
+  script:
+    - ./CI/install_debian_deps.sh gcc openmw-deps-tarball
+    - export CCACHE_BASEDIR="`pwd`"
+    - export CCACHE_DIR="`pwd`/ccache" && mkdir -pv "$CCACHE_DIR"
+    - ccache -z -M "${CCACHE_SIZE}"
+    - ./CI/linux/before_install_for_tarball.sh
+    - CI_OPENMW_USE_VCPKG=true ./CI/before_script.linux.sh
+    - cd build
+    - cmake --build . -- -j $(nproc)
+    - cmake --build . --target package
+  variables:
+    CC: gcc
+    CXX: g++
+    CCACHE_SIZE: 3G
+  cache:
+    paths:
+    - apt-cache/
+    - ccache/
+  artifacts:
+    paths:
+      - build/*.tar.*
+
 .Ubuntu:
   extends: .Ubuntu_Image
   cache:
