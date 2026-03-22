@@ -18,6 +18,8 @@ file(GLOB UNITTEST_SRC_FILES
     mwgui/weightedsearch.cpp
 
     mwscript/testscripts.cpp
+
+    mwinput/testbindingsmanager.cpp
 )
 
 if (MSVC)
