@@ -20,7 +20,6 @@ namespace
                                    // can then be handled by a script.
         Flag_OnActivate = 2,
         Flag_ActivationBuffered = 4,
-        Flag_NoCollision = 8, // Legacy bit (pre-CMSK saves). Mapped to mask=0 on load for backwards compat.
     };
 }
 
@@ -138,11 +137,8 @@ namespace MWWorld
         // loading a game."
         mFlags &= (~Flag_SuppressActivate);
 
-        // Load collision mask: prefer new CMSK field, fall back to legacy Flag_NoCollision
         if (objectState.mCollisionMask.has_value())
             mCollisionMask = objectState.mCollisionMask;
-        else if (objectState.mFlags & Flag_NoCollision)
-            mCollisionMask = 0; // Backwards compat: old saves with Flag_NoCollision
     }
 
     RefData::RefData(const RefData& refData)

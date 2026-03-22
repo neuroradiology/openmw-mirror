@@ -99,7 +99,6 @@ namespace MWLua
         api["COLLISION_TYPE"]
             = LuaUtil::makeStrictReadOnly(LuaUtil::tableFromPairs<std::string_view, MWPhysics::CollisionType>(lua,
                 {
-                    { "None", MWPhysics::CollisionType_None },
                     { "World", MWPhysics::CollisionType_World },
                     { "Door", MWPhysics::CollisionType_Door },
                     { "Actor", MWPhysics::CollisionType_Actor },

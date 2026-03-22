@@ -177,8 +177,7 @@ namespace MWPhysics
         {
             // Static objects default to Actor|HeightMap|Projectile rather than CollisionType_Default,
             // which is actor-oriented and includes World/Door bits that passive geometry doesn't need.
-            const int effectiveMask = ptr.getRefData().getCollisionMask().value_or(
-                CollisionType_Actor | CollisionType_HeightMap | CollisionType_Projectile);
+            const int effectiveMask = ptr.getRefData().getCollisionMask().value_or(CollisionType_AnyPhysical);
             mTaskScheduler->setCollisionFilterMask(foundObject->second->getCollisionObject(), effectiveMask);
         }
         else if (const auto foundActor = mActors.find(ptr.mRef); foundActor != mActors.end())

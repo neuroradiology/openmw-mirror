@@ -39,7 +39,7 @@ namespace ESM
         FormatVersion mVersion = DefaultFormatVersion;
         uint32_t mFlags = 0;
         std::optional<int32_t> mCollisionMask; // absent = engine default; present = script-set Bullet filter mask
-        bool mForcedFlying = false;
+        unsigned char mForcedFlying = 0;
         unsigned char mHasLocals = 0;
         unsigned char mEnabled = 0;
 

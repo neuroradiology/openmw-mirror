@@ -173,6 +173,7 @@
 -- Collision types for physics objects.
 -- Several types can be combined with addition or @{openmw_util#util.bitOr}.
 -- Use with the `collisionMask` field on @{#GameObject}. Not available in load scripts.
+-- Replaces the deprecated @{openmw.nearby#nearby.COLLISION_TYPE}.
 -- @field [parent=#core] #COLLISION_TYPE COLLISION_TYPE
 
 ---
