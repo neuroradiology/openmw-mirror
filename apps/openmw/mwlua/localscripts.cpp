@@ -2,6 +2,7 @@
 
 #include "../mwbase/environment.hpp"
 #include "../mwbase/mechanicsmanager.hpp"
+#include "../mwbase/world.hpp"
 #include "../mwmechanics/aicombat.hpp"
 #include "../mwmechanics/aiescort.hpp"
 #include "../mwmechanics/aifollow.hpp"
@@ -12,6 +13,7 @@
 #include "../mwmechanics/aiwander.hpp"
 #include "../mwmechanics/attacktype.hpp"
 #include "../mwmechanics/creaturestats.hpp"
+#include "../mwphysics/collisiontype.hpp"
 #include "../mwworld/class.hpp"
 #include "../mwworld/ptr.hpp"
 
@@ -77,6 +79,40 @@ namespace MWLua
         selfAPI["controls"] = sol::readonly_property([](SelfObject& self) { return &self.mControls; });
         selfAPI["isActive"] = [](SelfObject& self) -> bool { return self.mIsActive; };
         selfAPI["enableAI"] = [](SelfObject& self, bool v) { self.mControls.mDisableAI = !v; };
+        selfAPI["collisionMask"] = sol::property(
+            [](const SelfObject& self) -> sol::optional<int> {
+                if (const auto mask = MWBase::Environment::get().getWorld()->getCollisionMask(self.ptr()))
+                    return *mask;
+                return sol::nullopt;
+            },
+            [context](const SelfObject& self, sol::optional<int> mask) {
+                if (mask)
+                {
+                    if (*mask & ~MWPhysics::CollisionType_AllScriptable)
+                        throw std::runtime_error("Invalid collision mask; use core.COLLISION_TYPE");
+                }
+                context.mLuaManager->addAction([obj = LObject(self), mask] {
+                    if (obj.ptr().mRef->isDeleted())
+                        return;
+                    MWBase::Environment::get().getWorld()->setCollisionMask(
+                        obj.ptr(), mask ? std::optional<int>(*mask) : std::nullopt);
+                });
+            });
+        selfAPI["flying"] = sol::property(
+            [](const SelfObject& self) -> sol::optional<bool> {
+                if (!self.ptr().getClass().isActor())
+                    return sol::nullopt;
+                return MWBase::Environment::get().getWorld()->isForcedFlying(self.ptr());
+            },
+            [context](const SelfObject& self, bool flying) {
+                if (!self.ptr().getClass().isActor())
+                    throw std::runtime_error("flying can only be set on actors");
+                context.mLuaManager->addAction([obj = LObject(self), flying] {
+                    if (obj.ptr().mRef->isDeleted())
+                        return;
+                    MWBase::Environment::get().getWorld()->setForcedFlying(obj.ptr(), flying);
+                });
+            });
         selfAPI["ATTACK_TYPE"]
             = LuaUtil::makeStrictReadOnly(LuaUtil::tableFromPairs<std::string_view, MWMechanics::AttackType>(lua,
                 { { "NoAttack", MWMechanics::AttackType::NoAttack }, { "Any", MWMechanics::AttackType::Any },
