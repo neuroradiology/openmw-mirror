@@ -3,6 +3,7 @@
 
 #include <filesystem>
 #include <memory>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -29,8 +30,8 @@ namespace MWInput
         void enableDetectingBindingMode(int action, bool keyboard);
         bool isDetectingBindingState() const;
 
-        void loadKeyDefaults(bool force = false);
-        void loadControllerDefaults(bool force = false);
+        void loadKeyDefaults(bool force = false, std::span<const bool> loadedFromFile = {});
+        void loadControllerDefaults(bool force = false, std::span<const bool> loadedFromFile = {});
 
         void setDragDrop(bool dragDrop);
 
