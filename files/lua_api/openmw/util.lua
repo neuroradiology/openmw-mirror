@@ -417,6 +417,18 @@
 -- @field #Vector3 halfSize The half sizes of the box along each axis
 -- @field #Transform transform A transformation which encapsulates the boxes center pointer (translation), half sizes (scale), and rotation.
 -- @field #table vertices Table of the 8 vertices which comprise the box, taking rotation into account
+--
+-- Returns true if this box overlaps with the given box.
+-- @function [parent=#Box] intersects
+-- @param self
+-- @param #Box other
+-- @return #boolean
+--
+-- Returns true if this box contains the given point.
+-- @function [parent=#Box] contains
+-- @param self
+-- @param #Vector3 point
+-- @return #boolean
 
 ---
 -- Creates a new Box with a given center and half sizes. Boxes are immutable and can not be changed after creation.

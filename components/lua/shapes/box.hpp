@@ -19,7 +19,8 @@ namespace LuaUtil
 
         osg::Matrix asTransform() const;
 
-        // TODO: Add `contains` and `intersects` methods
+        bool intersects(const Box& other) const;
+        bool contains(const osg::Vec3f& point) const;
 
         bool operator==(const Box& other) const;
 

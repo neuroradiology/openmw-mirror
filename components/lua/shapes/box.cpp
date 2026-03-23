@@ -1,5 +1,7 @@
 #include "box.hpp"
 
+#include <osg/BoundingBox>
+
 namespace LuaUtil
 {
     Box::Box(const osg::Vec3f& center, const osg::Vec3f& halfSize, const osg::Quat& rotation)
@@ -36,6 +38,19 @@ namespace LuaUtil
         transform.preMultRotate(mRotation);
         transform.preMultScale(mHalfSize);
         return transform;
+    }
+
+    bool Box::intersects(const Box& other) const
+    {
+        const osg::BoundingBox a(mCenter - mHalfSize, mCenter + mHalfSize);
+        const osg::BoundingBox b(other.mCenter - other.mHalfSize, other.mCenter + other.mHalfSize);
+        return a.intersects(b);
+    }
+
+    bool Box::contains(const osg::Vec3f& point) const
+    {
+        const osg::BoundingBox bb(mCenter - mHalfSize, mCenter + mHalfSize);
+        return bb.contains(point);
     }
 
     bool Box::operator==(const Box& other) const
