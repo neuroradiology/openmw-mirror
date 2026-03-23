@@ -1759,8 +1759,7 @@ namespace MWWorld
     }
 
     static MWRender::RenderingManager::RayResult castActorFacingRay(MWRender::RenderingManager& rendering,
-        const MWWorld::ConstPtr& actor, const osg::Vec3f& origin, float distance, bool ignorePlayer,
-        bool ignoreActors)
+        const MWWorld::ConstPtr& actor, const osg::Vec3f& origin, float distance, bool ignorePlayer, bool ignoreActors)
     {
         const osg::Quat orient = osg::Quat(actor.getRefData().getPosition().rot[0], osg::Vec3f(-1, 0, 0))
             * osg::Quat(actor.getRefData().getPosition().rot[2], osg::Vec3f(0, 0, -1));
@@ -1784,8 +1783,8 @@ namespace MWWorld
         }
         else
         {
-            rayToObject = castActorFacingRay(*mRendering, mPlayer->getConstPlayer(), playerHeadPos, maxDistance,
-                ignorePlayer, false);
+            rayToObject = castActorFacingRay(
+                *mRendering, mPlayer->getConstPlayer(), playerHeadPos, maxDistance, ignorePlayer, false);
         }
 
         focusObject = rayToObject.mHitObject;
