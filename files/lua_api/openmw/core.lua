@@ -194,6 +194,14 @@
 -- @return #boolean
 
 ---
+-- Returns true if this object is physically touching (overlapping) the given object.
+-- Can be used only in local and player scripts.
+-- @function [parent=#GameObject] touching
+-- @param self
+-- @param openmw.core#GameObject other The other object to test collision against.
+-- @return #boolean
+
+---
 -- Send a local event to the object.
 -- @function [parent=#GameObject] sendEvent
 -- @param self

@@ -338,6 +338,14 @@ namespace MWLua
                 return LuaUtil::Box{ bb.center(), bb._max - bb.center() };
             };
 
+            if constexpr (!std::is_same_v<ObjectT, GObject>)
+            {
+                objectT["touching"] = [](const ObjectT& self, const LObject& other) -> bool {
+                    MWRender::RenderingManager* rm = MWBase::Environment::get().getWorld()->getRenderingManager();
+                    return rm->getCullSafeBoundingBox(self.ptr()).intersects(rm->getCullSafeBoundingBox(other.ptr()));
+                };
+            }
+
             objectT["type"] = sol::readonly_property(
                 [types = getTypeToPackageTable(context.sol())](
                     const ObjectT& o) -> sol::object { return types[getLiveCellRefType(o.ptr().mRef)]; });
