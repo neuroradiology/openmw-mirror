@@ -1,11 +1,17 @@
-#ifndef stderr
+#if defined(stderr) && (!defined(__ANDROID_API__) || __ANDROID_API__ < 23)
 int stderr = 0; // Hack: fix linker error
 #endif
 
 #include "SDL_main.h"
-#include <SDL_events.h>
+#include "engine.hpp"
+#include "mwbase/windowmanager.hpp"
 #include <SDL_gamecontroller.h>
 #include <SDL_mouse.h>
+#include <SDL_events.h>
+#include <SDL_hints.h>
+
+#include <osg/GraphicsContext>
+#include <osg/OperationThread>
 
 /*******************************************************************************
  Functions called by JNI
@@ -62,4 +68,69 @@ extern "C" int Java_org_libsdl_app_SDLActivity_nativeInit(JNIEnv* env, jclass cl
         "righttrigger:a4,rightx:a2,righty:a3,start:b11,x:b3,y:b4");
 
     return 0;
+}
+
+extern osg::ref_ptr<osgViewer::Viewer> viewer;
+static osg::GraphicsContext *ctx;
+
+class CtxReleaseOperation final : public osg::Operation
+{
+public:
+    explicit CtxReleaseOperation(const osg::ref_ptr<osg::GraphicsContext>& ctx)
+        : mCtx(ctx) {}
+
+    void operator()(osg::Object* caller) override
+    {
+        osg::ref_ptr<osg::GraphicsContext> locked;
+        mCtx.lock(locked);
+        if (locked != nullptr)
+            locked->releaseContext();
+    }
+
+private:
+    osg::observer_ptr<osg::GraphicsContext> mCtx;
+};
+
+class CtxAcquireOperation final : public osg::Operation
+{
+public:
+    explicit CtxAcquireOperation(const osg::ref_ptr<osg::GraphicsContext>& ctx)
+        : mCtx(ctx) {}
+
+    void operator()(osg::Object* caller) override
+    {
+        osg::ref_ptr<osg::GraphicsContext> locked;
+        mCtx.lock(locked);
+        if (locked != nullptr)
+            locked->makeCurrent();
+    }
+
+private:
+    osg::observer_ptr<osg::GraphicsContext> mCtx;
+};
+
+extern "C" void Java_org_libsdl_app_SDLActivity_omwSurfaceDestroyed(JNIEnv *env, jclass cls, jobject obj) {
+    auto viewer = MWBase::Environment::get().getViewer();
+    if (!viewer) return;
+
+    auto ctx = viewer->getCamera()->getGraphicsContext();
+    if (ctx) {
+        ctx->add(new CtxReleaseOperation(ctx));
+    }
+
+    auto win = MWBase::Environment::get().getWindowManager();
+    win->windowVisibilityChange(false);
+}
+
+extern "C" void Java_org_libsdl_app_SDLActivity_omwSurfaceRecreated(JNIEnv *env, jclass cls, jobject obj) {
+    auto viewer = MWBase::Environment::get().getViewer();
+    if (!viewer) return;
+
+    auto ctx = viewer->getCamera()->getGraphicsContext();
+    if (ctx) {
+        ctx->add(new CtxAcquireOperation(ctx));
+    }
+
+    auto win = MWBase::Environment::get().getWindowManager();
+    win->windowVisibilityChange(true);
 }

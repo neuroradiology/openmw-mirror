@@ -693,6 +693,10 @@ void OMW::Engine::createWindow()
 
     mViewer->getEventQueue()->getCurrentEventState()->setWindowRectangle(
         0, 0, graphicsWindow->getTraits()->width, graphicsWindow->getTraits()->height);
+
+#ifdef __ANDROID__
+    mEnvironment.setViewer(*mViewer);
+#endif
 }
 
 void OMW::Engine::setWindowIcon()
