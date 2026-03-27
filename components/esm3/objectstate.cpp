@@ -43,6 +43,15 @@ namespace ESM
         mFlags = 0;
         esm.getHNOT(mFlags, "FLAG");
 
+        mCollisionMask = std::nullopt;
+        int32_t collisionMaskTmp = -1;
+        esm.getHNOT(collisionMaskTmp, "CMSK");
+        if (collisionMaskTmp >= 0)
+            mCollisionMask = collisionMaskTmp;
+
+        mForcedFlying = false;
+        esm.getHNOT(mForcedFlying, "FLYG");
+
         mAnimationState.load(esm);
 
         // FIXME: assuming "false" as default would make more sense, but also break compatibility with older save files
@@ -73,6 +82,12 @@ namespace ESM
         if (mFlags != 0)
             esm.writeHNT("FLAG", mFlags);
 
+        if (mCollisionMask.has_value())
+            esm.writeHNT("CMSK", *mCollisionMask);
+
+        if (mForcedFlying)
+            esm.writeHNT("FLYG", mForcedFlying);
+
         mAnimationState.save(esm);
 
         if (!mHasCustomState)
@@ -83,6 +98,8 @@ namespace ESM
     {
         mRef.blank();
         mHasLocals = 0;
+        mCollisionMask = std::nullopt;
+        mForcedFlying = false;
         mEnabled = false;
         for (int i = 0; i < 3; ++i)
         {

@@ -795,6 +795,27 @@ namespace MWWorld
         }
     }
 
+    void World::setCollisionMask(const MWWorld::Ptr& ptr, std::optional<int> collisionMask)
+    {
+        ptr.getRefData().setCollisionMask(collisionMask);
+        mPhysics->applyCollisionMask(ptr);
+    }
+
+    std::optional<int> World::getCollisionMask(const MWWorld::ConstPtr& ptr) const
+    {
+        return ptr.getRefData().getCollisionMask();
+    }
+
+    void World::setForcedFlying(const MWWorld::Ptr& ptr, bool flying)
+    {
+        ptr.getRefData().setForcedFlying(flying);
+    }
+
+    bool World::isForcedFlying(const MWWorld::ConstPtr& ptr) const
+    {
+        return ptr.getRefData().isForcedFlying();
+    }
+
     void World::removeContainerScripts(const Ptr& reference)
     {
         if (reference.getType() == ESM::Container::sRecordId || reference.getType() == ESM::NPC::sRecordId
@@ -2114,6 +2135,9 @@ namespace MWWorld
         if (!ptr.getClass().isActor())
             return false;
 
+        if (ptr.getRefData().isForcedFlying())
+            return true;
+
         const MWMechanics::CreatureStats& stats = ptr.getClass().getCreatureStats(ptr);
 
         if (stats.isDead())
@@ -2609,8 +2633,12 @@ namespace MWWorld
     void World::enableActorCollision(const MWWorld::Ptr& actor, bool enable)
     {
         MWPhysics::Actor* physicActor = mPhysics->getActor(actor);
-        if (physicActor)
-            physicActor->enableCollisionBody(enable);
+        if (!physicActor)
+            return;
+        // enableCollisionBody sets mExternalCollisionMode and calls updateCollisionMask().
+        // If a script has set a custom mask (RefData), that takes priority over
+        // the engine's external collision mode.
+        physicActor->enableCollisionBody(enable);
     }
 
     static std::optional<ESM::Position> searchMarkerPosition(const CellStore& cellStore, std::string_view editorId)

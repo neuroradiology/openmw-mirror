@@ -16,6 +16,7 @@
 #include "../mwbase/environment.hpp"
 #include "../mwbase/statemanager.hpp"
 #include "../mwbase/world.hpp"
+#include "../mwphysics/collisiontype.hpp"
 #include "../mwworld/datetimemanager.hpp"
 #include "../mwworld/esmstore.hpp"
 
@@ -97,6 +98,22 @@ namespace MWLua
                 MWBase::Environment::get().getStateManager()->requestQuit();
             };
             addCoreTimeBindings(api, context);
+
+            api["COLLISION_TYPE"]
+                = LuaUtil::makeStrictReadOnly(LuaUtil::tableFromPairs<std::string_view, MWPhysics::CollisionType>(lua,
+                    {
+                        { "None", MWPhysics::CollisionType_None },
+                        { "World", MWPhysics::CollisionType_World },
+                        { "Door", MWPhysics::CollisionType_Door },
+                        { "Actor", MWPhysics::CollisionType_Actor },
+                        { "HeightMap", MWPhysics::CollisionType_HeightMap },
+                        { "Projectile", MWPhysics::CollisionType_Projectile },
+                        { "Water", MWPhysics::CollisionType_Water },
+                        { "Default", MWPhysics::CollisionType_Default },
+                        { "AnyPhysical", MWPhysics::CollisionType_AnyPhysical },
+                        { "Camera", MWPhysics::CollisionType_CameraOnly },
+                        { "VisualOnly", MWPhysics::CollisionType_VisualOnly },
+                    }));
 
             api["magic"]
                 = context.cachePackage("openmw_core_magic", [context]() { return initCoreMagicBindings(context); });

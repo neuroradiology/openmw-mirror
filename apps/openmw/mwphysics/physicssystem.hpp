@@ -271,6 +271,10 @@ namespace MWPhysics
         /// \a isOnSolidGround will return false for actors standing on that object.
         void markAsNonSolid(const MWWorld::ConstPtr& ptr);
 
+        /// Apply the Bullet collision filter mask for ptr from RefData::getCollisionMask().
+        /// If the mask is nullopt (no script override), restores the object/actor's engine-default mask.
+        void applyCollisionMask(const MWWorld::ConstPtr& ptr);
+
         bool isOnSolidGround(const MWWorld::Ptr& actor) const;
 
         void updateAnimatedCollisionShape(const MWWorld::Ptr& object);

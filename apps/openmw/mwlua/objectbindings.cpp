@@ -23,6 +23,7 @@
 
 #include "../mwbase/environment.hpp"
 #include "../mwbase/world.hpp"
+#include "../mwphysics/collisiontype.hpp"
 
 #include "luaevents.hpp"
 #include "luamanagerimp.hpp"
@@ -389,6 +390,48 @@ namespace MWLua
                 objectT["enabled"] = sol::property(isEnabled, setEnabled);
             else
                 objectT["enabled"] = sol::readonly_property(isEnabled);
+
+            auto getCollisionMask = [](const ObjectT& o) -> sol::optional<int> {
+                if (const auto mask = MWBase::Environment::get().getWorld()->getCollisionMask(o.ptr()))
+                    return *mask;
+                return sol::nullopt;
+            };
+            auto setCollisionMask = [context](const ObjectT& o, sol::optional<int> mask) {
+                if (mask)
+                {
+                    if (*mask & ~MWPhysics::CollisionType_AllScriptable)
+                        throw std::runtime_error("Invalid collision mask; use core.COLLISION_TYPE");
+                }
+                context.mLuaManager->addAction([o, mask] {
+                    if (o.ptr().mRef->isDeleted())
+                        return;
+                    MWBase::Environment::get().getWorld()->setCollisionMask(
+                        o.ptr(), mask ? std::optional<int>(*mask) : std::nullopt);
+                });
+            };
+            if constexpr (std::is_same_v<ObjectT, GObject>)
+                objectT["collisionMask"] = sol::property(getCollisionMask, setCollisionMask);
+            else
+                objectT["collisionMask"] = sol::readonly_property(getCollisionMask);
+
+            auto isForcedFlying = [](const ObjectT& o) -> sol::optional<bool> {
+                if (!o.ptr().getClass().isActor())
+                    return sol::nullopt;
+                return MWBase::Environment::get().getWorld()->isForcedFlying(o.ptr());
+            };
+            auto setForcedFlying = [context](const ObjectT& o, bool flying) {
+                if (!o.ptr().getClass().isActor())
+                    throw std::runtime_error("flying can only be set on actors");
+                context.mLuaManager->addAction([o, flying] {
+                    if (o.ptr().mRef->isDeleted())
+                        return;
+                    MWBase::Environment::get().getWorld()->setForcedFlying(o.ptr(), flying);
+                });
+            };
+            if constexpr (std::is_same_v<ObjectT, GObject>)
+                objectT["flying"] = sol::property(isForcedFlying, setForcedFlying);
+            else
+                objectT["flying"] = sol::readonly_property(isForcedFlying);
 
             if constexpr (std::is_same_v<ObjectT, GObject>)
             { // Only for global scripts

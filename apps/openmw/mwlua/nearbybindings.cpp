@@ -94,6 +94,8 @@ namespace MWLua
                       return LObject(getId(r.mHitObject));
               });
 
+        // Deprecated: use core.COLLISION_TYPE instead. This copy exists only for backwards compatibility
+        // and will be removed in a future release.
         api["COLLISION_TYPE"]
             = LuaUtil::makeStrictReadOnly(LuaUtil::tableFromPairs<std::string_view, MWPhysics::CollisionType>(lua,
                 {

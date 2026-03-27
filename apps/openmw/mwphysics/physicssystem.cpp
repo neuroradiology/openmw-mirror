@@ -171,6 +171,24 @@ namespace MWPhysics
         found->second->setSolid(false);
     }
 
+    void PhysicsSystem::applyCollisionMask(const MWWorld::ConstPtr& ptr)
+    {
+        if (const auto foundObject = mObjects.find(ptr.mRef); foundObject != mObjects.end())
+        {
+            const int effectiveMask = ptr.getRefData().getCollisionMask().value_or(CollisionType_AnyPhysical);
+            mTaskScheduler->setCollisionFilterMask(foundObject->second->getCollisionObject(), effectiveMask);
+        }
+        else if (const auto foundActor = mActors.find(ptr.mRef); foundActor != mActors.end())
+        {
+            foundActor->second->updateCollisionMask();
+        }
+        else
+        {
+            Log(Debug::Verbose) << "applyCollisionMask: no physics body found for " << ptr.getCellRef().getRefId()
+                                << "; mask stored in RefData and will apply when the object is loaded";
+        }
+    }
+
     bool PhysicsSystem::isOnSolidGround(const MWWorld::Ptr& actor) const
     {
         const Actor* physactor = getActor(actor);
@@ -433,6 +451,8 @@ namespace MWPhysics
         }
 
         auto obj = std::make_shared<Object>(ptr, shapeInstance, rotation, collisionType, mTaskScheduler.get());
+        if (const auto collisionMask = ptr.getRefData().getCollisionMask())
+            mTaskScheduler->setCollisionFilterMask(obj->getCollisionObject(), *collisionMask);
         mObjects.emplace(ptr.mRef, obj);
 
         if (obj->isAnimated())
@@ -582,7 +602,6 @@ namespace MWPhysics
 
         auto actor = std::make_shared<Actor>(
             ptr, shape, mTaskScheduler.get(), canWaterWalk, Settings::game().mActorCollisionShapeType);
-
         mActors.emplace(ptr.mRef, std::move(actor));
     }
 

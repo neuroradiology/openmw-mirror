@@ -146,6 +146,11 @@ namespace MWPhysics
 
     int Actor::getCollisionMask() const
     {
+        // If a script has set a custom collision mask, use it verbatim.
+        if (const auto scriptMask = mPtr.getRefData().getCollisionMask())
+            return *scriptMask;
+
+        // Engine-managed default mask
         int collisionMask = CollisionType_World | CollisionType_HeightMap;
         if (mExternalCollisionMode)
             collisionMask |= CollisionType_Actor | CollisionType_Projectile | CollisionType_Door;

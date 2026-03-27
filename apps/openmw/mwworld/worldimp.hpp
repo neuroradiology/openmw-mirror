@@ -302,6 +302,11 @@ namespace MWWorld
 
         void disable(const Ptr& ptr) override;
 
+        void setCollisionMask(const Ptr& ptr, std::optional<int> collisionMask) override;
+        std::optional<int> getCollisionMask(const MWWorld::ConstPtr& ptr) const override;
+        void setForcedFlying(const Ptr& ptr, bool flying) override;
+        bool isForcedFlying(const MWWorld::ConstPtr& ptr) const override;
+
         void advanceTime(double hours, bool incremental = false) override;
         ///< Advance in-game time.
 

@@ -156,6 +156,27 @@
 
 
 ---
+-- @type COLLISION_TYPE
+-- @field [parent=#COLLISION_TYPE] #number None
+-- @field [parent=#COLLISION_TYPE] #number World
+-- @field [parent=#COLLISION_TYPE] #number Door
+-- @field [parent=#COLLISION_TYPE] #number Actor
+-- @field [parent=#COLLISION_TYPE] #number HeightMap
+-- @field [parent=#COLLISION_TYPE] #number Projectile
+-- @field [parent=#COLLISION_TYPE] #number Water
+-- @field [parent=#COLLISION_TYPE] #number Default Used by default: World+Door+Actor+HeightMap
+-- @field [parent=#COLLISION_TYPE] #number AnyPhysical World+Door+Actor+HeightMap+Projectile+Water
+-- @field [parent=#COLLISION_TYPE] #number Camera Objects that should collide only with camera
+-- @field [parent=#COLLISION_TYPE] #number VisualOnly Objects that were not intended to be part of the physics world
+
+---
+-- Collision types for physics objects.
+-- Several types can be combined with addition or @{openmw_util#util.bitOr}.
+-- Use with the `collisionMask` field on @{#GameObject}. Not available in load scripts.
+-- Replaces the deprecated @{openmw.nearby#nearby.COLLISION_TYPE}.
+-- @field [parent=#core] #COLLISION_TYPE COLLISION_TYPE
+
+---
 -- Any object that exists in the game world and has a specific location.
 -- Player, actors, items, and statics are game objects.
 -- @type GameObject
@@ -163,6 +184,15 @@
 -- @field #string id The unique id of this object (not record id), can be used as a key in a table.
 -- @field #string contentFile Lowercase file name of the content file that defines this object; nil for dynamically created objects.
 -- @field #boolean enabled Whether the object is enabled or disabled. Global scripts can set the value. Items in containers or inventories can't be disabled.
+-- @field #number collisionMask The Bullet collision filter mask. Controls what this object collides with.
+-- Global and self scripts can set the value. Use @{#COLLISION_TYPE} values, combine with @{openmw_util#util.bitOr}.
+-- Returns nil when the engine-default mask is in effect (i.e. no script has overridden it).
+-- Assign `nil` to restore engine-managed default behaviour. Persisted to saves.
+-- @field #boolean flying Whether the actor is forced to move freely in 3D without gravity.
+-- Unlike the Levitate magic effect, this is an unconditional override: it is not magnitude-dependent
+-- and is not affected by the global levitation-disabled setting.
+-- Global and self scripts can set the value. Returns nil for non-actor objects; raises an error if set on non-actors.
+-- Persisted to saves.
 -- @field openmw.util#Vector3 position Object position.
 -- @field #number scale Object scale.
 -- @field openmw.util#Transform rotation Object rotation.

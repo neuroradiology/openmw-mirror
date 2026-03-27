@@ -1,6 +1,7 @@
 #ifndef OPENMW_ESM_OBJECTSTATE_H
 #define OPENMW_ESM_OBJECTSTATE_H
 
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -37,6 +38,8 @@ namespace ESM
         ActorIdConverter* mActorIdConverter = nullptr;
         FormatVersion mVersion = DefaultFormatVersion;
         uint32_t mFlags = 0;
+        std::optional<int32_t> mCollisionMask; // absent = engine default; present = script-set Bullet filter mask
+        unsigned char mForcedFlying = 0;
         unsigned char mHasLocals = 0;
         unsigned char mEnabled = 0;
 

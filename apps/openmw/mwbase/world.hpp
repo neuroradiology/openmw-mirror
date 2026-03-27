@@ -4,6 +4,7 @@
 #include "rotationflags.hpp"
 
 #include <deque>
+#include <optional>
 #include <set>
 #include <span>
 #include <string_view>
@@ -203,6 +204,11 @@ namespace MWBase
         virtual void enable(const MWWorld::Ptr& ptr) = 0;
 
         virtual void disable(const MWWorld::Ptr& ptr) = 0;
+
+        virtual void setCollisionMask(const MWWorld::Ptr& ptr, std::optional<int> collisionMask) = 0;
+        virtual std::optional<int> getCollisionMask(const MWWorld::ConstPtr& ptr) const = 0;
+        virtual void setForcedFlying(const MWWorld::Ptr& ptr, bool flying) = 0;
+        virtual bool isForcedFlying(const MWWorld::ConstPtr& ptr) const = 0;
 
         virtual void advanceTime(double hours, bool incremental = false) = 0;
         ///< Advance in-game time.
