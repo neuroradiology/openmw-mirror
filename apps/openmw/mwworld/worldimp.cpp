@@ -1772,14 +1772,12 @@ namespace MWWorld
         const osg::Vec3f playerHeadPos = getActorHeadTransform(mPlayer->getConstPlayer()).getTrans();
         MWWorld::Ptr focusObject;
         MWRender::RenderingManager::RayResult rayToObject;
-        osg::Vec3f rayOrigin = playerHeadPos;
-
         if (MWBase::Environment::get().getWindowManager()->isGuiMode())
         {
+            const float camDist = mRendering->getCamera()->getCameraDistance();
             float x, y;
             MWBase::Environment::get().getWindowManager()->getMousePosition(x, y);
-            rayToObject = mRendering->castCameraToViewportRay(x, y, maxDistance, ignorePlayer);
-            rayOrigin = osg::Vec3f(mRendering->getCamera()->getPosition());
+            rayToObject = mRendering->castCameraToViewportRay(x, y, maxDistance + camDist, ignorePlayer);
         }
         else
         {
@@ -1791,7 +1789,7 @@ namespace MWWorld
         if (focusObject.isEmpty() && rayToObject.mHitRefnum.isSet())
             focusObject = MWBase::Environment::get().getWorldModel()->getPtr(rayToObject.mHitRefnum);
         if (rayToObject.mHit)
-            mDistanceToFocusObject = (rayToObject.mHitPointWorld - rayOrigin).length();
+            mDistanceToFocusObject = (rayToObject.mHitPointWorld - playerHeadPos).length();
         else
             mDistanceToFocusObject = -1;
         return focusObject;
