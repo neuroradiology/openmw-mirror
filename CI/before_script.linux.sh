@@ -47,7 +47,6 @@ done
 
 # setup our basic cmake build options
 declare -a CMAKE_CONF_OPTS=(
-    -DCMAKE_INSTALL_PREFIX=install
     -DCMAKE_C_COMPILER="${CC:-/usr/bin/cc}"
     -DCMAKE_CXX_COMPILER="${CXX:-/usr/bin/c++}"
     -DOPENMW_CXX_FLAGS="${OPENMW_CXX_FLAGS}"  # flags specific to OpenMW project
@@ -76,6 +75,8 @@ if [[ $CI_OPENMW_USE_VCPKG ]]; then
     DEPENDENCIES_INSTALLED_PATH="$DEPENDENCIES_ROOT_PATH/installed/$VCPKG_TARGET_TRIPLET"
 
     CMAKE_CONF_OPTS+=(
+        -DCMAKE_INSTALL_RPATH="\$ORIGIN/../lib"
+        -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON
         -D collada_dom_DIR="$DEPENDENCIES_INSTALLED_PATH/share/collada-dom"
         -DOPENMW_USE_SYSTEM_YAML_CPP=OFF
         -DOPENMW_USE_SYSTEM_RECASTNAVIGATION=OFF
@@ -87,6 +88,7 @@ if [[ $CI_OPENMW_USE_VCPKG ]]; then
     )
 else
     CMAKE_CONF_OPTS+=(
+        -DCMAKE_INSTALL_PREFIX=install
         -DBUILD_SHARED_LIBS="${BUILD_SHARED_LIBS:-OFF}"
         -DUSE_SYSTEM_TINYXML=ON
         -DOPENMW_USE_SYSTEM_RECASTNAVIGATION=ON
