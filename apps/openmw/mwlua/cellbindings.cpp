@@ -45,11 +45,14 @@
 #include <components/translation/translation.hpp>
 
 #include "../mwbase/environment.hpp"
+#include "../mwbase/rotationflags.hpp"
 #include "../mwbase/windowmanager.hpp"
 #include "../mwbase/world.hpp"
 #include "../mwworld/cellstore.hpp"
+#include "../mwworld/manualref.hpp"
 #include "../mwworld/worldmodel.hpp"
 
+#include "luamanagerimp.hpp"
 #include "types/types.hpp"
 
 namespace sol
@@ -66,6 +69,11 @@ namespace sol
     struct is_automagical<ESM::Pathgrid> : std::false_type
     {
     };
+}
+
+namespace
+{
+    const ESM::RefId sNorthmarkerId = sNorthmarkerId;
 }
 
 namespace MWLua
@@ -142,8 +150,47 @@ namespace MWLua
             return grid;
         });
 
+        cellT["getCompassAngle"] = [](const CellT& c) -> float {
+            MWWorld::ConstPtr ptr = c.mStore->searchConst(sNorthmarkerId);
+            if (ptr.isEmpty())
+                return 0.f;
+            return ptr.getRefData().getPosition().rot[2];
+        };
+
         if constexpr (std::is_same_v<CellT, GCell>)
-        { // only for global scripts
+        {
+            cellT["setCompassAngle"] = [context](const GCell& c, float angle) {
+                if (c.mStore->isExterior())
+                    throw std::runtime_error("setCompassAngle: has no effect on exterior cells");
+                context.mLuaManager->addAction(
+                    [store = c.mStore, angle] {
+                        const auto& env = MWBase::Environment::get();
+
+                        if (store->getState() != MWWorld::CellStore::State_Loaded)
+                            store->load();
+
+                        MWWorld::Ptr ptr = store->search(sNorthmarkerId);
+
+                        if (ptr.isEmpty())
+                        {
+                            MWWorld::ManualRef mref(*env.getESMStore(), sNorthmarkerId);
+                            ESM::Position pos{};
+                            pos.rot[2] = angle;
+                            env.getWorld()->placeObject(mref.getPtr(), store, pos);
+                        }
+                        else
+                        {
+                            env.getWorld()->rotateObject(ptr, osg::Vec3f(0.f, 0.f, angle), MWBase::RotationFlag_none);
+                        }
+
+                        env.getWindowManager()->removeCell(store);
+
+                        if (env.getWorld()->getPlayerPtr().getCell() == store)
+                            env.getWindowManager()->changeCell(store);
+                    },
+                    "SetCompassAngleAction");
+            };
+
             cellT["getAll"] = [ids = getPackageToTypeTable(view)](const CellT& cell, sol::optional<sol::table> type) {
                 if (cell.mStore->getState() != MWWorld::CellStore::State_Loaded)
                     cell.mStore->load();
