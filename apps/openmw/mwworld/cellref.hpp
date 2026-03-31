@@ -65,7 +65,7 @@ namespace MWWorld
             };
             return std::visit(Visitor(), mCellRef.mVariant);
         }
-        
+
         // For doors - enables using doors as teleport doors
         void setTeleport(bool teleport)
         {
@@ -76,7 +76,7 @@ namespace MWWorld
             std::visit(ESM::VisitOverload{
                            [&](ESM::CellRef& ref) { ref.mTeleport = teleport; },
                            [&](ESM4::Reference& ref) {
-                              throw std::logic_error("setTeleport is not supported for ESM4 references"); 
+                               throw std::logic_error("setTeleport is not supported for ESM4 references");
                            },
                            [&](ESM4::ActorCharacter&) { throw std::logic_error("Not applicable"); },
                        },

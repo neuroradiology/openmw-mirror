@@ -131,7 +131,7 @@ namespace MWWorld
 
         return std::visit(ESM::VisitOverload{ esm3Visit, esm4Visit, actorDestCell }, mCellRef.mVariant);
     }
-    
+
     void CellRef::setDestCell(const ESM::RefId& destCell)
     {
         if (destCell == getDestCell())
@@ -147,7 +147,6 @@ namespace MWWorld
                         return;
                     }
                     ref.mDestCell = destCell.serializeText();
-                    
                 },
                 [&](ESM4::Reference&) { throw std::logic_error("setDestCell is not supported for ESM4 references"); },
                 [&](ESM4::ActorCharacter&) { throw std::logic_error("Not applicable"); },
