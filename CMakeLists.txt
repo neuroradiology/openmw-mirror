@@ -1072,6 +1072,14 @@ elseif(NOT APPLE)
             INSTALL(DIRECTORY "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/lib/" DESTINATION "${LIBDIR}" FILES_MATCHING PATTERN "*.so*")
         endif()
 
+        if(USE_QT)
+          install(DIRECTORY ${Qt6_DIR}/../../../plugins DESTINATION lib)
+
+          get_target_property(QT_CORE_LIB Qt6::Core IMPORTED_LOCATION)
+          get_filename_component(QT_LIB_DIR "${QT_CORE_LIB}" DIRECTORY)
+          install(DIRECTORY "${QT_LIB_DIR}/" DESTINATION lib FILES_MATCHING PATTERN "libQt6*.so*")
+        endif()
+
         SET(CPACK_GENERATOR "TGZ")
         SET(CPACK_PACKAGE_VERSION ${OPENMW_VERSION})
         include(CPack)
