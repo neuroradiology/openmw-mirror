@@ -897,7 +897,13 @@
 -- @field #boolean isEssential whether the creature is essential
 -- @field #boolean isRespawning whether the creature respawns after death
 -- @field #number bloodType integer representing the blood type of the Creature. Used to generate the correct blood vfx.
+-- @field #list<#InventoryItem> inventory A list of @{#InventoryItem}s for this Creature.
 
+
+---
+-- @type InventoryItem
+-- @field #string id ID of the item or levelled list.
+-- @field #number count Count of the item in the inventory. Negative numbers indicate restocking.
 
 --- @{#NPC} functions
 -- @field [parent=#types] #NPC NPC
@@ -1187,6 +1193,7 @@
 -- @field #boolean isMale The gender setting of the NPC
 -- @field #map<#string, #boolean> servicesOffered The services of the NPC, in a table. Value is if the service is provided or not, and they are indexed by: Spells, Spellmaking, Enchanting, Training, Repair, Barter, Weapon, Armor, Clothing, Books, Ingredients, Picks, Probes, Lights, Apparatus, RepairItems, Misc, Potions, MagicItems, Travel.
 -- @field #list<#TravelDestination> travelDestinations A list of @{#TravelDestination}s for this NPC.
+-- @field #list<#InventoryItem> inventory A list of @{#InventoryItem}s for this NPC.
 -- @field #boolean isEssential whether the NPC is essential
 -- @field #boolean isRespawning whether the NPC respawns after death
 -- @field #boolean isAutocalc If true, the actor's stats will be automatically calculated based on level and class.
@@ -2288,6 +2295,8 @@
 -- @field #number weight capacity of this container
 -- @field #boolean isOrganic Whether items can be placed in the container
 -- @field #boolean isRespawning Whether the container respawns its contents
+-- @field #list<#InventoryItem> inventory A list of @{#InventoryItem}s for this Container.
+
 
 --------------------------------------------------------------------------------
 -- @{#Door} functions

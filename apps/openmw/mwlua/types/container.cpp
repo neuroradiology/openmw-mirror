@@ -1,5 +1,6 @@
 #include "types.hpp"
 
+#include "inventoryproperty.hpp"
 #include "modelproperty.hpp"
 
 #include <components/esm3/loadcont.hpp>
@@ -10,7 +11,13 @@
 #include <components/resource/resourcesystem.hpp>
 
 #include "apps/openmw/mwworld/class.hpp"
-
+namespace MWLua
+{
+    struct ContainerItems
+    {
+        const ESM::Container* mContainer;
+    };
+}
 namespace sol
 {
     template <>
@@ -74,6 +81,7 @@ namespace MWLua
 
     void addContainerBindings(sol::table container, const Context& context)
     {
+        sol::state_view lua = context.sol();
         container["content"] = sol::overload([](const LObject& o) { return Inventory<LObject>{ o }; },
             [](const GObject& o) { return Inventory<GObject>{ o }; });
         container["inventory"] = container["content"];
@@ -102,6 +110,7 @@ namespace MWLua
         record["mwscript"]
             = sol::readonly_property([](const ESM::Container& rec) -> ESM::RefId { return rec.mScript; });
         record["weight"] = sol::readonly_property([](const ESM::Container& rec) -> float { return rec.mWeight; });
+        addInventoryProperty<ESM::Container>(lua, record);
         record["isOrganic"] = sol::readonly_property(
             [](const ESM::Container& rec) -> bool { return rec.mFlags & ESM::Container::Organic; });
         record["isRespawning"] = sol::readonly_property(

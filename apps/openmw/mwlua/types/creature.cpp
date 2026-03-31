@@ -3,6 +3,7 @@
 #include "../stats.hpp"
 #include "actor.hpp"
 #include "modelproperty.hpp"
+#include "inventoryproperty.hpp"
 
 #include <components/esm3/loadcrea.hpp>
 #include <components/lua/luastate.hpp>
@@ -124,6 +125,7 @@ namespace MWLua
             = sol::readonly_property([](const ESM::Creature& rec) -> std::string { return rec.mId.serializeText(); });
         record["name"] = sol::readonly_property([](const ESM::Creature& rec) -> std::string { return rec.mName; });
         addModelProperty(record);
+        addInventoryProperty<ESM::Creature>(lua, record);
         record["mwscript"] = sol::readonly_property([](const ESM::Creature& rec) -> ESM::RefId { return rec.mScript; });
         record["baseCreature"] = sol::readonly_property(
             [](const ESM::Creature& rec) -> std::string { return rec.mOriginal.serializeText(); });

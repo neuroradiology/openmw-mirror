@@ -2,6 +2,7 @@
 
 #include "actor.hpp"
 #include "modelproperty.hpp"
+#include "inventoryproperty.hpp"
 #include "servicesoffered.hpp"
 
 #include <components/esm3/loadfact.hpp>
@@ -224,6 +225,7 @@ namespace MWLua
             return LuaUtil::toLuaIndex(rec.mNpdt.mRank);
         });
         addModelProperty(record);
+        addInventoryProperty<ESM::NPC>(lua, record);
         record["isEssential"]
             = sol::readonly_property([](const ESM::NPC& rec) -> bool { return rec.mFlags & ESM::NPC::Essential; });
         record["isAutocalc"]
