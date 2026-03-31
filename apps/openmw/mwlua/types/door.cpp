@@ -18,7 +18,7 @@
 
 namespace MWLua
 {
-    struct DoorDestination
+    struct TeleportData
     {
         MWWorld::Ptr mPtr;
         bool isMutable = false;
@@ -171,12 +171,12 @@ namespace MWLua
             else
                 return sol::make_object(thisState, LCell{ &cell });
         };
-        auto dest = lua.new_usertype<DoorDestination>("DoorDestination");
-        dest[sol::meta_function::to_string] = [](const DoorDestination& d) {
-            return "DoorDestination[" + d.mPtr.getCellRef().getRefId().serializeText() + "]";
+        auto dest = lua.new_usertype<TeleportData>("teleportData");
+        dest[sol::meta_function::to_string] = [](const TeleportData& d) {
+            return "TeleportData[" + d.mPtr.getCellRef().getRefId().serializeText() + "]";
         };
-        dest["isTeleport"] = sol::property([](const DoorDestination& d) { return d.mPtr.getCellRef().getTeleport(); },
-            [](DoorDestination& d, bool teleport) {
+        dest["isTeleport"] = sol::property([](const TeleportData& d) { return d.mPtr.getCellRef().getTeleport(); },
+            [](TeleportData& d, bool teleport) {
                 if (!d.isMutable)
                     throw std::runtime_error("Teleport can only be changed by global scripts");
 
@@ -191,8 +191,8 @@ namespace MWLua
             });
 
         dest["position"] = sol::property(
-            [](const DoorDestination& d) -> osg::Vec3f { return d.mPtr.getCellRef().getDoorDest().asVec3(); },
-            [](DoorDestination& d, const osg::Vec3f& v3) {
+            [](const TeleportData& d) -> osg::Vec3f { return d.mPtr.getCellRef().getDoorDest().asVec3(); },
+            [](TeleportData& d, const osg::Vec3f& v3) {
                 if (!d.isMutable)
                     throw std::runtime_error("Position can only be changed by global scripts");
 
@@ -203,10 +203,10 @@ namespace MWLua
                 d.mPtr.getCellRef().setDoorDest(esmPos);
             });
         dest["rotation"] = sol::property(
-            [](const DoorDestination& d) {
+            [](const TeleportData& d) {
                 return LuaUtil::TransformQ{ Misc::Convert::makeOsgQuat(d.mPtr.getCellRef().getDoorDest().rot) };
             },
-            [](DoorDestination& d, const sol::object& value) {
+            [](TeleportData& d, const sol::object& value) {
                 if (!d.isMutable)
                     throw std::runtime_error("Rotation can only be changed by global scripts");
 
@@ -218,7 +218,7 @@ namespace MWLua
                 d.mPtr.getCellRef().setDoorDest(esmPos);
             });
         dest["cell"] = sol::property(
-            [lua](const DoorDestination& d) -> sol::object {
+            [lua](const TeleportData& d) -> sol::object {
                 const MWWorld::CellRef& cellRef = d.mPtr.getCellRef();
                 if (!cellRef.getTeleport())
                     return sol::make_object(lua, sol::nil);
@@ -229,7 +229,7 @@ namespace MWLua
                 else
                     return sol::make_object(lua, LCell{ &cell });
             },
-            [](DoorDestination& d, const sol::object& value) {
+            [](TeleportData& d, const sol::object& value) {
                 if (!d.isMutable)
                     throw std::runtime_error("Cell can only be changed by global scripts");
 
@@ -253,7 +253,7 @@ namespace MWLua
                     throw std::runtime_error("Door destination cell must be a cell or nil");
             });
         door["destination"] = sol::readonly_property(
-            [](const Object& o) { return DoorDestination{ doorPtr(o), dynamic_cast<const GObject*>(&o) != nullptr }; });
+            [](const Object& o) { return TeleportData{ doorPtr(o), dynamic_cast<const GObject*>(&o) != nullptr }; });
         addRecordFunctionBinding<ESM::Door>(door, context);
 
         addUserType<ESM::Door>(lua, "ESM3_Door");
