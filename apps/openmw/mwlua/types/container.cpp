@@ -11,6 +11,7 @@
 #include <components/resource/resourcesystem.hpp>
 
 #include "apps/openmw/mwworld/class.hpp"
+
 namespace MWLua
 {
     struct ContainerItems
