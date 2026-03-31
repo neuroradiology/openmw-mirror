@@ -90,6 +90,20 @@ namespace MWWorld
             mCellRef.mVariant);
     }
 
+    void CellRef::setDoorDest(const ESM::Position& doorDest)
+    {
+        if (doorDest == getDoorDest())
+            return;
+
+        mChanged = true;
+        std::visit(ESM::VisitOverload{
+                       [&](ESM4::Reference& ref) { ref.mDoor.destPos = doorDest; },
+                       [&](ESM::CellRef& ref) { ref.mDoorDest = doorDest; },
+                       [&](ESM4::ActorCharacter&) { throw std::logic_error("Not applicable"); },
+                   },
+            mCellRef.mVariant);
+    }
+
     ESM::RefId CellRef::getDestCell() const
     {
         auto esm3Visit = [&](const ESM::CellRef& ref) -> ESM::RefId {
@@ -117,7 +131,29 @@ namespace MWWorld
 
         return std::visit(ESM::VisitOverload{ esm3Visit, esm4Visit, actorDestCell }, mCellRef.mVariant);
     }
+    
+    void CellRef::setDestCell(const ESM::RefId& destCell)
+    {
+        if (destCell == getDestCell())
+            return;
 
+        mChanged = true;
+        std::visit(
+            ESM::VisitOverload{
+                [&](ESM::CellRef& ref) {
+                    if (destCell.empty())
+                    {
+                        ref.mDestCell.clear();
+                        return;
+                    }
+                    ref.mDestCell = destCell.serializeText();
+                    
+                },
+                [&](ESM4::Reference&) { throw std::logic_error("setDestCell is not supported for ESM4 references"); },
+                [&](ESM4::ActorCharacter&) { throw std::logic_error("Not applicable"); },
+            },
+            mCellRef.mVariant);
+    }
     void CellRef::setScale(float scale)
     {
         if (scale != getScale())

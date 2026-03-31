@@ -65,12 +65,34 @@ namespace MWWorld
             };
             return std::visit(Visitor(), mCellRef.mVariant);
         }
+        
+        // For doors - enables using doors as teleport doors
+        void setTeleport(bool teleport)
+        {
+            if (teleport == getTeleport())
+                return;
 
+            mChanged = true;
+            std::visit(ESM::VisitOverload{
+                           [&](ESM::CellRef& ref) { ref.mTeleport = teleport; },
+                           [&](ESM4::Reference& ref) {
+                              throw std::logic_error("setTeleport is not supported for ESM4 references"); 
+                           },
+                           [&](ESM4::ActorCharacter&) { throw std::logic_error("Not applicable"); },
+                       },
+                mCellRef.mVariant);
+        }
         // Teleport location for the door, if this is a teleporting door.
         ESM::Position getDoorDest() const;
 
         // Destination cell for doors (optional)
         ESM::RefId getDestCell() const;
+
+        // Set the teleportation location for the door
+        void setDoorDest(const ESM::Position& doorDest);
+
+        // Set the destination cell, if applicable
+        void setDestCell(const ESM::RefId& destCell);
 
         // Scale applied to mesh
         float getScale() const
