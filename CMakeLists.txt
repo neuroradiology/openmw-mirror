@@ -1073,11 +1073,22 @@ elseif(NOT APPLE)
         endif()
 
         if(USE_QT)
-          install(DIRECTORY ${Qt6_DIR}/../../../plugins DESTINATION lib)
-
           get_target_property(QT_CORE_LIB Qt6::Core IMPORTED_LOCATION)
           get_filename_component(QT_LIB_DIR "${QT_CORE_LIB}" DIRECTORY)
-          install(DIRECTORY "${QT_LIB_DIR}/" DESTINATION lib FILES_MATCHING PATTERN "libQt6*.so*")
+          install(FILES "${QT_CORE_LIB}" DESTINATION lib COMPONENT Runtime)
+
+          foreach(qt_target Core Widgets Network OpenGL OpenGLWidgets Svg) # linguist tools didn't work, not sure why
+            get_target_property(qt_lib Qt6::${qt_target} IMPORTED_LOCATION)
+            if(qt_lib)
+              install(FILES "${qt_lib}" DESTINATION lib COMPONENT Runtime)
+            endif()
+          endforeach()
+
+          get_filename_component(QT_PLUGINS_DIR "${QT_LIB_DIR}/../plugins" ABSOLUTE)
+
+          install(DIRECTORY "${QT_PLUGINS_DIR}/" DESTINATION lib/plugins
+            COMPONENT Runtime
+            FILES_MATCHING PATTERN "*.so" PATTERN "*.so.*")
         endif()
 
         SET(CPACK_GENERATOR "TGZ")
