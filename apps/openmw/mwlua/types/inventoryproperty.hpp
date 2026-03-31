@@ -18,23 +18,23 @@ namespace MWLua
 
     namespace InventoryPropertyImpl
     {
-        inline void addContainerItemsBindings(sol::state_view lua)
+        inline void addInventoryitemsBindings(sol::state_view lua)
         {
             if (lua["ESM3_InventoryItems"].valid())
                 return;
 
-            auto containerItems = lua.new_usertype<InventoryItems>("ESM3_InventoryItems");
-            containerItems[sol::meta_function::to_string] = [](const InventoryItems& self) {
+            auto inventoryItems = lua.new_usertype<InventoryItems>("ESM3_InventoryItems");
+            inventoryItems[sol::meta_function::to_string] = [](const InventoryItems& self) {
                 if (self.mInventory == nullptr)
                     return std::string("{InventoryItems: null}");
                 return "{InventoryItems: " + std::to_string(self.mInventory->mList.size()) + " items}";
             };
-            containerItems[sol::meta_function::length] = [](const InventoryItems& self) -> size_t {
+            inventoryItems[sol::meta_function::length] = [](const InventoryItems& self) -> size_t {
                 if (self.mInventory == nullptr)
                     return 0;
                 return self.mInventory->mList.size();
             };
-            containerItems[sol::meta_function::index]
+            inventoryItems[sol::meta_function::index]
                 = [](const InventoryItems& self, size_t index) -> const ESM::ContItem* {
                 if (self.mInventory == nullptr)
                     return nullptr;
@@ -46,8 +46,8 @@ namespace MWLua
                 index = LuaUtil::fromLuaIndex(index);
                 return &list[index];
             };
-            containerItems[sol::meta_function::ipairs] = lua["ipairsForArray"].template get<sol::function>();
-            containerItems[sol::meta_function::pairs] = lua["ipairsForArray"].template get<sol::function>();
+            inventoryItems[sol::meta_function::ipairs] = lua["ipairsForArray"].template get<sol::function>();
+            inventoryItems[sol::meta_function::pairs] = lua["ipairsForArray"].template get<sol::function>();
 
             auto contItem = lua.new_usertype<ESM::ContItem>("ESM3_ContItem");
             contItem[sol::meta_function::to_string]
@@ -61,7 +61,7 @@ namespace MWLua
     template <class T>
     void addInventoryProperty(sol::state_view lua, sol::usertype<T>& recordType)
     {
-        InventoryPropertyImpl::addContainerItemsBindings(lua);
+        InventoryPropertyImpl::addInventoryitemsBindings(lua);
         recordType["inventory"] = sol::readonly_property(
             [](const T& recordValue) { return InventoryItems{ .mInventory = &recordValue.mInventory }; });
     }
