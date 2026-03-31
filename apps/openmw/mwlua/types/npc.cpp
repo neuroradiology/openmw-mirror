@@ -1,8 +1,8 @@
 #include "types.hpp"
 
 #include "actor.hpp"
-#include "modelproperty.hpp"
 #include "inventoryproperty.hpp"
+#include "modelproperty.hpp"
 #include "servicesoffered.hpp"
 
 #include <components/esm3/loadfact.hpp>

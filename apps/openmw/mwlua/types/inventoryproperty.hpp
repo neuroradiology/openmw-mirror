@@ -25,18 +25,18 @@ namespace MWLua
 
             auto inventoryItems = lua.new_usertype<InventoryItems>("ESM3_InventoryItems");
             inventoryItems[sol::meta_function::to_string] = [](const InventoryItems& self) {
-                if (self.mInventory == nullptr)
+                if (!self.mInventory)
                     return std::string("{InventoryItems: null}");
                 return "{InventoryItems: " + std::to_string(self.mInventory->mList.size()) + " items}";
             };
             inventoryItems[sol::meta_function::length] = [](const InventoryItems& self) -> size_t {
-                if (self.mInventory == nullptr)
+                if (!self.mInventory)
                     return 0;
                 return self.mInventory->mList.size();
             };
             inventoryItems[sol::meta_function::index]
                 = [](const InventoryItems& self, size_t index) -> const ESM::ContItem* {
-                if (self.mInventory == nullptr)
+                if (!self.mInventory)
                     return nullptr;
 
                 const auto& list = self.mInventory->mList;

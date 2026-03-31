@@ -2,8 +2,8 @@
 
 #include "../stats.hpp"
 #include "actor.hpp"
-#include "modelproperty.hpp"
 #include "inventoryproperty.hpp"
+#include "modelproperty.hpp"
 
 #include <components/esm3/loadcrea.hpp>
 #include <components/lua/luastate.hpp>
