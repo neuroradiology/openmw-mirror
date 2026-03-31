@@ -179,15 +179,7 @@ namespace MWLua
             [](TeleportData& d, bool teleport) {
                 if (!d.isMutable)
                     throw std::runtime_error("Teleport can only be changed by global scripts");
-
-                try
-                {
-                    d.mPtr.getCellRef().setTeleport(teleport);
-                }
-                catch (const std::exception& e)
-                {
-                    throw std::runtime_error(std::string("setTeleport failed: ") + e.what());
-                }
+                d.mPtr.getCellRef().setTeleport(teleport);
             });
 
         dest["position"] = sol::property(
@@ -252,8 +244,9 @@ namespace MWLua
                 else
                     throw std::runtime_error("Door destination cell must be a cell or nil");
             });
-        door["destination"] = sol::readonly_property(
-            [](const Object& o) { return TeleportData{ doorPtr(o), dynamic_cast<const GObject*>(&o) != nullptr }; });
+        door["destination"] = sol::readonly_property([](const Object& o) { 
+            return TeleportData{ doorPtr(o), dynamic_cast<const GObject*>(&o) != nullptr }; 
+        });
         addRecordFunctionBinding<ESM::Door>(door, context);
 
         addUserType<ESM::Door>(lua, "ESM3_Door");
