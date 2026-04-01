@@ -41,7 +41,7 @@ declare -rA GROUPED_DEPS=(
   "
 
   [openmw-deps-tarball]="
-    p7zip-full pipx libgl-dev libunshield-dev
+    p7zip-full pipx libgl-dev libegl1-mesa-dev libunshield-dev
   "
 
   # These dependencies can alternatively be built and linked statically.
