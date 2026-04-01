@@ -129,15 +129,6 @@ QString CSMWorld::IdTableProxyModel::getRecordId(int sourceRow) const
     return mSourceModel->data(mSourceModel->index(sourceRow, idColumn)).toString();
 }
 
-void CSMWorld::IdTableProxyModel::refreshFilter()
-{
-    if (mFilter)
-    {
-        updateColumnMap();
-        invalidateFilter();
-    }
-}
-
 void CSMWorld::IdTableProxyModel::timerTimeout()
 {
     if (mAwaitingFilter)
