@@ -41,7 +41,7 @@ declare -rA GROUPED_DEPS=(
   "
 
   [openmw-deps-tarball]="
-    p7zip-full libqt6opengl6-dev qt6-tools-dev qt6-tools-dev-tools libqt6svg6 libqt6svg6-dev libunshield-dev
+    p7zip-full pipx libgl-dev libunshield-dev
   "
 
   # These dependencies can alternatively be built and linked statically.
