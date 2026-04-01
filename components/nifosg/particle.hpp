@@ -278,6 +278,9 @@ namespace NifOsg
 
         std::optional<int> mGeometryEmitterTarget;
         osg::observer_ptr<osg::Vec3Array> mCachedGeometryEmitter;
+
+        osg::Matrixf mLastEmitterToPs;
+        bool mHasLastMatrix = false;
     };
 
 }

@@ -548,11 +548,24 @@ namespace NifOsg
         if (useGeometryEmitter && (!geometryVertices.valid() || geometryVertices->empty()))
             return;
 
+        // Interpolate spawn positions along the path traveled since the last frame.
+        // Skip if first frame or emitter jumped more than 1000 units (teleport detection).
+        const bool doInterpolate = mHasLastMatrix && n > 1
+            && (emitterToPs.getTrans() - mLastEmitterToPs.getTrans()).length() < 1000.f;
+
         for (int i = 0; i < n; ++i)
         {
             osgParticle::Particle* const particle = getParticleSystem()->createParticle(nullptr);
             if (particle)
             {
+                osg::Matrixf particleMatrix = emitterToPs;
+                if (doInterpolate)
+                {
+                    float t = static_cast<float>(i) / (n - 1);
+                    osg::Vec3f pos = mLastEmitterToPs.getTrans() * (1.f - t) + emitterToPs.getTrans() * t;
+                    particleMatrix.setTrans(pos);
+                }
+
                 if (useGeometryEmitter)
                     particle->setPosition((*geometryVertices)[Misc::Rng::rollDice(geometryVertices->getNumElements())]);
                 else if (mPlacer)
@@ -560,9 +573,12 @@ namespace NifOsg
 
                 mShooter->shoot(particle);
 
-                particle->transformPositionVelocity(emitterToPs);
+                particle->transformPositionVelocity(particleMatrix);
             }
         }
+
+        mLastEmitterToPs = emitterToPs;
+        mHasLastMatrix = true;
     }
 
     FindGroupByRecordIndex::FindGroupByRecordIndex(unsigned int recordIndex)
