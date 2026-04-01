@@ -32,7 +32,7 @@ namespace CSMWorld
         Q_OBJECT
 
         std::shared_ptr<CSMFilter::Node> mFilter;
-        std::unique_ptr<QTimer> mFilterTimer;
+        QTimer mFilterTimer;
         std::shared_ptr<CSMFilter::Node> mAwaitingFilter;
         std::map<int, int> mColumnMap; // column ID, column index in this model (or -1)
 
