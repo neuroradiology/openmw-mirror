@@ -6,6 +6,7 @@
 #include <QString>
 
 #include <compare>
+#include <string_view>
 #include <type_traits>
 #include <vector>
 
@@ -19,11 +20,11 @@ class QObject;
 
 namespace
 {
-    std::string getEnumValue(const std::vector<std::pair<int, std::string>>& values, int index)
+    std::string_view getEnumValue(const std::vector<std::pair<int, std::string>>& values, int index)
     {
         if (index < 0 || index >= static_cast<int>(values.size()))
         {
-            return "";
+            return {};
         }
         return values[index].second;
     }
@@ -113,8 +114,8 @@ bool CSMWorld::IdTableProxyModel::lessThan(const QModelIndex& left, const QModel
 
     if (valuesIt != mEnumColumnCache.end())
     {
-        std::string first = getEnumValue(valuesIt->second, left.data().toInt());
-        std::string second = getEnumValue(valuesIt->second, right.data().toInt());
+        std::string_view first = getEnumValue(valuesIt->second, left.data().toInt());
+        std::string_view second = getEnumValue(valuesIt->second, right.data().toInt());
         return first < second;
     }
     return QSortFilterProxyModel::lessThan(left, right);
