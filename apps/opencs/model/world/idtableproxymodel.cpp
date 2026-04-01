@@ -160,7 +160,6 @@ void CSMWorld::IdTableProxyModel::settingChanged(const CSMPrefs::Setting* settin
 
 void CSMWorld::IdTableProxyModel::sourceRowsInserted(const QModelIndex& parent, int /*start*/, int end)
 {
-    refreshFilter();
     if (!parent.isValid())
     {
         emit rowAdded(getRecordId(end).toUtf8().constData());
@@ -169,10 +168,8 @@ void CSMWorld::IdTableProxyModel::sourceRowsInserted(const QModelIndex& parent, 
 
 void CSMWorld::IdTableProxyModel::sourceRowsRemoved(const QModelIndex& /*parent*/, int /*start*/, int /*end*/)
 {
-    refreshFilter();
 }
 
 void CSMWorld::IdTableProxyModel::sourceDataChanged(const QModelIndex& /*topLeft*/, const QModelIndex& /*bottomRight*/)
 {
-    refreshFilter();
 }
