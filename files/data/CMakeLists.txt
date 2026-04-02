@@ -136,6 +136,7 @@ set(BUILTIN_DATA_FILES
     scripts/omw/console/player.lua
     scripts/omw/console/menu.lua
     scripts/omw/combat/interface.lua
+    scripts/omw/debug.lua
     scripts/omw/mechanics/actorcontroller.lua
     scripts/omw/mechanics/animationcontroller.lua
     scripts/omw/mechanics/globalcontroller.lua
@@ -153,6 +154,19 @@ set(BUILTIN_DATA_FILES
     scripts/omw/mwui/textEdit.lua
     scripts/omw/mwui/space.lua
     scripts/omw/mwui/init.lua
+    scripts/omw/mwui/player.lua
+    scripts/omw/mwui/modals/buttonsvertical.lua
+    scripts/omw/mwui/modals/itemselection.lua
+    scripts/omw/mwui/modals/spellselection.lua
+    scripts/omw/mwui/templates/templates.lua
+    scripts/omw/mwui/templates/spellselection.lua
+    scripts/omw/mwui/tooltips/tooltips.lua
+    scripts/omw/mwui/tooltips/interface.lua
+    scripts/omw/mwui/util/constants.lua
+    scripts/omw/mwui/util/utils.lua
+    scripts/omw/mwui/widgets/scroll.lua
+    scripts/omw/mwui/widgets/inventory.lua
+    scripts/omw/mwui/windows/quickkeys.lua
     scripts/omw/skillhandlers.lua
     scripts/omw/crimes.lua
     scripts/omw/ui.lua

@@ -1,10 +1,14 @@
 # UI framework
 MENU,PLAYER: scripts/omw/mwui/init.lua
+PLAYER: scripts/omw/mwui/player.lua
 
 # Settings framework
 MENU: scripts/omw/settings/menu.lua
 PLAYER: scripts/omw/settings/player.lua
 GLOBAL: scripts/omw/settings/global.lua
+
+# Debug utils
+MENU,PLAYER: scripts/omw/debug.lua
 
 # Mechanics
 GLOBAL: scripts/omw/activationhandlers.lua
@@ -28,6 +32,8 @@ NPC,CREATURE,PLAYER: scripts/omw/combat/interface.lua
 
 # User interface
 PLAYER: scripts/omw/ui.lua
+PLAYER: scripts/omw/mwui/tooltips/interface.lua
+PLAYER: scripts/omw/mwui/windows/quickkeys.lua
 
 # Lua console
 MENU: scripts/omw/console/menu.lua
