@@ -6,7 +6,7 @@ pipx install aqtinstall && pipx ensurepath
 
 ~/.local/bin/aqt install-qt linux desktop $QT_VER gcc_64 -m all -O /tmp/QT
 
-curl "https://gitlab.com/ssunday/openmw-deps/-/raw/vcpkg-f4375c03211111d7fbcc57992c977846fec6551f/linux/${VCPKG_FILE}-${VCPKG_TAG}-manifest.txt?ref_type=heads" -o openmw-manifest.txt
+curl "https://gitlab.com/ssunday/openmw-deps/-/raw/vcpkg-7db0ea75b29c043b70772bf14c16cd05b07fbd1d/linux/${VCPKG_FILE}-${VCPKG_TAG}-manifest.txt?ref_type=heads" -o openmw-manifest.txt
 
 { read -r URL && read -r HASH FILE; } < openmw-manifest.txt
 
