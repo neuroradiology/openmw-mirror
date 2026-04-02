@@ -550,8 +550,8 @@ namespace NifOsg
 
         // Interpolate spawn positions along the path traveled since the last frame.
         // Skip if first frame or emitter jumped more than 1000 units (teleport detection).
-        const bool doInterpolate = mHasLastMatrix && n > 1
-            && (emitterToPs.getTrans() - mLastEmitterToPs.getTrans()).length() < 1000.f;
+        const bool doInterpolate
+            = mHasLastMatrix && n > 1 && (emitterToPs.getTrans() - mLastEmitterToPs.getTrans()).length() < 1000.f;
 
         for (int i = 0; i < n; ++i)
         {
