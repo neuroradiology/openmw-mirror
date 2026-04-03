@@ -654,6 +654,10 @@ namespace MWGui
 
         mInputBlocker->setVisible(gameMode);
 
+        bool mouseEmulation = MWBase::Environment::get().getInputManager()->joystickLastUsed()
+            && MWBase::Environment::get().getInputManager()->isGamepadGuiCursorEnabled();
+        mHud->setMouseEmulationCursorVisible(!gameMode && !loading && mouseEmulation);
+
         if (loading)
             setCursorVisible(mMessageBoxManager && mMessageBoxManager->isInteractiveMessageBox());
         else
@@ -1060,6 +1064,12 @@ namespace MWGui
 
         if (mInventoryTabsOverlay && mInventoryTabsOverlay->isVisible())
             mInventoryTabsOverlay->onFrame(frameDuration);
+
+        if (mHud->isMouseEmulationCursorVisible())
+        {
+            MyGUI::IntPoint pos = MyGUI::InputManager::getInstance().getMousePosition();
+            mHud->setMouseEmulationCursorPosition(pos.left, pos.top);
+        }
 
         if (!gameRunning)
             return;
