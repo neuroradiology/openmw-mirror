@@ -198,12 +198,8 @@ namespace MWInput
             }
         }
 
-        std::array<bool, A_Last> controllerLoadedFromFile{};
-        for (int i = 0; i < A_Last; ++i)
-            controllerLoadedFromFile[i] = fileHasAnyControllerBinding && keyLoadedFromFile[i];
-
         loadKeyDefaults(false, keyLoadedFromFile);
-        loadControllerDefaults(false, controllerLoadedFromFile);
+        loadControllerDefaults(false, fileHasAnyControllerBinding ? keyLoadedFromFile : std::span<const bool>{});
 
         for (int i = 0; i < A_Last; ++i)
         {
