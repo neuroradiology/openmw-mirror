@@ -73,7 +73,15 @@ namespace sol
 
 namespace
 {
-    const ESM::RefId sNorthmarkerId = sNorthmarkerId;
+    const ESM::RefId sNorthmarkerId = ESM::RefId::stringRefId("northmarker");
+
+    float getNorthmarkerAngle(const MWWorld::CellStore& store)
+    {
+        MWWorld::ConstPtr ptr = store.searchConst(sNorthmarkerId);
+        if (ptr.isEmpty())
+            return 0.f;
+        return ptr.getRefData().getPosition().rot[2];
+    }
 }
 
 namespace MWLua
@@ -150,12 +158,22 @@ namespace MWLua
             return grid;
         });
 
-        cellT["getCompassAngle"] = [](const CellT& c) -> float {
-            MWWorld::ConstPtr ptr = c.mStore->searchConst(sNorthmarkerId);
-            if (ptr.isEmpty())
-                return 0.f;
-            return ptr.getRefData().getPosition().rot[2];
-        };
+        if constexpr (std::is_same_v<CellT, GCell>)
+        {
+            cellT["getCompassAngle"] = [](const GCell& c) -> float {
+                if (c.mStore->getState() != MWWorld::CellStore::State_Loaded)
+                    c.mStore->load();
+                return getNorthmarkerAngle(*c.mStore);
+            };
+        }
+        else
+        {
+            cellT["getCompassAngle"] = [](const LCell& c) -> sol::optional<float> {
+                if (c.mStore->getState() != MWWorld::CellStore::State_Loaded)
+                    return sol::nullopt;
+                return getNorthmarkerAngle(*c.mStore);
+            };
+        }
 
         if constexpr (std::is_same_v<CellT, GCell>)
         {
