@@ -1,5 +1,6 @@
 #include "bindingsmanager.hpp"
 
+#include <array>
 #include <filesystem>
 
 #include <MyGUI_EditBox.h>
@@ -180,7 +181,7 @@ namespace MWInput
         mListener = std::make_unique<BindingsListener>(mInputBinder.get(), this);
         mInputBinder->setDetectingBindingListener(mListener.get());
 
-        bool keyLoadedFromFile[A_Last]{};
+        std::array<bool, A_Last> keyLoadedFromFile{};
         bool fileHasAnyControllerBinding = false;
         for (int i = 0; i < A_Last; ++i)
         {
@@ -197,7 +198,7 @@ namespace MWInput
             }
         }
 
-        bool controllerLoadedFromFile[A_Last]{};
+        std::array<bool, A_Last> controllerLoadedFromFile{};
         for (int i = 0; i < A_Last; ++i)
             controllerLoadedFromFile[i] = fileHasAnyControllerBinding && keyLoadedFromFile[i];
 
