@@ -204,7 +204,7 @@ namespace MWLua
                         env.getWindowManager()->removeCell(store);
 
                         if (env.getWorld()->getPlayerPtr().getCell() == store)
-                            env.getWindowManager()->changeCell(store);
+                            env.getWindowManager()->refreshCell(store);
                     },
                     "SetCompassAngleAction");
             };
