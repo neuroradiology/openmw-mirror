@@ -1012,6 +1012,15 @@ namespace MWWorld
         return osg::Matrixf::translate(actor.getRefData().getPosition().asVec3());
     }
 
+    osg::Vec3f World::getCameraTransform() const
+    {
+        const MWRender::Animation* anim = mRendering->getAnimation(mPlayer->getConstPlayer());
+        const osg::Node* node = anim->getNode("Camera");
+        osg::NodePathList nodepaths = node->getParentalNodePaths();
+        if (!nodepaths.empty())
+            return osg::computeLocalToWorld(nodepaths[0]).getTrans();
+    }
+
     void World::deleteObject(const Ptr& ptr)
     {
         if (!ptr.mRef->isDeleted() && ptr.getContainerStore() == nullptr)
@@ -1770,7 +1779,7 @@ namespace MWWorld
 
     MWWorld::Ptr World::getFocusObject(float maxDistance, bool ignorePlayer)
     {
-        const osg::Vec3f playerHeadPos = getActorHeadTransform(mPlayer->getConstPlayer()).getTrans();
+        const osg::Vec3f playerHeadPos = getCameraTransform();
         MWWorld::Ptr focusObject;
         MWRender::RenderingManager::RayResult rayToObject;
         if (MWBase::Environment::get().getWindowManager()->isGuiMode())

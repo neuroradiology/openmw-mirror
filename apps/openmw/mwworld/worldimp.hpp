@@ -449,6 +449,7 @@ namespace MWWorld
         bool isOnGround(const MWWorld::Ptr& ptr) const override;
 
         osg::Matrixf getActorHeadTransform(const MWWorld::ConstPtr& actor) const override;
+        osg::Vec3f getCameraTransform() const override;
 
         void togglePOV(bool force = false) override;
 
