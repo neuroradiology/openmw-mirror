@@ -2,10 +2,11 @@ local async = require('openmw.async')
 local core = require('openmw.core')
 local util = require('openmw.util')
 local types = require('openmw.types')
+local auxUi = require('openmw_aux.ui')
+local auxUtil = require('openmw_aux.util')
 local ui = require('openmw.ui')
 local I = require('openmw.interfaces')
 
-local Player = types.Player
 local Actor = types.Actor
 local Apparatus = types.Apparatus
 local Potion = types.Potion
@@ -14,7 +15,6 @@ local Book = types.Book
 local Weapon = types.Weapon
 local Clothing = types.Clothing
 local Ingredient = types.Ingredient
-local Lockable = types.Lockable
 local Light = types.Light
 local Miscellaneous = types.Miscellaneous
 local Lockpick = types.Lockpick
@@ -38,14 +38,7 @@ Utils.deepCopy = function(tbl)
     return copy
 end
 
-Utils.shallowCopy = function(t)
-   if not t then return {} end
-   local c = {}
-   for k, v in pairs(t) do
-      c[k] = v
-   end
-   return c
-end
+Utils.shallowCopy = auxUtil.shallowCopy
 
 Utils.deepPrint = function(tbl, indent)
     indent = indent or 0
@@ -219,6 +212,12 @@ Utils.copyInto = function(t1, t2)
     for k, v in pairs(t2) do
         t1[k] = v
     end
+    return t1
+end
+
+Utils.shallowMerge = function(t1, t2)
+    t1 = auxUtil.shallowCopy(t1)
+    Utils.copyInto(t1, t2)
     return t1
 end
 
@@ -628,8 +627,9 @@ Utils.overrideEvents = function(layout, overrides)
                 -- Our events take a variable number of arguments but never more than 1
                 -- so we can just pass 1 argument along
                 layout.events[k] = async:callback(function(arg1, arg2)
-                    override(arg1, arg2)
-                    orig(arg1, arg2)
+                    local propagate1 = override(arg1, arg2)
+                    local propagate2 = orig(arg1, arg2)
+                    return propagate1 or propagate2
                 end)
             else
                 layout.events[k] = override
@@ -684,46 +684,6 @@ function Utils.getAllNormalSpells(actor)
     return Utils.getSpellsByType(actor, core.magic.SPELL_TYPE.Spell)
 end
 
-
--- Traverse a layout, destroying all elements and tooltips discovered along the way.
-function Utils.destroyRecursively(element)
-    local elements = {
-        [element] = true
-    }
-    local queue = {
-        element
-    }
-    local seen = {
-        [element] = true,
-        [element.layout] = true
-    }
-
-    while #queue > 0 do
-        local next = queue[#queue]
-        queue[#queue] = nil
-
-        if next.layout then
-            elements[next] = true
-            next = next.layout
-        end
-
-        if next.content then
-            for _, c in ipairs(next.content) do
-                if not seen[c] then
-                    seen[c] = true
-                    queue[#queue+1] = c
-                end
-            end
-        end
-
-        I.Tooltips.destroyTooltip(next)
-    end
-
-    for element, _ in pairs(elements) do
-        element:destroy()
-    end
-end
-
 function Utils.findNextItemInInventory(actor, recordId)
     -- TODO: A bit overkill
     local inventory = Utils.sortedInventory(actor)
@@ -758,6 +718,152 @@ function Utils.useFromInventory(self, item)
             --force = true
         })
     end
+end
+
+
+local widgetProps = {
+        "propagateEvents",
+        "position",
+        "size",
+        "relativePosition",
+        "relativeSize",
+        "anchor",
+        "visible",
+        "pointer",
+        "alpha",
+        "inheritAlpha",
+    }
+local flexProps = Utils.shallowMerge({
+        "horizontal",
+        "autoSize",
+        "arrange",
+        "align"
+    },
+    widgetProps)
+local containerProps = widgetProps
+local imageProps = Utils.shallowMerge({
+        "resource",
+        "tileH",
+        "tileV",
+        "color"
+    },
+    widgetProps)
+local textProps = Utils.shallowMerge({
+        "text",
+        "textSize",
+        "textColor",
+        "wordWrap",
+        "textAlignH",
+        "textAlignV",
+        "multiline",
+        "readOnly",
+        "autoSize",
+        "textShadow",
+        "textShadowColor"
+    },
+    widgetProps)
+local textEditProps = Utils.shallowMerge({
+        "text",
+        "textSize",
+        "textColor",
+        "wordWrap",
+        "textAlignH",
+        "textAlignV",
+        "multiline",
+        "readOnly",
+        "autoSize"
+    },
+    widgetProps)
+local windowProps = Utils.shallowMerge({
+        "caption",
+    },
+    widgetProps)
+
+local baseEvents = {
+    'keyPress',
+    'keyRelease',
+    'mouseMove',
+    'mouseClick',
+    'mouseDoubleClick',
+    'mousePress',
+    'mouseRelease',
+    'focusGain',
+    'focusLoss',
+    'textInput',
+}
+
+local baseProps = {
+    [ui.TYPE.Widget] = widgetProps,
+    [ui.TYPE.Flex] = flexProps,
+    [ui.TYPE.Container] = containerProps,
+    [ui.TYPE.Image] = imageProps,
+    [ui.TYPE.Text] = textProps,
+    [ui.TYPE.TextEdit] = textEditProps,
+    [ui.TYPE.Window] = windowProps,
+}
+
+function Utils.defineWidget(widgetOptions)
+    -- Deep copy the options so we don't capture the original table in closures
+    widgetOptions = Utils.deepCopy(widgetOptions)
+    local baseType = widgetOptions.baseType or ui.TYPE.Widget
+
+    local constructor = function(options)
+        if not options then
+            error('options must not be nil')
+        end
+        I.Debug.validateLayout(baseProps[baseType], widgetOptions.props, options)
+        local widget = setmetatable({
+            element = ui.create{
+            type = baseType
+        }},{
+            __index = options
+        })
+        function widget:type()
+            return widgetOptions.typename
+        end
+        function widget:update()
+            local layout = self.element.layout
+            if self.props then
+                layout.props = layout.props or {}
+                for _, key in ipairs(baseProps[baseType]) do
+                    layout.props[key] = self.props[key]
+                end
+            end
+            if self.events then
+                layout.events = layout.events or {}
+                for _, key in ipairs(baseEvents) do
+                    layout.events[key] = self.events[key]
+                end
+            end
+            layout.name = self.name
+            layout.layer = self.layer
+            layout.userData = self.userData
+            if widgetOptions.update then
+                widgetOptions.update(self)
+            end
+            self.element:update()
+        end
+        function widget:destroy()
+            if widgetOptions.destroy then
+                widgetOptions.destroy(self)
+            else
+                auxUi.deepDestroy(self.element)
+            end
+        end
+
+        if widgetOptions.init then
+            widgetOptions.init(widget)
+        end
+
+        widget:update()
+        return widget
+    end
+
+    return setmetatable({}, {
+        __call = function(self, options)
+            return constructor(options)
+        end,
+    })
 end
 
 return Utils

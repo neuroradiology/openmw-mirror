@@ -2,82 +2,57 @@
 local debugMode = true
 local warningIsError = true
 
--- Flattens an input table by concatenating input keys with a . separator
--- recursively applied to table values
--- For example, a table like
--- {
---     events = {
---         selected = function() blah blah blah end,
---         canceled = function() blah blah blah end,
---     },
--- },
--- Gets flattened to
--- {
---     'events.selected',
---     'events.canceled',
--- }
-local function flattenInput(prefix, out, table)
-    for k, v in pairs(table) do
-        if type(v) == 'table' then
-            flattenInput(prefix..k..'.', out, v)
-        elseif type(k) == 'string' then
-            out[prefix..k] = true
-        end
+local function mergeArrays(t1, t2)
+    local t3 = {}
+    for _, v in ipairs(t1) do
+        t3[#t3+1] = v
     end
+    for _, v in ipairs(t2) do
+        t3[#t3+1] = v
+    end
+    return t3
 end
 
--- Similar to flattenInput, but works on signature tables which uses
--- arrays of member variable names instead of k/v pairs
--- For example, a table like
--- required = {
---     events = {
---         'selected',
---         'canceled',
---     },
--- },
--- Gets flattened to
--- {
---     'events.selected',
---     'events.canceled',
--- }
-local function flattenSignature(prefix, out, table)
-    for k, v in pairs(table) do
-        if type(v) == 'table' then
-            flattenSignature(prefix..k..'.', out, v)
-        elseif type(v) == 'string' then
-            out[prefix..v] = true
+local function keyInArray(k1, array)
+    for _, k2 in ipairs(array) do
+        if k1 == k2 then
+            return true
         end
     end
+    return false
 end
 
-local function validate(input, options)
+local validLayoutFields = {
+    "type",
+    "name",
+    "layer",
+    "template",
+    "props",
+    "events",
+    "content",
+    "external",
+    "userData"
+}
+
+local function validateLayout(baseProps, widgetProps, options)
     if not debugMode then
         -- If debug mode is not enable, all validation calls should be no-ops
         return
     end
 
-    local required = {}
-    flattenSignature('', required, options.required or {})
-    local flattenedInput = {}
-    flattenInput('', flattenedInput, input or {})
-    for k, _ in pairs(required) do
-        if not flattenedInput[k] then
-        --    error('Missing input '..k)
+    local p = warningIsError and error or print
+
+    for key,_ in pairs(options) do
+        if not keyInArray(key, validLayoutFields) then
+            p('Unused key '..tostring(key)..' in layout')
         end
     end
 
-    if options.noWarnUnused or input.noWarnUnused then
-        return
-    end
+    local allProps = mergeArrays(baseProps or {}, widgetProps or {})
 
-    local optional = {}
-    flattenSignature('', optional, options.optional or {})
-
-    local p = warningIsError and error or print
-
-    for k, v in pairs(flattenedInput) do
-        if not (required[k] or optional[k]) then
-            p('Warning: Unused argument "'..k..'" in call')
+    for key,_ in pairs(options.props or {}) do
+        if not keyInArray(key, allProps) then
+            p('Unused key '..tostring(key)..' in props')
         end
     end
 end
@@ -86,6 +61,6 @@ return {
     interfaceName = 'Debug',
     interface = {
         version = 1,
-        validate = validate,
+        validateLayout = validateLayout,
     }
 }

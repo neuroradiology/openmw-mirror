@@ -34,7 +34,12 @@ function aux_ui.deepLayoutCopy(layout)
     return result
 end
 
-local function isUiElement(v)
+---
+-- Check if an object is an Element
+-- @function [parent=#ui] isUiElement
+-- @param #any obj
+-- @return true if the object is a LuaUi::Element
+function aux_ui.isUiElement(v)
     return v.__type and v.__type.name == 'LuaUi::Element'
 end
 
@@ -42,7 +47,7 @@ local function deepElementCallback(layout, callback)
     if not layout.content then return end
     for i = 1, #layout.content do
         local child = layout.content[i]
-        if isUiElement(child) then
+        if aux_ui.isUiElement(child) then
             callback(child)
             deepElementCallback(child.layout, callback)
         else

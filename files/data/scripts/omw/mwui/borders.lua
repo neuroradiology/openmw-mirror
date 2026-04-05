@@ -58,7 +58,8 @@ for _, thickness in ipairs{'thin', 'thick'} do
     end
 end
 
-
+local buttonSidePattern = 'textures/menu_button_frame_%s.dds'
+local buttonCornerPattern = 'textures/menu_button_frame_%s_corner.dds'
 
 local function borderTemplates(thickness)
     local borderSize = (thickness == 'thin') and constants.border or constants.thickBorder
@@ -193,6 +194,77 @@ local function borderTemplates(thickness)
     return result
 end
 
+local buttonTemplate = function()
+
+    local buttonResources = {}
+    local buttonPieces = {}
+
+    for k in pairs(sideParts) do
+        buttonResources[k] = ui.texture{ path = buttonSidePattern:format(k) }
+    end
+    for k in pairs(cornerParts) do
+        buttonResources[k] = ui.texture{ path = buttonCornerPattern:format(k) }
+    end
+
+    for k in pairs(sideParts) do
+        local horizontal = k == 'top' or k == 'bottom'
+        buttonPieces[k] = {
+            type = ui.TYPE.Image,
+            props = {
+                resource = buttonResources[k],
+                tileH = horizontal,
+                tileV = not horizontal,
+            },
+        }
+    end
+    for k in pairs(cornerParts) do
+        buttonPieces[k] = {
+            type = ui.TYPE.Image,
+            props = {
+                resource = buttonResources[k],
+            },
+        }
+    end
+
+    local result = {
+        type = ui.TYPE.Container,
+        content = ui.content{},
+    }
+    local borderSize = constants.thickBorder
+    local borderV = v2(1, 1) * borderSize
+    for k, v in pairs(sideParts) do
+        local horizontal = k == 'top' or k == 'bottom'
+        local direction = horizontal and v2(1, 0) or v2(0, 1)
+        result.content:add {
+            template = buttonPieces[k],
+            props = {
+                position = (direction + v) * borderSize,
+                relativePosition = v,
+                size = (v2(1, 1) - direction) * borderSize,
+                relativeSize = direction,
+            }
+        }
+    end
+    for k, v in pairs(cornerParts) do
+        result.content:add {
+            template = buttonPieces[k],
+            props = {
+                position = v * borderSize,
+                relativePosition = v,
+                size = borderV,
+            },
+        }
+    end
+    result.content:add {
+        external = { slot = true },
+        props = {
+            position = borderV,
+            relativeSize = v2(1, 1),
+        }
+    }
+    return result
+end
+
 local thinBorders = borderTemplates('thin')
 local thickBorders = borderTemplates('thick')
 
@@ -203,4 +275,5 @@ return function(templates)
     for k, t in pairs(thickBorders) do
         templates[k .. 'Thick'] = t
     end
+    templates.button = buttonTemplate()
 end

@@ -34,6 +34,7 @@ NPC,CREATURE,PLAYER: scripts/omw/combat/interface.lua
 PLAYER: scripts/omw/ui.lua
 PLAYER: scripts/omw/mwui/tooltips/interface.lua
 PLAYER: scripts/omw/mwui/windows/quickkeys.lua
+MENU,PLAYER: scripts/omw/mwui/mousewheelui.lua
 
 # Lua console
 MENU: scripts/omw/console/menu.lua

@@ -3,13 +3,9 @@ local util = require('openmw.util')
 local types = require('openmw.types')
 local ui = require('openmw.ui')
 local I = require('openmw.interfaces')
-
-local Templates = require('scripts.omw.mwui.templates.templates')
 local utils = require('scripts.omw.mwui.util.utils')
 
 -- Short-hands
-local textNormal = Templates.textNormal
-local textHeader = Templates.textHeader
 local Player = types.Player
 local Actor = types.Actor
 local Apparatus = types.Apparatus
@@ -243,17 +239,31 @@ local function hasHealth(description)
     return nil, nil
 end
 
+local function textHeader(text)
+    return {
+        template = I.MWUI.templates.textHeader,
+        props = {
+            text = text,
+            textAlignH = ui.ALIGNMENT.Center
+        }
+    }
+end
+
 local function textNormalCentered(text)
-    local layout = textNormal(text)
-    layout.props.textAlignH = ui.ALIGNMENT.Center
-    return layout
+    return {
+        template = I.MWUI.templates.textNormal,
+        props = {
+            text = text,
+            textAlignH = ui.ALIGNMENT.Center
+        }
+    }
 end
 
 Tooltips.effectDescription = function(content, effect)
     local mgef = effect.effect
     local tex = ui.texture{path = mgef.icon}
     local icon = {
-        template = Templates.padding(4),
+        template = I.MWUI.templates.paddingThick,
         content = ui.content{{
             type = ui.TYPE.Image,
             props = {
@@ -269,7 +279,7 @@ Tooltips.effectDescription = function(content, effect)
         local min = effect.magnitudeMin
         local max = effect.magnitudeMax
         if min ~= max then
-            effectString = effectString..tostring(min)..' '..localizedStrings.To
+            effectString = effectString..tostring(min)..' '..localizedStrings.To..' '
         end
         effectString = effectString..tostring(max)..' '
         if not mgefMagnitudeDisplayType[mgef.id] then
@@ -339,7 +349,7 @@ end
 -- so it's less duplication to put it all in one function
 Tooltips.commonItemDescription = function(content, description)
     content:insert(1, textHeader(description.record.name))
-    content:insert(2, Templates.paddingV(1))
+    content:insert(2, I.MWUI.templates.interval)
 
     local conditionString, maxConditionString = hasHealth(description)
     local minConditionString = maxConditionString
@@ -454,11 +464,15 @@ Tooltips.itemTooltip = function(itemOrId)
         }
     end
 
-    local layout = Templates.paddedBoxSolid(ui.content{centerAligned})
-    layout.layer = 'Popup'
-    layout.props = {}
-
-    return ui.create(layout)
+    return ui.create{
+        template = I.MWUI.templates.boxSolid,
+        content = ui.content{{
+            template = I.MWUI.templates.paddingThick,
+            content = ui.content{centerAligned},
+        }},
+        props = {},
+        layer = 'Popup',
+    }
 end
 
 Tooltips.spellTooltip = function(id)
@@ -471,7 +485,7 @@ Tooltips.spellTooltip = function(id)
     local school = record.effects[1].effect.school
     local skill = core.stats.Skill.record(school)
     content:add(textHeader(record.name))
-    content:add(Templates.paddingV(1))
+    content:add(I.MWUI.templates.interval)
     content:add(textNormalCentered(localizedStrings.School..': '..skill.name))
 
     local centerAligned = {
@@ -496,11 +510,15 @@ Tooltips.spellTooltip = function(id)
         content = effectLines,
     }
 
-    local layout = Templates.paddedBoxSolid(ui.content{centerAligned})
-    layout.layer = 'Popup'
-    layout.props = {}
-
-    return ui.create(layout)
+    return ui.create{
+        template = I.MWUI.templates.boxSolid,
+        content = ui.content{{
+            template = I.MWUI.templates.paddingThick,
+            content = ui.content{centerAligned},
+        }},
+        props = {},
+        layer = 'Popup',
+    }
 end
 
 local tooltipDispatch =

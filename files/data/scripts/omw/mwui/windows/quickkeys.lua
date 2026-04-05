@@ -6,8 +6,8 @@ local auxUi = require('openmw_aux.ui')
 local storage = require('openmw.storage')
 local core = require('openmw.core')
 local I = require('openmw.interfaces')
-local Templates = require('scripts.omw.mwui.templates.templates')
 local utils = require('scripts.omw.mwui.util.utils')
+local constants = require('scripts.omw.mwui.constants')
 local async = require('openmw.async')
 local types = require('openmw.types')
 local Actor = types.Actor
@@ -23,17 +23,6 @@ end
 local settingsPageKey = 'DummyPage'
 local settingsGroupKey = 'DummyGroup'
 local l10nContext = core.l10n('OMWEngine')
-local shouldRebuild = true
-local shouldUpdate = false
-local configMode = 'VrQuickKeysMenu'
-local configLayer = configMode
-ui.layers.insertAfter('MainMenu', configLayer, {interactive = true})
-
-local QuickKeysMenu = Templates.Element:new{
-    name = 'QuickKeysMenu',
-    layer = configLayer,
-    l10n = l10nContext,
-}
 
 local QuickKeys = {
 }
@@ -157,55 +146,70 @@ end
 
 function QuickKeys:load(data)
     for k, v in pairs(data.quickKeys or {}) do
-        print('loading index '..tostring(k))
         self[k] = v
     end
-    QuickKeysMenu:rebuild()
 end
 
 function QuickKeys:save(data)
     local out = {}
     for i = 1, 10 do
-        print('saved index '..tostring(i))
         out[i] = self[i]
     end
     data.quickKeys = out
 end
 
-local function favicon(favorite, cb)
+local favicons = {}
+
+local function favicon(index, cb)
+    local favorite = QuickKeys[index] or tostring(index)
     local content = ui.content{}
     if type(favorite) == 'table' then
+        local favicon = favicons[index]
+        if not favicon then
+            favicon = I.MWUI.widgets.framedIcon{
+                props = {
+                    shadowed = true,
+                }
+            }
+            favicons[index] = favicon
+        end
         local iconTex = utils.getUnarmedIcon()
-        local frameType = Templates.FRAME_TYPE.None
+        local frameType = I.MWUI.widgets.ICON_FRAME_TYPE.None
         local enchanted = false
         if favorite.type == QuickKeys.TYPES.Spell then
+            frameType = I.MWUI.widgets.ICON_FRAME_TYPE.QuickItemMagic
             iconTex = utils.getSpellIcon(favorite.recordId)
+            -- we need a different variant of this texture for the favicon
             local i = iconTex:match(".*()/")
             iconTex = iconTex:sub(1, i) .. "b_" .. iconTex:sub(i + 1)
-            frameType = Templates.FRAME_TYPE.QuickItemMagic
         elseif favorite.type == QuickKeys.TYPES.MagicItem then
+            frameType = I.MWUI.widgets.ICON_FRAME_TYPE.QuickItemMagic
             iconTex = utils.getItemIcon(favorite.recordId)
-            frameType = Templates.FRAME_TYPE.QuickItemMagic
             enchanted = true
         elseif favorite.type == QuickKeys.TYPES.Inventory then
+            frameType = I.MWUI.widgets.ICON_FRAME_TYPE.QuickItemInventory
             iconTex = utils.getItemIcon(favorite.recordId)
-            frameType = Templates.FRAME_TYPE.QuickItemInventory
             enchanted = utils.describe(favorite.recordId).enchantment ~= nil
         end
-        content:add(Templates.framedIcon{
-            icon = iconTex,
-            frameType = frameType,
-            enchanted = enchanted,
-            shadowed = true,
-        })
-    else
-        local text = Templates.textNormal(tostring(favorite))
-        -- Should have been possible to use relativePosition = V2(0.5, 0.5) with anchor = V2(0.5, 0.5)
-        -- to create centered text. But for some reason there's empty space above the font creating
-        -- the impression that it's off center.
-        text.props.position = V2(30, 27)
-        text.props.anchor = V2(0.5, 0.5)
+        local resource = ui.texture{path = iconTex}
+        favicon.props.resource = resource
+        favicon.props.frameType = frameType
+        favicon.props.enchanted = enchanted
+        favicon:update()
+        content:add(favicon.element)
+    elseif type(favorite) == 'string' then
+        local text = {
+            template = I.MWUI.templates.textNormal,
+            props = {
+                text = favorite,
+                -- The font is not perfectly centered, so offset it a bit so the result looks centered.
+                position = V2(27, 27),
+                anchor = V2(0.5, 0.5),
+            }
+        }
         content:add(text)
+    else
+        print('Unexpected favorite type: '..tostring(type(favorite))..': '..tostring(favorite))
     end
     local layout = {
         template = I.MWUI.templates.box,
@@ -221,7 +225,14 @@ local function favicon(favorite, cb)
                 content = content
             },
         },
-        events = Templates.clickEvents(cb),
+        events = {
+            buttonCallback = async:callback(function()
+                ambient.playSound('menu click')
+            end),
+            mouseRelease = async:callback(function()
+                cb()
+            end),
+        },
     }
 
     local tooltipTarget = favorite.item or favorite.recordId
@@ -232,20 +243,22 @@ local function favicon(favorite, cb)
 end
 
 -- Default to the same number of rows and columns as the regular quick keys
-QuickKeysMenu.rows = 2;
-QuickKeysMenu.columns = 5;
+local QuickKeysMenu = {
+    gridSize = V2(5, 2),
+}
 
 function QuickKeysMenu:clickedInventory()
-    I.MWUI.modals.itemSelection{
+    print('clicked inventory')
+    I.MWUI.modals.itemSelect{
         props = {
-            header = self.l10n('QuickMenuItemSelectTitle'),
+            header = l10nContext('QuickMenuItemSelectTitle'),
         },
         events = {
             selected = function(item)
                 if not self.currentIndex then warn('QuickItem BUG: No index set') return end
                 if item then
                     QuickKeys:setInventoryItem(self.currentIndex, item)
-                    self:rebuild()
+                    self:update()
                 end
             end,
             canceled = function()
@@ -255,16 +268,17 @@ function QuickKeysMenu:clickedInventory()
 end
 
 function QuickKeysMenu:clickedMagic()
-    I.MWUI.modals.spellSelection{
+    I.MWUI.modals.spellSelect{
         props = {
-            header = self.l10n('QuickMenuMagicSelectTitle'),
+            header = l10nContext('QuickMenuMagicSelectTitle'),
+            selected = Actor.getSelectedEnchantedItem(me) or Actor.getSelectedSpell(me).id
         },
         events = {
             selected = function(spellOrItem)
                 if not self.currentIndex then warn('QuickItem BUG: No index set') return end
                 if spellOrItem then
                     QuickKeys:setMagic(self.currentIndex, spellOrItem)
-                    self:rebuild()
+                    self:update()
                 end
             end,
             canceled = function()
@@ -284,18 +298,17 @@ function QuickKeysMenu:clickedDelete()
     if self.currentIndex == 10 then
         QuickKeys:setUnarmed(10)
     end
-    self:rebuild()
+    self:update()
 end
 
 function QuickKeysMenu:clickedItem(index)
     self.currentIndex = index
     I.MWUI.modals.buttonsVertical{
-        l10n = l10nContext,
-        header = 'QuickMenuTypeDialogueHeader',
+        header = l10nContext'QuickMenuTypeDialogueHeader',
         options = {
-            [1] = 'QuickMenuItemButton',
-            [2] = 'QuickMenuMagicButton',
-            [3] = 'QuickMenuDeleteButton',
+            [1] = l10nContext'QuickMenuItemButton',
+            [2] = l10nContext'QuickMenuMagicButton',
+            [3] = l10nContext'QuickMenuDeleteButton',
         },
         cb = function(i)
             if i == 1 then
@@ -310,113 +323,124 @@ function QuickKeysMenu:clickedItem(index)
 end
 
 function QuickKeysMenu:clickedOK()
-    print('Clicked OK')
     I.UI.removeMode(I.UI.MODE.QuickKeysMenu)
 end
 
-function QuickKeysMenu:rebuild()
+function QuickKeysMenu:update()
     local favicons = {}
-    local num = self.rows * self.columns
+    local num = self.gridSize.x * self.gridSize.y
     for i = 1, num, 1 do
-        favicons[#favicons + 1] = favicon(QuickKeys[i] or tostring(i), function()
+        favicons[#favicons + 1] = favicon(i, function()
             self:clickedItem(i)
         end)
     end
-    local content = ui.content{
-        self:text{
-            template = I.MWUI.templates.textNormal,
-            props = {
-                textAlignH = ui.ALIGNMENT.Center,
-                textAlignV = ui.ALIGNMENT.Center,
-                text = "QuickMenuTitle",
-                textSize = 16,
-                autoSize = false,
-                size = V2(354,18),
-            },
-        },
-        self:textEdit{
-            template = I.MWUI.templates.textParagraph,
-            props = {
-                text = 'QuickMenuInstruc',
-                textSize = 16,
-                autoSize = true,
-                size = V2(334, 0),
-                multiline = true,
-                wordWrap = true,
-                readOnly = true,
-            },
-        },
-        self:interval(),
-        Templates.widgetGrid{
-            widgets = favicons,
-            columns = self.columns,
-            rows = self.rows,
-            size = V2(60, 60),
-            padding = 8,
+    self.faviconGrid.content = ui.content(favicons)
+    self.faviconGrid:update()
+    self.element:update()
+end
+
+function QuickKeysMenu:init()
+    local interval = {
+        props = {
+            size = util.vector2(1, constants.border * 4)
+        }
+    }
+    self.faviconGrid = I.MWUI.widgets.grid{
+        name = 'faviconGrid',
+        props = {
+            gridSize = self.gridSize,
+            cellSize = V2(60, 60),
             rowMajor = true,
-        },
-        self:interval(),
-        {
-            type = ui.TYPE.Flex,
-            props = {
-                size=V2(330,28),
-                autoSize = false,
-                arrange = ui.ALIGNMENT.End,
-            },
-            content = ui.content{
-                self:buttonLayout{
-                    name = 'okButton',
-                    l10n = 'Interface',
-                    text = 'OK',
-                    cb = function()
-                        self:clickedOK()
-                    end
-                }
-            },
+            spacing = V2(8, 8),
         },
     }
-
-    self.props.position = getScreenCenter()
-    self.props.anchor = V2(0.5, 0.5)
-
-    local layout = {
+    self.layout = {
         template = I.MWUI.templates.boxTransparentThick,
+        name = 'QuickItemsMenu',
+        layer = 'Windows',
+        props = {
+            position = getScreenCenter(),
+            anchor = V2(0.5, 0.5),
+            visible = false,
+        },
         content = ui.content{{
+            name = 'MainWidget',
             type = ui.TYPE.Widget,
             props = {
                 size = V2(372, 232),
             },
             content = ui.content{{
                 type = ui.TYPE.Flex,
-                content = content,
+                name = 'VerticalFlex',
                 props = {
                     --size = V2(358, 232),
                     autoSize = true,
                     arrange = ui.ALIGNMENT.Center,
                     position = V2(8, 7),
                 },
+                content = ui.content{
+                    {
+                        type = ui.TYPE.Text,
+                        template = I.MWUI.templates.textNormal,
+                        props = {
+                            textAlignH = ui.ALIGNMENT.Center,
+                            textAlignV = ui.ALIGNMENT.Center,
+                            text = l10nContext('QuickMenuTitle'),
+                            textSize = 16,
+                            autoSize = false,
+                            size = V2(354,18),
+                            textColor = constants.normalColor,
+                        },
+                    },
+                    {
+                        type = ui.TYPE.TextEdit,
+                        props = {
+                            text = l10nContext('QuickMenuInstruc'),
+                            textSize = 16,
+                            autoSize = true,
+                            size = V2(334, 0),
+                            multiline = true,
+                            wordWrap = true,
+                            readOnly = true,
+                            textColor = constants.normalColor,
+                        },
+                    },
+                    interval,
+                    self.faviconGrid.element,
+                    interval,
+                    {
+                        type = ui.TYPE.Flex,
+                        props = {
+                            size=V2(330,28),
+                            autoSize = false,
+                            arrange = ui.ALIGNMENT.End,
+                        },
+                        content = ui.content{
+                            I.MWUI.widgets.button{
+                                name = 'okButton',
+                                props = {
+                                    text = core.l10n('Interface')('OK')
+                                },
+                                events = {
+                                    buttonCallback = async:callback(function()
+                                        self:clickedOK()
+                                    end)
+                                }
+                            }.element,
+                        },
+                    },
+                }
             }},
         }},
     }
-    self:setContent(ui.content{layout})
+
+    self.element = ui.create(self.layout)
+    self:update()
 end
 
-function QuickKeysMenu:init()
-    self:rebuild()
-end
-
-function QuickKeysMenu:setRows(n)
-    if n ~= self.rows then
-        self.rows = n
-        self:rebuild()
-    end
-end
-
-function QuickKeysMenu:setColumns(n)
-    if n ~= self.rows then
-        self.rows = n
-        self:rebuild()
-    end
+function QuickKeysMenu:setVisible(visible)
+    self.layout.props.visible = visible
+    self:update()
 end
 
 QuickKeysMenu:init()
@@ -441,7 +465,8 @@ end
 return {
     engineHandlers = {
         onUpdate = function()
-            QuickKeysMenu:onUpdate()
+            -- Not needed methinks
+            --QuickKeysMenu:onUpdate()
         end,
         onInputAction = onInputAction,
         onSave = function()
@@ -454,6 +479,7 @@ return {
             print('load game: '..tostring(data))
             if data then
                 QuickKeys:load(data)
+                QuickKeysMenu:update()
             else
                 -- TODO: Make a secret function to extract and then delete the engine
                 -- quick keys

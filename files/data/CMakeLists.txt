@@ -150,22 +150,24 @@ set(BUILTIN_DATA_FILES
     scripts/omw/mwui/constants.lua
     scripts/omw/mwui/borders.lua
     scripts/omw/mwui/filters.lua
+    scripts/omw/mwui/mousewheelui.lua
     scripts/omw/mwui/text.lua
     scripts/omw/mwui/textEdit.lua
     scripts/omw/mwui/space.lua
     scripts/omw/mwui/init.lua
     scripts/omw/mwui/player.lua
     scripts/omw/mwui/modals/buttonsvertical.lua
-    scripts/omw/mwui/modals/itemselection.lua
-    scripts/omw/mwui/modals/spellselection.lua
-    scripts/omw/mwui/templates/templates.lua
-    scripts/omw/mwui/templates/spellselection.lua
+    scripts/omw/mwui/modals/itemselect.lua
+    scripts/omw/mwui/modals/spellselect.lua
     scripts/omw/mwui/tooltips/tooltips.lua
     scripts/omw/mwui/tooltips/interface.lua
-    scripts/omw/mwui/util/constants.lua
     scripts/omw/mwui/util/utils.lua
-    scripts/omw/mwui/widgets/scroll.lua
+    scripts/omw/mwui/widgets/button.lua
+    scripts/omw/mwui/widgets/framedicon.lua
+    scripts/omw/mwui/widgets/grid.lua
     scripts/omw/mwui/widgets/inventory.lua
+    scripts/omw/mwui/widgets/scroll.lua
+    scripts/omw/mwui/widgets/spellselect.lua
     scripts/omw/mwui/windows/quickkeys.lua
     scripts/omw/skillhandlers.lua
     scripts/omw/crimes.lua

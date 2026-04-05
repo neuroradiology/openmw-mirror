@@ -36,7 +36,6 @@ end
 
 local function updateTooltip(layout, position)
     local data = layout.userData.tooltipData
-    -- Since element:destroy() is a delayed action, we can still end up here on the same frame we destroyed the element.
     if data then
         data.position = position or data.position
         if not data.tooltip then
@@ -60,9 +59,20 @@ local function setTooltipVisible(layout, visible)
     end
 end
 
-local function addTooltip(layout, objOrId)
-    if not objOrId or not layout then
-        return
+local function asLayout(layoutOrElement)
+    if auxUi.isUiElement(layoutOrElement) then
+        return layoutOrElement.layout
+    end
+    return layoutOrElement
+end
+
+local function addTooltip(layoutOrElement, objOrId)
+    local layout = asLayout(layoutOrElement)
+    if not layout then
+        error('AddTooltip: No layout')
+    end
+    if not objOrId then
+        error('AddTooltip: No item')
     end
     layout.userData = layout.userData or {}
     layout.userData.tooltipData = {
@@ -72,9 +82,11 @@ local function addTooltip(layout, objOrId)
     local events = {}
     events.focusGain = async:callback(function(_, l)
         setTooltipVisible(l, true)
+        return true
     end)
     events.focusLoss = async:callback(function(_, l)
         setTooltipVisible(l, false)
+        return false
     end)
     events.mouseMove = async:callback(function(e, l)
         updateTooltip(l, e.position)
@@ -83,7 +95,8 @@ local function addTooltip(layout, objOrId)
     utils.overrideEvents(layout, events)
 end
 
-local function destroyTooltip(layout)
+local function removeTooltip(layoutOrElement)
+    local layout = asLayout(layoutOrElement)
     local userData = layout.userData or {}
     local data = userData.tooltipData
     if data then
@@ -110,6 +123,6 @@ return {
         -- Removes the tooltip data from the layout, and destroys the tooltip element if it is active.
         -- Note: destroyTooltip is designed to be part of the teardown of the UI layout, it only frees tooltip
         -- resources and does not restore the original state of the layout.
-        destroyTooltip = destroyTooltip,
+        removeTooltip = removeTooltip,
     }
 }

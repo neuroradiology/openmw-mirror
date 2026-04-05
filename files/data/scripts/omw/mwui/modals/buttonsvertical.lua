@@ -1,15 +1,9 @@
-local ambient = require('openmw.ambient')
 local ui = require('openmw.ui')
 local util = require('openmw.util')
 local auxUi = require('openmw_aux.ui')
-local storage = require('openmw.storage')
 local core = require('openmw.core')
 local I = require('openmw.interfaces')
-local Templates = require('scripts.omw.mwui.templates.templates')
-local constants = require('scripts.omw.mwui.util.constants')
-local utils = require('scripts.omw.mwui.util.utils')
 local async = require('openmw.async')
-local types = require('openmw.types')
 
 -- A dialogue with a list of options arranged as a vertical list of buttons
 --
@@ -27,35 +21,44 @@ return function(options)
 
     local element = nil
     local accept = function(index)
-        --TODO: I.VrCustomModes.pop()
         cb(index)
-        utils.destroyRecursively(element)
+        auxUi.deepDestroy(element)
     end
-    --TODO: I.VrCustomModes.push(accept)
 
     local content = ui.content{}
     if header then
-        content:add(Templates.textNormal(header, options.l10n))
+        content:add({
+            template = I.MWUI.templates.textNormal,
+            props = {
+                text = header
+            }
+        })
     end
 
     for i, option in ipairs(buttons) do
-        content:add(Templates.intervalV(8))
-        content:add(Templates.buttonLayout{
-            text = option,
-            l10n = options.l10n,
-            cb = function()
-                accept(i)
-            end
-        })
+        content:add(I.MWUI.templates.intervalWindow)
+        content:add(I.MWUI.widgets.button{
+            props = {
+                text = option,
+            },
+            events = {
+                buttonCallback = async:callback(function()
+                    accept(i)
+                end)
+            },
+        }.element)
     end
-    content:add(Templates.intervalV(8))
-    content:add(Templates.buttonLayout{
-        text = 'Cancel',
-        l10n = 'Interface',
-        cb = function()
-            accept(nil)
-        end
-    })
+    content:add(I.MWUI.templates.intervalWindow)
+    content:add(I.MWUI.widgets.button{
+        props = {
+            text = core.l10n('Interface')('Cancel'),
+        },
+        events = {
+            buttonCallback = async:callback(function()
+                accept(nil)
+            end)
+        },
+    }.element)
 
     local flex = {
         type = ui.TYPE.Flex,
@@ -65,14 +68,17 @@ return function(options)
         }
     }
 
-    local layout = Templates.paddedBoxSolidThick(ui.content{flex}, 8)
-    layout.props = {
+    element = ui.create{
+        template = I.MWUI.templates.boxSolidThick,
+        content = ui.content{{
+            template = I.MWUI.templates.paddingWindow,
+            content = ui.content{flex},
+        }},
+        props = {
             visible = true,
             anchor = anchor,
-            position = position,
-        }
-    layout.layer = 'Modal'
-    element = ui.create(layout)
-    -- Doesn't work
-    --Templates.CloseOnEsc(element, cb, true)
+            position = position
+        },
+        layer = 'Modal',
+    }
 end
