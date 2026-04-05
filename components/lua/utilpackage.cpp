@@ -221,6 +221,7 @@ namespace LuaUtil
             return table;
         });
         boxType["intersects"] = [](const Box& self, const Box& other) { return self.intersects(other); };
+        boxType["intersectsAABB"] = [](const Box& self, const Box& other) { return self.intersectsAABB(other); };
         boxType["contains"] = [](const Box& self, const Vec3& point) { return self.contains(point); };
         boxType[sol::meta_function::equal_to] = [](const Box& a, const Box& b) { return a == b; };
         boxType[sol::meta_function::to_string] = [](const Box& b) {

@@ -20,6 +20,7 @@ namespace LuaUtil
         osg::Matrix asTransform() const;
 
         bool intersects(const Box& other) const;
+        bool intersectsAABB(const Box& other) const;
         bool contains(const osg::Vec3f& point) const;
 
         bool operator==(const Box& other) const;

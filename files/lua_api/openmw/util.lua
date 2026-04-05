@@ -418,13 +418,22 @@
 -- @field #Transform transform A transformation which encapsulates the boxes center pointer (translation), half sizes (scale), and rotation.
 -- @field #table vertices Table of the 8 vertices which comprise the box, taking rotation into account
 --
--- Returns true if this box overlaps with the given box.
+-- Returns true if this box overlaps with the given box. Takes the rotation of both boxes
+-- into account (oriented bounding box test via the separating axis theorem).
 -- @function [parent=#Box] intersects
 -- @param self
 -- @param #Box other
 -- @return #boolean
 --
--- Returns true if this box contains the given point.
+-- Returns true if this box overlaps with the given box, treating both boxes as axis-aligned
+-- (i.e. ignoring their rotation). Cheaper than @{#Box.intersects} when rotation is known to
+-- be irrelevant.
+-- @function [parent=#Box] intersectsAABB
+-- @param self
+-- @param #Box other
+-- @return #boolean
+--
+-- Returns true if this box contains the given point. Takes the rotation of the box into account.
 -- @function [parent=#Box] contains
 -- @param self
 -- @param #Vector3 point
