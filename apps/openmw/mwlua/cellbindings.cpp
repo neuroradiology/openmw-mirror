@@ -201,8 +201,6 @@ namespace MWLua
                             env.getWorld()->rotateObject(ptr, osg::Vec3f(0.f, 0.f, angle), MWBase::RotationFlag_none);
                         }
 
-                        env.getWindowManager()->removeCell(store);
-
                         if (env.getWorld()->getPlayerPtr().getCell() == store)
                             env.getWindowManager()->refreshCell(store);
                     },
