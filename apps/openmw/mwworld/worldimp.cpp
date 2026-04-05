@@ -175,6 +175,16 @@ namespace MWWorld
                 { Globals::sPCHasTurnIn, ESM::Variant(0) },
             };
         }
+
+        static MWRender::RenderingManager::RayResult castActorFacingRay(MWRender::RenderingManager& rendering,
+            const MWWorld::ConstPtr& actor, const osg::Vec3f& origin, float distance, bool ignorePlayer,
+            bool ignoreActors)
+        {
+            const osg::Quat orient = osg::Quat(actor.getRefData().getPosition().rot[0], osg::Vec3f(-1, 0, 0))
+                * osg::Quat(actor.getRefData().getPosition().rot[2], osg::Vec3f(0, 0, -1));
+            const osg::Vec3f dest = origin + orient * osg::Vec3f(0, 1, 0) * distance;
+            return rendering.castRay(origin, dest, ignorePlayer, ignoreActors);
+        }
     }
 
     struct GameContentLoader : public ContentLoader
@@ -1390,9 +1400,9 @@ namespace MWWorld
             spawnPoint.z() += 30; // move up a little to account for slopes, will snap down later
 
             if (!mPhysics
-                     ->castRay(spawnPoint, osg::Vec3f(pos.x(), pos.y(), pos.z() + 20),
-                         MWPhysics::CollisionType_World | MWPhysics::CollisionType_Door)
-                     .mHit)
+                    ->castRay(spawnPoint, osg::Vec3f(pos.x(), pos.y(), pos.z() + 20),
+                        MWPhysics::CollisionType_World | MWPhysics::CollisionType_Door)
+                    .mHit)
             {
                 // safe
                 break;
@@ -1756,15 +1766,6 @@ namespace MWWorld
         {
             Log(Debug::Error) << "Error updating focus object: " << e.what();
         }
-    }
-
-    static MWRender::RenderingManager::RayResult castActorFacingRay(MWRender::RenderingManager& rendering,
-        const MWWorld::ConstPtr& actor, const osg::Vec3f& origin, float distance, bool ignorePlayer, bool ignoreActors)
-    {
-        const osg::Quat orient = osg::Quat(actor.getRefData().getPosition().rot[0], osg::Vec3f(-1, 0, 0))
-            * osg::Quat(actor.getRefData().getPosition().rot[2], osg::Vec3f(0, 0, -1));
-        const osg::Vec3f dest = origin + orient * osg::Vec3f(0, 1, 0) * distance;
-        return rendering.castRay(origin, dest, ignorePlayer, ignoreActors);
     }
 
     MWWorld::Ptr World::getFocusObject(float maxDistance, bool ignorePlayer)
