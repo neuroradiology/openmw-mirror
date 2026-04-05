@@ -1779,10 +1779,12 @@ namespace MWWorld
 
     MWWorld::Ptr World::getFocusObject(float maxDistance, bool ignorePlayer)
     {
-        const osg::Vec3f playerHeadPos = getCameraTransform();
+        osg::Vec3f playerHeadPos;
         MWWorld::Ptr focusObject;
         MWRender::RenderingManager::RayResult rayToObject;
-        if (MWBase::Environment::get().getWindowManager()->isGuiMode())
+        const bool inGui = MWBase::Environment::get().getWindowManager()->isGuiMode();
+
+        if (inGui)
         {
             const float camDist = mRendering->getCamera()->getCameraDistance();
             float x, y;
@@ -1791,6 +1793,7 @@ namespace MWWorld
         }
         else
         {
+            playerHeadPos = getCameraTransform();
             rayToObject = castActorFacingRay(
                 *mRendering, mPlayer->getConstPlayer(), playerHeadPos, maxDistance, ignorePlayer, false);
         }
@@ -1799,7 +1802,12 @@ namespace MWWorld
         if (focusObject.isEmpty() && rayToObject.mHitRefnum.isSet())
             focusObject = MWBase::Environment::get().getWorldModel()->getPtr(rayToObject.mHitRefnum);
         if (rayToObject.mHit)
+        {
+            if (inGui)
+                playerHeadPos = getCameraTransform();
+
             mDistanceToFocusObject = (rayToObject.mHitPointWorld - playerHeadPos).length();
+        }
         else
             mDistanceToFocusObject = -1;
         return focusObject;
