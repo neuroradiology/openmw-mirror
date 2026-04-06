@@ -80,6 +80,9 @@ namespace SceneUtil
             mShadowTechnique->enableDebugHUD();
         else
             mShadowTechnique->disableDebugHUD();
+
+        mShadowTechnique->setParallelShadowCullingEnabled(settings.mParallelShadowCulling);
+        mShadowTechnique->setParallelShadowTraversalEnabled(settings.mParallelShadowTraversal);
     }
 
     void ShadowManager::disableShadowsForStateSet(osg::StateSet& stateset) const

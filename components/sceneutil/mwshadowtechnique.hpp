@@ -23,6 +23,7 @@
 #include <array>
 #include <mutex>
 #include <string>
+#include <limits>
 
 #include <osg/Camera>
 #include <osg/Material>
@@ -89,6 +90,11 @@ namespace SceneUtil {
         virtual void disableFrontFaceCulling();
 
         virtual void setupCastingShader(Shader::ShaderManager &shaderManager);
+
+        // Experimental: enable parallel shadow preparation/culling
+        void setParallelShadowCullingEnabled(bool enabled) { mParallelShadowCullingEnabled = enabled; }
+        // Experimental: enable parallel per-cascade RTT traversal
+        void setParallelShadowTraversalEnabled(bool enabled) { mParallelShadowTraversalEnabled = enabled; }
 
         class ComputeLightSpaceBounds : public osg::NodeVisitor, public osg::CullStack
         {
@@ -272,6 +278,7 @@ namespace SceneUtil {
         void setWorldMask(unsigned int worldMask) { _worldMask = worldMask; }
 
         osg::ref_ptr<osg::StateSet> getOrCreateShadowsBinStateSet();
+        osg::StateSet* getCastingStateSet() const { return _shadowCastingStateSet.get(); }
 
     protected:
         virtual ~MWShadowTechnique();
@@ -308,6 +315,9 @@ namespace SceneUtil {
         float                                   _shadowFadeStart = 0.0f;
 
         unsigned int                            _worldMask = ~0u;
+
+        bool                                    mParallelShadowCullingEnabled = false;
+        bool                                    mParallelShadowTraversalEnabled = false;
 
         class DebugHUD final : public osg::Referenced
         {
