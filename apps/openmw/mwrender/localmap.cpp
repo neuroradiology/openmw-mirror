@@ -346,10 +346,12 @@ namespace MWRender
         // The following code detects this, and discards the CellStore's fog state if it needs to.
         int xOffset = 0;
         int yOffset = 0;
+        bool reuseFog = false;
         if (const ESM::FogState* fog = cell->getFog())
         {
             if (std::abs(mAngle - fog->mNorthMarkerAngle) < osg::DegreesToRadians(5.f))
             {
+                reuseFog = true;
                 // Expand mBounds so the saved textures fit the same grid
                 if (fog->mBounds.mMinX < mBounds.xMin())
                 {
@@ -410,8 +412,9 @@ namespace MWRender
                 if (!segment.mFogOfWarImage)
                 {
                     bool loaded = false;
-                    if (const ESM::FogState* fog = cell->getFog())
+                    if (reuseFog)
                     {
+                        const ESM::FogState* fog = cell->getFog();
                         auto match = std::find_if(
                             fog->mFogTextures.begin(), fog->mFogTextures.end(), [&](const ESM::FogTexture& texture) {
                                 return texture.mX == x - xOffset && texture.mY == y - yOffset;
