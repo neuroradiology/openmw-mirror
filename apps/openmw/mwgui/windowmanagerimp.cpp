@@ -656,7 +656,8 @@ namespace MWGui
 
         bool mouseEmulation = MWBase::Environment::get().getInputManager()->joystickLastUsed()
             && MWBase::Environment::get().getInputManager()->isGamepadGuiCursorEnabled();
-        mHud->setMouseEmulationCursorVisible(!gameMode && !loading && mouseEmulation);
+        mHud->setMouseEmulationCursorVisible(
+            !gameMode && !loading && mouseEmulation && Settings::hud().mMouseEmulationCursor);
 
         if (loading)
             setCursorVisible(mMessageBoxManager && mMessageBoxManager->isInteractiveMessageBox());
