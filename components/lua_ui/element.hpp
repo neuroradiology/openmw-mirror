@@ -28,6 +28,9 @@ namespace LuaUi
         std::string mLayer;
         bool mWarnedOnce{ false };
 
+        // From options
+        bool mNoWarnUnused{ false };
+
         enum State
         {
             New,

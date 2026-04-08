@@ -253,6 +253,10 @@ namespace LuaUi
         , mLayer()
         , mState(Element::New)
     {
+        if (options.has_value())
+        {
+            mNoWarnUnused = options->get_or("noWarnUnused", false);
+        }
     }
 
     std::shared_ptr<Element> Element::make(sol::table layout, bool menu, sol::optional<sol::table> options)
@@ -348,9 +352,10 @@ namespace LuaUi
 
     void Element::checkWarnings()
     {
-        bool noWarnUnused = mOptions.has_value() && mOptions->get_or("noWarnUnused", false);
-        if (noWarnUnused)
+        if (mNoWarnUnused)
+            // Currently unused warnings are our only warnings so we can just early out here.
             return;
+
         if (Settings::lua().mLuaDebug)
         {
             assert(mRoot);
