@@ -25,272 +25,17 @@ local Item = types.Item
 
 local Utils = {}
 
-Utils.deepCopy = function(tbl)
-    if type(tbl) ~= 'table' then return tbl end
-    local copy = {}
-    for k, v in pairs(tbl) do
-        if type(v) == 'table' then
-            copy[k] = Utils.deepCopy(v)
-        else
-            copy[k] = v
-        end
-    end
-    return copy
-end
-
-Utils.shallowCopy = auxUtil.shallowCopy
-
-Utils.deepPrint = function(tbl, indent)
-    indent = indent or 0
-    local toprint = string.rep(" ", indent) .. "{\n"
-    indent = indent + 2 
-    pcall(function() for k, v in pairs(tbl) do
-            toprint = toprint .. string.rep(" ", indent)
-            if (type(k) == "number") then
-                toprint = toprint .. "[" .. k .. "] = "
-            elseif (type(k) == "string") then
-                toprint = toprint  .. k ..  " = "
-            end
-            if (type(v) == "number") then
-                toprint = toprint .. v .. ",\n"
-            elseif (type(v) == "string") then
-                toprint = toprint .. "\"" .. v .. "\",\n"
-            elseif (type(v) == "table") then
-                toprint = toprint .. Utils.deepPrint(v, indent + 2) .. ",\n"
-            else
-                toprint = toprint .. "\"" .. tostring(v) .. "\",\n"
-            end
-        end
-    end)
-    toprint = toprint .. string.rep(" ", indent-2) .. "}"
-    return toprint
-end
-
-Utils.uiDeepPrint = function(layoutOrElement, lvl)
-    lvl = lvl or 0
-    local isElement = type(layoutOrElement) == 'userdata'
-    local layout = isElement and layoutOrElement.layout or layoutOrElement
-    if layout.name then
-        print(string.rep('-', lvl), layoutOrElement, layout.name)
-    end
-    if layout.content then
-        for _, child in pairs(layout.content) do
-            Utils.uiDeepPrint(child, lvl + 1)
-        end
-    end
-end
-
--- Checks if two tables contain the same elements (ignoring order)
-Utils.tableEquals = function(t1, t2)
-    if type(t1) ~= "table" or type(t2) ~= "table" then
-        return t1 == t2
-    end
-    local t1Keys = {}
-    local t2Keys = {}
-    for k in pairs(t1) do table.insert(t1Keys, k) end
-    for k in pairs(t2) do table.insert(t2Keys, k) end
-    table.sort(t1Keys)
-    table.sort(t2Keys)
-    if #t1Keys ~= #t2Keys then return false end
-    for i = 1, #t1Keys do
-        if t1Keys[i] ~= t2Keys[i] then return false end
-        if not Utils.tableEquals(t1[t1Keys[i]], t2[t2Keys[i]]) then return false end
-    end
-    return true
-end
-
-Utils.mapEquals = function(m1, m2)
-    for k, v in pairs(m1) do
-        if type(v) == 'table' and type(m2[k]) == 'table' then
-            if not Utils.mapEquals(v, m2[k]) then
-                return false
-            end
-        else
-            if m2[k] ~= v then
-                return false
-            end
-        end
-    end
-    for k, v in pairs(m2) do
-        if type(v) == 'table' and type(m1[k]) == 'table' then
-            if not Utils.mapEquals(v, m1[k]) then
-                return false
-            end
-        else
-            if m1[k] ~= v then
-                return false
-            end
-        end
-    end
-    return true
-end
-
-Utils.roundToPlaces = function(num, places)
-    local mult = 10^(places or 0)
-    return math.floor(num * mult + 0.5) / mult
-end
-
-Utils.colorFromGMST = function(gmst)
-    local colorString = core.getGMST(gmst)
-    local numberTable = {}
-    for numberString in colorString:gmatch("([^,]+)") do
-        if #numberTable == 3 then break end
-        local number = tonumber(numberString:match("^%s*(.-)%s*$"))
-        if number then
-            table.insert(numberTable, number / 255)
-        end
-    end
-
-    if #numberTable < 3 then error('Invalid color GMST name: ' .. gmst) end
-
-    return util.color.rgb(table.unpack(numberTable))
-end
-
--- Special deep copy version that treats 'userdata' the same as a table
--- and if this fails, returns the userdata value as normal
-Utils.tryDeepCopy = function(arg)
-    if type(arg) ~= 'table' and type(arg) ~= 'userdata' then
-        return arg
-    end
-    local tryClone = function(arg)
-        local clone = {}
-        for k, v in pairs(arg) do
-            clone[k] = Utils.tryDeepCopy(v)
-        end
-        return clone
-    end
-    local clone = pcall(tryClone, arg)
-    if not clone then
-        return arg
-    end
-    return clone
-end
-
-Utils.parseSectionForInputBindings = function(section)
-    local actions = {}
-    local triggers = {}
-    for groupKey, groupTable in pairs(section) do
-        for settingKey, settingTable in pairs(groupTable.settings or {}) do
-            if settingTable.renderer == 'inputBinding' then
-                local argument = settingTable.argument or {}
-                if argument.type == 'trigger' then
-                   triggers[#triggers+1] = argument.key
-                elseif argument.type == 'action' then
-                   actions[#actions+1] = argument.key
-                end
-            end
-        end
-    end
-    return {actions = actions, triggers = triggers}
-end
-
-Utils.deepCompare = function(v1, v2)
-    if v1 == v2 then
-        return true
-    end
-    if type(v1) ~= type(v2) then
-        return false
-    end
-    if type(v1) == 'table' then
-        for k, v in pairs(v1) do
-            if not Utils.deepCompare(v, v2[k]) then
-                return false
-            end
-        end
-        -- Have to iterate over v2 as well in case of any k/v pairs not present in v1
-        for k, v in pairs(v2) do
-            if not Utils.deepCompare(v, v1[k]) then
-                return false
-            end
-        end
-        return true
-    end
-    return false
-end
-
-Utils.copyInto = function(t1, t2)
+Utils.shallowMerge = function(t1, t2)
+    t1 = auxUtil.shallowCopy(t1)
     for k, v in pairs(t2) do
         t1[k] = v
     end
     return t1
 end
 
-Utils.shallowMerge = function(t1, t2)
-    t1 = auxUtil.shallowCopy(t1)
-    Utils.copyInto(t1, t2)
-    return t1
-end
-
-Utils.deepCopyInto = function(t1, t2)
-    for k, v in pairs(t2 or {}) do
-        if type(v) == 'table' then
-            t1[k] = {}
-            Utils.deepCopyInto(t1[k], v)
-        else
-            t1[k] = v
-        end
-    end
-end
-
-Utils.deepMerge = function(t1, t2)
-    local t = Utils.deepCopy(t1)
-    Utils.deepCopyInto(t1, t2)
-    return t
-end
-
-local function wrap(f)
-    local status, r = pcall(f)
-    if status then return r end
-    return nil
-end
-
-local function tryKey(t, k)
-    return wrap(function()
-            return t[k]
-        end)
-end
-
-local function coerceIntoPairs(t)
-    local tab = {}
-    wrap(function()
-        for k,v in pairs(t) do
-            tab[k] = v
-        end
-    end)
-    -- UiContent for some reason does not work with pairs() despite type() == table,
-    -- but it does work with ipairs() so we have to try ipairs() as well
-    wrap(function()
-        for k,v in ipairs(t) do
-            tab[k] = v
-        end
-    end)
-    return tab
-end
-
-Utils.deepGetByKey = function(t1, k, v)
-    if tryKey(t1, k) == v then
-        return t1
-    end
-    for _, t2 in pairs(coerceIntoPairs(t1)) do
-        local r = Utils.deepGetByKey(t2, k, v)
-        if r then
-            return r
-        end
-    end
-    return nil
-end
-
-
-local SPELL_TYPE = {
-    ESM3Spell = 'ESM3Spell',
-    ESM3Enchant = 'ESM3Enchant',
-    ESM3Potion = 'ESM3Potion',
-    ESM3Ingredient = 'ESM3Ingredient',
-}
-
 function Utils.getAnyRecord(id)
-    -- We do not currently have a convenient way to translate a record ID to a record
-    -- without knowing its type. So iterate over all existing types
+    -- We do not have a convenient way to translate a record ID to a record without knowing its type.
+    -- So iterate over all existing types until we find the right one
     for _, t in pairs(types) do
         if t.record then
             local record = t.record(id)
@@ -345,18 +90,18 @@ Utils.getMagicRecord = function(id)
     -- Try spell/enchantment tables
     local record = core.magic.spells.records[id]
     if record then
-        return record, SPELL_TYPE.ESM3Spell
+        return record
     end
     record = core.magic.enchantments.records[id]
     if record then
-        return record, SPELL_TYPE.ESM3Enchant
+        return record
     end
 
     -- Enchanted items
     for _, enchantable in pairs({ Armor, Weapon, Clothing, Book }) do
         record = enchantable.record(id)
         if record and record.enchant then
-            return core.magic.enchantments.records[record.enchant], SPELL_TYPE.ESM3Enchant
+            return core.magic.enchantments.records[record.enchant]
         end
     end
 
@@ -364,11 +109,11 @@ Utils.getMagicRecord = function(id)
     for _, type in ipairs ({Potion, Ingredient}) do
         record = Potion.record(id)
         if record then
-            return record, SPELL_TYPE.ESM3Potion
+            return record
         end
         record = Ingredient.record(id)
         if record then
-            return record, SPELL_TYPE.ESM3Ingredient
+            return record
         end
     end
 
@@ -611,33 +356,6 @@ Utils.sortedInventory = function(actor)
     return items
 end
 
-Utils.overrideEvents = function(layout, overrides)
-    if not layout.events then
-        -- Nothing to override, just use overrides table directly
-        layout.events = overrides
-    else
-        -- Shallow copy event tables to preserve the originals
-        overrides = Utils.shallowCopy(overrides)
-        layout.events = Utils.shallowCopy(layout.events)
-
-        for k, override in pairs(overrides) do
-            if layout.events[k] then
-                -- Capture the original callback in a closure
-                local orig = layout.events[k]
-                -- Our events take a variable number of arguments but never more than 1
-                -- so we can just pass 1 argument along
-                layout.events[k] = async:callback(function(arg1, arg2)
-                    local propagate1 = override(arg1, arg2)
-                    local propagate2 = orig(arg1, arg2)
-                    return propagate1 or propagate2
-                end)
-            else
-                layout.events[k] = override
-            end
-        end
-    end
-end
-
 local selectableEnchantmentTypes = {
     [core.magic.ENCHANTMENT_TYPE.CastOnUse] = true,
     [core.magic.ENCHANTMENT_TYPE.CastOnce] = true,
@@ -803,8 +521,6 @@ local baseProps = {
 }
 
 function Utils.defineWidget(widgetOptions)
-    -- Deep copy the options so we don't capture the original table in closures
-    widgetOptions = Utils.deepCopy(widgetOptions)
     local baseType = widgetOptions.baseType or ui.TYPE.Widget
 
     local constructor = function(options)

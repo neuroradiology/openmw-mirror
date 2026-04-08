@@ -22,65 +22,66 @@ local function isSameItemOrSpell(arg1, arg2)
     return arg1.id == arg2.id
 end
 
+local function updateInteractiveList(list, options)
+    local content = ui.content{}
+    local interval = {props = {size = util.vector2(1,1)}}
+    list.userData.cb = options.cb
+    local tooltipFunc = function(layout)
+        local v = layout.userData.v
+        local desc = utils.describe(v)
+        return I.Tooltips.autoTooltip(desc.item or desc.id)
+    end
+    for i, v in pairs(options.list or {}) do
+        local desc = utils.describe(v)
+        if not desc then
+            error('Invalid entry '..tostring(v)..' at index '..tostring(i))
+        end
+
+        local text = desc.record.name
+        if desc.item and desc.item.count > 1 then
+            text = text..' ('..tostring(desc.item.count)..')'
+        end
+        local entry = I.MWUI.widgets.button{
+            props = {
+                text = text,
+                borderless = true,
+            },
+            events = {
+                buttonCallback = async:callback(function()
+                    list.userData.cb(v)
+                end)
+            },
+        }
+        if isSameItemOrSpell(options.selected, v) then
+            entry.props.textColor = constants.activeColor
+            entry.props.textColorOver = constants.activeColorOver
+            entry.props.textColorPressed = constants.activeColorPressed
+            entry:update()
+        end
+        -- Add a redundant container layer to use for attaching tooltips
+        entry = {
+            type = ui.TYPE.Container,
+            content = ui.content{entry.element},
+        }
+        I.Tooltips.addTooltip(entry, v)
+        if #content > 0 then
+            content:add(interval)
+        end
+        content:add(entry)
+    end
+    list.layout.content = content
+end
+
 local function interactiveList(options)
-    local List = {
+    local list = {
         layout = {
             type = ui.TYPE.Flex,
         },
         userData = {
         }
     }
-    function List.userData.update(options)
-        local content = ui.content{}
-        local interval = {props = {size = util.vector2(1,1)}}
-        utils.copyInto(List.userData, options)
-        local tooltipFunc = function(layout)
-            local v = layout.userData.v
-            local desc = utils.describe(v)
-            return I.Tooltips.autoTooltip(desc.item or desc.id)
-        end
-        for i, v in pairs(options.list or {}) do
-            local desc = utils.describe(v)
-            if not desc then
-                error('Invalid entry '..tostring(v)..' at index '..tostring(i))
-            end
-
-            local text = desc.record.name
-            if desc.item and desc.item.count > 1 then
-                text = text..' ('..tostring(desc.item.count)..')'
-            end
-            local entry = I.MWUI.widgets.button{
-                props = {
-                    text = text,
-                    borderless = true,
-                },
-                events = {
-                    buttonCallback = async:callback(function()
-                        List.userData.cb(v)
-                    end)
-                },
-            }
-            if isSameItemOrSpell(options.selected, v) then
-                entry.props.textColor = constants.activeColor
-                entry.props.textColorOver = constants.activeColorOver
-                entry.props.textColorPressed = constants.activeColorPressed
-                entry:update()
-            end
-            -- Add a redundant container layer to use for attaching tooltips
-            entry = {
-                type = ui.TYPE.Container,
-                content = ui.content{entry.element},
-            }
-            I.Tooltips.addTooltip(entry, v)
-            if #content > 0 then
-                content:add(interval)
-            end
-            content:add(entry)
-        end
-        List.layout.content = content
-    end
-    List.userData.update(options)
-    return List
+    updateInteractiveList(list, options)
+    return list
 end
 
 local function removeTooltips(content)
@@ -109,18 +110,18 @@ local spellSelect = utils.defineWidget{
         local spells = utils.getAllNormalSpells(props.actor or self)
         table.sort(spells)
 
-        widget.magicItemsWidget.userData.update{
+        updateInteractiveList(widget.magicItemsWidget, {
             list = magicItems,
             selected = props.selected
-        }
-        widget.powersWidget.userData.update{
+        })
+        updateInteractiveList(widget.powersWidget, {
             list = powers,
             selected = props.selected,
-        }
-        widget.spellsWidget.userData.update{
+        })
+        updateInteractiveList(widget.spellsWidget, {
             list = spells,
             selected = props.selected,
-        }
+        })
 
         -- We cannot read back the final size of a flex, so we have to manually compute the
         -- height of the scroll widget :/

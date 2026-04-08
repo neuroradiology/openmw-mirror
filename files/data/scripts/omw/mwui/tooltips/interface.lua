@@ -79,20 +79,18 @@ local function addTooltip(layoutOrElement, objOrId)
         objOrId = objOrId
     }
 
-    local events = {}
-    events.focusGain = async:callback(function(_, l)
+    layout.events = layout.events or {}
+    layout.events.focusGain = async:callback(function(_, l)
         setTooltipVisible(l, true)
         return true
     end)
-    events.focusLoss = async:callback(function(_, l)
+    layout.events.focusLoss = async:callback(function(_, l)
         setTooltipVisible(l, false)
         return false
     end)
-    events.mouseMove = async:callback(function(e, l)
+    layout.events.mouseMove = async:callback(function(e, l)
         updateTooltip(l, e.position)
     end)
-
-    utils.overrideEvents(layout, events)
 end
 
 local function removeTooltip(layoutOrElement)
