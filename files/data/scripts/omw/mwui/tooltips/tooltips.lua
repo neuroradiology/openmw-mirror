@@ -29,7 +29,7 @@ local gmsts =
 {
     'fCombatDistance',
 }
-local l10nContext = core.l10n('OMWVRFavorites')
+local l10nContext = core.l10n('OMWEngine')
 local localizedStrings =
 {
     'Attack',
@@ -334,17 +334,6 @@ Tooltips.effectsDescription = function(content, effects)
     end
 end
 
-
-Tooltips.enchantmentDescription = function(content, description)
-    if not description.enchantment then
-        return
-    end
-    -- TODO: Charge
-    --local data = types.Item.itemData(item)
-    local enchant = description.enchantment
-    content:add(textNormalCentered(enchantmentTypeStrings[enchant.type]))
-end
-
 -- Much of the tail end is the same across many items
 -- so it's less duplication to put it all in one function
 Tooltips.commonItemDescription = function(content, description)
@@ -363,7 +352,21 @@ Tooltips.commonItemDescription = function(content, description)
     content:add(textNormalCentered(localizedStrings.Weight..': '..Tooltips.formatOnceDecimal(description.record.weight)))
     content:add(textNormalCentered(localizedStrings.Value..': '..tostring(description.record.value)))
 
-    Tooltips.enchantmentDescription(content, description)
+    if description.enchantment then
+        local enchant = description.enchantment
+        content:add(textNormalCentered(enchantmentTypeStrings[enchant.type]))
+
+        local effectLines = ui.content{}
+        Tooltips.effectsDescription(effectLines, description.enchantment.effects)
+        content:add{
+            type = ui.TYPE.Flex,
+            props = {
+                arrange = ui.ALIGNMENT.Start,
+            },
+            content = effectLines,
+        }
+        -- TODO: Charge meter
+    end
 
     local soul = nil
     if description.item then
@@ -449,21 +452,6 @@ Tooltips.itemTooltip = function(itemOrId)
         content = content,
     }
 
-    if description.enchantment then
-        local effectLines = ui.content{}
-        Tooltips.effectsDescription(effectLines, description.enchantment.effects)
-        centerAligned.content:add{
-            type = ui.TYPE.Flex,
-            props = {
-                arrange = ui.ALIGNMENT.Start,
-            },
-            external = {
-                stretch = 100,
-            },
-            content = effectLines,
-        }
-    end
-
     return ui.create{
         template = I.MWUI.templates.boxSolid,
         content = ui.content{{
@@ -503,9 +491,6 @@ Tooltips.spellTooltip = function(id)
         type = ui.TYPE.Flex,
         props = {
             arrange = ui.ALIGNMENT.Start,
-        },
-        external = {
-            stretch = 100,
         },
         content = effectLines,
     }

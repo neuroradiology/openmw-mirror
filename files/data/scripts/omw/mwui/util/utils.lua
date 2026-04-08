@@ -120,11 +120,19 @@ Utils.getMagicRecord = function(id)
     print('Warning: No such spell: '..tostring(id))
 end
 
-Utils.getItemIcon = function(itemOrId)
+local function asRecord(itemOrId)
     if type(itemOrId) == 'string' then
-        return Utils.getAnyRecord(itemOrId).icon
+        return Utils.getAnyRecord(itemOrId)
     end
-    return Utils.describe(itemOrId).record.icon
+    return itemOrId.type.record(itemOrId)
+end
+
+Utils.getItemIcon = function(itemOrId)
+    return asRecord(itemOrId).icon
+end
+
+Utils.getItemName = function(itemOrId)
+    return asRecord(itemOrId).name
 end
 
 Utils.getSpellIcon = function(id)

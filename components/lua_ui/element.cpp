@@ -249,7 +249,6 @@ namespace LuaUi
     Element::Element(sol::table layout, sol::optional<sol::table> options)
         : mRoot(nullptr)
         , mLayout(std::move(layout))
-        , mOptions(std::move(options))
         , mLayer()
         , mState(Element::New)
     {

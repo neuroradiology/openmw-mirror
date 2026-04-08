@@ -110,9 +110,7 @@ return {
     interface = {
         version = 1,
         -- Attaches a tooltip to the given widget, making it appear whenever the widget is moused over.
-        -- This is done using event overrides of the focusGain, focusLoss, and mouseMove events.
-        -- Although this replaces those events in the layout's events table, any existing focusGain, focusLoss,
-        -- and mouseMove events are preserved in lua closures and triggered as normal.
+        -- This is overrides the focusGain, focusLoss, and mouseMove events.
 
         -- Create the appropriate tooltip for the given item or record id
         autoTooltip = tooltips.autoTooltip,

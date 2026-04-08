@@ -149,6 +149,10 @@ require('scripts.omw.mwui.filters')(templates)
 -- Only available in PLAYER scripts
 
 ---
+-- @field [parent=#MWUI] #Widgets widgets
+-- Only available in PLAYER scripts
+
+---
 -- Interface version
 -- @field [parent=#MWUI] #number version
 local interface = {

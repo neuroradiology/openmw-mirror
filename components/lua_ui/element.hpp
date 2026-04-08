@@ -24,7 +24,6 @@ namespace LuaUi
 
         WidgetExtension* mRoot;
         sol::main_object mLayout;
-        sol::optional<sol::table> mOptions;
         std::string mLayer;
         bool mWarnedOnce{ false };
 

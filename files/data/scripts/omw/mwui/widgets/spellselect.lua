@@ -102,6 +102,7 @@ local spellSelect = utils.defineWidget{
         removeTooltips(widget.spellsWidget.layout.content)
     end,
     update = function(widget)
+        local events = widget.events or {}
         local props = widget.props or {}
         local size = props.size or util.vector2(0,0)
         local magicItems = utils.getAllMagicItemsInInventory(props.actor or self)
@@ -112,15 +113,18 @@ local spellSelect = utils.defineWidget{
 
         updateInteractiveList(widget.magicItemsWidget, {
             list = magicItems,
-            selected = props.selected
+            selected = props.selected,
+            cb = events.selected
         })
         updateInteractiveList(widget.powersWidget, {
             list = powers,
             selected = props.selected,
+            cb = events.selected
         })
         updateInteractiveList(widget.spellsWidget, {
             list = spells,
             selected = props.selected,
+            cb = events.selected
         })
 
         -- We cannot read back the final size of a flex, so we have to manually compute the
@@ -147,15 +151,14 @@ local spellSelect = utils.defineWidget{
             },
         }
         local interval = I.MWUI.templates.intervalWindow
-        local cb = events.selected
         widget.powersWidget = interactiveList{
-            cb = cb
+            cb = events.selected
         }
         widget.spellsWidget = interactiveList{
-            cb = cb
+            cb = events.selected
         }
         widget.magicItemsWidget = interactiveList{
-            cb = cb
+            cb = events.selected
         }
         widget.flex = {
             type = ui.TYPE.Flex,

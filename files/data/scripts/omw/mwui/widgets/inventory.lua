@@ -69,7 +69,7 @@ local inventory = utils.defineWidget{
             icons[#icons+1] = I.MWUI.widgets.framedIcon{
                 props = {
                     resource = ui.texture{path = item.type.record(item).icon},
-                    enchanted = item.type.record(item).enchant ~= nil,
+                    enchanted = (item.type.record(item).enchant ~= nil),
                     frameType = frameType,
                     count = item.count,
                     shadowed = true

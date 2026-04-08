@@ -32,7 +32,7 @@ local framedIcon = utils.defineWidget{
 
         local content = ui.content{}
 
-        if frameType ~= ICON_FRAME_TYPE.None then
+        if enchanted or frameType ~= ICON_FRAME_TYPE.None then
             local frameTex = nil
 
             local diameter = 44
@@ -54,6 +54,8 @@ local framedIcon = utils.defineWidget{
                 else
                     frameTex = 'textures/menu_icon_equip.dds'
                 end
+            else
+                frameTex = 'textures/menu_icon_magic.dds'
             end
             content:add{
                 type = ui.TYPE.Image,

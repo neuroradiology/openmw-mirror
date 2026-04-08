@@ -20,14 +20,12 @@ local function getScreenCenter()
    return ui.screenSize() / 2
 end
 
-local settingsPageKey = 'DummyPage'
-local settingsGroupKey = 'DummyGroup'
 local l10nContext = core.l10n('OMWEngine')
 
 local QuickKeys = {
 }
 
-QuickKeys.TYPES = {
+QuickKeys.TYPE = {
     -- Anything selected from the inventory screen, including potions.
     -- Stores recordId + gameObject, defaulting to next item with the same recordId if gameObject is not in inventory.
     -- Enchanted items selected this way will be equipped, not cast or selected for spellcasting.
@@ -40,13 +38,13 @@ QuickKeys.TYPES = {
     -- Stores spell record ID
     Spell = 'Spell',
     -- Unarmed combat
-    -- Stores nothing besdies type
-    Unarmed = 'Unarmed',
+    -- Stores nothing besides type
+    HandToHand = 'HandToHand',
 }
 
-function QuickKeys:setInventoryItem(index, item)
+function QuickKeys:setItem(index, item)
     self[index] = {
-        type = self.TYPES.Inventory,
+        type = self.TYPE.Inventory,
         item = item,
         -- Save the recordId separately so we can fall back on the next stack
         -- if the current instance disappears from inventory
@@ -56,7 +54,7 @@ end
 
 function QuickKeys:setMagicItem(index, item)
     self[index] = {
-        type = self.TYPES.MagicItem,
+        type = self.TYPE.MagicItem,
         item = item,
         -- Save the recordId separately so we can fall back on the next stack
         -- if the current instance disappears from inventory
@@ -66,14 +64,14 @@ end
 
 function QuickKeys:setSpell(index, id)
     self[index] = {
-        type = self.TYPES.Spell,
+        type = self.TYPE.Spell,
         recordId = id,
     }
 end
 
-function QuickKeys:setUnarmed(index)
+function QuickKeys:setHandToHand(index)
     self[index] = {
-        type = self.TYPES.Unarmed,
+        type = self.TYPE.HandToHand,
     }
 end
 
@@ -90,20 +88,20 @@ function QuickKeys:clear(index)
 end
 
 local function validate(favorite)
-    if favorite.type == QuickKeys.TYPES.Inventory or favorite.type == QuickKeys.TYPES.MagicItem then
-        -- First try the originally assigned instance
-        local item = favorite.item
-        if not utils.itemIsInInventory(me.object, item) then
-            -- Original instance no longer exists, find the next item
-            -- TODO: In order of condition/charge ?
-            item = utils.findNextItemInInventory(me.object, favorite.recordId)
-        end
-        return item, item == nil
+    if favorite.type ~= QuickKeys.TYPE.HandToHand then
+        return utils.getAnyRecord(favorite.recordId) ~= nil
     end
-    if favorite.type == QuickKeys.TYPES.Spell then
-        return nil, Actor.spells(me.object)[favorite.recordId] == nil
+    return true
+end
+local function getItem(favorite)
+    -- First try the originally assigned instance
+    local item = favorite.item
+    if item and item:isValid() and utils.itemIsInInventory(me.object, item) then
+        return item
     end
-    return nil, false
+    -- Original instance no longer exists, find the next item
+    -- TODO: In order of condition/charge ?
+    return utils.findNextItemInInventory(me.object, favorite.recordId)
 end
 
 function QuickKeys:activate(index)
@@ -112,33 +110,37 @@ function QuickKeys:activate(index)
         return
     end
 
-    local item, error = validate(favorite)
-    if error then
-        -- Print message and return
-        print('Error!')
-        return
-    end
+    if favorite.type == QuickKeys.TYPE.Inventory or favorite.type == QuickKeys.TYPE.MagicItem then
+        local item = getItem(favorite)
+        if not item then
+            ui.showMessage(l10nContext('QuickMenuYouNoLongerHave', {name = utils.getItemName(favorite.recordId)}))
+            return
+        end
+        if favorite.type == QuickKeys.TYPE.Inventory then
+            utils.useFromInventory(me, item)
+            if item.type == types.Weapon or item.type == types.Probe or item.type == types.Lockpick then
+                Actor.setStance(me, Actor.STANCE.Weapon)
+            end
+        end
 
-    if favorite.type == QuickKeys.TYPES.Inventory then
-        utils.useFromInventory(me, item)
-        if item.type == types.Weapon or item.type == types.Probe or item.type == types.Lockpick then
-            Actor.setStance(me, Actor.STANCE.Weapon)
+        if favorite.type == QuickKeys.TYPE.MagicItem then
+            Actor.setSelectedEnchantedItem(me, item)
+            Actor.setStance(me, Actor.STANCE.Spell)
         end
     end
 
-    if favorite.type == QuickKeys.TYPES.MagicItem then
-        Actor.setSelectedEnchantedItem(me, item)
-        Actor.setStance(me, Actor.STANCE.Spell)
-    end
-
-    if favorite.type == QuickKeys.TYPES.Unarmed then
+    if favorite.type == QuickKeys.TYPE.HandToHand then
         local equipment = Actor.getEquipment(me)
         equipment[Actor.EQUIPMENT_SLOT.CarriedRight] = nil
         Actor.setEquipment(me, equipment)
         Actor.setStance(me, Actor.STANCE.Weapon)
     end
 
-    if favorite.type == QuickKeys.TYPES.Spell then
+    if favorite.type == QuickKeys.TYPE.Spell then
+        if Actor.spells(me.object)[favorite.recordId] == nil then
+            ui.showMessage(l10nContext('QuickMenuYouNoLongerHave', {name = utils.getItemName(favorite.recordId)}))
+            return
+        end
         Actor.setSelectedSpell(me, favorite.recordId)
         Actor.setStance(me, Actor.STANCE.Spell)
     end
@@ -146,7 +148,11 @@ end
 
 function QuickKeys:load(data)
     for k, v in pairs(data.quickKeys or {}) do
-        self[k] = v
+        if v.type == QuickKeys.TYPE.HandToHand or utils.getAnyRecord(v.recordId) ~= nil then
+            self[k] = v
+        else
+            print('Warning: Clearing Quick Key at index '..tostring(k)..': assigned record "'..tostring(v.record)..'" no longer exists.')
+        end
     end
 end
 
@@ -176,17 +182,17 @@ local function favicon(index, cb)
         local iconTex = utils.getUnarmedIcon()
         local frameType = I.MWUI.widgets.ICON_FRAME_TYPE.None
         local enchanted = false
-        if favorite.type == QuickKeys.TYPES.Spell then
+        if favorite.type == QuickKeys.TYPE.Spell then
             frameType = I.MWUI.widgets.ICON_FRAME_TYPE.QuickItemMagic
             iconTex = utils.getSpellIcon(favorite.recordId)
             -- we need a different variant of this texture for the favicon
             local i = iconTex:match(".*()/")
             iconTex = iconTex:sub(1, i) .. "b_" .. iconTex:sub(i + 1)
-        elseif favorite.type == QuickKeys.TYPES.MagicItem then
+        elseif favorite.type == QuickKeys.TYPE.MagicItem then
             frameType = I.MWUI.widgets.ICON_FRAME_TYPE.QuickItemMagic
             iconTex = utils.getItemIcon(favorite.recordId)
             enchanted = true
-        elseif favorite.type == QuickKeys.TYPES.Inventory then
+        elseif favorite.type == QuickKeys.TYPE.Inventory then
             frameType = I.MWUI.widgets.ICON_FRAME_TYPE.QuickItemInventory
             iconTex = utils.getItemIcon(favorite.recordId)
             enchanted = utils.describe(favorite.recordId).enchantment ~= nil
@@ -248,7 +254,6 @@ local QuickKeysMenu = {
 }
 
 function QuickKeysMenu:clickedInventory()
-    print('clicked inventory')
     I.MWUI.modals.itemSelect{
         props = {
             header = l10nContext('QuickMenuItemSelectTitle'),
@@ -257,7 +262,7 @@ function QuickKeysMenu:clickedInventory()
             selected = function(item)
                 if not self.currentIndex then warn('QuickItem BUG: No index set') return end
                 if item then
-                    QuickKeys:setInventoryItem(self.currentIndex, item)
+                    QuickKeys:setItem(self.currentIndex, item)
                     self:update()
                 end
             end,
@@ -296,7 +301,7 @@ function QuickKeysMenu:clickedDelete()
     if not self.currentIndex then warn('QuickItem BUG: No index set') return end
     QuickKeys:clear(self.currentIndex)
     if self.currentIndex == 10 then
-        QuickKeys:setUnarmed(10)
+        QuickKeys:setHandToHand(10)
     end
     self:update()
 end
@@ -329,6 +334,11 @@ end
 function QuickKeysMenu:update()
     local favicons = {}
     local num = self.gridSize.x * self.gridSize.y
+    if self.faviconGrid.content then
+        for _, layout in ipairs(self.faviconGrid.content) do
+            I.Tooltips.removeTooltip(layout)
+        end
+    end
     for i = 1, num, 1 do
         favicons[#favicons + 1] = favicon(i, function()
             self:clickedItem(i)
@@ -456,6 +466,8 @@ local register = function() I.UI.registerWindow(I.UI.WINDOW.QuickKeys,
 register()
 
 local function onInputAction(id)
+    -- TODO: Disable engine quick keys
+    -- These fire after the engine qui
     if id < input.ACTION.QuickKey1 or id > input.ACTION.QuickKey10 then
         return
     end
@@ -464,19 +476,13 @@ end
 
 return {
     engineHandlers = {
-        onUpdate = function()
-            -- Not needed methinks
-            --QuickKeysMenu:onUpdate()
-        end,
         onInputAction = onInputAction,
         onSave = function()
             local data = {}
             QuickKeys:save(data)
-            print('save game: '..tostring(data))
             return data
         end,
         onLoad = function(data)
-            print('load game: '..tostring(data))
             if data then
                 QuickKeys:load(data)
                 QuickKeysMenu:update()
@@ -488,9 +494,18 @@ return {
     },
     eventHandlers = {
     },
-        -- TODO
-    --interfaceName = 'OffHandHud',
-    --interface = {
---        version = 1,
-  --  }
+        -- TODO: docs
+    interfaceName = 'QuickKeys',
+    interface = {
+        version = 1,
+        setHandToHand = function(index) QuickKeys:setHandToHand(index) end,
+        setMagicItem = function(index, itemOrId) QuickKeys:setMagicItem(index, itemOrId) end,
+        setSpell = function(index, spellId) QuickKeys:setSpell(index, spellId) end,
+        setItem = function(index, itemOrId) QuickKeys:setItem(index, itemOrId) end,
+        -- Note: Does NOT automatically reset index 10 to handToHand
+        unset = function(index) QuickKeys:clear(index) end,
+        get = function(index) return QuickKeys[index] end,
+        activate = function(index) return QuickKeys:activate(index) end,
+        QUICK_KEY_TYPE = QuickKeys.TYPE,
+    }
 }
