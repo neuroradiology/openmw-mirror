@@ -5,6 +5,8 @@ local core = require('openmw.core')
 local I = require('openmw.interfaces')
 local async = require('openmw.async')
 
+local modalId = 'SpellSelect'
+
 -- A dialogue with a list of options arranged as a vertical list of buttons
 return function(options)
     local props = options.props or {}
@@ -24,6 +26,7 @@ return function(options)
         end
         spellSelect:destroy()
         auxUi.deepDestroy(element)
+        I.UI.removeModal(modalId)
     end
 
     local content = ui.content{}
@@ -95,4 +98,6 @@ return function(options)
         },
         layer = 'Modal',
     }
+
+    I.UI.addModal(modalId, accept)
 end

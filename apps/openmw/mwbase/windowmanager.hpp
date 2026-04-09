@@ -408,6 +408,8 @@ namespace MWBase
         virtual bool isWindowVisible(std::string_view windowId) const = 0;
         virtual std::vector<std::string_view> getAllWindowIds() const = 0;
         virtual std::vector<std::string_view> getAllowedWindowIds(MWGui::GuiMode mode) const = 0;
+        virtual void setLuaModalCount(int modalCount) = 0;
+        virtual int luaModalCount() const = 0;
     };
 }
 

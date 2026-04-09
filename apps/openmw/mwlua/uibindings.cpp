@@ -293,6 +293,8 @@ namespace MWLua
         api["_isWindowVisible"]
             = [windowManager](std::string_view window) { return windowManager->isWindowVisible(window); };
 
+        api["_setLuaModalCount"] = [windowManager](int count) { windowManager->setLuaModalCount(count); };
+
         // TODO
         // api["_showMouseCursor"] = [](bool) {};
 

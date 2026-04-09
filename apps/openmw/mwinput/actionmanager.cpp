@@ -174,7 +174,8 @@ namespace MWInput
 
     void ActionManager::toggleMainMenu()
     {
-        if (MyGUI::InputManager::getInstance().isModalAny())
+        if (MyGUI::InputManager::getInstance().isModalAny()
+            || MWBase::Environment::get().getWindowManager()->luaModalCount() > 0)
         {
             MWBase::Environment::get().getWindowManager()->exitCurrentModal();
             return;

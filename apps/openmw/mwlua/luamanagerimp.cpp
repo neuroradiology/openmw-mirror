@@ -479,6 +479,13 @@ namespace MWLua
             playerScripts->uiModeChanged(argId, false);
     }
 
+    void LuaManager::uiCloseCurrentModal()
+    {
+        if (mPlayer.isEmpty())
+            return;
+        mLuaEvents.addLocalEvent({ getId(mPlayer), "UiCloseCurrentModal", {} });
+    }
+
     void LuaManager::actorDied(const MWWorld::Ptr& actor)
     {
         if (actor.isEmpty())

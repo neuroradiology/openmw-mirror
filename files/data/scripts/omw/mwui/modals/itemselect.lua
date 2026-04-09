@@ -7,6 +7,8 @@ local constants = require('scripts.omw.mwui.constants')
 local async = require('openmw.async')
 local self = require('openmw.self')
 
+local modalId = 'SpellSelect'
+
 -- Creates an item selection dialogue based on the inventory of the given
 -- actor, that calls the given callback when an item is selected.
 -- Can optionally take a header text, and position overrides.
@@ -36,7 +38,7 @@ return function(options)
         inventory:destroy()
         scrollElement:destroy()
         auxUi.deepDestroy(element)
-        element:destroy()
+        I.UI.removeModal(modalId)
     end
     inventory = I.MWUI.widgets.inventory{
         props = {
@@ -125,4 +127,6 @@ return function(options)
         },
         layer = 'Modal',
     }
+
+    I.UI.addModal(modalId, accept)
 end

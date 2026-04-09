@@ -2138,7 +2138,11 @@ namespace MWGui
 
     void WindowManager::exitCurrentModal()
     {
-        if (!mCurrentModals.empty())
+        if (mLuaModalCount > 0)
+        {
+            MWBase::Environment::get().getLuaManager()->uiCloseCurrentModal();
+        }
+        else if (!mCurrentModals.empty())
         {
             WindowModal* window = mCurrentModals.back();
             if (!window->exit())
@@ -2644,6 +2648,11 @@ namespace MWGui
             }
         }
         return res;
+    }
+
+    void WindowManager::setLuaModalCount(int modalCount)
+    {
+        mLuaModalCount = modalCount;
     }
 
     int WindowManager::getControllerMenuHeight()

@@ -10,6 +10,7 @@ local WINDOW = ui._getAllWindowIds()
 local replacedWindows = {}
 local hiddenWindows = {}
 local modeStack = {}
+local modalStack = {}
 
 local modePause = {}
 for _, mode in pairs(MODE) do
@@ -98,6 +99,21 @@ local function removeMode(mode)
     end
 end
 
+local function updatePause()
+    local shouldPause = false
+    for _, m in pairs(modeStack) do
+        shouldPause = shouldPause or modePause[m]
+    end
+    for _, m in ipairs(modalStack) do
+        shouldPause = shouldPause or m.pause
+    end
+    if shouldPause then
+        core.sendGlobalEvent('Pause', 'ui')
+    else
+        core.sendGlobalEvent('Unpause', 'ui')
+    end
+end
+
 local oldMode = nil
 local function onUiModeChanged(changedByLua, arg)
     local newStack = ui._getUiModeStack()
@@ -123,15 +139,7 @@ local function onUiModeChanged(changedByLua, arg)
             end
         end
     end
-    local shouldPause = false
-    for _, m in pairs(modeStack) do
-        shouldPause = shouldPause or modePause[m]
-    end
-    if shouldPause then
-        core.sendGlobalEvent('Pause', 'ui')
-    else
-        core.sendGlobalEvent('Unpause', 'ui')
-    end
+    updatePause()
     self:sendEvent('UiModeChanged', {oldMode = oldMode, newMode = mode, arg = arg})
     oldMode = mode
 end
@@ -160,6 +168,42 @@ local function isWindowVisible(windowName)
         return replacedWindows[windowName].visible
     end
     return ui._isWindowVisible(windowName)
+end
+
+local function addModal(id, closeFn, pause)
+    if pause == nil then
+        pause = true
+    end
+    if id == nil then
+        error('id cannot be nil')
+    end
+    modalStack[#modalStack+1] = {
+        closeFn = closeFn,
+        id = id,
+        pause = pause,
+    }
+    ui._setLuaModalCount(#modalStack)
+    updatePause()
+end
+
+local function closeCurrentModal()
+    if #modalStack > 0 then
+        local modal = modalStack[#modalStack]
+        if modal.closeFn then
+            modal.closeFn()
+        end
+    end
+end
+
+local function removeModal(id)
+    for i = #modalStack, 1, -1 do
+        if modalStack[i].id == id then
+            table.remove(modalStack, i)
+            ui._setLuaModalCount(#modalStack)
+            updatePause()
+            return
+        end
+    end
 end
 
 return {
@@ -259,7 +303,28 @@ return {
         -- @function [parent=#UI] showInteractiveMessage
         -- @param #string message Message to display
         -- @param #table options Options (none yet)
-        showInteractiveMessage = ui._showInteractiveMessage
+        showInteractiveMessage = ui._showInteractiveMessage,
+
+        ---
+        -- Adds a modal to the stack of active modals. Related actions, such as closing current modal,
+        --  will only affect the modal at the top of the stack.
+        -- @function [parent=#UI] addModal
+        -- @param #string id Unique identifier used to identify the modal later when removing it
+        -- @param #function closeFn Callback that will be called when the modal should close.
+        -- @param #bool pause Optional parameter controlling whether the game should be paused during this modal. Defaults to true if omitted.
+        addModal = addModal,
+
+        ---
+        -- Attempts to close the currently active modal. Note that this does not guarantee that the modal will actually close,
+        -- it is up to the script controlling the modal when to actually close.
+        -- @function [parent=#UI] closeCurrentModal
+        closeCurrentModal = closeCurrentModal,
+
+        ---
+        -- Removes the given modal from the list of active modals
+        -- @function [parent=#UI] closeCurrentModal
+        -- @param #string id Unique identifier used in addModal
+        removeModal = removeModal,
 
         -- TODO
         -- registerHudElement = function(name, showFn, hideFn) end,
@@ -271,6 +336,7 @@ return {
     },
     eventHandlers = {
         UiModeChanged = onUiModeChangedEvent,
+        UiCloseCurrentModal = closeCurrentModal,
         AddUiMode = function(options) addMode(options.mode, options) end,
         SetUiMode = function(options) setMode(options.mode, options) end,
     },

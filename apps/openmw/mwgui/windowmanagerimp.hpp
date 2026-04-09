@@ -408,6 +408,8 @@ namespace MWGui
         bool isWindowVisible(std::string_view windowId) const override;
         std::vector<std::string_view> getAllWindowIds() const override;
         std::vector<std::string_view> getAllowedWindowIds(GuiMode mode) const override;
+        void setLuaModalCount(int modalCount) override;
+        int luaModalCount() const override { return mLuaModalCount; }
 
     private:
         unsigned int mOldUpdateMask;
@@ -434,6 +436,7 @@ namespace MWGui
         MWWorld::Ptr mSelectedWeapon;
 
         std::vector<WindowModal*> mCurrentModals;
+        int mLuaModalCount{ 0 };
 
         // Markers placed manually by the player. Must be shared between both map views (the HUD map and the map
         // window).
