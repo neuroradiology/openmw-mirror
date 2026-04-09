@@ -133,9 +133,10 @@ void CSMWorld::IdTableProxyModel::timerTimeout()
 {
     if (mAwaitingFilter)
     {
+        beginResetModel();
         mFilter = mAwaitingFilter;
         updateColumnMap();
-        invalidateRowsFilter();
+        endResetModel();
         mAwaitingFilter.reset();
     }
 }
