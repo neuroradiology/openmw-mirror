@@ -4,8 +4,6 @@
 #include "referenceinterface.hpp"
 #include "windowbase.hpp"
 
-#include "../mwworld/containerstore.hpp"
-
 namespace Gui
 {
     class NumericEditBox;
@@ -22,7 +20,7 @@ namespace MWGui
     class SortFilterItemModel;
     class TradeItemModel;
 
-    class TradeWindow : public WindowBase, public ReferenceInterface, public MWWorld::ContainerStoreListener
+    class TradeWindow : public WindowBase, public ReferenceInterface
     {
     public:
         TradeWindow();
@@ -41,13 +39,15 @@ namespace MWGui
 
         void updateItemView();
 
-        void itemAdded(const MWWorld::ConstPtr& item, int count) override;
-        void itemRemoved(const MWWorld::ConstPtr& item, int count) override;
+        void onInventoryUpdate(const MWWorld::Ptr& ptr) override;
 
         typedef MyGUI::delegates::MultiDelegate<> EventHandle_TradeDone;
         EventHandle_TradeDone eventTradeDone;
 
         std::string_view getWindowIdForLua() const override { return "Trade"; }
+
+        bool onControllerButtonEvent(const SDL_ControllerButtonEvent& arg) override;
+        void setActiveControllerWindow(bool active) override;
 
     private:
         friend class InventoryWindow;
@@ -87,32 +87,28 @@ namespace MWGui
 
         bool mUpdateNextFrame;
 
-        void sellToNpc(
-            const MWWorld::Ptr& item, int count, bool boughtItem); ///< only used for adjusting the gold balance
-        void buyFromNpc(
-            const MWWorld::Ptr& item, int count, bool soldItem); ///< only used for adjusting the gold balance
-
         void updateOffer();
 
         void onItemSelected(int index);
-        void sellItem(MyGUI::Widget* sender, int count);
+        void sellItem(MyGUI::Widget* sender, std::size_t count);
 
         void borrowItem(int index, size_t count);
         void returnItem(int index, size_t count);
 
         int getMerchantServices();
 
-        void onFilterChanged(MyGUI::Widget* _sender);
-        void onNameFilterChanged(MyGUI::EditBox* _sender);
-        void onOfferButtonClicked(MyGUI::Widget* _sender);
+        void onFilterChanged(MyGUI::Widget* sender);
+        void onNameFilterChanged(MyGUI::EditBox* sender);
+        void onOfferButtonClicked(MyGUI::Widget* sender);
         void onAccept(MyGUI::EditBox* sender);
-        void onCancelButtonClicked(MyGUI::Widget* _sender);
-        void onMaxSaleButtonClicked(MyGUI::Widget* _sender);
-        void onIncreaseButtonPressed(MyGUI::Widget* _sender, int _left, int _top, MyGUI::MouseButton _id);
-        void onDecreaseButtonPressed(MyGUI::Widget* _sender, int _left, int _top, MyGUI::MouseButton _id);
-        void onBalanceButtonReleased(MyGUI::Widget* _sender, int _left, int _top, MyGUI::MouseButton _id);
+        void onCancelButtonClicked(MyGUI::Widget* sender);
+        void onMaxSaleButtonClicked(MyGUI::Widget* sender);
+        void onIncreaseButtonPressed(MyGUI::Widget* sender, int left, int top, MyGUI::MouseButton id);
+        void onDecreaseButtonPressed(MyGUI::Widget* sender, int left, int top, MyGUI::MouseButton id);
+        void onBalanceButtonReleased(MyGUI::Widget* sender, int left, int top, MyGUI::MouseButton id);
         void onBalanceValueChanged(int value);
         void onRepeatClick(MyGUI::Widget* widget, MyGUI::ControllerItem* controller);
+        void onOfferSubmitted(MyGUI::Widget* sender, size_t offerAmount);
 
         void addRepeatController(MyGUI::Widget* widget);
 

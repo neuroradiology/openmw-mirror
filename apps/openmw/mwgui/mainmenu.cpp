@@ -1,6 +1,7 @@
 #include "mainmenu.hpp"
 
 #include <MyGUI_Gui.h>
+#include <MyGUI_InputManager.h>
 #include <MyGUI_RenderManager.h>
 #include <MyGUI_TextBox.h>
 
@@ -105,6 +106,7 @@ namespace MWGui
         constexpr VFS::Path::NormalizedView menuBackgroundVideo("video/menu_background.bik");
 
         mHasAnimatedMenu = mVFS->exists(menuBackgroundVideo);
+        mDisableGamepadCursor = Settings::gui().mControllerMenus;
 
         updateMenu();
     }
@@ -163,9 +165,7 @@ namespace MWGui
         const std::string& name = *sender->getUserData<std::string>();
         winMgr->playSound(ESM::RefId::stringRefId("Menu Click"));
         if (name == "return")
-        {
             winMgr->removeGuiMode(GM_MainMenu);
-        }
         else if (name == "credits")
             winMgr->playVideo("mw_credits.bik", true);
         else if (name == "exitgame")
@@ -206,6 +206,32 @@ namespace MWGui
         {
             winMgr->toggleSettingsWindow();
         }
+    }
+
+    bool MainMenu::onControllerButtonEvent(const SDL_ControllerButtonEvent& arg)
+    {
+        if (arg.button == SDL_CONTROLLER_BUTTON_A)
+        {
+            MWBase::Environment::get().getWindowManager()->injectKeyPress(MyGUI::KeyCode::Space, 0, false);
+        }
+        else if (arg.button == SDL_CONTROLLER_BUTTON_B || arg.button == SDL_CONTROLLER_BUTTON_START)
+        {
+            if (mButtons["return"]->getVisible())
+                onButtonClicked(mButtons["return"]);
+            else
+                MWBase::Environment::get().getWindowManager()->injectKeyPress(MyGUI::KeyCode::Escape, 0, false);
+        }
+        else if (arg.button == SDL_CONTROLLER_BUTTON_DPAD_UP)
+        {
+            MyGUI::InputManager::getInstance().injectKeyPress(MyGUI::KeyCode::LeftShift);
+            MWBase::Environment::get().getWindowManager()->injectKeyPress(MyGUI::KeyCode::Tab, 0, false);
+            MyGUI::InputManager::getInstance().injectKeyRelease(MyGUI::KeyCode::LeftShift);
+        }
+        else if (arg.button == SDL_CONTROLLER_BUTTON_DPAD_DOWN)
+        {
+            MWBase::Environment::get().getWindowManager()->injectKeyPress(MyGUI::KeyCode::Tab, 0, false);
+        }
+        return true;
     }
 
     void MainMenu::showBackground(bool show)
@@ -338,10 +364,10 @@ namespace MWGui
             // Trim off some of the excessive padding
             // TODO: perhaps do this within ImageButton?
             int height = requested.height;
-            button->setImageTile(MyGUI::IntSize(requested.width, requested.height - 16 * scale));
-            button->setCoord(
-                (maxwidth - requested.width / scale) / 2, curH, requested.width / scale, height / scale - 16);
-            curH += height / scale - 16;
+            button->setImageTile(MyGUI::IntSize(requested.width, static_cast<int>(requested.height - 16 * scale)));
+            button->setCoord(static_cast<int>((maxwidth - requested.width / scale) / 2), curH,
+                static_cast<int>(requested.width / scale), static_cast<int>(height / scale - 16));
+            curH += static_cast<int>(height / scale - 16);
         }
 
         if (state == MWBase::StateManager::State_NoGame)

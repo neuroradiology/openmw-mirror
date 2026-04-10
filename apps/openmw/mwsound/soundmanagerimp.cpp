@@ -119,6 +119,7 @@ namespace MWSound
         , mListenerPos(0, 0, 0)
         , mListenerDir(1, 0, 0)
         , mListenerUp(0, 0, 1)
+        , mListenerVel(0, 0, 0)
         , mUnderwaterSound(nullptr)
         , mNearWaterSound(nullptr)
         , mPlaybackPaused(false)
@@ -486,16 +487,15 @@ namespace MWSound
     }
 
     Sound* SoundManager::playSound(
-        std::string_view fileName, float volume, float pitch, Type type, PlayMode mode, float offset)
+        VFS::Path::NormalizedView fileName, float volume, float pitch, Type type, PlayMode mode, float offset)
     {
         if (!mOutput->isInitialized())
             return nullptr;
 
-        std::string normalizedName = VFS::Path::normalizeFilename(fileName);
-        if (!mVFS->exists(normalizedName))
+        if (!mVFS->exists(fileName))
             return nullptr;
 
-        SoundBuffer* sfx = mSoundBuffers.load(normalizedName);
+        SoundBuffer* const sfx = mSoundBuffers.load(fileName);
         if (!sfx)
             return nullptr;
 
@@ -583,18 +583,17 @@ namespace MWSound
         return playSound3D(ptr, sfx, volume, pitch, type, mode, offset);
     }
 
-    Sound* SoundManager::playSound3D(const MWWorld::ConstPtr& ptr, std::string_view fileName, float volume, float pitch,
-        Type type, PlayMode mode, float offset)
+    Sound* SoundManager::playSound3D(const MWWorld::ConstPtr& ptr, VFS::Path::NormalizedView fileName, float volume,
+        float pitch, Type type, PlayMode mode, float offset)
     {
         if (remove3DSoundAtDistance(mode, ptr))
             return nullptr;
 
         // Look up the sound
-        std::string normalizedName = VFS::Path::normalizeFilename(fileName);
-        if (!mVFS->exists(normalizedName))
+        if (!mVFS->exists(fileName))
             return nullptr;
 
-        SoundBuffer* sfx = mSoundBuffers.load(normalizedName);
+        SoundBuffer* const sfx = mSoundBuffers.load(fileName);
         if (!sfx)
             return nullptr;
 
@@ -667,13 +666,12 @@ namespace MWSound
         stopSound(sfx, ptr);
     }
 
-    void SoundManager::stopSound3D(const MWWorld::ConstPtr& ptr, std::string_view fileName)
+    void SoundManager::stopSound3D(const MWWorld::ConstPtr& ptr, VFS::Path::NormalizedView fileName)
     {
         if (!mOutput->isInitialized())
             return;
 
-        std::string normalizedName = VFS::Path::normalizeFilename(fileName);
-        SoundBuffer* sfx = mSoundBuffers.lookup(normalizedName);
+        SoundBuffer* const sfx = mSoundBuffers.lookup(fileName);
         if (!sfx)
             return;
 
@@ -736,14 +734,12 @@ namespace MWSound
         }
     }
 
-    bool SoundManager::getSoundPlaying(const MWWorld::ConstPtr& ptr, std::string_view fileName) const
+    bool SoundManager::getSoundPlaying(const MWWorld::ConstPtr& ptr, VFS::Path::NormalizedView fileName) const
     {
-        std::string normalizedName = VFS::Path::normalizeFilename(fileName);
-
         SoundMap::const_iterator snditer = mActiveSounds.find(ptr.mRef);
         if (snditer != mActiveSounds.end())
         {
-            SoundBuffer* sfx = mSoundBuffers.lookup(normalizedName);
+            SoundBuffer* const sfx = mSoundBuffers.lookup(fileName);
             if (!sfx)
                 return false;
 
@@ -960,7 +956,7 @@ namespace MWSound
         }
 
         mOutput->startUpdate();
-        mOutput->updateListener(mListenerPos, mListenerDir, mListenerUp, env);
+        mOutput->updateListener(mListenerPos, mListenerDir, mListenerUp, mListenerVel, env);
 
         updateMusic(duration);
 
@@ -977,7 +973,13 @@ namespace MWSound
                 if (sound->getIs3D())
                 {
                     if (!ptr.isEmpty())
+                    {
+                        sound->setLastPosition(sound->getPosition());
                         sound->setPosition(ptr.getRefData().getPosition().asVec3());
+                        MWBase::World* world = MWBase::Environment::get().getWorld();
+                        sound->setVelocity(
+                            (sound->getPosition() - sound->getLastPosition()) / world->getPhysicsFrameRateDt());
+                    }
 
                     cull3DSound(sound);
                 }
@@ -1013,8 +1015,11 @@ namespace MWSound
             {
                 if (!ptr.isEmpty())
                 {
+                    sound->setLastPosition(sound->getPosition());
                     MWBase::World* world = MWBase::Environment::get().getWorld();
                     sound->setPosition(world->getActorHeadTransform(ptr).getTrans());
+                    sound->setVelocity(
+                        (sound->getPosition() - sound->getLastPosition()) / world->getPhysicsFrameRateDt());
                 }
 
                 cull3DSound(sound);
@@ -1151,6 +1156,11 @@ namespace MWSound
         mListenerUnderwater = underwater;
 
         mWaterSoundUpdater.setUnderwater(underwater);
+    }
+
+    void SoundManager::setListenerVel(const osg::Vec3f& vel)
+    {
+        mListenerVel = vel;
     }
 
     void SoundManager::updatePtr(const MWWorld::ConstPtr& old, const MWWorld::ConstPtr& updated)

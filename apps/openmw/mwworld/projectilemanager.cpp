@@ -7,6 +7,8 @@
 
 #include <components/debug/debuglog.hpp>
 
+#include <components/esm3/actoridconverter.hpp>
+#include <components/esm3/esmreader.hpp>
 #include <components/esm3/esmwriter.hpp>
 #include <components/esm3/loadench.hpp>
 #include <components/esm3/loadmgef.hpp>
@@ -34,6 +36,7 @@
 #include "../mwworld/esmstore.hpp"
 #include "../mwworld/inventorystore.hpp"
 #include "../mwworld/manualref.hpp"
+#include "../mwworld/worldmodel.hpp"
 
 #include "../mwbase/environment.hpp"
 #include "../mwbase/luamanager.hpp"
@@ -44,7 +47,6 @@
 #include "../mwmechanics/actorutil.hpp"
 #include "../mwmechanics/combat.hpp"
 #include "../mwmechanics/creaturestats.hpp"
-#include "../mwmechanics/weapontype.hpp"
 
 #include "../mwrender/animation.hpp"
 #include "../mwrender/renderingmanager.hpp"
@@ -63,6 +65,29 @@ namespace
         MWWorld::ManualRef ref(*MWBase::Environment::get().getESMStore(), id);
         MWWorld::Ptr ptr = ref.getPtr();
         return ptr.getClass().getCorrectedModel(ptr);
+    }
+
+    osg::Quat lookAt(const osg::Vec3f& pos)
+    {
+        // Rotate the forward vector towards the position (used for gravity-affected projectiles)
+        // Can't use Quat::makeRotate as the shortest angle contains undesirable local roll
+        const float dist = pos.length();
+        if (dist < 1e-4f)
+            return {};
+
+        const osg::Vec3f dir = pos / dist;
+        osg::Vec3f right = dir ^ osg::Z_AXIS;
+        if (right.normalize() < 1e-4f)
+            right = osg::X_AXIS;
+
+        const osg::Vec3f up = right ^ dir;
+
+        osg::Matrixf mat(right.x(), right.y(), right.z(), 0.f, dir.x(), dir.y(), dir.z(), 0.f, up.x(), up.y(), up.z(),
+            0.f, 0.f, 0.f, 0.f, 1.f);
+
+        osg::Quat orient;
+        orient.set(mat);
+        return orient;
     }
 }
 
@@ -162,7 +187,9 @@ namespace MWWorld
         state.mNode->accept(assignVisitor);
 
         if (texture)
-            MWRender::overrideFirstRootTexture(texture.value(), mResourceSystem, *projectile);
+        {
+            MWRender::overrideFirstRootTexture(VFS::Path::toNormalized(texture.value()), mResourceSystem, *projectile);
+        }
 
         if (glow)
             SceneUtil::addEnchantedGlow(state.mNode, mResourceSystem, glow.value());
@@ -177,14 +204,13 @@ namespace MWWorld
         const osg::Quat& orient, const Ptr& bow, float speed, float attackStrength)
     {
         ProjectileState state;
-        state.mActorId = actor.getClass().getCreatureStats(actor).getActorId();
+        MWBase::Environment::get().getWorldModel()->registerPtr(actor);
+        state.mCaster = actor.getCellRef().getRefNum();
         state.mBowId = bow.getCellRef().getRefId();
         state.mVelocity = orient * osg::Vec3f(0, 1, 0) * speed;
         state.mProjectileId = projectile.getCellRef().getRefId();
         state.mCasterHandle = actor;
         state.mAttackStrength = attackStrength;
-        int type = projectile.get<ESM::Weapon>()->mBase->mData.mType;
-        state.mThrown = MWMechanics::getWeaponType(type)->mWeaponClass == ESM::WeaponType::Thrown;
 
         std::optional<osg::Vec4> glow = std::nullopt;
         if (!projectile.getClass().getEnchantment(projectile).empty())
@@ -201,8 +227,9 @@ namespace MWWorld
     void ProjectileManager::launchLuaProjectile(const LuaProjectileSpecification& spec)
     {
         LuaProjectileState state;
+        MWBase::Environment::get().getWorldModel()->registerPtr(spec.mCaster);
+        state.mCaster = spec.mCaster.getCellRef().getRefNum();
         state.mId = spec.mId;
-        state.mActorId = spec.mCaster.getClass().getCreatureStats(spec.mCaster).getActorId();
         state.mCasterHandle = spec.mCaster;
         state.mVelocity = spec.mOrientation * osg::Vec3f(0, 1, 0);
         if (spec.mSpeed)
@@ -245,14 +272,15 @@ namespace MWWorld
     void ProjectileManager::updateCasters()
     {
         for (auto& state : mProjectiles)
+        {
             mPhysics->setCaster(state.mPhysicsId, state.getCaster());
+        }
 
         for (auto& state : mLuaProjectiles)
         {
-            if (state.mActorId == -1)
-                continue;
-
-            mPhysics->setCaster(state.mPhysicsId, state.getCaster());
+            auto caster = state.getCaster();
+            if (!caster.isEmpty())
+                mPhysics->setCaster(state.mPhysicsId, state.getCaster());
         }
     }
 
@@ -323,6 +351,11 @@ namespace MWWorld
 
             update(state, dt);
 
+            for (const auto& sound : state.mSounds)
+            {
+                sound->setVelocity(state.mVelocity);
+            }
+
             // For AI actors, get combat targets to use in the ray cast. Only those targets will return a positive hit
             // result.
             std::vector<MWWorld::Ptr> targetActors;
@@ -349,14 +382,7 @@ namespace MWWorld
 
             projectile->setVelocity(projectileState.mVelocity);
 
-            // rotation does not work well for throwing projectiles - their roll angle will depend on shooting
-            // direction.
-            if (!projectileState.mThrown)
-            {
-                osg::Quat orient;
-                orient.makeRotate(osg::Vec3f(0, 1, 0), projectileState.mVelocity);
-                projectileState.mNode->setAttitude(orient);
-            }
+            projectileState.mNode->setAttitude(lookAt(projectileState.mVelocity));
 
             update(projectileState, duration);
 
@@ -502,7 +528,7 @@ namespace MWWorld
             state.mProjectileId = projectile.mProjectileId;
             state.mPosition = ESM::Vector3(osg::Vec3f(projectile.mNode->getPosition()));
             state.mOrientation = ESM::Quaternion(osg::Quat(projectile.mNode->getAttitude()));
-            state.mActorId = projectile.mActorId;
+            state.mCaster = projectile.mCaster;
 
             state.mBowId = projectile.mBowId;
             state.mVelocity = projectile.mVelocity;
@@ -521,7 +547,7 @@ namespace MWWorld
             state.mModel = projectile.mModel;
             state.mPosition = ESM::Vector3(osg::Vec3f(projectile.mNode->getPosition()));
             state.mOrientation = ESM::Quaternion(osg::Quat(projectile.mNode->getAttitude()));
-            state.mActorId = projectile.mActorId;
+            state.mCaster = projectile.mCaster;
 
             state.mId = projectile.mId;
             state.mVelocity = projectile.mVelocity;
@@ -550,20 +576,17 @@ namespace MWWorld
             esm.load(reader);
 
             ProjectileState state;
-            state.mActorId = esm.mActorId;
+            state.mCaster = esm.mCaster;
             state.mBowId = esm.mBowId;
             state.mVelocity = esm.mVelocity;
             state.mProjectileId = esm.mProjectileId;
             state.mAttackStrength = esm.mAttackStrength;
             state.mToDelete = false;
 
-            VFS::Path::Normalized model;
             try
             {
                 MWWorld::ManualRef ref(*MWBase::Environment::get().getESMStore(), esm.mProjectileId);
                 MWWorld::Ptr ptr = ref.getPtr();
-                int weaponType = ptr.get<ESM::Weapon>()->mBase->mData.mType;
-                state.mThrown = MWMechanics::getWeaponType(weaponType)->mWeaponClass == ESM::WeaponType::Thrown;
                 std::optional<osg::Vec4> glow = std::nullopt;
                 if (!ptr.getClass().getEnchantment(ptr).empty())
                     glow = ptr.getClass().getEnchantmentColor(ptr);
@@ -590,7 +613,7 @@ namespace MWWorld
 
             LuaProjectileState state;
             state.mModel = esm.mModel;
-            state.mActorId = esm.mActorId;
+            state.mCaster = esm.mCaster;
             state.mToDelete = false;
             state.mId = esm.mId;
             state.mVelocity = esm.mVelocity;
@@ -630,16 +653,28 @@ namespace MWWorld
 
             state.mPhysicsId
                 = mPhysics->addProjectile(state.getCaster(), osg::Vec3f(esm.mPosition), state.mModel, state.mRadius);
-            mLuaProjectiles.push_back(state);
+            mLuaProjectiles.push_back(std::move(state));
             return true;
         }
 
         return false;
     }
 
-    int ProjectileManager::countSavedGameRecords() const
+    size_t ProjectileManager::countSavedGameRecords() const
     {
         return mLuaProjectiles.size() + mProjectiles.size();
+    }
+
+    void ProjectileManager::saveLoaded(const ESM::ESMReader& reader)
+    {
+        // Can't do this in readRecord because the vectors might get reallocated as they grow
+        if (reader.mActorIdConverter)
+        {
+            for (ProjectileState& projectile : mProjectiles)
+                reader.mActorIdConverter->convert(projectile.mCaster, projectile.mCaster.mIndex);
+            for (LuaProjectileState& projectile : mLuaProjectiles)
+                reader.mActorIdConverter->convert(projectile.mCaster, projectile.mCaster.mIndex);
+        }
     }
 
     MWWorld::Ptr ProjectileManager::State::getCaster()
@@ -647,7 +682,7 @@ namespace MWWorld
         if (!mCasterHandle.isEmpty())
             return mCasterHandle;
 
-        return MWBase::Environment::get().getWorld()->searchPtrViaActorId(mActorId);
+        return MWBase::Environment::get().getWorldModel()->getPtr(mCaster);
     }
 
 }

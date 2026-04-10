@@ -193,11 +193,10 @@ return {
         getItemCharge = common.getItemCharge,
         getSchool = function(id, actor)
             local record = I.SpellCasting.utils.getMagicRecord(id)
-            local _, school = I.SpellCasting.formulas.calculateSpellBaseChanceAndSchool(record, actor or self)
+            local _, school = I.SpellCasting.formulas.calculateSpellBaseChanceAndSchool(record, actor)
             return school
         end,
         inflict = common.inflict,
-        breakInvisibility = breakInvisibility,
         formulas = {
             calculateBaseEnchantmentCastCost = common.calculateBaseEnchantmentCastCost,
             calculateBaseCastCost = common.calculateBaseCastCost,

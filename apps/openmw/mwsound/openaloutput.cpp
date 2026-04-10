@@ -15,6 +15,7 @@
 #include <components/misc/constants.hpp>
 #include <components/misc/resourcehelpers.hpp>
 #include <components/misc/thread.hpp>
+#include <components/settings/values.hpp>
 #include <components/vfs/manager.hpp>
 
 #include "efxpresets.h"
@@ -34,7 +35,7 @@
 namespace
 {
 
-    const int sLoudnessFPS = 20; // loudness values per second of audio
+    const float sLoudnessFPS = 20.0f; // loudness values per second of audio
 
     ALCenum checkALCError(ALCdevice* device, const char* func, int line)
     {
@@ -310,7 +311,7 @@ namespace MWSound
 
         bool isPlaying();
         double getStreamDelay() const;
-        double getStreamOffset() const;
+        float getStreamOffset() const;
 
         float getCurrentLoudness() const;
 
@@ -468,7 +469,7 @@ namespace MWSound
     OpenAL_SoundStream::~OpenAL_SoundStream()
     {
         if (mBuffers[0] && alIsBuffer(mBuffers[0]))
-            alDeleteBuffers(mBuffers.size(), mBuffers.data());
+            alDeleteBuffers(static_cast<ALsizei>(mBuffers.size()), mBuffers.data());
         alGetError();
 
         mDecoder->close();
@@ -476,7 +477,7 @@ namespace MWSound
 
     bool OpenAL_SoundStream::init(bool getLoudnessData)
     {
-        alGenBuffers(mBuffers.size(), mBuffers.data());
+        alGenBuffers(static_cast<ALsizei>(mBuffers.size()), mBuffers.data());
         ALenum err = getALError();
         if (err != AL_NO_ERROR)
             return false;
@@ -508,7 +509,7 @@ namespace MWSound
                 break;
         }
 
-        mFrameSize = framesToBytes(1, chans, type);
+        mFrameSize = static_cast<ALuint>(framesToBytes(1, chans, type));
         mBufferSize = static_cast<ALuint>(sBufferLength * mSampleRate);
         mBufferSize *= mFrameSize;
 
@@ -551,11 +552,11 @@ namespace MWSound
         return d;
     }
 
-    double OpenAL_SoundStream::getStreamOffset() const
+    float OpenAL_SoundStream::getStreamOffset() const
     {
         ALint state = AL_STOPPED;
         ALint offset;
-        double t;
+        float t;
 
         alGetSourcei(mSource, AL_SAMPLE_OFFSET, &offset);
         alGetSourcei(mSource, AL_SOURCE_STATE, &state);
@@ -564,13 +565,13 @@ namespace MWSound
             ALint queued;
             alGetSourcei(mSource, AL_BUFFERS_QUEUED, &queued);
             ALint inqueue = mBufferSize / mFrameSize * queued - offset;
-            t = (double)(mDecoder->getSampleOffset() - inqueue) / (double)mSampleRate;
+            t = (mDecoder->getSampleOffset() - inqueue) / static_cast<float>(mSampleRate);
         }
         else
         {
             /* Underrun, or not started yet. The decoder offset is where we'll play
              * next. */
-            t = (double)mDecoder->getSampleOffset() / (double)mSampleRate;
+            t = mDecoder->getSampleOffset() / static_cast<float>(mSampleRate);
         }
 
         getALError();
@@ -641,7 +642,7 @@ namespace MWSound
                         mLoudnessAnalyzer->analyzeLoudness(data);
 
                     ALuint bufid = mBuffers[mCurrentBufIdx];
-                    alBufferData(bufid, mFormat, data.data(), data.size(), mSampleRate);
+                    alBufferData(bufid, mFormat, data.data(), static_cast<ALsizei>(data.size()), mSampleRate);
                     alSourceQueueBuffers(mSource, 1, &bufid);
                     mCurrentBufIdx = (mCurrentBufIdx + 1) % mBuffers.size();
                 }
@@ -750,9 +751,9 @@ namespace MWSound
             if (!hrtfname.empty())
             {
                 ALCint index = -1;
-                ALCint num_hrtf;
-                alcGetIntegerv(mDevice, ALC_NUM_HRTF_SPECIFIERS_SOFT, 1, &num_hrtf);
-                for (ALCint i = 0; i < num_hrtf; ++i)
+                ALCint numHrtf;
+                alcGetIntegerv(mDevice, ALC_NUM_HRTF_SPECIFIERS_SOFT, 1, &numHrtf);
+                for (ALCint i = 0; i < numHrtf; ++i)
                 {
                     const ALCchar* entry = alcGetStringiSOFT(mDevice, ALC_HRTF_SPECIFIER_SOFT, i);
                     if (hrtfname == entry)
@@ -800,7 +801,7 @@ namespace MWSound
         if (alEventControlSOFT)
         {
             static const std::array<ALenum, 1> events{ { AL_EVENT_TYPE_DISCONNECTED_SOFT } };
-            alEventControlSOFT(events.size(), events.data(), AL_TRUE);
+            alEventControlSOFT(static_cast<ALsizei>(events.size()), events.data(), AL_TRUE);
             alEventCallbackSOFT(&OpenALOutput::eventCallback, this);
         }
         else
@@ -818,9 +819,9 @@ namespace MWSound
             Log(Debug::Warning) << "HRTF status unavailable";
         else
         {
-            ALCint hrtf_state;
-            alcGetIntegerv(mDevice, ALC_HRTF_SOFT, 1, &hrtf_state);
-            if (!hrtf_state)
+            ALCint hrtfState;
+            alcGetIntegerv(mDevice, ALC_HRTF_SOFT, 1, &hrtfState);
+            if (!hrtfState)
                 Log(Debug::Info) << "HRTF disabled";
             else
             {
@@ -963,6 +964,7 @@ namespace MWSound
         // Speed of sound is in units per second. Take the sound speed in air (assumed
         // meters per second), multiply by the units per meter to get the speed in u/s.
         alSpeedOfSound(Constants::SoundSpeedInAir * Constants::UnitsPerMeter);
+        alDopplerFactor(Settings::sound().mDopplerFactor);
         alGetError();
 
         mInitialized = true;
@@ -1015,10 +1017,10 @@ namespace MWSound
         LPALCGETSTRINGISOFT alcGetStringiSOFT = nullptr;
         getALCFunc(alcGetStringiSOFT, mDevice, "alcGetStringiSOFT");
 
-        ALCint num_hrtf;
-        alcGetIntegerv(mDevice, ALC_NUM_HRTF_SPECIFIERS_SOFT, 1, &num_hrtf);
-        ret.reserve(num_hrtf);
-        for (ALCint i = 0; i < num_hrtf; ++i)
+        ALCint numHrtf;
+        alcGetIntegerv(mDevice, ALC_NUM_HRTF_SPECIFIERS_SOFT, 1, &numHrtf);
+        ret.reserve(numHrtf);
+        for (ALCint i = 0; i < numHrtf; ++i)
         {
             const ALCchar* entry = alcGetStringiSOFT(mDevice, ALC_HRTF_SPECIFIER_SOFT, i);
             ret.emplace_back(entry);
@@ -1063,7 +1065,7 @@ namespace MWSound
         ALint size;
         ALuint buf = 0;
         alGenBuffers(1, &buf);
-        alBufferData(buf, format, data.data(), data.size(), srate);
+        alBufferData(buf, format, data.data(), static_cast<ALsizei>(data.size()), srate);
         alGetBufferi(buf, AL_SIZE, &size);
         if (getALError() != AL_NO_ERROR)
         {
@@ -1142,8 +1144,8 @@ namespace MWSound
         alSource3f(source, AL_VELOCITY, 0.0f, 0.0f, 0.0f);
     }
 
-    void OpenALOutput::initCommon3D(ALuint source, const osg::Vec3f& pos, ALfloat mindist, ALfloat maxdist,
-        ALfloat gain, ALfloat pitch, bool loop, bool useenv)
+    void OpenALOutput::initCommon3D(ALuint source, const osg::Vec3f& pos, const osg::Vec3f& vel, ALfloat mindist,
+        ALfloat maxdist, ALfloat gain, ALfloat pitch, bool loop, bool useenv)
     {
         alSourcef(source, AL_REFERENCE_DISTANCE, mindist);
         alSourcef(source, AL_MAX_DISTANCE, maxdist);
@@ -1179,11 +1181,11 @@ namespace MWSound
         alSourcef(source, AL_PITCH, pitch);
         alSourcefv(source, AL_POSITION, pos.ptr());
         alSource3f(source, AL_DIRECTION, 0.0f, 0.0f, 0.0f);
-        alSource3f(source, AL_VELOCITY, 0.0f, 0.0f, 0.0f);
+        alSourcefv(source, AL_VELOCITY, vel.ptr());
     }
 
-    void OpenALOutput::updateCommon(
-        ALuint source, const osg::Vec3f& pos, ALfloat maxdist, ALfloat gain, ALfloat pitch, bool useenv)
+    void OpenALOutput::updateCommon(ALuint source, const osg::Vec3f& pos, const osg::Vec3f& vel, ALfloat maxdist,
+        ALfloat gain, ALfloat pitch, bool useenv)
     {
         if (useenv && mListenerEnv == Env_Underwater && !mWaterFilter)
         {
@@ -1195,7 +1197,7 @@ namespace MWSound
         alSourcef(source, AL_PITCH, pitch);
         alSourcefv(source, AL_POSITION, pos.ptr());
         alSource3f(source, AL_DIRECTION, 0.0f, 0.0f, 0.0f);
-        alSource3f(source, AL_VELOCITY, 0.0f, 0.0f, 0.0f);
+        alSourcefv(source, AL_VELOCITY, vel.ptr());
     }
 
     bool OpenALOutput::playSound(Sound* sound, Sound_Handle data, float offset)
@@ -1248,8 +1250,9 @@ namespace MWSound
         }
         source = mFreeSources.front();
 
-        initCommon3D(source, sound->getPosition(), sound->getMinDistance(), sound->getMaxDistance(),
-            sound->getRealVolume(), getTimeScaledPitch(sound), sound->getIsLooping(), sound->getUseEnv());
+        initCommon3D(source, sound->getPosition(), sound->getVelocity(), sound->getMinDistance(),
+            sound->getMaxDistance(), sound->getRealVolume(), getTimeScaledPitch(sound), sound->getIsLooping(),
+            sound->getUseEnv());
         alSourcei(source, AL_BUFFER, GET_PTRID(data));
         alSourcef(source, AL_SEC_OFFSET, offset);
         if (getALError() != AL_NO_ERROR)
@@ -1312,8 +1315,8 @@ namespace MWSound
             return;
         ALuint source = GET_PTRID(sound->mHandle);
 
-        updateCommon(source, sound->getPosition(), sound->getMaxDistance(), sound->getRealVolume(),
-            getTimeScaledPitch(sound), sound->getUseEnv());
+        updateCommon(source, sound->getPosition(), sound->getVelocity(), sound->getMaxDistance(),
+            sound->getRealVolume(), getTimeScaledPitch(sound), sound->getUseEnv());
         getALError();
     }
 
@@ -1360,8 +1363,8 @@ namespace MWSound
         if (sound->getIsLooping())
             Log(Debug::Warning) << "Warning: cannot loop stream \"" << decoder->getName() << "\"";
 
-        initCommon3D(source, sound->getPosition(), sound->getMinDistance(), sound->getMaxDistance(),
-            sound->getRealVolume(), getTimeScaledPitch(sound), false, sound->getUseEnv());
+        initCommon3D(source, sound->getPosition(), sound->getVelocity(), sound->getMinDistance(),
+            sound->getMaxDistance(), sound->getRealVolume(), getTimeScaledPitch(sound), false, sound->getUseEnv());
         if (getALError() != AL_NO_ERROR)
             return false;
 
@@ -1409,10 +1412,10 @@ namespace MWSound
         return stream->getStreamDelay();
     }
 
-    double OpenALOutput::getStreamOffset(Stream* sound)
+    float OpenALOutput::getStreamOffset(Stream* sound)
     {
         if (!sound->mHandle)
-            return 0.0;
+            return 0.f;
         OpenAL_SoundStream* stream = reinterpret_cast<OpenAL_SoundStream*>(sound->mHandle);
         std::lock_guard<std::mutex> lock(mStreamThread->mMutex);
         return stream->getStreamOffset();
@@ -1443,8 +1446,8 @@ namespace MWSound
         OpenAL_SoundStream* stream = reinterpret_cast<OpenAL_SoundStream*>(sound->mHandle);
         ALuint source = stream->mSource;
 
-        updateCommon(source, sound->getPosition(), sound->getMaxDistance(), sound->getRealVolume(),
-            getTimeScaledPitch(sound), sound->getUseEnv());
+        updateCommon(source, sound->getPosition(), sound->getVelocity(), sound->getMaxDistance(),
+            sound->getRealVolume(), getTimeScaledPitch(sound), sound->getUseEnv());
         getALError();
     }
 
@@ -1459,12 +1462,13 @@ namespace MWSound
     }
 
     void OpenALOutput::updateListener(
-        const osg::Vec3f& pos, const osg::Vec3f& atdir, const osg::Vec3f& updir, Environment env)
+        const osg::Vec3f& pos, const osg::Vec3f& atdir, const osg::Vec3f& updir, const osg::Vec3f& vel, Environment env)
     {
         if (mContext)
         {
             ALfloat orient[6] = { atdir.x(), atdir.y(), atdir.z(), updir.x(), updir.y(), updir.z() };
             alListenerfv(AL_POSITION, pos.ptr());
+            alListenerfv(AL_VELOCITY, vel.ptr());
             alListenerfv(AL_ORIENTATION, orient);
 
             if (env != mListenerEnv)
@@ -1497,6 +1501,7 @@ namespace MWSound
         }
 
         mListenerPos = pos;
+        mListenerVel = vel;
         mListenerEnv = env;
     }
 
@@ -1518,7 +1523,7 @@ namespace MWSound
         }
         if (!sources.empty())
         {
-            alSourcePausev(sources.size(), sources.data());
+            alSourcePausev(static_cast<ALsizei>(sources.size()), sources.data());
             getALError();
         }
     }
@@ -1573,7 +1578,7 @@ namespace MWSound
         }
         if (!sources.empty())
         {
-            alSourcePlayv(sources.size(), sources.data());
+            alSourcePlayv(static_cast<ALsizei>(sources.size()), sources.data());
             getALError();
         }
     }
@@ -1582,7 +1587,6 @@ namespace MWSound
         : SoundOutput(mgr)
         , mDevice(nullptr)
         , mContext(nullptr)
-        , mListenerPos(0.0f, 0.0f, 0.0f)
         , mListenerEnv(Env_Normal)
         , mWaterFilter(0)
         , mWaterEffect(0)

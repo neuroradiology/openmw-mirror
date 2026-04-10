@@ -128,11 +128,18 @@ void CSMDoc::Document::addOptionalGlobals()
 
 void CSMDoc::Document::addOptionalMagicEffects()
 {
-    for (int i = ESM::MagicEffect::SummonFabricant; i <= ESM::MagicEffect::SummonCreature05; ++i)
+    static const std::array<ESM::RefId, 6> optionalMagicEffects{
+        ESM::MagicEffect::SummonFabricant,
+        ESM::MagicEffect::SummonWolf,
+        ESM::MagicEffect::SummonBear,
+        ESM::MagicEffect::SummonBonewolf,
+        ESM::MagicEffect::SummonCreature04,
+        ESM::MagicEffect::SummonCreature05,
+    };
+    for (const auto effectId : optionalMagicEffects)
     {
         ESM::MagicEffect effect;
-        effect.mIndex = i;
-        effect.mId = ESM::MagicEffect::indexToRefId(i);
+        effect.mId = effectId;
         effect.blank();
 
         addOptionalMagicEffect(effect);
@@ -282,10 +289,7 @@ void CSMDoc::Document::createBase()
     for (int i = 0; i < ESM::MagicEffect::Length; ++i)
     {
         ESM::MagicEffect record;
-
-        record.mIndex = i;
         record.mId = ESM::MagicEffect::indexToRefId(i);
-
         record.blank();
 
         getData().getMagicEffects().add(record);
@@ -293,11 +297,11 @@ void CSMDoc::Document::createBase()
 }
 
 CSMDoc::Document::Document(const Files::ConfigurationManager& configuration, std::vector<std::filesystem::path> files,
-    bool new_, const std::filesystem::path& savePath, const std::filesystem::path& resDir, ToUTF8::FromType encoding,
+    bool isNew, const std::filesystem::path& savePath, const std::filesystem::path& resDir, ToUTF8::FromType encoding,
     const Files::PathContainer& dataPaths, const std::vector<std::string>& archives)
     : mSavePath(savePath)
     , mContentFiles(std::move(files))
-    , mNew(new_)
+    , mNew(isNew)
     , mData(encoding, dataPaths, archives, resDir)
     , mTools(*this, encoding)
     , mProjectPath((configuration.getUserDataPath() / "projects") / (savePath.filename().u8string() + u8".project"))

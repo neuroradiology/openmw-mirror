@@ -75,7 +75,7 @@ namespace MWMechanics
         void setPlayerClass(const ESM::RefId& id) override;
         ///< Set player class to stock class.
 
-        void setPlayerClass(const ESM::Class& class_) override;
+        void setPlayerClass(const ESM::Class& value) override;
         ///< Set player class to custom class.
 
         void restoreDynamicStats(const MWWorld::Ptr& actor, double hours, bool sleep) override;
@@ -102,7 +102,7 @@ namespace MWMechanics
         ///< Perform a persuasion action on NPC
 
         /// Check if \a observer is potentially aware of \a ptr. Does not do a line of sight check!
-        bool awarenessCheck(const MWWorld::Ptr& ptr, const MWWorld::Ptr& observer) override;
+        bool awarenessCheck(const MWWorld::Ptr& ptr, const MWWorld::Ptr& observer, bool useCache = true) override;
 
         /// Makes \a ptr fight \a target. Also shouts a combat taunt.
         void startCombat(
@@ -182,7 +182,7 @@ namespace MWMechanics
         bool onOpen(const MWWorld::Ptr& ptr) override;
         void onClose(const MWWorld::Ptr& ptr) override;
 
-        int countSavedGameRecords() const override;
+        size_t countSavedGameRecords() const override;
 
         void write(ESM::ESMWriter& writer, Loading::Listener& listener) const override;
 
@@ -227,7 +227,7 @@ namespace MWMechanics
         void setWerewolf(const MWWorld::Ptr& actor, bool werewolf) override;
         void applyWerewolfAcrobatics(const MWWorld::Ptr& actor) override;
 
-        void cleanupSummonedCreature(const MWWorld::Ptr& caster, int creatureActorId) override;
+        void cleanupSummonedCreature(ESM::RefNum creature) override;
 
         void confiscateStolenItemToOwner(
             const MWWorld::Ptr& player, const MWWorld::Ptr& item, const MWWorld::Ptr& victim, int count) override;
@@ -241,7 +241,7 @@ namespace MWMechanics
         int getGreetingTimer(const MWWorld::Ptr& ptr) const override;
         float getAngleToPlayer(const MWWorld::Ptr& ptr) const override;
         GreetingState getGreetingState(const MWWorld::Ptr& ptr) const override;
-        bool isTurningToPlayer(const MWWorld::Ptr& ptr) const override;
+        void fastForwardAi() const override;
 
     private:
         bool canCommitCrimeAgainst(const MWWorld::Ptr& victim, const MWWorld::Ptr& attacker);

@@ -87,23 +87,23 @@ namespace
     };
 
     static osg::FrameBufferAttachment createFrameBufferAttachmentFromTemplate(
-        Usage usage, int width, int height, osg::Texture* template_, int samples)
+        Usage usage, int width, int height, osg::Texture* textureTemplate, int samples)
     {
         if (usage == Usage::RENDER_BUFFER && !Stereo::getMultiview())
         {
             osg::ref_ptr<osg::RenderBuffer> attachment
-                = new osg::RenderBuffer(width, height, template_->getInternalFormat(), samples);
+                = new osg::RenderBuffer(width, height, textureTemplate->getInternalFormat(), samples);
             return osg::FrameBufferAttachment(attachment);
         }
 
         auto texture = Stereo::createMultiviewCompatibleTexture(width, height, samples);
-        texture->setSourceFormat(template_->getSourceFormat());
-        texture->setSourceType(template_->getSourceType());
-        texture->setInternalFormat(template_->getInternalFormat());
-        texture->setFilter(osg::Texture2D::MIN_FILTER, template_->getFilter(osg::Texture2D::MIN_FILTER));
-        texture->setFilter(osg::Texture2D::MAG_FILTER, template_->getFilter(osg::Texture2D::MAG_FILTER));
-        texture->setWrap(osg::Texture::WRAP_S, template_->getWrap(osg::Texture2D::WRAP_S));
-        texture->setWrap(osg::Texture::WRAP_T, template_->getWrap(osg::Texture2D::WRAP_T));
+        texture->setSourceFormat(textureTemplate->getSourceFormat());
+        texture->setSourceType(textureTemplate->getSourceType());
+        texture->setInternalFormat(textureTemplate->getInternalFormat());
+        texture->setFilter(osg::Texture2D::MIN_FILTER, textureTemplate->getFilter(osg::Texture2D::MIN_FILTER));
+        texture->setFilter(osg::Texture2D::MAG_FILTER, textureTemplate->getFilter(osg::Texture2D::MAG_FILTER));
+        texture->setWrap(osg::Texture::WRAP_S, textureTemplate->getWrap(osg::Texture2D::WRAP_S));
+        texture->setWrap(osg::Texture::WRAP_T, textureTemplate->getWrap(osg::Texture2D::WRAP_T));
 
         return Stereo::createMultiviewCompatibleAttachment(texture);
     }
@@ -135,13 +135,12 @@ namespace MWRender
 
         mHUDCamera->setReferenceFrame(osg::Camera::ABSOLUTE_RF);
         mHUDCamera->setRenderOrder(osg::Camera::POST_RENDER);
-        mHUDCamera->setClearColor(osg::Vec4(0.45, 0.45, 0.14, 1.0));
+        mHUDCamera->setClearColor(osg::Vec4(0.45f, 0.45f, 0.14f, 1.f));
         mHUDCamera->setClearMask(0);
         mHUDCamera->setProjectionMatrix(osg::Matrix::ortho2D(0, 1, 0, 1));
         mHUDCamera->setAllowEventFocus(false);
         mHUDCamera->setViewport(0, 0, mWidth, mHeight);
         mHUDCamera->setNodeMask(Mask_RenderToTexture);
-        mHUDCamera->getOrCreateStateSet()->setMode(GL_LIGHTING, osg::StateAttribute::OFF);
         mHUDCamera->getOrCreateStateSet()->setMode(GL_DEPTH_TEST, osg::StateAttribute::OFF);
         mHUDCamera->addChild(mCanvases[0]);
         mHUDCamera->addChild(mCanvases[1]);
@@ -185,7 +184,7 @@ namespace MWRender
         auto distortion = loadTechnique("internal_distortion");
         distortion->setInternal(true);
         distortion->setLocked(true);
-        mInternalTechniques.push_back(distortion);
+        mInternalTechniques.push_back(std::move(distortion));
 
         osg::GraphicsContext* gc = viewer->getCamera()->getGraphicsContext();
         osg::GLExtensions* ext = gc->getState()->get<osg::GLExtensions>();
@@ -205,9 +204,9 @@ namespace MWRender
         else
             Log(Debug::Error) << "'glDisablei' unsupported, pass normals will not be available to shaders.";
 
-        mGLSLVersion = ext->glslLanguageVersion * 100;
+        mGLSLVersion = static_cast<int>(ext->glslLanguageVersion * 100);
         mUBO = ext->isUniformBufferObjectSupported && mGLSLVersion >= 330;
-        mStateUpdater = new fx::StateUpdater(mUBO);
+        mStateUpdater = new Fx::StateUpdater(mUBO);
 
         addChild(mHUDCamera);
         addChild(mRootNode);
@@ -251,10 +250,10 @@ namespace MWRender
 
     void PostProcessor::populateTechniqueFiles()
     {
-        for (const auto& path : mVFS->getRecursiveDirectoryIterator(fx::Technique::sSubdir))
+        for (const auto& path : mVFS->getRecursiveDirectoryIterator(Fx::Technique::sSubdir))
         {
             std::string_view fileExt = Misc::getFileExtension(path);
-            if (path.parent().parent().empty() && fileExt == fx::Technique::sExt)
+            if (path.parent().parent().empty() && fileExt == Fx::Technique::sExt)
             {
                 mTechniqueFiles.emplace(path);
             }
@@ -275,7 +274,7 @@ namespace MWRender
 
     void PostProcessor::traverse(osg::NodeVisitor& nv)
     {
-        size_t frameId = nv.getTraversalNumber() % 2;
+        unsigned frameId = nv.getTraversalNumber() % 2;
 
         if (nv.getVisitorType() == osg::NodeVisitor::CULL_VISITOR)
             cull(frameId, static_cast<osgUtil::CullVisitor*>(&nv));
@@ -285,7 +284,7 @@ namespace MWRender
         osg::Group::traverse(nv);
     }
 
-    void PostProcessor::cull(size_t frameId, osgUtil::CullVisitor* cv)
+    void PostProcessor::cull(unsigned frameId, osgUtil::CullVisitor* cv)
     {
         if (const auto& fbo = getFbo(FBO_Intercept, frameId))
         {
@@ -312,7 +311,8 @@ namespace MWRender
 
         size_t frame = cv->getTraversalNumber();
 
-        mStateUpdater->setResolution(osg::Vec2f(cv->getViewport()->width(), cv->getViewport()->height()));
+        mStateUpdater->setResolution(osg::Vec2f(
+            static_cast<float>(cv->getViewport()->width()), static_cast<float>(cv->getViewport()->height())));
 
         // per-frame data
         if (frame != mLastFrameNumber)
@@ -347,7 +347,7 @@ namespace MWRender
 
         for (auto& technique : mTechniques)
         {
-            if (technique->getStatus() == fx::Technique::Status::File_Not_exists)
+            if (technique->getStatus() == Fx::Technique::Status::File_Not_exists)
                 continue;
 
             const auto lastWriteTime = mVFS->getLastModified(technique->getFileName());
@@ -400,7 +400,7 @@ namespace MWRender
             createObjectsForFrame(frameId);
 
             mDirty = false;
-            mCanvases[frameId]->setPasses(fx::DispatchArray(mTemplateData));
+            mCanvases[frameId]->setPasses(Fx::DispatchArray(mTemplateData));
         }
 
         if ((mNormalsSupported && mNormals != mPrevNormals) || (mPassLights != mPrevPassLights))
@@ -467,8 +467,8 @@ namespace MWRender
         textures[Tex_Distortion]->setSourceFormat(GL_RGB);
         textures[Tex_Distortion]->setInternalFormat(GL_RGB);
 
-        Stereo::setMultiviewCompatibleTextureSize(
-            textures[Tex_Distortion], width * DistortionRatio, height * DistortionRatio);
+        Stereo::setMultiviewCompatibleTextureSize(textures[Tex_Distortion], static_cast<int>(width * DistortionRatio),
+            static_cast<int>(height * DistortionRatio));
         textures[Tex_Distortion]->dirtyTextureObject();
 
         auto setupDepth = [](osg::Texture* tex) {
@@ -565,7 +565,7 @@ namespace MWRender
         mNormals = false;
         mPassLights = false;
 
-        std::vector<fx::Types::RenderTarget> attachmentsToDirty;
+        std::vector<Fx::Types::RenderTarget> attachmentsToDirty;
 
         for (const auto& technique : mTechniques)
         {
@@ -579,7 +579,7 @@ namespace MWRender
                 continue;
             }
 
-            fx::DispatchNode node;
+            Fx::DispatchNode node;
 
             node.mFlags = technique->getFlags();
 
@@ -592,7 +592,7 @@ namespace MWRender
             if (technique->getLights())
                 mPassLights = true;
 
-            if (node.mFlags & fx::Technique::Flag_Disable_SunGlare)
+            if (node.mFlags & Fx::Technique::Flag_Disable_SunGlare)
                 sunglare = false;
 
             // required default samplers available to every shader pass
@@ -632,13 +632,13 @@ namespace MWRender
 
                 if (auto type = uniform->getType())
                     uniform->setUniform(node.mRootStateSet->getOrCreateUniform(
-                        uniform->mName.c_str(), *type, uniform->getNumElements()));
+                        uniform->mName, *type, static_cast<unsigned>(uniform->getNumElements())));
             }
 
             for (const auto& pass : technique->getPasses())
             {
                 int subTexUnit = texUnit;
-                fx::DispatchNode::SubPass subPass;
+                Fx::DispatchNode::SubPass subPass;
 
                 pass->prepareStateSet(subPass.mStateSet, technique->getName());
 
@@ -646,7 +646,9 @@ namespace MWRender
 
                 if (!pass->getTarget().empty())
                 {
-                    auto& renderTarget = technique->getRenderTargetsMap()[pass->getTarget()];
+                    // FIXME: https://gitlab.com/OpenMW/openmw/-/work_items/9034
+                    std::string target = pass->getTarget();
+                    auto& renderTarget = technique->getRenderTargetsMap()[target];
                     subPass.mSize = renderTarget.mSize;
                     subPass.mRenderTexture = renderTarget.mTarget;
                     subPass.mMipMap = renderTarget.mMipMap;
@@ -673,7 +675,7 @@ namespace MWRender
                             [renderTarget](const auto& rt) { return renderTarget.mTarget == rt.mTarget; })
                         == attachmentsToDirty.cend())
                     {
-                        attachmentsToDirty.push_back(fx::Types::RenderTarget(renderTarget));
+                        attachmentsToDirty.push_back(Fx::Types::RenderTarget(renderTarget));
                     }
                 }
 
@@ -692,7 +694,7 @@ namespace MWRender
                             [renderTarget](const auto& rt) { return renderTarget.mTarget == rt.mTarget; })
                         == attachmentsToDirty.cend())
                     {
-                        attachmentsToDirty.push_back(fx::Types::RenderTarget(renderTarget));
+                        attachmentsToDirty.push_back(Fx::Types::RenderTarget(renderTarget));
                     }
                     subTexUnit++;
                 }
@@ -705,26 +707,27 @@ namespace MWRender
             mTemplateData.emplace_back(std::move(node));
         }
 
-        mCanvases[frameId]->setPasses(fx::DispatchArray(mTemplateData));
+        mCanvases[frameId]->setPasses(Fx::DispatchArray(mTemplateData));
 
         if (auto hud = MWBase::Environment::get().getWindowManager()->getPostProcessorHud())
             hud->updateTechniques();
 
-        mRendering.getSkyManager()->setSunglare(sunglare);
+        if (mUsePostProcessing)
+            mRendering.getSkyManager()->setSunglare(sunglare);
 
         if (dirtyAttachments)
             mCanvases[frameId]->setDirtyAttachments(attachmentsToDirty);
     }
 
     PostProcessor::Status PostProcessor::enableTechnique(
-        std::shared_ptr<fx::Technique> technique, std::optional<int> location)
+        std::shared_ptr<Fx::Technique> technique, std::optional<int> location)
     {
         if (technique->getLocked() || (location.has_value() && location.value() < 0))
             return Status_Error;
 
         disableTechnique(technique, false);
 
-        int pos = std::min<int>(location.value_or(mTechniques.size()) + mInternalTechniques.size(), mTechniques.size());
+        size_t pos = std::min(location.value_or(mTechniques.size()) + mInternalTechniques.size(), mTechniques.size());
 
         mTechniques.insert(mTechniques.begin() + pos, technique);
         dirtyTechniques(Settings::ShaderManager::get().getMode() == Settings::ShaderManager::Mode::Debug);
@@ -732,7 +735,7 @@ namespace MWRender
         return Status_Toggled;
     }
 
-    PostProcessor::Status PostProcessor::disableTechnique(std::shared_ptr<fx::Technique> technique, bool dirty)
+    PostProcessor::Status PostProcessor::disableTechnique(std::shared_ptr<Fx::Technique> technique, bool dirty)
     {
         if (technique->getLocked())
             return Status_Error;
@@ -748,7 +751,7 @@ namespace MWRender
         return Status_Toggled;
     }
 
-    bool PostProcessor::isTechniqueEnabled(const std::shared_ptr<fx::Technique>& technique) const
+    bool PostProcessor::isTechniqueEnabled(const std::shared_ptr<Fx::Technique>& technique) const
     {
         if (auto it = std::find(mTechniques.begin(), mTechniques.end(), technique); it == mTechniques.end())
             return false;
@@ -756,13 +759,13 @@ namespace MWRender
         return technique->isValid();
     }
 
-    std::shared_ptr<fx::Technique> PostProcessor::loadTechnique(std::string_view name, bool loadNextFrame)
+    std::shared_ptr<Fx::Technique> PostProcessor::loadTechnique(std::string_view name, bool loadNextFrame)
     {
-        VFS::Path::Normalized path = fx::Technique::makeFileName(name);
+        VFS::Path::Normalized path = Fx::Technique::makeFileName(name);
         return loadTechnique(VFS::Path::NormalizedView(path), loadNextFrame);
     }
 
-    std::shared_ptr<fx::Technique> PostProcessor::loadTechnique(VFS::Path::NormalizedView path, bool loadNextFrame)
+    std::shared_ptr<Fx::Technique> PostProcessor::loadTechnique(VFS::Path::NormalizedView path, bool loadNextFrame)
     {
         for (const auto& technique : mTemplates)
             if (technique->getFileName() == path)
@@ -778,12 +781,12 @@ namespace MWRender
         else
             name = path.stem();
 
-        auto technique = std::make_shared<fx::Technique>(*mVFS, *mRendering.getResourceSystem()->getImageManager(),
+        auto technique = std::make_shared<Fx::Technique>(*mVFS, *mRendering.getResourceSystem()->getImageManager(),
             path, std::move(name), renderWidth(), renderHeight(), mUBO, mNormalsSupported);
 
         technique->compile();
 
-        if (technique->getStatus() != fx::Technique::Status::File_Not_exists)
+        if (technique->getStatus() != Fx::Technique::Status::File_Not_exists)
             technique->setLastModificationTime(mVFS->getLastModified(path));
 
         if (loadNextFrame)
@@ -840,7 +843,7 @@ namespace MWRender
     {
         for (auto& technique : mTemplates)
         {
-            if (technique->getStatus() == fx::Technique::Status::File_Not_exists)
+            if (technique->getStatus() == Fx::Technique::Status::File_Not_exists)
                 continue;
             technique->compile();
         }

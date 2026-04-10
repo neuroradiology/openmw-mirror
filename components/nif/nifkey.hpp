@@ -3,8 +3,7 @@
 #ifndef OPENMW_COMPONENTS_NIF_NIFKEY_HPP
 #define OPENMW_COMPONENTS_NIF_NIFKEY_HPP
 
-#include <algorithm>
-#include <map>
+#include <utility>
 #include <vector>
 
 #include "exception.hpp"
@@ -39,15 +38,17 @@ namespace Nif
         T mValue{};
         T mInTan{};
         T mOutTan{};
-        float mTension;
-        float mContinuity;
-        float mBias;
+        float mA; // Coefficients based on the TCB parameters
+        float mB; // Only used by tangent calculations
+        float mC;
+        float mD;
     };
 
     template <typename T, T (NIFStream::*getValue)()>
     struct KeyMapT
     {
-        using MapType = std::map<float, KeyT<T>>;
+        // This is theoretically a "flat map" sorted by time
+        using MapType = std::vector<std::pair<float, KeyT<T>>>;
 
         using ValueType = T;
         using KeyType = KeyT<T>;
@@ -76,48 +77,31 @@ namespace Nif
                 }
             }
 
-            uint32_t count;
-            nif->read(count);
+            const uint32_t count = nif->get<uint32_t>();
 
-            if (count != 0 || morph)
-                nif->read(mInterpolationType);
+            if (count == 0 && !morph)
+                return;
 
-            KeyType key = {};
+            nif->read(mInterpolationType);
+
+            mKeys.reserve(count);
 
             if (mInterpolationType == InterpolationType_Linear || mInterpolationType == InterpolationType_Constant)
             {
-                for (size_t i = 0; i < count; i++)
-                {
-                    float time;
-                    nif->read(time);
-                    readValue(*nif, key);
-                    mKeys[time] = key;
-                }
+                nif->readVectorOfRecords(count, readValuePair, mKeys);
             }
             else if (mInterpolationType == InterpolationType_Quadratic)
             {
-                for (size_t i = 0; i < count; i++)
-                {
-                    float time;
-                    nif->read(time);
-                    readQuadratic(*nif, key);
-                    mKeys[time] = key;
-                }
+                nif->readVectorOfRecords(count, readQuadraticPair, mKeys);
             }
             else if (mInterpolationType == InterpolationType_TCB)
             {
-                std::vector<TCBKey<T>> tcbKeys(count);
-                for (TCBKey<T>& key : tcbKeys)
-                {
-                    nif->read(key.mTime);
-                    key.mValue = ((*nif).*getValue)();
-                    nif->read(key.mTension);
-                    nif->read(key.mContinuity);
-                    nif->read(key.mBias);
-                }
+                std::vector<TCBKey<T>> tcbKeys;
+                nif->readVectorOfRecords(count, readTCBKey, tcbKeys);
                 generateTCBTangents(tcbKeys);
-                for (TCBKey<T>& key : tcbKeys)
-                    mKeys[key.mTime] = KeyType{ std::move(key.mValue), std::move(key.mInTan), std::move(key.mOutTan) };
+                for (TCBKey<T>& tcbKey : tcbKeys)
+                    mKeys.emplace_back(tcbKey.mTime,
+                        KeyType{ std::move(tcbKey.mValue), std::move(tcbKey.mInTan), std::move(tcbKey.mOutTan) });
             }
             else if (mInterpolationType == InterpolationType_XYZ)
             {
@@ -133,20 +117,56 @@ namespace Nif
                 throw Nif::Exception("Unhandled interpolation type: " + std::to_string(mInterpolationType),
                     nif->getFile().getFilename());
             }
+
+            // Note: NetImmerse does NOT sort keys or remove duplicates
         }
 
     private:
-        static void readValue(NIFStream& nif, KeyT<T>& key) { key.mValue = (nif.*getValue)(); }
+        static void readValue(NIFStream& nif, KeyType& key) { key.mValue = (nif.*getValue)(); }
 
-        template <typename U>
-        static void readQuadratic(NIFStream& nif, KeyT<U>& key)
+        static void readValuePair(NIFStream& nif, std::pair<float, KeyType>& value)
         {
-            readValue(nif, key);
-            key.mInTan = (nif.*getValue)();
-            key.mOutTan = (nif.*getValue)();
+            nif.read(value.first);
+            readValue(nif, value.second);
         }
 
-        static void readQuadratic(NIFStream& nif, KeyT<osg::Quat>& key) { readValue(nif, key); }
+        static void readQuadratic(NIFStream& nif, KeyType& key)
+        {
+            if constexpr (std::is_same_v<T, osg::Quat>)
+            {
+                readValue(nif, key);
+            }
+            else
+            {
+                readValue(nif, key);
+                key.mInTan = (nif.*getValue)();
+                key.mOutTan = (nif.*getValue)();
+            }
+        }
+
+        static void readQuadraticPair(NIFStream& nif, std::pair<float, KeyType>& value)
+        {
+            nif.read(value.first);
+            readQuadratic(nif, value.second);
+        }
+
+        static void readTCBKey(NIFStream& nif, TCBKey<T>& value)
+        {
+            float tension;
+            float continuity;
+            float bias;
+
+            nif.read(value.mTime);
+            value.mValue = (nif.*getValue)();
+            nif.read(tension);
+            nif.read(continuity);
+            nif.read(bias);
+
+            value.mA = (1.f - tension) * (1.f - continuity) * (1.f + bias);
+            value.mB = (1.f - tension) * (1.f + continuity) * (1.f - bias);
+            value.mC = (1.f - tension) * (1.f + continuity) * (1.f + bias);
+            value.mD = (1.f - tension) * (1.f - continuity) * (1.f - bias);
+        }
 
         template <typename U>
         static void generateTCBTangents(std::vector<TCBKey<U>>& keys)
@@ -154,35 +174,32 @@ namespace Nif
             if (keys.size() <= 1)
                 return;
 
-            std::sort(keys.begin(), keys.end(), [](const auto& a, const auto& b) { return a.mTime < b.mTime; });
-            for (size_t i = 0; i < keys.size(); ++i)
             {
-                TCBKey<U>& curr = keys[i];
-                const TCBKey<U>& prev = (i == 0) ? curr : keys[i - 1];
-                const TCBKey<U>& next = (i == keys.size() - 1) ? curr : keys[i + 1];
-                const float prevLen = curr.mTime - prev.mTime;
-                const float nextLen = next.mTime - curr.mTime;
-                if (prevLen + nextLen <= 0.f)
+                TCBKey<U>& first = keys[0];
+                const U delta = keys[1].mValue - first.mValue;
+                first.mInTan = delta * ((first.mA + first.mB) * 0.5f);
+                first.mOutTan = delta * ((first.mC + first.mD) * 0.5f);
+            }
+
+            for (std::size_t i = 1; i < keys.size() - 1; ++i)
+            {
+                const TCBKey<U>& prev = keys[i - 1];
+                const TCBKey<U>& next = keys[i + 1];
+                const float timeSpan = next.mTime - prev.mTime;
+                if (timeSpan == 0.f)
                     continue;
+                TCBKey<U>& key = keys[i];
+                const U prevDelta = key.mValue - prev.mValue;
+                const U nextDelta = next.mValue - key.mValue;
+                key.mInTan = (prevDelta * key.mA + nextDelta * key.mB) * ((key.mTime - prev.mTime) / timeSpan);
+                key.mOutTan = (prevDelta * key.mC + nextDelta * key.mD) * ((next.mTime - key.mTime) / timeSpan);
+            }
 
-                const U prevDelta = curr.mValue - prev.mValue;
-                const U nextDelta = next.mValue - curr.mValue;
-                const float t = curr.mTension;
-                const float c = curr.mContinuity;
-                const float b = curr.mBias;
-
-                U x{}, y{}, z{}, w{};
-                if (prevLen > 0.f)
-                    x = prevDelta / prevLen * (1 - t) * (1 - c) * (1 + b);
-                if (nextLen > 0.f)
-                    y = nextDelta / nextLen * (1 - t) * (1 + c) * (1 - b);
-                if (prevLen > 0.f)
-                    z = prevDelta / prevLen * (1 - t) * (1 + c) * (1 + b);
-                if (nextLen > 0.f)
-                    w = nextDelta / nextLen * (1 - t) * (1 - c) * (1 - b);
-
-                curr.mInTan = (x + y) * prevLen / (prevLen + nextLen);
-                curr.mOutTan = (z + w) * nextLen / (prevLen + nextLen);
+            {
+                TCBKey<U>& last = keys.back();
+                const U delta = last.mValue - keys[keys.size() - 2].mValue;
+                last.mInTan = delta * ((last.mA + last.mB) * 0.5f);
+                last.mOutTan = delta * ((last.mC + last.mD) * 0.5f);
             }
         }
 
@@ -196,6 +213,17 @@ namespace Nif
             // TODO: implement TCB interpolation for quaternions
         }
     };
+
+    template <class Key, class Value>
+    void readKeyMapPair(NIFStream& stream, std::pair<Key, KeyT<Value>>& value);
+
+    template <>
+    inline void readKeyMapPair(NIFStream& stream, std::pair<float, KeyT<bool>>& value)
+    {
+        stream.read(value.first);
+        value.second.mValue = stream.get<uint8_t>() != 0;
+    }
+
     using FloatKeyMap = KeyMapT<float, &NIFStream::get<float>>;
     using Vector3KeyMap = KeyMapT<osg::Vec3f, &NIFStream::get<osg::Vec3f>>;
     using Vector4KeyMap = KeyMapT<osg::Vec4f, &NIFStream::get<osg::Vec4f>>;

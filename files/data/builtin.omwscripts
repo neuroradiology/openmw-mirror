@@ -8,7 +8,6 @@ GLOBAL: scripts/omw/settings/global.lua
 
 # Mechanics
 GLOBAL: scripts/omw/activationhandlers.lua
-GLOBAL: scripts/omw/cellhandlers.lua
 GLOBAL: scripts/omw/usehandlers.lua
 GLOBAL: scripts/omw/worldeventhandlers.lua
 GLOBAL: scripts/omw/crimes.lua
@@ -26,6 +25,7 @@ NPC,CREATURE: scripts/omw/ai.lua
 GLOBAL: scripts/omw/mechanics/globalcontroller.lua
 GLOBAL: scripts/omw/mechanics/projectiles.lua
 CREATURE, NPC, PLAYER: scripts/omw/mechanics/actorcontroller.lua
+NPC,CREATURE,PLAYER: scripts/omw/combat/interface.lua
 CREATURE, NPC, PLAYER: scripts/omw/spellcasting/local.lua
 DOOR, CONTAINER: scripts/omw/spellcasting/lockable.lua
 GLOBAL: scripts/omw/spellcasting/global.lua
@@ -42,6 +42,4 @@ GLOBAL: scripts/omw/console/global.lua
 CUSTOM: scripts/omw/console/local.lua
 
 # Music system
-PLAYER: scripts/omw/music/music.lua
-MENU: scripts/omw/music/settings.lua
 NPC,CREATURE: scripts/omw/music/actor.lua

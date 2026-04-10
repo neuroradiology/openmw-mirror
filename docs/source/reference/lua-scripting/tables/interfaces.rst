@@ -26,6 +26,9 @@
   * - :doc:`Crimes </reference/lua-scripting/interface_crimes>`
     - |bdg-ctx-global|
     - Commit crimes.
+  * - :doc:`Combat </reference/lua-scripting/interface_combat>`
+    - |bdg-ctx-local|
+    - Control combat of NPCs and creatures
   * - :doc:`GamepadControls </reference/lua-scripting/interface_gamepadcontrols>`
     - |bdg-ctx-player|
     - Allows to alter behavior of the built-in script that handles player gamepad controls.
@@ -42,7 +45,7 @@
     - |bdg-ctx-global| |bdg-ctx-menu| |bdg-ctx-player| 
     - Save, display and track changes of setting values.
   * - :doc:`SkillProgression </reference/lua-scripting/interface_skill_progression>`
-    - |bdg-ctx-local|
+    - |bdg-ctx-player|
     - Control, extend, and override skill progression of the player.
   * - :doc:`SpellCasting </reference/lua-scripting/interface_spellcasting>`
     - |bdg-ctx-local|

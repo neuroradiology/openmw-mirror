@@ -343,11 +343,11 @@ TYPED_TEST_P(StoreTest, delete_test)
 }
 
 template <typename T>
-static unsigned int hasSameRecordId(const MWWorld::Store<T>& store, ESM::RecNameInts RecName)
+static unsigned int hasSameRecordId(const MWWorld::Store<T>& store, ESM::RecNameInts recName)
 {
     if constexpr (MWWorld::HasRecordId<T>::value)
     {
-        return T::sRecordId == RecName ? 1 : 0;
+        return T::sRecordId == recName ? 1 : 0;
     }
     else
     {
@@ -447,6 +447,8 @@ namespace
             refId = ESM::Attribute::Strength;
         else if constexpr (std::is_same_v<RecordType, ESM::Skill>)
             refId = ESM::Skill::Block;
+        else if constexpr (std::is_same_v<RecordType, ESM::MagicEffect>)
+            refId = ESM::MagicEffect::WaterBreathing;
         else
             refId = ESM::StringRefId(stringId);
 
@@ -501,7 +503,6 @@ namespace
         }
     }
 
-    static_assert(ESM::hasIndex<ESM::MagicEffect>);
     static_assert(ESM::hasStringId<ESM::Dialogue>);
 
     template <class T, class = std::void_t<>>

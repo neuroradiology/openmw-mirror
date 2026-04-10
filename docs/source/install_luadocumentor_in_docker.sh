@@ -31,9 +31,9 @@ rm -r luarocks-$luarocksV
 PATH=$PATH:~/luarocks/bin
 
 echo "Install openmwluadocumentor"
-git clone https://gitlab.com/ptmikheev/openmw-luadocumentor.git
+git clone https://gitlab.com/openmw/openmw-luadocumentor.git
 cd openmw-luadocumentor
-git checkout 122e4f55c5f2dd62076135211e03edfb8dec3a55
-luarocks make luarocks/openmwluadocumentor-0.2.0-1.rockspec
+git checkout 220e52608f1f278c31c81ac772ec0a26b42dc551
+luarocks make luarocks/openmwluadocumentor-0.2.1-1.rockspec
 cd ~
 rm -r openmw-luadocumentor

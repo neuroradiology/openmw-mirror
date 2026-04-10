@@ -28,6 +28,19 @@
 -- @return #number
 
 ---
+-- Get the actor's current barter gold.
+-- @function [parent=#Actor] getBarterGold
+-- @param openmw.core#GameObject actor
+-- @return #number
+
+---
+-- Set the actor's current barter gold.
+-- Available in global and local scripts. Can only be used on self in local scripts.
+-- @function [parent=#Actor] setBarterGold
+-- @param openmw.core#GameObject actor
+-- @param #number amount
+
+---
 -- Check if the given actor is dead (health reached 0, so death process started).
 -- @function [parent=#Actor] isDead
 -- @param openmw.core#GameObject actor
@@ -198,7 +211,7 @@
 -- @param openmw.core#Spell spell Spell (can be nil)
 
 ---
--- Clears the actor's selected castable(spell or enchanted item)
+-- Clears the actor's selected castable (spell or enchanted item)
 -- @function [parent=#Actor] clearSelectedCastable
 -- @param openmw.core#GameObject actor
 
@@ -256,7 +269,7 @@
 -- @param #string effectId effect ID
 -- @param #string extraParam Optional skill or attribute ID
 
---- (Note that using this function will override and conflict with all other sources of this effect, you probably want to use @{#ActorActiveEffects.modify} instead, this function is provided for mwscript parity only)
+--- (Note that using this function will override and conflict with all other sources of this effect. You probably want to use @{#ActorActiveEffects.modify} instead, this function is provided for mwscript parity only)
 -- Permanently modifies the magnitude of an active effect to be exactly equal to the provided value.
 -- Note that although the modification is permanent, the magnitude will not stay equal to the value if any active spells with this effects are added/removed.
 -- Also see the notes on @{#ActorActiveEffects.modify}
@@ -322,12 +335,6 @@
 -- @return true if spell is active, false otherwise
 
 ---
--- If true, the actor has not used this power in the last 24h. Will return true for powers the actor does not have.
--- @function [parent=#ActorActiveSpells] canUsePower
--- @param self
--- @param #any spellOrId A @{openmw.core#Spell} or string record id.
-
----
 -- Remove an active spell based on active spell ID (see @{openmw_core#ActiveSpell.activeSpellId}). Can only be used in global scripts or on self. Can only be used to remove spells with the temporary flag set (see @{openmw_core#ActiveSpell.temporary}).
 -- @function [parent=#ActorActiveSpells] remove
 -- @param self
@@ -336,6 +343,7 @@
 ---
 -- Adds a new spell to the list of active spells (only in global scripts or on self).
 -- Note that this does not play any related VFX or sounds.
+-- Note that this should not be used to add spells without durations (i.e. abilities, curses, and diseases) as they will expire instantly. Use @{#ActorSpells.add} instead.
 -- @function [parent=#ActorActiveSpells] add
 -- @param self
 -- @param #table options A table of parameters. Must contain the following required parameters:
@@ -375,7 +383,7 @@
 -- @param openmw.core#GameObject actor
 -- @return #ActorSpells
 
---- List of spells with additional functions add/remove/clear (modification are allowed only in global scripts or on self).
+--- List of spells (modifications are only allowed in global scripts or on self).
 -- @type ActorSpells
 -- @usage -- print available spells
 -- local mySpells = types.Actor.spells(self)
@@ -413,6 +421,12 @@
 -- @function [parent=#ActorSpells] clear
 -- @param self
 
+---
+-- If true, the actor has not used this power in the last 24h. Will return true for powers the actor does not have.
+-- @function [parent=#ActorSpells] canUsePower
+-- @param self
+-- @param #any spellOrId A @{openmw.core#Spell} or string record ID.
+
 --- Values affect how much each attribute can be increased at level up, and are all reset to 0 upon level up.
 -- @type SkillIncreasesForAttributeStats
 -- @field #number agility Number of contributions to agility for the next level up.
@@ -430,27 +444,27 @@
 -- @field #number magic Number of contributions to magic specialization for the next level up.
 -- @field #number stealth Number of contributions to stealth specialization for the next level up.
 
----
+--- Value modification is delayed
 -- @type LevelStat
 -- @field #number current The actor's current level.
 -- @field #number progress The NPC's level progress.
 -- @field #SkillIncreasesForAttributeStats skillIncreasesForAttribute The NPC's attribute contributions towards the next level up. Values affect how much each attribute can be increased at level up.
 -- @field #SkillIncreasesForSpecializationStats skillIncreasesForSpecialization The NPC's attribute contributions towards the next level up. Values affect the graphic used on the level up screen.
 
----
+--- Value modification is delayed
 -- @type DynamicStat
 -- @field #number base
 -- @field #number current
 -- @field #number modifier
 
----
+--- Value modification is delayed
 -- @type AttributeStat
 -- @field #number base The actor's base attribute value.
 -- @field #number damage The amount the attribute has been damaged.
 -- @field #number modified The actor's current attribute value (read-only.)
 -- @field #number modifier The attribute's modifier.
 
----
+--- Value modification is delayed
 -- @type SkillStat
 -- @field #number base The NPC's base skill value.
 -- @field #number damage The amount the skill has been damaged.
@@ -458,11 +472,15 @@
 -- @field #number modifier The skill's modifier.
 -- @field #number progress [0-1] The NPC's skill progress.
 
----
+--- Value modification is delayed
 -- @type AIStat
 -- @field #number base The stat's base value.
 -- @field #number modifier The stat's modifier.
 -- @field #number modified The actor's current ai value (read-only.)
+
+--- Value modification is delayed
+-- @type ReputationStat
+-- @field #number current Current reputation value.
 
 ---
 -- @type DynamicStats
@@ -745,8 +763,9 @@
 
 ---
 -- @type NpcStats
--- @extends ActorStats
+-- @extends #ActorStats
 -- @field #SkillStats skills
+-- @field #ReputationStat reputation
 
 
 --------------------------------------------------------------------------------
@@ -797,7 +816,7 @@
 
 ---
 -- @type ItemData
--- @field #number condition The item's current condition. Time remaining for lights. Uses left for repairs, lockpicks and probes. Current health for weapons and armor.
+-- @field #number condition The item's current condition. Time remaining for lights (setting this to `-1` will make it last forever). Uses left for repairs, lockpicks and probes. Current health for weapons and armor.
 -- @field #number enchantmentCharge The item's current enchantment charge. Unenchanted items will always return a value of `nil`. Setting this to `nil` will reset the charge of the item.
 -- @field #string soul The recordId of the item's current soul. Items without soul will always return a value of `nil`. Setting this to `nil` will remove the soul from the item.
 
@@ -809,6 +828,18 @@
 -- @type Creature
 -- @extends #Actor
 -- @field #Actor baseType @{#Actor}
+
+---
+-- Creates a @{#CreatureRecord} without adding it to the world database.
+-- Use @{openmw_world#(world).createRecord} to add the record to the world.
+-- @function [parent=#Creature] createRecordDraft
+-- @param #CreatureRecord creature A Lua table with the fields of a CreatureRecord, with an additional field `template` that accepts a @{#CreatureRecord} as a base.
+-- @return #CreatureRecord A strongly typed Creature record.
+-- @usage local creatureTemplate = types.Creature.records['mudcrab']
+-- local creatureTable = {name = "Epic Mudcrab", template = creatureTemplate, soulValue = 500, isEssential = true}
+-- local recordDraft = types.Creature.createRecordDraft(creatureTable)
+-- local newRecord = world.createRecord(recordDraft)
+-- world.createObject(newRecord.id):teleport(playerCell, playerPosition)
 
 ---
 -- A read-only list of all @{#CreatureRecord}s in the world database, may be indexed by recordId.
@@ -865,8 +896,12 @@
 -- @field #boolean canWalk whether the creature can walk
 -- @field #boolean canUseWeapons whether the creature can use weapons and shields
 -- @field #boolean isBiped whether the creature is a biped
+-- @field #boolean isAutocalc If true, the actor's stats will be automatically calculated based on level and class.
+-- @field #string primaryFaction Faction ID of the NPCs default faction. Nil if no faction
+-- @field #number primaryFactionRank Faction rank of the NPCs default faction. Nil if no faction
 -- @field #boolean isEssential whether the creature is essential
 -- @field #boolean isRespawning whether the creature respawns after death
+-- @field #number bloodType integer representing the blood type of the Creature. Used to generate the correct blood vfx.
 
 
 --- @{#NPC} functions
@@ -879,9 +914,16 @@
 -- @field [parent=#NPC] #NpcStats stats
 
 ---
+-- Creates an @{#NpcRecord} without adding it to the world database.
+-- Use @{openmw_world#(world).createRecord} to add the record to the world.
+-- @function [parent=#NPC] createRecordDraft
+-- @param #NpcRecord npc A Lua table with the fields of an NpcRecord, with an optional field `template` that accepts an @{#NpcRecord} as a base.
+-- @return #NpcRecord A strongly typed NPC record.
+
+---
 -- A read-only list of all @{#NpcRecord}s in the world database, may be indexed by recordId.
 -- Implements [iterables#List](iterables.html#List) of #NpcRecord.
--- @field [parent=#NPC] #map<#NpcRecord> records
+-- @field [parent=#NPC] #list<#NpcRecord> records
 -- @usage local npc = types.NPC.records['npc id']  -- get by id
 -- @usage local npc = types.NPC.records[1]  -- get by index
 
@@ -993,7 +1035,7 @@
 ---
 -- Expel NPC from given faction.
 -- Throws an exception if there is no such faction.
--- Note: expelled NPC still keeps his rank and reputation in faction, he just get an additonal flag for given faction.
+-- Note: the expelled NPC still keeps their rank and reputation in the faction, they just get an additional flag for the given faction.
 -- @function [parent=#NPC] expel
 -- @param openmw.core#GameObject actor NPC object
 -- @param #string faction Faction ID
@@ -1007,7 +1049,7 @@
 -- @param openmw.core#GameObject actor NPC object
 -- @param #string faction Faction ID
 -- @usage local NPC = require('openmw.types').NPC;
--- NPC.clearExpell(player, "mages guild");
+-- NPC.clearExpelled(player, "mages guild");
 
 ---
 -- Check if NPC is expelled from given faction.
@@ -1082,6 +1124,17 @@
 -- @return #boolean
 
 ---
+-- Turn an NPC or player into werewolf form or back to normal form.
+-- Can only be used in global scripts or on self in local scripts.
+-- @function [parent=#NPC] setWerewolf
+-- @param openmw.core#GameObject actor The NPC or player to transform
+-- @param #boolean werewolf True to transform into werewolf, false to transform back to normal
+-- @usage -- Transform player into werewolf in a global script
+-- player.type.setWerewolf(player, true)
+-- @usage -- Transform self back to normal in a local script
+-- self.type.setWerewolf(self, false)
+
+---
 -- Returns the read-only @{#NpcRecord} of an NPC
 -- @function [parent=#NPC] record
 -- @param #any objectOrRecordId
@@ -1132,8 +1185,8 @@
 -- @field #string class ID of the NPC's class (e.g. acrobat)
 -- @field #string model Path to the model associated with this NPC, used for animations.
 -- @field #string mwscript MWScript on this NPC (can be nil)
--- @field #string hair Path to the hair body part model
--- @field #string head Path to the head body part model
+-- @field #string hair ID of the hair body part
+-- @field #string head ID of the head body part
 -- @field #number baseGold The base barter gold of the NPC
 -- @field #number baseDisposition NPC's starting disposition
 -- @field #boolean isMale The gender setting of the NPC
@@ -1141,6 +1194,8 @@
 -- @field #list<#TravelDestination> travelDestinations A list of @{#TravelDestination}s for this NPC.
 -- @field #boolean isEssential whether the NPC is essential
 -- @field #boolean isRespawning whether the NPC respawns after death
+-- @field #boolean isAutocalc If true, the actor's stats will be automatically calculated based on level and class.
+-- @field #number bloodType integer representing the blood type of the NPC. Used to generate the correct blood vfx.
 
 ---
 -- @type TravelDestination
@@ -1149,34 +1204,34 @@
 -- @field openmw.util#Transform rotation Destination rotation for this TravelDestination.
 
 --------------------------------------------------------------------------------
--- @{#Player} functions
--- @field [parent=#types] #Player Player
+-- @{#PLAYER} functions
+-- @field [parent=#types] #PLAYER Player
 
 ---
--- @type Player
+-- @type PLAYER
 -- @extends #NPC
 -- @field #NPC baseType @{#NPC}
 
 ---
 -- Whether the object is a player.
--- @function [parent=#Player] objectIsInstance
+-- @function [parent=#PLAYER] objectIsInstance
 -- @param openmw.core#GameObject object
 -- @return #boolean
 
 ---
 -- Returns the bounty or crime level of the player
--- @function [parent=#Player] getCrimeLevel
+-- @function [parent=#PLAYER] getCrimeLevel
 -- @param openmw.core#GameObject player
 -- @return #number
 
 ---
 -- Sets the bounty or crime level of the player, may only be used in global scripts
--- @function [parent=#Player] setCrimeLevel
+-- @function [parent=#PLAYER] setCrimeLevel
 -- @param openmw.core#GameObject player
 -- @param #number crimeLevel The requested crime level
 
 ---
--- @type OFFENSE_TYPE
+-- @type OFFENSE_TYPE_IDS
 -- @field #number Theft
 -- @field #number Assault
 -- @field #number Murder
@@ -1185,39 +1240,122 @@
 -- @field #number Pickpocket
 
 ---
--- Available @{#OFFENSE_TYPE} values. Used in `I.Crimes.commitCrime`.
--- @field [parent=#Player] #OFFENSE_TYPE OFFENSE_TYPE
+-- Available @{#OFFENSE_TYPE_IDS} values. Used in `I.Crimes.commitCrime`.
+-- @field [parent=#PLAYER] #OFFENSE_TYPE_IDS OFFENSE_TYPE
 
 ---
 -- Whether the character generation for this player is finished.
--- @function [parent=#Player] isCharGenFinished
+-- @function [parent=#PLAYER] isCharGenFinished
 -- @param openmw.core#GameObject player
 -- @return #boolean
 
 ---
 -- Whether teleportation for this player is enabled.
--- @function [parent=#Player] isTeleportingEnabled
+-- @function [parent=#PLAYER] isTeleportingEnabled
 -- @param openmw.core#GameObject player
 -- @return #boolean
 
 ---
 -- Enables or disables teleportation for this player.
--- @function [parent=#Player] setTeleportingEnabled
+-- @function [parent=#PLAYER] setTeleportingEnabled
 -- @param openmw.core#GameObject player
 -- @param #boolean state True to enable teleporting, false to disable.
 
 ---
--- Returns a list containing quests @{#PlayerQuest} for the specified player, indexed by quest ID.
--- @function [parent=#Player] quests
+-- Returns a list containing quests @{#PLAYERQuest} for the specified player, indexed by quest ID.
+-- @function [parent=#PLAYER] quests
 -- @param openmw.core#GameObject player
--- @return #list<#PlayerQuest>
+-- @return #list<#PLAYERQuest>
 -- @usage -- Get stage of a specific quest
 -- stage = types.Player.quests(player)["ms_fargothring"].stage
 -- @usage -- Start a new quest, add it to the player's quest list but don't add any journal entries
 -- types.Player.quests(player)["ms_fargothring"].stage = 0
 
 ---
--- @type PlayerQuest
+-- Adds a topic to the list of ones known by the player, so that it can be used in dialogue with actors who can talk about that topic.
+-- @function [parent=#PLAYER] addTopic
+-- @param openmw.core#GameObject player
+-- @param string topicId
+-- @usage -- Add topic to the list of known ones, in a player script
+-- self.type.addTopic(self, "Some Work")
+-- @usage -- Give all players in the current world a specific topic, in a global script
+-- for _, player in ipairs(world.players) do player.type.addTopic(player, "Some Unrelated Work") end
+
+---
+-- Returns @{#PlayerJournal}, which contains the read-only access to journal text data accumulated by the player.
+-- Not the same as @{openmw_core#Dialogue.journal} which holds raw game records: with placeholders for dynamic variables and no player-specific info.
+-- @function [parent=#PLAYER] journal
+-- @param openmw.core#GameObject player
+-- @return #PlayerJournal
+-- @usage -- Get text of the 1st journal entry player made
+-- local entryText = types.Player.journal(player).journalTextEntries[1].text
+-- @usage -- Get the number of "my trade" conversation topic lines the player journal accumulated
+-- local num = #types.Player.journal(player).topics["my trade"].entries
+
+---
+-- A read-only list of player's accumulated journal (quest etc.) entries (@{#PlayerJournalTextEntry} elements), ordered from oldest entry to newest.
+-- Implements [iterables#list-iterable](iterables.html#list-iterable) of @{#PlayerJournalTextEntry}.
+-- @field [parent=#PlayerJournal] #list<#PlayerJournalTextEntry> journalTextEntries
+-- @usage -- The `firstQuestName` variable below is likely to be "a1_1_findspymaster" in vanilla MW
+-- local firstQuestName = types.Player.journal(player).journalTextEntries[1].questId
+-- @usage -- The number of journal entries accumulated in the player journal
+-- local num = #types.Player.journal(player).journalTextEntries
+-- @usage -- Print all journal entries accumulated in the player journal
+-- for idx, journalEntry in pairs(types.Player.journal(player).journalTextEntries) do
+--     print(idx, journalEntry.text)
+-- end
+
+---
+-- A read-only table of player's accumulated @{#PlayerJournalTopic}s, indexed by the topic name.
+-- Implements [iterables#Map](iterables.html#map-iterable) of @{#PlayerJournalTopic}.
+-- Topic name index doesn't have to be lowercase.
+-- @field [parent=#PlayerJournal] #map<#string, #PlayerJournalTopic> topics
+-- @usage local record = types.Player.journal(player).topics["my trade"]
+-- @usage local record = types.Player.journal(player).topics["Vivec"]
+
+---
+-- @type PlayerJournalTopic
+-- @field #string id Topic id. It's a lowercase version of name.
+-- @field #string name Topic name. Same as id, but with upper cases preserved.
+
+---
+-- A read-only list of player's accumulated conversation lines (@{#PlayerJournalTopicEntry}) for this topic.
+-- Implements [iterables#list-iterable](iterables.html#list-iterable) of #PlayerJournalTopicEntry.
+-- @field [parent=#PlayerJournalTopic] #list<#PlayerJournalTopicEntry> entries
+-- @usage -- First NPC topic line entry in the "Background" topic
+-- local firstBackgroundLine = types.Player.journal(player).topics["Background"].entries[1]
+-- @usage -- The number of topic entries accumulated in the player journal for "Vivec"
+-- local num = #types.Player.journal(player).topics["vivec"].entries
+-- @usage -- Print all conversation lines accumulated in the player journal for "Balmora"
+-- for idx, topicEntry in pairs(types.Player.journal(player).topics["balmora"].entries) do
+--     print(idx, topicEntry.text)
+-- end
+
+---
+-- @type PlayerJournalTopicEntry
+-- @field #string text Text of this topic line.
+-- @field #string actor Name of an NPC who is recorded in the player journal as an origin of this topic line.
+
+---
+-- Identifier for this topic line. Is unique only within the @{#PlayerJournalTopic} it belongs to.
+-- Has a counterpart in raw data game dialogue records at @{openmw_core#DialogueRecordInfo} held by @{openmw_core#Dialogue.topic}
+-- @field [parent=#PlayerJournalTopicEntry] #string id
+
+---
+-- @type PlayerJournalTextEntry
+-- @field #string text Text of this journal entry.
+-- @field #string questId Quest id this journal entry is associated with. Can be nil if there is no quest associated with this entry or if journal quest sorting functionality is not available in game.
+-- @field #number day Number of the day this journal entry was written at.
+-- @field #number month Number of the month this journal entry was written at.
+-- @field #number dayOfMonth Number of the day in the month this journal entry was written at.
+
+---
+-- Identifier for this journal entry line. Is unique only within the @{#PlayerJournalTextEntry} it belongs to.
+-- Has a counterpart in raw data game dialogue records at @{openmw_core#DialogueRecordInfo} held by @{openmw_core#Dialogue.journal}
+-- @field [parent=#PlayerJournalTextEntry] #string id
+
+---
+-- @type PLAYERQuest
 -- @field #string id The quest id.
 -- @field #number stage The quest stage (global and player scripts can change it). Changing the stage starts the quest if it wasn't started.
 -- @field #boolean started Whether the quest is started.
@@ -1225,14 +1363,14 @@
 
 ---
 -- Sets the quest stage for the given quest, on the given player, and adds the entry to the journal, if there is an entry at the specified stage. Can only be used in global or player scripts.
--- @function [parent=#PlayerQuest] addJournalEntry
+-- @function [parent=#PLAYERQuest] addJournalEntry
 -- @param self
 -- @param #number stage Quest stage
 -- @param openmw.core#GameObject actor (optional) The actor who is the source of the journal entry, it may be used in journal entries with variables such as `%name(The speaker's name)` or `%race(The speaker's race)`.
 
 ---
 -- Get state of a control switch. I.e. is the player able to move/fight/jump/etc.
--- @function [parent=#Player] getControlSwitch
+-- @function [parent=#PLAYER] getControlSwitch
 -- @param openmw.core#GameObject player
 -- @param #ControlSwitch key Control type (see @{openmw.types#CONTROL_SWITCH})
 -- @return #boolean
@@ -1240,7 +1378,7 @@
 ---
 -- Set state of a control switch. I.e. forbid or allow the player to move/fight/jump/etc.
 -- Can be used only in global or player scripts.
--- @function [parent=#Player] setControlSwitch
+-- @function [parent=#PLAYER] setControlSwitch
 -- @param openmw.core#GameObject player
 -- @param #ControlSwitch key Control type (see @{openmw.types#CONTROL_SWITCH})
 -- @param #boolean value
@@ -1261,21 +1399,21 @@
 
 ---
 -- Values that can be used with getControlSwitch/setControlSwitch.
--- @field [parent=#Player] #CONTROL_SWITCH CONTROL_SWITCH
+-- @field [parent=#PLAYER] #CONTROL_SWITCH CONTROL_SWITCH
 
 ---
--- @function [parent=#Player] getBirthSign
+-- @function [parent=#PLAYER] getBirthSign
 -- @param openmw.core#GameObject player
 -- @return #string The player's birth sign
 
 ---
 -- Can be used only in global scripts. Note that this does not update the player's spells.
--- @function [parent=#Player] setBirthSign
+-- @function [parent=#PLAYER] setBirthSign
 -- @param openmw.core#GameObject player
 -- @param #any recordOrId Record or string ID of the birth sign to assign
 
 --- @{#BirthSigns}: Birth Sign Data
--- @field [parent=#Player] #BirthSigns birthSigns
+-- @field [parent=#PLAYER] #BirthSigns birthSigns
 
 ---
 -- A read-only list of all @{#BirthSignRecord}s in the world database.
@@ -1301,7 +1439,7 @@
 
 ---
 -- Send an event to menu scripts.
--- @function [parent=#Player] sendMenuEvent
+-- @function [parent=#PLAYER] sendMenuEvent
 -- @param openmw.core#GameObject player
 -- @param #string eventName
 -- @param eventData
@@ -1367,10 +1505,10 @@
 -- @field #number enchantCapacity
 
 ---
--- Creates a @{#ArmorRecord} without adding it to the world database, for the armor to appear correctly on the body, make sure to use a template as described below.
+-- Creates an @{#ArmorRecord} without adding it to the world database, for the armor to appear correctly on the body, make sure to use a template as described below.
 -- Use @{openmw_world#(world).createRecord} to add the record to the world.
 -- @function [parent=#Armor] createRecordDraft
--- @param #ArmorRecord armor A Lua table with the fields of a ArmorRecord, with an additional field `template` that accepts a @{#ArmorRecord} as a base.
+-- @param #ArmorRecord armor A Lua table with the fields of an ArmorRecord, with an additional field `template` that accepts an @{#ArmorRecord} as a base.
 -- @return #ArmorRecord A strongly typed Armor record.
 -- @usage local armorTemplate = types.Armor.record('orcish_cuirass')
 -- local armorTable = {name = "Better Orcish Cuirass",template = armorTemplate,baseArmor = armorTemplate.baseArmor + 10}
@@ -1573,62 +1711,62 @@
 -- @field #list<openmw.core#MagicEffectWithParams> effects The effects (@{#list<openmw.core#MagicEffectWithParams>}) of the ingredient
 
 
---- @{#Lockable} functions
--- @field [parent=#types] #Lockable Lockable
+--- @{#LOCKABLE} functions
+-- @field [parent=#types] #LOCKABLE Lockable
 
 ---
 -- Whether the object is a Lockable.
--- @function [parent=#Lockable] objectIsInstance
+-- @function [parent=#LOCKABLE] objectIsInstance
 -- @param openmw.core#GameObject object
 -- @return #boolean
 
 ---
 -- Returns the key record of a lockable object(door, container)
--- @function [parent=#Lockable] getKeyRecord
+-- @function [parent=#LOCKABLE] getKeyRecord
 -- @param openmw.core#GameObject object
 -- @return #MiscellaneousRecord
 
 ---
 -- Sets the key of a lockable object(door, container); removes it if empty string is provided. Must be used in a global script.
--- @function [parent=#Lockable] setKeyRecord
+-- @function [parent=#LOCKABLE] setKeyRecord
 -- @param openmw.core#GameObject object
 -- @param #any miscOrId @{#MiscellaneousRecord} or string misc item id Record ID of the key to use.
 
 ---
 -- Returns the trap spell of a lockable object(door, container)
--- @function [parent=#Lockable] getTrapSpell
+-- @function [parent=#LOCKABLE] getTrapSpell
 -- @param openmw.core#GameObject object
 -- @return openmw.core#Spell
 
 ---
 -- Sets the trap spell of a lockable object(door, container); removes it if empty string is provided. Must be used in a global script.
--- @function [parent=#Lockable] setTrapSpell
+-- @function [parent=#LOCKABLE] setTrapSpell
 -- @param openmw.core#GameObject object
 -- @param #any spellOrId @{openmw.core#Spell} or string spell id Record ID for the trap to use
 
 ---
 -- Returns the lock level of a lockable object(door, container). Does not determine if an object is locked or not, if an object is locked while this is set above 0, this value will be used if no other value is specified.
--- @function [parent=#Lockable] getLockLevel
+-- @function [parent=#LOCKABLE] getLockLevel
 -- @param openmw.core#GameObject object
 -- @return #number
 
 
 ---
 -- Returns true if the lockable object is locked, and false if it is not.
--- @function [parent=#Lockable] isLocked
+-- @function [parent=#LOCKABLE] isLocked
 -- @param openmw.core#GameObject object
 -- @return #boolean
 
 
 ---
 -- Sets the lock level level of a lockable object(door, container);Locks if not already locked; Must be used in a global script.
--- @function [parent=#Lockable] lock
+-- @function [parent=#LOCKABLE] lock
 -- @param openmw.core#GameObject object
 -- @param #number lockLevel Level to lock the object at. Optional, if not specified, then 1 will be used, or the previous level if it was locked before.
 
 ---
 -- Unlocks the lockable object. Does not change the lock level, it can be kept for future use.
--- @function [parent=#Lockable] unlock
+-- @function [parent=#LOCKABLE] unlock
 -- @param openmw.core#GameObject object
 
 
@@ -1793,6 +1931,7 @@
 -- @field #number weight
 -- @field #number value
 -- @field #list<openmw.core#MagicEffectWithParams> effects The effects (@{#list<openmw.core#MagicEffectWithParams>}) of the potion
+-- @field #boolean isAutocalc If set, the gold value should be computed based on the effect list rather than read from the value field
 
 
 
@@ -2074,10 +2213,10 @@
 -- @field #string mwscript MWScript on this activator (can be nil)
 
 ---
--- Creates a @{#ActivatorRecord} without adding it to the world database.
+-- Creates an @{#ActivatorRecord} without adding it to the world database.
 -- Use @{openmw_world#(world).createRecord} to add the record to the world.
 -- @function [parent=#Activator] createRecordDraft
--- @param #ActivatorRecord activator A Lua table with the fields of a ActivatorRecord, with an optional field `template` that accepts a @{#ActivatorRecord} as a base.
+-- @param #ActivatorRecord activator A Lua table with the fields of an ActivatorRecord, with an optional field `template` that accepts an @{#ActivatorRecord} as a base.
 -- @return #ActivatorRecord A strongly typed Activator record.
 
 
@@ -2087,8 +2226,8 @@
 
 ---
 -- @type Container
--- @extends #Lockable
--- @field #Lockable baseType @{#Lockable}
+-- @extends #LOCKABLE
+-- @field #LOCKABLE baseType @{#LOCKABLE}
 
 ---
 -- A read-only list of all @{#ContainerRecord}s in the world database.
@@ -2102,6 +2241,18 @@
 -- @function [parent=#Container] content
 -- @param openmw.core#GameObject object
 -- @return openmw.core#Inventory
+
+---
+-- Creates a @{#ContainerRecord} without adding it to the world database.
+-- Use @{openmw_world#(world).createRecord} to add the record to the world.
+-- @function [parent=#Container] createRecordDraft
+-- @param #ContainerRecord container A Lua table with the fields of a ContainerRecord, with an additional field `template` that accepts a @{#ContainerRecord} as a base.
+-- @return #ContainerRecord A strongly typed Container record.
+-- @usage local chestTemplate = types.Container.records['chest_small_01']
+-- local containerTable = {name = "Respawning Treasure Chest", template = chestTemplate, isRespawning = true, weight = 150.0}
+-- local recordDraft = types.Container.createRecordDraft(containerTable)
+-- local newRecord = world.createRecord(recordDraft)
+-- world.createObject(newRecord.id):teleport(playerCell, playerPosition)
 
 ---
 -- Container content (same as `Container.content`, added for consistency with `Actor.inventory`).
@@ -2149,8 +2300,8 @@
 
 ---
 -- @type Door
--- @extends #Lockable
--- @field #Lockable baseType @{#Lockable}
+-- @extends #LOCKABLE
+-- @field #LOCKABLE baseType @{#LOCKABLE}
 
 --- Door.STATE
 -- @type DoorSTATE
@@ -2161,6 +2312,13 @@
 --- @{#DoorSTATE}
 -- @field [parent=#Door] #DoorSTATE STATE
 -- @usage local state = types.Door.STATE["Idle"]
+
+---
+-- Creates a @{#DoorRecord} without adding it to the world database.
+-- Use @{openmw_world#(world).createRecord} to add the record to the world.
+-- @function [parent=#Door] createRecordDraft
+-- @param #DoorRecord door A Lua table with the fields of a DoorRecord, with an optional field `template` that accepts a @{#DoorRecord} as a base.
+-- @return #DoorRecord A strongly typed Door record.
 
 ---
 -- A read-only list of all @{#DoorRecord}s in the world database.
@@ -2249,6 +2407,13 @@
 
 ---
 -- @type Static
+
+---
+-- Creates a @{#StaticRecord} without adding it to the world database.
+-- Use @{openmw_world#(world).createRecord} to add the record to the world.
+-- @function [parent=#Static] createRecordDraft
+-- @param #StaticRecord static A Lua table with the fields of a StaticRecord, with an optional field `template` that accepts a @{#StaticRecord} as a base.
+-- @return #StaticRecord A strongly typed Static record.
 
 ---
 -- A read-only list of all @{#StaticRecord}s in the world database.
@@ -2404,8 +2569,8 @@
 
 ---
 -- @type ESM4Door
--- @extends #Lockable
--- @field #Lockable baseType @{#Lockable}
+-- @extends #LOCKABLE
+-- @field #LOCKABLE baseType @{#LOCKABLE}
 
 ---
 -- Whether the object is a ESM4Door.
@@ -2455,5 +2620,7 @@
 -- @field #string id Record id
 -- @field #string name Human-readable name
 -- @field #string model VFS path to the model
+-- @field #string openSound FormId of the door opening sound
+-- @field #string closeSound FormId of the door closing sound
 
 return nil
