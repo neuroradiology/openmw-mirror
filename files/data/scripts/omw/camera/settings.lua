@@ -11,6 +11,7 @@ I.Settings.registerPage({
 
 local thirdPersonGroup = 'SettingsOMWCameraThirdPerson'
 local headBobbingGroup = 'SettingsOMWCameraHeadBobbing'
+local curveGroup = 'SettingsOMWCameraCurve'
 
 local function boolSetting(prefix, key, default)
     return {
@@ -22,13 +23,14 @@ local function boolSetting(prefix, key, default)
     }
 end
 
-local function floatSetting(prefix, key, default)
+local function floatSetting(prefix, key, default, min, max)
     return {
         key = key,
         renderer = 'number',
         name = prefix .. key,
         description = prefix .. key .. 'Description',
         default = default,
+        argument = { integer = false, min = min, max = max }
     }
 end
 
@@ -70,8 +72,24 @@ I.Settings.registerGroup({
     },
 })
 
+I.Settings.registerGroup({
+    key = curveGroup,
+    page = 'OMWCamera',
+    l10n = 'OMWCamera',
+    name = 'curveSettings',
+    permanentStorage = true,
+    order = 2,
+    settings = {
+        boolSetting('curve_', 'enabled', false),
+        floatSetting('curve_', 'innerDeadzone', 0.05, 0, 1),
+        floatSetting('curve_', 'cubicWeight', 0.5, 0, 1),
+        floatSetting('curve_', 'sensitivity', 2.2, 0, 5),
+    },
+})
+
 local thirdPerson = storage.playerSection(thirdPersonGroup)
 local headBobbing = storage.playerSection(headBobbingGroup)
+local curve = storage.playerSection(curveGroup)
 
 local function updateViewOverShoulderDisabled()
     local shoulderDisabled = not thirdPerson:get('viewOverShoulder')
@@ -91,8 +109,17 @@ local function updateHeadBobbingDisabled()
     I.Settings.updateRendererArgument(headBobbingGroup, 'roll', { disabled = disabled, min = 0, max = 90 })
 end
 
+local function updateCurveDisabled()
+    local disabled = not curve:get('enabled')
+    I.Settings.updateRendererArgument(curveGroup, 'innerDeadzone', { disabled = disabled })
+    I.Settings.updateRendererArgument(curveGroup, 'cubicWeight', { disabled = disabled })
+    I.Settings.updateRendererArgument(curveGroup, 'sensitivity', { disabled = disabled })
+end
+
 updateViewOverShoulderDisabled()
 updateHeadBobbingDisabled()
+updateCurveDisabled()
 
 thirdPerson:subscribe(async:callback(updateViewOverShoulderDisabled))
 headBobbing:subscribe(async:callback(updateHeadBobbingDisabled))
+curve:subscribe(async:callback(updateCurveDisabled))
