@@ -410,7 +410,7 @@ Ubuntu_Clang:
   before_script:
     - CI/install_debian_deps.sh clang openmw-deps openmw-deps-dynamic
   cache:
-    key: Ubuntu_Clang.ubuntu_24.04.v4
+    key: Ubuntu_Clang.ubuntu_24.04.v3
   variables:
     CC: clang
     CXX: clang++
