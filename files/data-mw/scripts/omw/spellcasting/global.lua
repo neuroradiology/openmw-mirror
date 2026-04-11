@@ -8,6 +8,7 @@ local I = require('openmw.interfaces')
 local util = require('openmw.util')
 local world = require('openmw.world')
 local core = require('openmw.core')
+local auxUtil = require('openmw_aux.util')
 local common = require('scripts.omw.spellcasting.common')
 
 -- Settings
@@ -110,7 +111,7 @@ local function explodeSpell(spellcast, options)
 
     -- Get all objects within maxArea
     local objectsInRange = world.getObjectsInRange(position, maxArea * util.constants.GameUnitsPerFoot)
-    local options = copyTable(spellcast)
+    local eventOptions = copyTable(spellcast)
 
     -- For each object compute each effect in range and apply
     for _, object in pairs(objectsInRange) do
@@ -122,8 +123,8 @@ local function explodeSpell(spellcast, options)
                     effects[#effects + 1] = effect.index
                 end
             end
-            options.effects = effects
-            object:sendEvent('ApplyMagicEffects', options)
+            eventOptions.effects = effects
+            object:sendEvent('ApplyMagicEffects', eventOptions)
         else
         end
     end
@@ -176,51 +177,62 @@ local function onMagicBoltHit(data)
     end
 end
 
-local function breakInvisibility()
-    Actor.activeEffects(self):remove(core.magic.EFFECT_TYPE.Invisibility)
+local function itemOrIdAsId(itemOrId)
+    if type(itemOrId) == 'string' then
+        return itemOrId
+    else
+        return itemOrId.type.record(itemOrId).id
+    end
 end
+
+local interface = auxUtil.shallowCopy(I.SpellCasting)
+interface.formulas = auxUtil.shallowCopy(I.SpellCasting.formulas)
+interface.utils = auxUtil.shallowCopy(I.SpellCasting.utils)
+
+interface.breakInvisibility = breakInvisibility
+interface.explodeSpell = explodeSpell
+interface.getCostCharge = function(itemOrId, actor)
+    return common.getCostCharge(itemOrIdAsId(itemOrId), actor)
+end
+interface.getCostMagicka = common.getCostMagicka
+interface.getCostFatigue = function(id, actor)
+    return common.getCostFatigue(id, actor)
+end
+interface.getCostItem = common.getCostItem
+interface.getCostHealth = function(id)
+    return nil
+end
+interface.getItemCharge = common.getItemCharge
+interface.getSchool = function(id, actor)
+    local record = I.SpellCasting.utils.getMagicRecord(id)
+    local _, school = I.SpellCasting.formulas.calculateSpellBaseChanceAndSchool(record, actor)
+    return school
+end
+interface.inflict = common.inflict
+interface.SPELL_TYPE = common.SPELL_TYPE
+
+interface.formulas.calculateBaseEnchantmentCastCost = common.calculateBaseEnchantmentCastCost
+interface.formulas.calculateBaseCastCost = common.calculateBaseCastCost
+interface.formulas.calculateEffectCost = common.calculateEffectCost
+interface.formulas.calculateProjectileDiffuseColour = common.calculateProjectileDiffuseColour
+interface.formulas.calculateProjectileSpeed = common.calculateProjectileSpeed
+interface.formulas.calculateSpellBaseChanceAndSchool = common.calculateSpellBaseChanceAndSchool
+interface.formulas.calculateSpellSuccessChance = common.calculateSpellSuccessChance
+interface.formulas.calculateTotalEffectCost = common.calculateTotalEffectCost
+
+interface.utils.filterByIndex = common.filterByIndex
+interface.utils.getEffectsByRange = common.getEffectsByRange
+interface.utils.getFailureSound = function(id, actor) common.getFailureSound(id, actor) end
+interface.utils.getMagicRecord = common.getMagicRecord
+interface.utils.getProjectileParams = common.getProjectileParams
+interface.utils.playMagicEffects = common.playMagicEffects
+interface.utils.isPower = common.isPower
+interface.utils.playCastingEffects = common.playCastingEffects
+
 
 return {
     interfaceName = 'SpellCasting',
-    interface = {
-        version = 0,
-        breakInvisibility = breakInvisibility,
-        explodeSpell = explodeSpell,
-        getCostItem = common.getCostItem,
-        getCostHealth = function(id)
-            return nil
-        end,
-        getItemCharge = common.getItemCharge,
-        getSchool = function(id, actor)
-            local record = I.SpellCasting.utils.getMagicRecord(id)
-            local _, school = I.SpellCasting.formulas.calculateSpellBaseChanceAndSchool(record, actor)
-            return school
-        end,
-        inflict = common.inflict,
-        formulas = {
-            calculateBaseEnchantmentCastCost = common.calculateBaseEnchantmentCastCost,
-            calculateBaseCastCost = common.calculateBaseCastCost,
-            calculateEffectCost = common.calculateEffectCost,
-            calculateProjectileDiffuseColour = common.calculateProjectileDiffuseColour,
-            calculateProjectileSpeed = common.calculateProjectileSpeed,
-            calculateSpellBaseChanceAndSchool = common.calculateSpellBaseChanceAndSchool,
-            calculateSpellSuccessChance = common.calculateSpellSuccessChance,
-            calculateTotalEffectCost = common.calculateTotalEffectCost,
-        },
-
-        utils = {
-            filterByIndex = common.filterByIndex,
-            getEffectsByRange = common.getEffectsByRange,
-            getFailureSound = function(id, actor) common.getFailureSound(id, actor) end,
-            getMagicRecord = common.getMagicRecord,
-            getProjectileParams = common.getProjectileParams,
-            playMagicEffects = common.playMagicEffects,
-            isPower = common.isPower,
-            playCastingEffects = common.playCastingEffects,
-        },
-
-        SPELL_TYPE = common.SPELL_TYPE,
-    },
+    interface = interface,
 
     eventHandlers = {
         ExplodeSpell = function(data)

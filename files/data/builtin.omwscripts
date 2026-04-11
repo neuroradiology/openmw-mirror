@@ -26,9 +26,8 @@ GLOBAL: scripts/omw/mechanics/globalcontroller.lua
 GLOBAL: scripts/omw/mechanics/projectiles.lua
 CREATURE, NPC, PLAYER: scripts/omw/mechanics/actorcontroller.lua
 NPC,CREATURE,PLAYER: scripts/omw/combat/interface.lua
-CREATURE, NPC, PLAYER: scripts/omw/spellcasting/local.lua
-DOOR, CONTAINER: scripts/omw/spellcasting/lockable.lua
-GLOBAL: scripts/omw/spellcasting/global.lua
+CREATURE, NPC, PLAYER: scripts/omw/spellcasting/interface_local.lua
+GLOBAL: scripts/omw/spellcasting/interface_global.lua
 CREATURE: scripts/omw/mechanics/creaturecontroller.lua
 PLAYER: scripts/omw/mechanics/playercontroller.lua
 
