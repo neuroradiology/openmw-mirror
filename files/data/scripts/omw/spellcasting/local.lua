@@ -213,7 +213,7 @@ local function releaseSpell(spellcast)
 
     if not spellcast.failed and not spellcast.godMode then
         if not rollChance(spellcast) then
-            cast.failed = true
+            spellcast.failed = true
             self:sendEvent('SpellcastFailed', {
                 message = '#{sMagicSkillFail}',
                 sound = I.SpellCasting.utils.getFailureSound(spellcast.id),
@@ -226,16 +226,6 @@ local function releaseSpell(spellcast)
         local touchTarget = nil
         local touchHitPosition = nil
         touchTarget, touchHitPosition = I.ActorController.getTouchTarget()
-        local eventParams = {
-            spellcast = spellcast,
-            options = {
-                caster = spellcast.caster,
-                ignoreResistances = spellcast.godMode or spellcast.ignoreResistances,
-                ignoreSpellAbsorption = spellcast.godMode or spellcast.ignoreSpellAbsorption,
-                ignoreReflect = spellcast.godMode or spellcast.ignoreReflect,
-            },
-        }
-
         local record = I.SpellCasting.utils.getMagicRecord(spellcast.id)
         if common.hasEffectRange(record.effects, core.magic.RANGE.Self) then
             I.SpellCasting.inflict(spellcast, self, core.magic.RANGE.Self)
@@ -329,7 +319,6 @@ local function castSpell(itemOrId)
         end
     end
     releaseSpell(spellcast)
-    return
 end
 
 local function castSelected()
@@ -430,7 +419,7 @@ local function spellcastAllowed()
     return not spellcastingOverridden and I.ActorController.isReady()
 end
 
-local function onUpdate(dt)
+local function onUpdate()
     updatePowerUsed()
     updateSpellcast()
     if not (self.controls.use == 0) then
@@ -450,11 +439,11 @@ local function initialize()
     updateSettings()
 end
 
-local function onInit(initData)
+local function onInit()
     initialize()
 end
 
-local function onLoad(data, initData)
+local function onLoad(data)
     initialize()
     if data then
         saveData = data
@@ -596,7 +585,7 @@ return {
         -- @function [parent=#SpellCasting] getCostHealth
         -- @param #string Spell ID
         -- @return #number The cost
-        getCostHealth = function(id)
+        getCostHealth = function(_)
             return nil
         end,
 
