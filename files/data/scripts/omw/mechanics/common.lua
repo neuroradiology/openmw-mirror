@@ -10,15 +10,6 @@ local function feetToGameUnits(feet)
     return math.ceil(util.constants.GameUnitsPerFoot) * feet
 end
 
-local function callHandlers(handlers, data)
-    for i = #handlers, 1, -1 do
-        if handlers[i](data) == false then
-            return false -- skip other handlers
-        end
-    end
-    return true
-end
-
 local function getSkill(actor, skillId)
     if Creature.objectIsInstance(actor) then
         local specialization = core.stats.Skill.record(skillId).specialization
@@ -54,7 +45,6 @@ return {
         end
     end,
     feetToGameUnits = feetToGameUnits,
-    callHandlers = callHandlers,
     getSkill = getSkill,
     getFatigueMultiplier = getFatigueMultiplier,
 }

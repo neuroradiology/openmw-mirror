@@ -69,15 +69,6 @@ local function onSpellcastFailed(data)
     end
 end
 
-local function onSpellCast(cast)
-    for i = #onSpellCastHandlers, 1, -1 do
-        if onSpellCastHandlers[i](cast) == false then
-            return false -- skip other handlers
-        end
-    end
-    return true
-end
-
 local function rollChance(spellcast)
     local chance = I.SpellCasting.getChance(spellcast.id)
     if chance then
@@ -301,7 +292,7 @@ local function castSpell(itemOrId)
     spellcast.caster = self
     self.mechanics.castingScriptedSpell = false
 
-    if not onSpellCast(spellcast) or not I.SpellCasting.startSpell(spellcast) then
+    if auxUtil.callEventHandlers(onSpellCastHandlers, spellcast) or not I.SpellCasting.startSpell(spellcast) then
         -- Spellcasting was stopped before any side effects were applied.
         -- exit and do nothing.
         saveData.spellcast = nil
