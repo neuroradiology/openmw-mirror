@@ -263,9 +263,9 @@ namespace MWLua
 
         api["isProcessingInputEvents"]
             = [manager = context.mLuaManager]() { return manager->isProcessingInputEvents(); };
+
         api["ACTION"] = LuaUtil::makeStrictReadOnly(LuaUtil::tableFromPairs<std::string_view, MWInput::Actions>(lua,
             {
-
                 { "GameMenu", MWInput::A_GameMenu },
                 { "Screenshot", MWInput::A_Screenshot },
                 { "Inventory", MWInput::A_Inventory },

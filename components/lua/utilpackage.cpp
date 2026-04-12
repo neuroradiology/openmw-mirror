@@ -437,26 +437,6 @@ namespace LuaUtil
             return fn;
         };
 
-        util["randFloatUniform"] = [](float min, float max) -> float {
-            float diff = std::abs(max - min);
-            return Misc::Rng::rollProbability() * diff + min;
-        };
-
-        util["randFloatUniformClosed"] = [](float min, float max) -> float {
-            float diff = std::abs(max - min);
-            return Misc::Rng::rollClosedProbability() * diff + min;
-        };
-
-        util["randIntUniform"] = [](int min, int max) -> float {
-            int diff = std::abs(max - min);
-            return Misc::Rng::rollDice(diff) + min;
-        };
-
-        util["randIntUniformClosed"] = [](int min, int max) -> float {
-            int diff = std::abs(max - min);
-            return Misc::Rng::rollDice(diff + 1) + min;
-        };
-
         // TODO: Should probably be part of built in scripts in a separate constants.lua
         sol::table constants(lua, sol::create);
         constants["GameUnitsPerFoot"] = Constants::UnitsPerFoot;

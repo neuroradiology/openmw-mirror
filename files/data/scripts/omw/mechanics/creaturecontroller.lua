@@ -1,6 +1,7 @@
 local self = require('openmw.self')
 local animation = require('openmw.animation')
-
+local types = require('openmw.types')
+local Actor = types.Actor
 local common = require('scripts.omw.mechanics.common')
 local baseInterface = nil
 
@@ -16,7 +17,7 @@ local function chooseRandomGroup(obj, group)
         min = 0
     end
 
-    local selected = util.randIntUniform(min, numGroups)
+    local selected = math.random(min, numGroups - 1)
 
     if selected == 0 then
         return group
@@ -33,7 +34,7 @@ local function chooseRandomAttackAnimation(obj)
     return chooseRandomGroup(obj, group)
 end
 
-function chooseAttackAnimation()
+local function chooseAttackAnimation()
     local attackAnimation = baseInterface.chooseAttackAnimation()
     if not self.object.type.record(self).isBiped and not animation.hasGroup(self, attackAnimation) then
         return chooseRandomAttackAnimation(self)
@@ -48,10 +49,10 @@ local interface = {
 return {
     interfaceName = 'ActorController',
     interface = interface,
-    
+
     engineHandlers = {
-        onInterfaceOverride = function(base) 
-            baseInterface = base 
+        onInterfaceOverride = function(base)
+            baseInterface = base
             common.overrideInterface(interface, base)
         end,
     }

@@ -16,7 +16,7 @@ local function onApplyMagicEffects(options)
     local playEffects = {}
     for _, effect in pairs(effects) do
         if effect.id == core.magic.EFFECT_TYPE.Lock then
-            local magnitude = util.randIntUniformClosed(effect.magnitudeMin, effect.magnitudeMax)
+            local magnitude = math.random(effect.magnitudeMin, effect.magnitudeMax)
             local lockLevel = Lockable.getLockLevel(self)
             if magnitude >= lockLevel or not Lockable.isLocked(self) then
                 playEffects[#playEffects + 1] = effect
@@ -28,7 +28,7 @@ local function onApplyMagicEffects(options)
             end
         end
         if effect.id == core.magic.EFFECT_TYPE.Open and Lockable.isLocked(self) then
-            local magnitude = util.randIntUniformClosed(effect.magnitudeMin, effect.magnitudeMax)
+            local magnitude = math.random(effect.magnitudeMin, effect.magnitudeMax)
             local lockLevel = Lockable.getLockLevel(self)
             if magnitude >= lockLevel then
                 playEffects[#playEffects + 1] = effect

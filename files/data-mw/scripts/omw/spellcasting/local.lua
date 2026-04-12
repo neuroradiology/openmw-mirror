@@ -72,7 +72,7 @@ end
 local function rollChance(spellcast)
     local chance = I.SpellCasting.getChance(spellcast.id)
     if chance then
-        return util.randIntUniform(0, 100) < chance
+        return math.random(0, 99) < chance
     end
 
     return true
@@ -472,7 +472,7 @@ interface.getCostHealth = function(_)
     return nil
 end
 interface.getItemCharge = common.getItemCharge
-interface.getChance = function(id, actor) common.getChance(id, actor or self) end
+interface.getChance = function(id, actor) return common.getChance(id, actor or self) end
 interface.getSchool = function(id, actor)
     local record = I.SpellCasting.utils.getMagicRecord(id)
     local _, school = I.SpellCasting.formulas.calculateSpellBaseChanceAndSchool(record, actor or self)
@@ -502,7 +502,7 @@ interface.formulas.calculateTotalEffectCost = common.calculateTotalEffectCost
 interface.utils.filterByIndex = common.filterByIndex
 interface.utils.getEffectsByRange = common.getEffectsByRange
 interface.utils.getFailureSound = function(id, actor)
-    common.getFailureSound(id, actor or self)
+    return common.getFailureSound(id, actor or self)
 end
 interface.utils.getMagicRecord = common.getMagicRecord
 interface.utils.playMagicEffects = common.playMagicEffects

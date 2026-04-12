@@ -252,7 +252,7 @@ end
 local function getFailureSound(id, actor)
     local record, type = I.SpellCasting.utils.getMagicRecord(id)
     local failureSound = nil
-    local _, school = I.SpellCasting.getSchool(id, actor)
+    local school = I.SpellCasting.getSchool(id, actor)
     if type == I.SpellCasting.SPELL_TYPE.ESM3Enchant then
         return core.stats.Skill.record(school).school.failureSound
     elseif type == I.SpellCasting.SPELL_TYPE.ESM3Spell then
