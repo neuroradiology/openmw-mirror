@@ -293,6 +293,12 @@
 --   Matches the arguments of @{openmw_input#input.isMouseButtonPressed} (`nil` for none, 1 for left, 3 for right).
 
 ---
+-- Resize event, passed as an argument to relevant UI events
+-- @type ResizeEvent
+-- @field #number width New width of the widget
+-- @field #number height New height of the widget
+
+---
 -- Register a new texture resource. Can be used to manually atlas UI textures.
 -- @function [parent=#ui] texture
 -- @param #TextureResourceOptions options
