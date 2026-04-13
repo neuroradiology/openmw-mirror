@@ -39,7 +39,6 @@ local function getEffectiveActivationDistance()
 end
 
 local function getMeleeTarget()
-    -- TODO: Reimplement in lua?
     return nearby.getHitContact(self, fCombatDistance)
 end
 
