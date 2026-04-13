@@ -285,7 +285,17 @@ namespace LuaUi
         MyGUI::IntCoord newCoord = calculateCoord();
 
         if (oldCoord != newCoord)
+        {
             mWidget->setCoord(newCoord);
+            if (oldCoord.width != newCoord.width || oldCoord.height != newCoord.height)
+            {
+                sol::table table = sol::table(mLua, sol::create);
+                table["width"] = newCoord.width;
+                table["height"] = newCoord.height;
+                triggerEvent("resize", table);
+            }
+        }
+
         updateChildrenCoord();
     }
 
