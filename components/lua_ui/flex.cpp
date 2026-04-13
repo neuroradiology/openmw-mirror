@@ -87,7 +87,6 @@ namespace LuaUi
             w->updateCoord();
             primary(childPosition) += primary(size);
 
-            // Push out the next child by the gap
             if (i + 1 < flexChildren.size())
                 primary(childPosition) += mGap;
         }
