@@ -165,7 +165,7 @@ namespace MWLua
 
         ObjectLists* objectLists = context.mObjectLists;
         api["activeActors"] = GObjectList{ objectLists->getActorsInScene() };
-        api["getObjectsInRange"] = [](osg::Vec3f position, float range) -> GObjectList {
+        api["getObjectsInRange"] = [](osg::Vec3f position, Misc::FiniteFloat range) -> GObjectList {
             std::vector<MWWorld::Ptr> objects;
             MWBase::Environment::get().getMechanicsManager()->getObjectsInRange(position, range, objects);
             GObjectList objList;
@@ -317,10 +317,10 @@ namespace MWLua
                     spec.mSoundIds.insert(ESM::RefId::deserializeText(sound.second.as<std::string_view>()));
 
             spec.mRemoveOnCasterDeath = options.get_or("removeOnActorDeath", false);
-            spec.mRadius = options.get<std::optional<float>>("radius");
-            spec.mSpeed = options.get<std::optional<float>>("speed");
-            spec.mGravityMultiplier = options.get<std::optional<float>>("gravityMultiplier");
-            spec.mRotateSpeed = options.get<std::optional<float>>("rotationSpeed");
+            spec.mRadius = options.get<std::optional<Misc::FiniteFloat>>("radius");
+            spec.mSpeed = options.get<std::optional<Misc::FiniteFloat>>("speed");
+            spec.mGravityMultiplier = options.get<std::optional<Misc::FiniteFloat>>("gravityMultiplier");
+            spec.mRotateSpeed = options.get<std::optional<Misc::FiniteFloat>>("rotationSpeed");
             spec.mRotateAxis = options.get<std::optional<osg::Vec3f>>("rotationAxis");
             spec.mLightDiffuseColor = options.get<std::optional<osg::Vec4>>("diffuseColor");
             spec.mGlowColor = options.get<std::optional<osg::Vec4>>("glowColor");

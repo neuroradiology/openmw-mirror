@@ -242,11 +242,10 @@ namespace MWLua
         };
 
         api["addGlow"] = [context](const SelfObject& object, const sol::table& options) {
-            Misc::Color color = options.get<Misc::Color>("color");
-            float duration = options.get<float>("duration");
+            auto color = options.get<Misc::Color>("color");
+            auto duration = options.get<Misc::FiniteFloat>("duration");
             context.mLuaManager->addAction(
-                [object = Object(object), color = osg::Vec4f(color.r(), color.g(), color.b(), color.a()),
-                    duration = duration] {
+                [object = Object(object), color = color.toVec(), duration = duration] {
                     MWRender::Animation* anim = getMutableAnimationOrThrow(object);
                     anim->addSpellCastGlow(color, duration);
                 },

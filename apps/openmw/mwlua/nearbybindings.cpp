@@ -4,6 +4,7 @@
 #include <components/detournavigator/navigatorutils.hpp>
 #include <components/lua/luastate.hpp>
 #include <components/misc/constants.hpp>
+#include <components/misc/finitevalues.hpp>
 #include <components/settings/values.hpp>
 
 #include "../mwbase/environment.hpp"
@@ -384,7 +385,7 @@ namespace MWLua
 
         // TODO: Should probably dehardcode this instead
         api["getHitContact"]
-            = [](const Object& attacker, float reach) -> std::tuple<std::optional<LObject>, osg::Vec3f> {
+            = [](const Object& attacker, Misc::FiniteFloat reach) -> std::tuple<std::optional<LObject>, osg::Vec3f> {
             std::optional<LObject> hitTarget = sol::nullopt;
             osg::Vec3f hitLocation = osg::Vec3f(0.f, 0.f, 0.f);
 
