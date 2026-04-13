@@ -424,6 +424,11 @@ namespace MWLua
             return ptr.getClass().getCapacity(ptr);
         };
 
+        actor["getBarterGold"] = [](const Object& object) -> int {
+            const MWWorld::Ptr ptr = object.ptr();
+            return ptr.getClass().getCreatureStats(ptr).getGoldPool();
+        };
+
         actor["getNormalizedEncumbrance"] = [](const Object& actor) -> float {
             const MWWorld::Ptr ptr = actor.ptr();
             return ptr.getClass().getNormalizedEncumbrance(ptr);
