@@ -45,9 +45,9 @@ namespace LuaUi
         return mOuterSize;
     }
 
-    void LuaContainer::updateCoord()
+    void LuaContainer::updateCoord(bool isInitialRender)
     {
         updateSizeToFit();
-        WidgetExtension::updateCoord();
+        WidgetExtension::updateCoord(isInitialRender);
     }
 }

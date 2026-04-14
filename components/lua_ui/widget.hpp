@@ -63,7 +63,7 @@ namespace LuaUi
         void forcePosition(const MyGUI::IntPoint& pos);
         void clearForced();
 
-        virtual void updateCoord();
+        virtual void updateCoord(bool isInitialRender = false);
 
         const sol::main_table& getLayout() { return mLayout; }
         void setLayout(const sol::table& layout) { mLayout = layout; }
@@ -183,7 +183,7 @@ namespace LuaUi
         WidgetExtension* findDeep(std::string_view name);
         void findAll(std::string_view flagName, std::vector<WidgetExtension*>& result);
 
-        void updateChildrenCoord();
+        void updateChildrenCoord(bool isInitialRender = false);
 
         void keyPress(MyGUI::Widget*, MyGUI::KeyCode, MyGUI::Char);
         void keyRelease(MyGUI::Widget*, MyGUI::KeyCode);

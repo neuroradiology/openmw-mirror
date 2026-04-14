@@ -51,9 +51,9 @@ namespace LuaUi
         });
     }
 
-    void LuaTextEdit::updateCoord()
+    void LuaTextEdit::updateCoord(bool isInitialRender)
     {
-        WidgetExtension::updateCoord();
+        WidgetExtension::updateCoord(isInitialRender);
         mEditBox->setSize(widget()->getSize());
     }
 

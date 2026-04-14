@@ -54,8 +54,8 @@ namespace LuaUi
         if (!mElement->mRoot)
             throw std::logic_error("Attempting to use a destroyed UI Element");
         mContainer->setChildren({ mElement->mRoot });
-        mElement->mRoot->updateCoord();
-        mContainer->updateCoord();
+        mElement->mRoot->updateCoord(true);
+        mContainer->updateCoord(true);
     }
 
     void LuaAdapter::detachElement()

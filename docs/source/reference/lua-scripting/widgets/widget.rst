@@ -97,8 +97,8 @@ The event is still allowed to propagate if the event handler returns `true`.
   * - resize
     - `ResizeEvent <../openmw_ui.html##(ResizeEvent)>`_
     - | The widget was resized by the OpenMW engine. Doesn't propagate.
-      | This can happen when the widget is first created, or
-      | when autoSize is enabled and a new size is calculated.
+      | This can happen when the widget is first created, when autoSize is enabled and a 
+      | new size is calculated, or when the widget is first created.
 
 External
 --------

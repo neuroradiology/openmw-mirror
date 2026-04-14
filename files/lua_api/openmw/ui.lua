@@ -295,6 +295,7 @@
 ---
 -- Resize event, passed as an argument to relevant UI events
 -- @type ResizeEvent
+-- @field #bool isInitialRender True if this resize event occurred on the creation of the widget
 -- @field #number width New width of the widget
 -- @field #number height New height of the widget
 
