@@ -383,7 +383,7 @@ namespace MWLua
                 agentBounds, position, *searchAreaHalfExtents, includeFlags);
         };
 
-        api["getHitContact"]
+        api["_getHitContact"]
             = [](const Object& attacker, Misc::FiniteFloat reach) -> std::tuple<std::optional<LObject>, osg::Vec3f> {
             std::optional<LObject> hitTarget = sol::nullopt;
             osg::Vec3f hitLocation = osg::Vec3f(0.f, 0.f, 0.f);

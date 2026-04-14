@@ -39,7 +39,7 @@ local function getEffectiveActivationDistance()
 end
 
 local function getMeleeTarget()
-    return nearby.getHitContact(self, fCombatDistance)
+    return nearby._getHitContact(self, fCombatDistance)
 end
 
 local function getTouchTarget()

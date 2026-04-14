@@ -225,7 +225,7 @@ local function releaseSpell(spellcast)
                 core.sendGlobalEvent('ExplodeSpell', {
                     spellcast = spellcast,
                     options = {
-                        range = core.magic.RANGE.self,
+                        range = core.magic.RANGE.Self,
                         position = self.position,
                     }
                 })
@@ -235,11 +235,12 @@ local function releaseSpell(spellcast)
         if touchTarget and common.hasEffectRange(record.effects, core.magic.RANGE.Touch) then
             I.SpellCasting.inflict(spellcast, touchTarget, core.magic.RANGE.Touch)
             if common.hasAoe(record.effects, core.magic.RANGE.Touch) then
+                spellcast.ignore = spellcast.ignore or {}
                 spellcast.ignore[#spellcast.ignore+1] = touchTarget
                 core.sendGlobalEvent('ExplodeSpell', {
                     spellcast = spellcast,
                     options = {
-                        range = core.magic.RANGE.self,
+                        range = core.magic.RANGE.Touch,
                         position = touchHitPosition,
                     }
                 })
