@@ -17,6 +17,11 @@ smoothControllerMovement: "Smooth Controller Movement"
 smoothControllerMovementDescription: |
    Enables smooth controller stick movement. This makes the transition from walking to running less abrupt.
 
+onScreenKeyboard: "On-Screen Keyboard"
+onScreenKeyboardDescription: |
+    Show an on-screen keyboard when text input is needed and a controller is being used.
+    Navigate with D-pad, A to select, B for backspace, Y for shift, Start to confirm.
+
 TogglePOV_name: "Toggle POV"
 TogglePOV_description: "Toggle between first and third person view. Hold to enter preview mode."
 

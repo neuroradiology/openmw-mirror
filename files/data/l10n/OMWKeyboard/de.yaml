@@ -1,0 +1,7 @@
+oskChars: "1234567890qwertzuiopasdfghjklöyxcvbnmü.-"
+oskShiftedChars: "!\"#$%&/()=QWERTZUIOPASDFGHJKLÖYXCVBNMÜ;:"
+oskShift: "Umsch"
+oskShiftActive: "UMSCH"
+oskSpace: "Leer"
+oskBackspace: "Entf"
+oskDone: "OK"

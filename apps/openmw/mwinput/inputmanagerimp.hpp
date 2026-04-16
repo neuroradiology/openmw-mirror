@@ -106,8 +106,12 @@ namespace MWInput
 
         bool controlsDisabled() override { return mControlsDisabled; }
 
+        void setControllerGuiPassthrough(bool enabled) override { mControllerGuiPassthrough = enabled; }
+        bool getControllerGuiPassthrough() const override { return mControllerGuiPassthrough; }
+
     private:
         bool mControlsDisabled;
+        bool mControllerGuiPassthrough = true;
 
         void saveBindings() override;
 

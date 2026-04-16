@@ -1874,6 +1874,12 @@ namespace MWGui
     {
         bool isEditBox = widget && widget->castType<MyGUI::EditBox>(false);
         LuaUi::WidgetExtension* luaWidget = dynamic_cast<LuaUi::WidgetExtension*>(widget);
+
+        // If the focused widget is a child of a Lua widget (e.g. the inner EditBox of a
+        // LuaTextEdit), check the parent for the isTextInput() override.
+        if (!luaWidget && widget && widget->getParent())
+            luaWidget = dynamic_cast<LuaUi::WidgetExtension*>(widget->getParent());
+
         bool capturesInput = luaWidget ? luaWidget->isTextInput() : isEditBox;
         if (widget && capturesInput)
             SDL_StartTextInput();

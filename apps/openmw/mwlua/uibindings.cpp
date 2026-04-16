@@ -1,12 +1,20 @@
 #include "uibindings.hpp"
 
+#include <MyGUI_EditBox.h>
+#include <MyGUI_InputManager.h>
+#include <MyGUI_UString.h>
+
+#include <SDL.h>
+
 #include <components/lua/util.hpp>
+#include <components/widgets/numericeditbox.hpp>
 #include <components/lua_ui/alignment.hpp>
 #include <components/lua_ui/content.hpp>
 #include <components/lua_ui/element.hpp>
 #include <components/lua_ui/layers.hpp>
 #include <components/lua_ui/registerscriptsettings.hpp>
 #include <components/lua_ui/resources.hpp>
+#include <components/lua_ui/textedit.hpp>
 #include <components/lua_ui/util.hpp>
 
 #include <components/misc/strings/format.hpp>
@@ -296,6 +304,33 @@ namespace MWLua
         // TODO
         // api["_showMouseCursor"] = [](bool) {};
 
+        // On-screen keyboard support: inject text/keys into the focused widget
+        api["sendTextInput"] = [](std::string_view text) {
+            std::string str{ text };
+            MyGUI::UString ustring{ str };
+            MyGUI::UString::utf32string utf32 = ustring.asUTF32();
+            for (auto ch : utf32)
+                MyGUI::InputManager::getInstance().injectKeyPress(MyGUI::KeyCode::None, ch);
+        };
+        api["sendKeyPress"] = [](int keyCode) {
+            auto kc = static_cast<MyGUI::KeyCode::Enum>(keyCode);
+            MyGUI::InputManager::getInstance().injectKeyPress(MyGUI::KeyCode(kc), 0);
+            MyGUI::InputManager::getInstance().injectKeyRelease(MyGUI::KeyCode(kc));
+        };
+        api["isTextInputActive"] = []() -> bool { return SDL_IsTextInputActive(); };
+        api["isNumericInput"] = []() -> bool {
+            MyGUI::Widget* focused = MyGUI::InputManager::getInstance().getKeyFocusWidget();
+            return focused && focused->castType<Gui::NumericEditBox>(false) != nullptr;
+        };
+        api["KEY"] = LuaUtil::makeStrictReadOnly(LuaUtil::tableFromPairs<std::string_view, int>(lua,
+            {
+                { "Backspace", MyGUI::KeyCode::Backspace },
+                { "ArrowLeft", MyGUI::KeyCode::ArrowLeft },
+                { "ArrowRight", MyGUI::KeyCode::ArrowRight },
+                { "Return", MyGUI::KeyCode::Return },
+                { "Delete", MyGUI::KeyCode::Delete },
+            }));
+
         return api;
     }
 
@@ -324,6 +359,18 @@ namespace MWLua
                     return;
                 luaManager->addAction([element] { LuaUi::Element::erase(element.get()); }, "Destroy UI");
                 element->mState = LuaUi::Element::Destroy;
+            };
+            uiElement["focus"] = [luaManager = context.mLuaManager](const std::shared_ptr<LuaUi::Element>& element) {
+                luaManager->addAction(
+                    [element] {
+                        if (!element->mRoot)
+                            return;
+                        MyGUI::Widget* w = element->mRoot->widget();
+                        if (auto* textEdit = dynamic_cast<LuaUi::LuaTextEdit*>(w))
+                            w = textEdit->getEditBox();
+                        MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(w);
+                    },
+                    "Focus UI element");
             };
 
             auto uiLayer = context.sol().new_usertype<LuaUi::Layer>("UiLayer");

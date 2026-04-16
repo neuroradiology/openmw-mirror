@@ -188,6 +188,9 @@ namespace MWInput
         mJoystickLastUsed = true;
         if (MWBase::Environment::get().getWindowManager()->isGuiMode())
         {
+            if (!MWBase::Environment::get().getInputManager()->getControllerGuiPassthrough())
+                return; // Lua is handling all controller input
+
             if (mGamepadGuiCursorEnabled && (!Settings::gui().mControllerMenus || mGamepadMousePressed))
             {
                 // Temporary mouse binding until keyboard controls are available:
@@ -252,6 +255,9 @@ namespace MWInput
 
     bool ControllerManager::gamepadToGuiControl(const SDL_ControllerButtonEvent& arg)
     {
+        if (!MWBase::Environment::get().getInputManager()->getControllerGuiPassthrough())
+            return true; // Lua is handling all controller input
+
         MWBase::WindowManager* winMgr = MWBase::Environment::get().getWindowManager();
 
         if (Settings::gui().mControllerMenus)

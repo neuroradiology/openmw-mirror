@@ -1,0 +1,7 @@
+oskChars: "1234567890йцукенгшщзфывапролджэячсмитьбю."
+oskShiftedChars: "!\"№;%:?*()ЙЦУКЕНГШЩЗФЫВАПРОЛДЖЭЯЧСМИТЬБЮ,"
+oskShift: "Рег"
+oskShiftActive: "РЕГ"
+oskSpace: "Пробел"
+oskBackspace: "Удал"
+oskDone: "Ввод"
