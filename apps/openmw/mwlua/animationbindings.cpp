@@ -295,18 +295,6 @@ namespace MWLua
                 "removeVfxAction");
         };
 
-        api["getBoneTransform"]
-            = [](const LObject& object, std::string_view nodeName) -> std::tuple<osg::Vec3f, LuaUtil::TransformQ> {
-            const MWRender::Animation* anim = getConstAnimationOrThrow(object);
-            auto* node = anim->getNode(nodeName);
-            if (!node)
-                throw std::runtime_error("No such node: " + std::string(nodeName));
-
-            osg::NodePathList nodepaths = node->getParentalNodePaths();
-            auto matrix = osg::computeLocalToWorld(nodepaths[0]);
-            return std::make_tuple(matrix.getTrans(), LuaUtil::TransformQ{ matrix.getRotate() });
-        };
-
         return LuaUtil::makeReadOnly(api);
     }
 
