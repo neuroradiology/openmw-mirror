@@ -42,56 +42,44 @@ local function getMeleeTarget()
     return nearby._getHitContact(self, fCombatDistance)
 end
 
-local function getTouchTarget()
-    local origin = nil
-    if animation.hasBone(self, "Head") then
-        origin = animation.getBoneTransform(self, "Head")
-    elseif animation.hasBone(self, "Bip01 Head") then
-        origin = animation.getBoneTransform(self, "Bip01 Head")
-    else
-        origin = self.object.position
-    end
+local function getCollisionDistance(target)
+    local distance = (target.position - self.object.position):length()
+    distance = distance - target:getCollisionBoundingBox().halfSize.y
+    distance = distance - self.object:getCollisionBoundingBox().halfSize.y
+    return distance
+end
+
+local function getTouchTarget(target)
     local maxActivationDistance = core.getGMST('iMaxActivateDist')
 
+    if target and getCollisionDistance(target) < maxActivationDistance then
+        return target
+    end
+
     local target = nil
-    local hitPosition = nil
     local distance = nil
 
     if isPlayer then
         -- Player should try faced object first
-        target, hitPosition = I.ActorController.getFacedObject()
+        target = I.ActorController.getFacedObject()
         distance = I.ActorController.getDistanceToFacedObject()
     end
 
     if not target or distance > maxActivationDistance then
-        -- Try regular melee target
-        target, hitPosition = I.ActorController.getMeleeTarget()
-        distance = (hitPosition - origin):length()
-        -- Melee target should not be used to target non-actors
-        -- as it cannot deal with detailed shapes.
-        if target and not Actor.objectIsInstance(target) then
-            target = nil
+        -- Try regular melee target.
+        -- No need to check distance here
+        target = I.ActorController.getMeleeTarget()
+        if target then
+            distance = getCollisionDistance(target)
+        else
+            distance = nil
         end
     end
 
     if target and distance <= maxActivationDistance then
-        -- -- Note: This comment is copied from the original engine code
-        -- Touch explosion placement doesn't depend on where the target was "touched".
-        -- In Morrowind, it's at 0.7 of the actor's AABB (collision bounding box) height for actors
-        -- or at 0.7 of the player's height for non-actors if the player is the caster
-        -- This is probably meant to prevent the explosion from being too far above on large objects
-        -- but it often puts the explosions way above small objects, so we'll deviate here
-        -- and use the object's bounds when reasonable (it's $CURRENT_YEAR, we can afford that)
-        -- Note collision object origin is intentionally not used
-        local targetHeight = target:getCollisionBoundingBox().halfSize.z * 2
-        if isPlayer and not Actor.objectIsInstance(target) then
-            targetHeight = math.min(targetHeight, self:getCollisionBoundingBox().halfSize.z * 2)
-        end
-        return target, util.vector3(target.position.x, target.position.y, target.position.z + targetHeight * 0.7)
+        return target
     end
-    -- TODO: The engine tries a render ray here. Should probably recreate this, but it's async and i'm not
-    -- sure what the use case is.
-    return nil, nil
+    return nil
 end
 
 local function isKnockOut()

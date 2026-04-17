@@ -58,15 +58,13 @@ local function getMagicRecord(id)
     end
 
     -- Try potion/ingredient
-    for _, type in pairs (magicTypes) do
-        record = Potion.record(id)
-        if record then
-            return record, SPELL_TYPE.ESM3Potion
-        end
-        record = Ingredient.record(id)
-        if record then
-            return record, SPELL_TYPE.ESM3Ingredient
-        end
+    record = Potion.record(id)
+    if record then
+        return record, SPELL_TYPE.ESM3Potion
+    end
+    record = Ingredient.record(id)
+    if record then
+        return record, SPELL_TYPE.ESM3Ingredient
     end
 
     print('Warning: No such spell: '..tostring(id))

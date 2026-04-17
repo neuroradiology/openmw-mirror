@@ -18,6 +18,7 @@ return {
         -- @field openmw.core#GameObject caster Caster, Will be charged the casting costs and held criminally liable for the consequences of the spellcast
         -- @field openmw.world#ProjectileParams projectile Describes the projectile associated with this spellcast, if any (optional)
         -- @field #boolean failed If true, the spell has failed to cast and will have no effect
+        -- @field #boolean noSkill If true, no skill progression will be awarded
         -- @field #boolean godMode If set and true, ignore all casting conditions and costs and always succeed.
         -- @field #boolean breakInvisibility If set and true, breaks invisibility when cast
         -- @field #table animation If set, the animation sequence will play when casting the spell. Contains at least two values, groupname and options, passed as-is to I.AnimationController.playBlendedAnimation.
@@ -49,7 +50,7 @@ return {
 
         --- Causes the attached actor to cast a spell.
         -- @function [parent=#SpellCasting] castSpell
-        -- @param #any spell A #Spell class, a spell id, an enchanted item or id, a potion or id, or ingredient or id.
+        -- @param #SpellCast options A table of options to initialize the spellcast object. Cannot be empty, MUST contain either id or item
         castSpell = function() end,
 
         --- Convenience function to cast the currently selected spell or enchanted item

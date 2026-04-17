@@ -48,6 +48,9 @@ end
 local function onSpellcastComplete(data)
     if I.SkillProgression and not data.failed then
         local spellcast = data.spellcast
+        if spellcast.noSkill then
+            return
+        end
         local _, type = I.SpellCasting.utils.getMagicRecord(spellcast.id)
         if type == I.SpellCasting.SPELL_TYPE.ESM3Spell then
             local school = I.SpellCasting.getSchool(spellcast.id)
@@ -134,8 +137,6 @@ local function itemOrIdAsId(itemOrId)
 end
 
 local function applyCosts(spellcast)
-    if spellcast.godMode then return true end
-
     local costCharge = spellcast.item and I.SpellCasting.getCostCharge(spellcast.item) or nil
     local costMagicka = I.SpellCasting.getCostMagicka(spellcast.id)
     local costFatigue = I.SpellCasting.getCostFatigue(spellcast.id)
@@ -190,9 +191,27 @@ local function startSpell(spellcast)
         I.SpellCasting.breakInvisibility()
     end
 
-    spellcast.failed = not applyCosts(spellcast)
+    if not spellcast.godMode then
+        spellcast.failed = not applyCosts(spellcast)
+    end
 
     return true
+end
+
+local function touchExplodePosition(target)
+    -- -- Note: This comment is copied from the original engine code
+    -- Touch explosion placement doesn't depend on where the target was "touched".
+    -- In Morrowind, it's at 0.7 of the actor's AABB (collision bounding box) height for actors
+    -- or at 0.7 of the player's height for non-actors if the player is the caster
+    -- This is probably meant to prevent the explosion from being too far above on large objects
+    -- but it often puts the explosions way above small objects, so we'll deviate here
+    -- and use the object's bounds when reasonable (it's $CURRENT_YEAR, we can afford that)
+    -- Note collision object origin is intentionally not used
+    local targetHeight = target:getCollisionBoundingBox().halfSize.z * 2
+    if isPlayer and not Actor.objectIsInstance(target) then
+        targetHeight = math.min(targetHeight, self:getCollisionBoundingBox().halfSize.z * 2)
+    end
+    util.vector3(target.position.x, target.position.y, target.position.z + targetHeight * 0.7)
 end
 
 local function releaseSpell(spellcast)
@@ -215,9 +234,6 @@ local function releaseSpell(spellcast)
     end
 
     if not spellcast.failed then
-        local touchTarget = nil
-        local touchHitPosition = nil
-        touchTarget, touchHitPosition = I.ActorController.getTouchTarget()
         local record = I.SpellCasting.utils.getMagicRecord(spellcast.id)
         if common.hasEffectRange(record.effects, core.magic.RANGE.Self) then
             I.SpellCasting.inflict(spellcast, self, core.magic.RANGE.Self)
@@ -232,16 +248,21 @@ local function releaseSpell(spellcast)
             end
         end
 
-        if touchTarget and common.hasEffectRange(record.effects, core.magic.RANGE.Touch) then
-            I.SpellCasting.inflict(spellcast, touchTarget, core.magic.RANGE.Touch)
+        local target = spellcast.target
+        if not target then
+            target = I.ActorController.getTouchTarget()
+        end
+        if target and common.hasEffectRange(record.effects, core.magic.RANGE.Touch) then
+            local hitPos = touchExplodePosition(target)
+            I.SpellCasting.inflict(spellcast, target, core.magic.RANGE.Touch)
             if common.hasAoe(record.effects, core.magic.RANGE.Touch) then
                 spellcast.ignore = spellcast.ignore or {}
-                spellcast.ignore[#spellcast.ignore+1] = touchTarget
+                spellcast.ignore[#spellcast.ignore+1] = target
                 core.sendGlobalEvent('ExplodeSpell', {
                     spellcast = spellcast,
                     options = {
                         range = core.magic.RANGE.Touch,
-                        position = touchHitPosition,
+                        position = hitPos,
                     }
                 })
                 spellcast.ignore[#spellcast.ignore] = nil
@@ -254,29 +275,54 @@ local function releaseSpell(spellcast)
                 actor = self,
                 spellcast = spellcast,
                 options = spellcast.projectile,
-                target = spellcast.target,
+                target = target,
             })
         end
         self:sendEvent('SpellcastComplete', {spellcast = spellcast})
     end
 end
 
-local function castSpell(itemOrId)
+local function valueOr(v1, v2)
+    if v1 == nil then
+        return v2
+    else
+        return v1
+    end
+end
+
+
+local function valueOrDefaults(t1, defaults)
+    local t2 = {}
+    for k, v in pairs(t1) do
+        t2[k] = valueOr(v, defaults[k])
+    end
+    return t2
+end
+
+local function castSpell(options)
     if not I.ActorController.isReady() then
         return
     end
 
-    local spellcast = {}
+    local spellcast = valueOrDefaults(options, {
+        breakInvisibility = true,
+        caster = self.object,
+        godMode = godMode(),
+    })
     saveData.spellcast = spellcast
 
-    if type(itemOrId) == 'string' then
-        spellcast.id = itemOrId
-    else
-        spellcast.id = itemOrId.type.record(itemOrId).id
-        spellcast.item = itemOrId
+    if not spellcast.id then
+        if not spellcast.item then
+            error('castSpell requires either a magic record ID or item to cast')
+        else
+            spellcast.id = spellcast.item.recordId
+        end
     end
 
     local record, type = I.SpellCasting.utils.getMagicRecord(spellcast.id)
+    if not record then
+        error('Failed to find a magic record for "'..tostring(spellcast.id)..'"')
+    end
     if type ~= I.SpellCasting.SPELL_TYPE.ESM3Spell and not spellcast.item then
         print('Warning: Tried to cast item magic without an item')
         return
@@ -286,12 +332,11 @@ local function castSpell(itemOrId)
         spellcast.animation = createAnimation(record)
     end
 
-    spellcast.godMode = godMode()
     spellcast.projectile = I.SpellCasting.utils.getProjectileParams(
         I.SpellCasting.utils.getEffectsByRange(record.effects, core.magic.RANGE.Target))
     spellcast.breakInvisibility = true
     spellcast.caster = self
-    self.mechanics.castingScriptedSpell = false
+    spellcast.godMode = spellcast.godMode or godMode()
 
     if auxUtil.callEventHandlers(onSpellCastHandlers, spellcast) or not I.SpellCasting.startSpell(spellcast) then
         -- Spellcasting was stopped before any side effects were applied.
@@ -314,16 +359,39 @@ local function castSpell(itemOrId)
     releaseSpell(spellcast)
 end
 
+local function getAiCastPackageTarget()
+    local target = I.AI.getActiveTarget('Cast')
+    if not target then
+        return I.AI.getTargets('Cast')[1]
+    end
+end
+
 local function castSelected()
-    local castable = Actor.getSelectedSpell(self)
-    if castable then
-        castable = castable.id
+    local params = {}
+    local spell = Actor.getSelectedSpell(self)
+    if spell then
+        params.id = spell.id
     else
-        castable = Actor.getSelectedEnchantedItem(self)
+        local item = Actor.getSelectedEnchantedItem(self)
+        if item then
+            params.item = item
+        else
+            -- Nothing to cast
+            return
+        end
     end
-    if castable then
-        I.SpellCasting.castSpell(castable)
+    if self.mechanics.castingScriptedSpell then
+        -- Scripted spells never fail and do not provide XP
+        params.godMode = true
+        params.noSkill = true
+
+        if not isPlayer then
+            params.target = getAiCastPackageTarget()
+        end
+
+        self.mechanics.castingScriptedSpell = false
     end
+    I.SpellCasting.castSpell(params)
 end
 
 local function cancelSpellcast(spellcast)
