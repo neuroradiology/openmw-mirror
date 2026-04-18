@@ -435,6 +435,7 @@ end
 local function updateSpellcast()
     local spellcast = saveData.spellcast
     if spellcast then
+        self.mechanics.upperBodyState = self.mechanics.UPPER_BODY_STATE.Lua
         if spellcast.animation then
             local gn = spellcast.animation.groupname
             if not animation.isPlaying(self, gn) or animation.getCompletion(self, gn) >= 1 then
@@ -500,7 +501,14 @@ local function onUpdate()
 end
 
 local function onSave()
-    -- TODO: Store animation time so we can resume mid animation
+    if saveData.spellcast and saveData.spellcast.animation then
+        local anim = saveData.spellcast.animation
+        if animation.isPlaying(self, anim.groupname) then
+            saveData.animationState = {
+                completion = animation.getCompletion(self, anim.groupname)
+            }
+        end
+    end
     return saveData
 end
 
@@ -516,7 +524,17 @@ local function onLoad(data)
     initialize()
     if data then
         saveData = data
-        if not saveData.powerLastUsed then saveData.powerLastUsed = {} end
+        if not saveData.powerLastUsed then
+            saveData.powerLastUsed = {}
+        end
+        if saveData.animationState then
+            local groupname = saveData.spellcast.animation.groupname
+            local options = auxUtil.shallowCopy(saveData.spellcast.animation.options or {})
+            options.startPoint = saveData.animationState.completion
+            I.AnimationController.playBlendedAnimation(groupname, options)
+            -- self.mechanics has not been initialized with actual values yet, so we cannot update character
+            -- state here.
+        end
     end
 end
 
@@ -595,6 +613,7 @@ return {
         onUpdate = onUpdate,
         onInit = onInit,
         onLoad = onLoad,
+        onSave = onSave,
     },
     interfaceName = 'SpellCasting',
     interface = interface,
