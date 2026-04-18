@@ -37,7 +37,7 @@
 -- @field [parent=#interfaces] scripts.omw.skillhandlers#scripts.omw.skillhandlers SkillProgression
 
 ---
--- @field [parent=#interfaces] scripts.omw.spellcasting.local#scripts.omw.spellcasting.local SpellCasting
+-- @field [parent=#interfaces] scripts.omw.spellcasting.interface_local#scripts.omw.spellcasting.interface_local SpellCasting
 
 ---
 -- @field [parent=#interfaces] scripts.omw.mechanics.projectiles#scripts.omw.mechanics.projectiles Projectiles

@@ -215,7 +215,7 @@ return {
             -- Note that this function assumes the effects are already filtered by range.
             -- @function [parent=#SpellCastFormulas] calculateProjectileDiffuseColour
             -- @param #list<openmw.core#MagicEffectWithParams> effects
-            -- @return openmw.utils#Vector4 The color
+            -- @return openmw.util#Vector4 The color
             calculateProjectileDiffuseColour = function(effects) return util.vector4(0,0,0,0) end,
 
             --- Calculates the projectile speed for a projectile made from the list of effects.
@@ -283,7 +283,7 @@ return {
             --- Translates any record id into a corresponding magic record, if there is one.
             -- @function [parent=#SpellCastUtils] getMagicRecord
             -- @param #string id String record id
-            -- @return #any,SpellCasting#SpellType The record, or nil if ther was none, and a @{SpellCasting#SpellType} corresponding to what kind of record was found.
+            -- @return #any,#SpellType The record, or nil if ther was none, and a @{#SpellType} corresponding to what kind of record was found.
             getMagicRecord = function(id) return nil end,
 
             --- Play magic VFX on this actor. This adds the vfx for each effect passed.
