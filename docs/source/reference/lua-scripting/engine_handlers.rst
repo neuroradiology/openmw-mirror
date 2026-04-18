@@ -64,6 +64,13 @@ Engine handler is a function defined by a script, that can be called by the engi
     - Object is activated by an actor.
   * - onNewExterior(cell)
     - A new exterior cell not defined by a content file has been generated.
+  * - onDropped(object, actor, position, rotation)
+    - | An object was dropped by an actor. For players, this is triggered when
+      | they drop an item from their inventory, but not when placing it on 
+      | a surface.
+  * - onPlaced(object, actor, position, rotation)
+    - | An object was placed by a player actor. This is triggered when
+      | dropping an item and placing it on a surface.
 
 **Only for local scripts**
 
