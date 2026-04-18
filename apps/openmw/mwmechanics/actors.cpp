@@ -407,8 +407,8 @@ namespace MWMechanics
             controls.mYawChange = rotationZ;
         }
 
-        void updateLuaMechanics(const MWWorld::Ptr& ptr, bool isPlayer, CharacterController& controller,
-            MWBase::LuaManager::ActorMechanics& mechanics)
+        void updateLuaMechanics(
+            const MWWorld::Ptr& ptr, CharacterController& controller, MWBase::LuaManager::ActorMechanics& mechanics)
         {
             // Note that the engine gets extremely detailed with its character states based what animation
             // needs to be played. For the Lua API we simplify it to just the state, ignoring animation.
@@ -1681,7 +1681,7 @@ namespace MWMechanics
                         updateLuaControls(actor.getPtr(), isPlayer, *luaControls);
 
                     if (luaMechanics != nullptr)
-                        updateLuaMechanics(actor.getPtr(), isPlayer, ctrl, *luaMechanics);
+                        updateLuaMechanics(actor.getPtr(), ctrl, *luaMechanics);
                 }
             }
 
