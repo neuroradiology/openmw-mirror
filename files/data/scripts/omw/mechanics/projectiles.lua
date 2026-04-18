@@ -108,6 +108,6 @@ return {
     },
 
     eventHandlers = { 
-        LaunchProjectile = launchProjectile,
+        LaunchProjectile = function(options) I.Projectiles.launchProjectile(options) end,
     },
 }
