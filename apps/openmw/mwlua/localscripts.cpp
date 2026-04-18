@@ -1,10 +1,5 @@
 #include "localscripts.hpp"
 
-#include <components/esm3/loadmgef.hpp>
-#include <components/esm3/loadskil.hpp>
-#include <components/esm3/loadstat.hpp>
-#include <components/misc/resourcehelpers.hpp>
-#include <components/resource/resourcesystem.hpp>
 #include "../mwbase/environment.hpp"
 #include "../mwbase/mechanicsmanager.hpp"
 #include "../mwmechanics/aicombat.hpp"
@@ -23,6 +18,11 @@
 #include "../mwworld/class.hpp"
 #include "../mwworld/esmstore.hpp"
 #include "../mwworld/ptr.hpp"
+#include <components/esm3/loadmgef.hpp>
+#include <components/esm3/loadskil.hpp>
+#include <components/esm3/loadstat.hpp>
+#include <components/misc/resourcehelpers.hpp>
+#include <components/resource/resourcesystem.hpp>
 
 #include "context.hpp"
 #include "luamanagerimp.hpp"
