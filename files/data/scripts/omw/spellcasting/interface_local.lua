@@ -34,7 +34,7 @@ return {
         -- @field #boolean ignoreSpellAbsorption If set and true, target's spell absorption will be ignored
         -- @field #boolean ignoreReflect If set and true, target's reflect will be ignored
         -- @field #boolean stackable If set, overrides default stacking behavior. A spell is considered for stacking if it has identical spell ID, caster, and item instance.
-        -- @field #boolean released Indicates if this spellcast has already been released or not. Is set when calling releaseSpell(spellcast). Is used by completeSpellcast(spellcast) to determine whether the spell should be relased at that point.
+        -- @field #boolean released Indicates if this spellcast has already been released or not. Is set to true on calling releaseSpell(spellcast). If true, indicates that releaseSpell(spellcast) should not be called again
         -- @field #list<openmw.core#gameObject> ignore List of actors that will be ignored by aoe effects
 
         --- Add new spell cast handler for this actor. Called immediately before the actors casts a spell

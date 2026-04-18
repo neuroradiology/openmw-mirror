@@ -38,6 +38,15 @@ settings.spellcasting:subscribe(async:callback(updateSettings))
 local onSpellCastHandlers = {}
 local saveData = {}
 
+local function validateSpellcast(spellcast)
+    if not spellcast then
+        error('spellcast must not be nil')
+    end
+    if not spellcast.id and not spellcast.item then
+        error('spellcast must have either a valid record ID or a valid item')
+    end
+end
+
 local function onApplyMagicEffects(options)
     if Actor.isDead(self) then return end
     Actor.activeSpells(self):add(options)
@@ -46,9 +55,9 @@ local function onApplyMagicEffects(options)
 end
 
 local function onSpellcastComplete(data)
-    if I.SkillProgression and not data.failed then
+    if I.SkillProgression and data.spellcast then
         local spellcast = data.spellcast
-        if spellcast.noSkill then
+        if spellcast.noSkill or spellcast.failed then
             return
         end
         local _, type = I.SpellCasting.utils.getMagicRecord(spellcast.id)
@@ -69,6 +78,13 @@ local function onSpellcastFailed(data)
     end
     if data.sound then
         core.sound.playSound3d(data.sound, self)
+    end
+end
+
+local function releaseIfNotReleased(spellcast)
+    if not spellcast.released then
+        I.SpellCasting.releaseSpell(spellcast)
+        self:sendEvent('SpellcastComplete', {spellcast = spellcast})
     end
 end
 
@@ -179,6 +195,7 @@ local function applyCosts(spellcast)
 end
 
 local function startSpell(spellcast)
+    validateSpellcast(spellcast)
     if not applyPower(spellcast) then
         -- For some reason, a power already being used is the one condition where the rest is skipped entirely
         -- So we early out here
@@ -215,11 +232,7 @@ local function touchExplodePosition(target)
 end
 
 local function releaseSpell(spellcast)
-    if not spellcast then spellcast = saveData.spellcast end
-    if not spellcast then
-        print('Warning: Unexpected call to releaseSpell()')
-        return
-    end
+    validateSpellcast(spellcast)
     spellcast.released = true
 
     if not spellcast.failed and not spellcast.godMode then
@@ -278,7 +291,6 @@ local function releaseSpell(spellcast)
                 target = target,
             })
         end
-        self:sendEvent('SpellcastComplete', {spellcast = spellcast})
     end
 end
 
@@ -303,6 +315,7 @@ local function castSpell(options)
     if not I.ActorController.isReady() then
         return
     end
+    validateSpellcast(options)
 
     local spellcast = valueOrDefaults(options, {
         breakInvisibility = true,
@@ -312,11 +325,8 @@ local function castSpell(options)
     saveData.spellcast = spellcast
 
     if not spellcast.id then
-        if not spellcast.item then
-            error('castSpell requires either a magic record ID or item to cast')
-        else
-            spellcast.id = spellcast.item.recordId
-        end
+        -- validateSpellcast() already checked that item is non-nil in this case
+        spellcast.id = spellcast.item.recordId
     end
 
     local record, type = I.SpellCasting.utils.getMagicRecord(spellcast.id)
@@ -356,7 +366,7 @@ local function castSpell(options)
             return
         end
     end
-    releaseSpell(spellcast)
+    releaseIfNotReleased(spellcast)
 end
 
 local function getAiCastPackageTarget()
@@ -395,7 +405,7 @@ local function castSelected()
 end
 
 local function cancelSpellcast(spellcast)
-    if not spellcast then spellcast = saveData.spellcast end
+    spellcast = spellcast or saveData.spellcast
     if spellcast then
         if spellcast.animation then
             animation.cancel(self, spellcast.animation.groupname)
@@ -409,14 +419,12 @@ local function cancelSpellcast(spellcast)
 end
 
 local function completeSpell(spellcast)
-    if not spellcast then spellcast = saveData.spellcast end
+    validateSpellcast(spellcast)
     if not spellcast then
         print('Warning: Unexpected call to completeSpell()')
         return
     end
-    if not spellcast.released then
-        I.SpellCasting.releaseSpell(spellcast)
-    end
+    releaseIfNotReleased(spellcast)
     cancelSpellcast(spellcast)
 end
 
@@ -440,9 +448,9 @@ local function updateSpellcast()
 end
 
 I.AnimationController.addTextKeyHandler('', function(groupname, key)
-    if saveData.releaseGroup then
+    if saveData.spellcast and saveData.releaseGroup then
         if saveData.releaseGroup == groupname and saveData.releaseKey == key then
-            I.SpellCasting.releaseSpell(saveData.spellcast)
+            releaseIfNotReleased(saveData.spellcast)
         end
     end
 end)
