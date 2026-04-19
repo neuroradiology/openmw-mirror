@@ -22,11 +22,6 @@
 -- @param openmw.core#GameObject actor
 -- @return #number
 
--- Normalized version of ${Actor#getEncumbrance}, where 0 is an empty inventory and 1 is fully encumbered
--- @function [parent=#Actor] getNormalizedEncumbrance
--- @param openmw.core#GameObject actor
--- @return #number
-
 ---
 -- Get the actor's current barter gold.
 -- @function [parent=#Actor] getBarterGold

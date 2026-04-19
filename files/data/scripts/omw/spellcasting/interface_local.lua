@@ -310,7 +310,7 @@ return {
             -- @function [parent=#SpellCasting] getProjectileParams
             -- @param #string id String id of the spell.
             -- @return openmw.world#ProjectileParams The parameters for creating a projectile from this spell, or nil if the spell has no ranged effects.
-            getProjectileParams = function(effects) return {} end,
+            getProjectileParams = function(effects, actor) return {} end,
         },
 
         --- Enum used to describe what type of spell is being referenced.

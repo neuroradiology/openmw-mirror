@@ -45,6 +45,7 @@ if I.Settings then
             settings = {
                 boolSetting('', 'useMagicItemAnimation', false),
                 boolSetting('', 'areaEffectsHitCaster', false),
+                boolSetting('', 'normalizeRaceSpeed', false),
             },
         })
     end

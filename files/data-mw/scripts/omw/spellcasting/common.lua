@@ -1,16 +1,7 @@
--- import openmw.world without throwing an error if it doesn't exist
-local function safeRequire(module)
-    local ok, ret = pcall(require, module)
-    if ok then return ret else return nil end
-end
-local world = safeRequire('openmw.world')
-local is_global = world ~= nil
-
 local core = require('openmw.core')
 local types = require('openmw.types')
 local util = require('openmw.util')
 local I = require('openmw.interfaces')
-local Player = types.Player
 local Actor = types.Actor
 local Potion = types.Potion
 local Armor = types.Armor
@@ -86,7 +77,7 @@ local function calculateEffectCost(effect, isEnchantment, isSpellCreation)
         maxMagnitude = math.max(maxMagnitude, 1)
     end
 
-    duration = 1
+    local duration = 1
     if mgef.hasDuration then
         duration = effect.duration
     end
@@ -127,7 +118,7 @@ local function getItemCharge(enchantedItem)
     local charge = Item.getEnchantmentCharge(enchantedItem)
     if not charge or charge < 0 then
         local enchantmentId = enchantedItem.type.record(enchantedItem).enchant
-        enchantment = core.magic.enchantments.records[enchantmentId]
+        local enchantment = core.magic.enchantments.records[enchantmentId]
         if enchantment then
             if enchantment.autocalcFlag then
                 local cost = math.floor(I.SpellCasting.formulas.calculateTotalEffectCost(enchantment.effects, true, false) + 0.5)
@@ -164,7 +155,7 @@ local function getCostMagicka(id)
 end
 
 local function getCostItem(id)
-    local record, type = I.SpellCasting.utils.getMagicRecord(id)
+    local _, type = I.SpellCasting.utils.getMagicRecord(id)
     if type == I.SpellCasting.SPELL_TYPE.ESM3Potion or type == I.SpellCasting.SPELL_TYPE.ESM3Ingredient then
         return 1
     end
@@ -211,7 +202,6 @@ local function calculateSpellSuccessChance(spellRecord, caster)
     local silence = Actor.activeEffects(caster):getEffect(core.magic.EFFECT_TYPE.Silence)
     if silence and silence.magnitude > 0 then return 0, school end
 
-    local spells = Actor.spells(caster)
     if spellRecord.type == core.magic.SPELL_TYPE.Power and not I.SpellCasting.canUsePower(spellRecord.id) then
         return 0, school
     end
@@ -248,8 +238,7 @@ local function getEffectsByRange(effects, range)
 end
 
 local function getFailureSound(id, actor)
-    local record, type = I.SpellCasting.utils.getMagicRecord(id)
-    local failureSound = nil
+    local _, type = I.SpellCasting.utils.getMagicRecord(id)
     local school = I.SpellCasting.getSchool(id, actor)
     if type == I.SpellCasting.SPELL_TYPE.ESM3Enchant then
         return core.stats.Skill.record(school).school.failureSound
@@ -268,12 +257,11 @@ local function getChance(id, actor)
     return nil
 end
 
-function hasEffectRange(effects, range)
-    local effects = getEffectsByRange(effects, range)
-    return #effects > 0
+local function hasEffectRange(effects, range)
+    return #getEffectsByRange(effects, range) > 0
 end
 
-function hasAoe(effects, range)
+local function hasAoe(effects, range)
     for _, effect in pairs(getEffectsByRange(effects, range)) do
         if effect.area > 0 then
             return true
@@ -282,7 +270,7 @@ function hasAoe(effects, range)
     return false
 end
 
-local function calculateProjectileSpeed(effects, actor)
+local function calculateProjectileSpeed(effects, actor, normalizeRaceSpeed)
     local speed = 0
 
     for _, enam in pairs(effects) do
@@ -291,7 +279,7 @@ local function calculateProjectileSpeed(effects, actor)
     end
     speed = (speed / #effects) * core.getGMST('fTargetSpellMaxSpeed')
 
-    if actor and NPC.objectIsInstance(actor) then
+    if not normalizeRaceSpeed and actor and NPC.objectIsInstance(actor) then
         local npcRecord = NPC.record(actor)
         local race = NPC.races.record(npcRecord.race)
         if npcRecord.isMale then
@@ -317,7 +305,7 @@ local function modelFromWeapon(id)
     return Weapon.record(id).model
 end
 
-local function getProjectileParams(effects)
+local function getProjectileParams(effects, actor, normalizeRaceSpeed)
     if not effects or #effects == 0 then
         -- Nothing to make a projectile from
         return nil
@@ -353,7 +341,7 @@ local function getProjectileParams(effects)
         end
     end
     p.actor = actor
-    p.speed = I.SpellCasting.formulas.calculateProjectileSpeed(effects, actor)
+    p.speed = I.SpellCasting.formulas.calculateProjectileSpeed(effects, actor, normalizeRaceSpeed)
     p.diffuseColor = calculateProjectileDiffuseColour(effects)
     p.rotationSpeed = math.pi * 2
     p.rotationAxis = util.vector3(0, -1, 0)
@@ -397,11 +385,29 @@ local function getCostCharge(id, actor)
     return cost or 0
 end
 
+local function getNormalizedEncumbrance(actor)
+    local capacity = Actor.getCapacity(actor)
+    local encumbrance = Actor.getEncumbrance(actor)
+    if capacity == 0 then
+        -- Intentional deviation: Morrowind doesn't do this
+        -- but handling (0 / 0) as 1.0 encumbrance feels like a clear oversight
+        if encumbrance == 0 then
+            return 0
+        end
+
+        -- Another deviation: handle (non-zero encumbrance / zero capacity) as "overencumbered"
+        -- Morrowind uses 1, but this means that for zero capacity,
+        -- normalized encumbrance cannot be used to detect overencumbrance
+        return 1 + 1e-6
+    end
+    return encumbrance / capacity
+end
+
 local function getCostFatigue(id, actor)
     if Actor.objectIsInstance(actor) then
         local costMagicka = I.SpellCasting.getCostMagicka(id)
         if costMagicka and costMagicka > 0 then
-            local normalizedEncumbrance = Actor.getNormalizedEncumbrance(actor);
+            local normalizedEncumbrance = getNormalizedEncumbrance(actor);
             return costMagicka * (core.getGMST('fFatigueSpellBase') + normalizedEncumbrance * core.getGMST('fFatigueSpellMult'));
         end
     end
@@ -416,7 +422,7 @@ local function isPower(id)
     return false
 end
 
-function playMagicEffects(target, type, effects)
+local function playMagicEffects(target, type, effects)
     local addedStatic = {}
     local addedSounds = {}
     for _, effect in pairs(effects) do
@@ -503,7 +509,6 @@ local function playCastingEffects(record, target)
     -- Vanilla uses the last magic effect in the list to texture the vfx.
     local effects = record.effects
     local lastEffect = effects[#effects]
-    local effectRecord = core.magic.effects.records[lastEffect.id]
     local eventParams = {
         model = types.Static.record('VFX_Hands').model,
         options = {

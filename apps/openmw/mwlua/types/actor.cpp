@@ -429,11 +429,6 @@ namespace MWLua
             return ptr.getClass().getCreatureStats(ptr).getGoldPool();
         };
 
-        actor["getNormalizedEncumbrance"] = [](const Object& actor) -> float {
-            const MWWorld::Ptr ptr = actor.ptr();
-            return ptr.getClass().getNormalizedEncumbrance(ptr);
-        };
-
         actor["setBarterGold"] = [context](const Object& object, int gold) {
             if (gold < 0)
                 throw std::runtime_error("Barter gold must be positive");

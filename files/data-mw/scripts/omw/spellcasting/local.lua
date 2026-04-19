@@ -12,9 +12,6 @@ local I = require('openmw.interfaces')
 local auxUtil = require('openmw_aux.util')
 local common = require('scripts.omw.spellcasting.common')
 local Actor = types.Actor
-local Potion = types.Potion
-local Ingredient = types.Ingredient
-local Item = types.Item
 local isPlayer = types.Player.objectIsInstance(self)
 
 local godMode = function() return false end
@@ -30,8 +27,10 @@ end
 
 local settings = require('scripts.omw.spellcasting.settings')
 local useMagicItemAnimation = false
+local normalizeRaceSpeed = false
 local function updateSettings()
     useMagicItemAnimation = settings.spellcasting:get('useMagicItemAnimation')
+    normalizeRaceSpeed = settings.spellcasting:get('normalizeRaceSpeed')
 end
 settings.spellcasting:subscribe(async:callback(updateSettings))
 
@@ -584,7 +583,7 @@ interface.formulas.calculateBaseCastCost = common.calculateBaseCastCost
 interface.formulas.calculateEffectCost = common.calculateEffectCost
 interface.formulas.calculateProjectileDiffuseColour = common.calculateProjectileDiffuseColour
 interface.formulas.calculateProjectileSpeed = function(effects, actor)
-    return common.calculateProjectileSpeed(effects, actor or self)
+    return common.calculateProjectileSpeed(effects, actor or self, false)
 end
 interface.formulas.calculateSpellBaseChanceAndSchool = function(spellRecord, actor)
     return common.calculateSpellBaseChanceAndSchool(spellRecord, actor or self)

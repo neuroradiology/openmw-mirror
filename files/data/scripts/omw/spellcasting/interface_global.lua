@@ -34,7 +34,7 @@ return {
             playMagicEffects = function(target, type, effects) end,
             isPower = function(id) return false end,
             playCastingEffects = function(record, target) end,
-            getProjectileParams = function(effects) return {} end,
+            getProjectileParams = function(effects, actor) return {} end,
         },
     },
 

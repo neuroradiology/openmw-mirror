@@ -10,4 +10,8 @@ useMagicItemAnimationDescription: |
 areaEffectsHitCaster: "Area effects hit caster"
 areaEffectsHitCasterDescription: |
     Makes area effects hit the caster. Careful where you throw that fireball.
+
+normalizeRaceSpeed: "Normalize race speed"
+normalizeRaceSpeedDescription: |
+    Make projectiles ignore race weight when computing projectile speed
     

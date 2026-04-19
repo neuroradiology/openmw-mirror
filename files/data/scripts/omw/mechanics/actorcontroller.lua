@@ -7,22 +7,13 @@ local animation = require('openmw.animation')
 local types = require('openmw.types')
 local Actor = types.Actor
 local Player = types.Player
-local Item = require('openmw.types').Item
-local Potion = require('openmw.types').Potion
-local Ingredient = require('openmw.types').Ingredient
 local I = require('openmw.interfaces')
 local common = require('scripts.omw.mechanics.common')
 
 local isPlayer = Player.objectIsInstance(self)
-local ui = nil
-if isPlayer then
-    ui = require('openmw.ui')
-end
 
 local iMaxActivateDist = core.getGMST('iMaxActivateDist')
 local fCombatDistance = core.getGMST('fCombatDistance')
-
-local saveData = {}
 
 local function getBaseActivationDistance()
     return iMaxActivateDist
@@ -34,7 +25,7 @@ local function getEffectiveActivationDistance()
     if telekinesis then
         activationDistance = activationDistance + common.feetToGameUnits(telekinesis.magnitude)
     end
-    
+
     return activationDistance
 end
 
@@ -56,7 +47,7 @@ local function getTouchTarget(target)
         return target
     end
 
-    local target = nil
+    target = nil
     local distance = nil
 
     if isPlayer then
@@ -118,43 +109,12 @@ local function chooseAttackAnimation(stance)
     if stance == Actor.STANCE.Spell then
         return 'spellcast'
     elseif stance == Actor.STANCE.Weapon then
-        -- TODO: Dehardcode weapons
-        --return common.getWeaponGroup(Actor.getEquipment(self, Actor.EQUIPMENT_SLOT.CarriedRight))
+        -- Future: Dehardcode weapons
     end
     return ""
 end
 
-local function onSave()
-    local saveData = {}
-    if action and action.save then saveData.action = action:save() end
-    return saveData
-end
-
-local function onLoad(data, initData)
-    if data then
-        if data.action and data.action.classname then
-            action = I.Classes[data.action.classname].load(data.action)
-        end
-    end
-end
-
-local function onUpdate(dt)
-end
-
--- Player should update on onFrame() to react to player inputs on the same frame
-local engineHandlers = {
-    onSave = onSave,
-    onLoad = onLoad,
-}
-if isPlayer then
-    engineHandlers.onFrame = onUpdate
-else
-    engineHandlers.onUpdate = onUpdate
-end
-
 return {
-    engineHandlers = engineHandlers,
-
     --- Basic actor mechanics interface
     -- @module ActorController
     -- @usage require('openmw.interfaces').ActorController
@@ -163,7 +123,7 @@ return {
         --- Interface version
         -- @field [parent=#ActorController] #number version
         version = 0,
-        
+
         --- ActorController Package
         -- @type Package
 
@@ -176,12 +136,12 @@ return {
         -- @function [parent=#ActorController] getBaseActivationDistance
         -- @return #number
         getBaseActivationDistance = getBaseActivationDistance,
-        
+
         --- Get the effective activation distance of this actor, accounting for any active magic effects.
         -- @function [parent=#ActorController] getEffectiveActivationDistance
         -- @return #number
         getEffectiveActivationDistance = getEffectiveActivationDistance,
-        
+
         --- Get the current melee target of this actor
         -- @function [parent=#ActorController] getMeleeTarget
         -- @return openmw.types#Actor or nil
@@ -198,42 +158,42 @@ return {
         -- @function [parent=#ActorController] isReady
         -- @return #boolean
         isReady = isReady,
-        
+
         --- Get whether the character is currently knocked out
         -- Caused by negative fatigue.
         -- @function [parent=#ActorController] isKnockOut
         -- @return #boolean
-        isKnockOut = isKnockOut, 
-        
+        isKnockOut = isKnockOut,
+
         --- Get whether the character is currently knocked down
         -- Caused by failing an agility check when taking massive damage in combat
         -- @function [parent=#ActorController] isKnockDown
         -- @return #boolean
-        isKnockDown = isKnockDown, 
-        
+        isKnockDown = isKnockDown,
+
         --- Get whether the character is currently knocked back (recoiling)
         -- Caused by being hit in combat
         -- @function [parent=#ActorController] isKnockBack
         -- @return #boolean
-        isKnockBack = isKnockBack, 
-        
+        isKnockBack = isKnockBack,
+
         --- Get whether the character is dead
         -- True when the character is finished dying (death animation is complete)
         -- @function [parent=#ActorController] isDead
         -- @return #boolean
-        isDead = isDead, 
-        
+        isDead = isDead,
+
         --- Get whether the character is currently dying
         -- True when the character has died but is not done playing the death animation
         -- @function [parent=#ActorController] isDying
         -- @return #boolean
-        isDying = isDying, 
-        
+        isDying = isDying,
+
         --- Default implementation is equal to isDying() | isDead()
         -- @function [parent=#ActorController] isDeadOrDying
         -- @return #boolean
-        isDeadOrDying = isDeadOrDying, 
-        
+        isDeadOrDying = isDeadOrDying,
+
         --- Get whether the character is currently incapacitated
         -- The default implementation is equal to isDeadOrDying() | isKnockDown() | isKnockOut()
         -- @function [parent=#ActorController] isIncapacitated
@@ -253,7 +213,7 @@ return {
                 core.sound.playSoundFile3d(data.file, self, data.options)
             end
         end,
-        BreakInvisibility = function(data)
+        BreakInvisibility = function()
             I.SpellCasting.breakInvisibility()
         end,
         Unequip = function(data)
@@ -265,7 +225,7 @@ return {
                     end
                 end
             elseif data.slot then
-                equipment[slot] = nil
+                equipment[data.slot] = nil
             end
             Actor.setEquipment(self, equipment)
         end,
