@@ -180,7 +180,7 @@ namespace ESM
             ValueAndWeight bin{ .mWeight = mData.mWeight, .mValue = mData.mValue };
             esm.writeNamedComposite("IRDT", bin);
             int max = 4;
-            while (max > 1 && mData.mEffectID[max - 1].empty())
+            while (max > 0 && mData.mEffectID[max - 1].empty())
                 --max;
             for (int i = 0; i < max; ++i)
             {

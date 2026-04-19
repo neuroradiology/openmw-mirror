@@ -205,9 +205,9 @@ namespace MWLua
                 checkGameInitialized(lua);
                 return MWBase::Environment::get().getESMStore()->insert(enchantment);
             },
-            [lua = context.mLua](const ESM::Ingredient& misc) -> const ESM::Ingredient* {
+            [lua = context.mLua](const ESM::Ingredient& ingred) -> const ESM::Ingredient* {
                 checkGameInitialized(lua);
-                return MWBase::Environment::get().getESMStore()->insert(misc);
+                return MWBase::Environment::get().getESMStore()->insert(ingred);
             },
             [lua = context.mLua](const ESM::Miscellaneous& misc) -> const ESM::Miscellaneous* {
                 checkGameInitialized(lua);
