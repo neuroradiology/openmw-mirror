@@ -531,8 +531,8 @@ local function onLoad(data)
             local options = auxUtil.shallowCopy(saveData.spellcast.animation.options or {})
             options.startPoint = saveData.animationState.completion
             I.AnimationController.playBlendedAnimation(groupname, options)
-            -- self.mechanics has not been initialized with actual values yet, so we cannot update character
-            -- state here.
+            saveData.animationState = nil
+            -- self.mechanics has not been initialized with actual values yet, so we cannot update upper body state here
         end
     end
 end
