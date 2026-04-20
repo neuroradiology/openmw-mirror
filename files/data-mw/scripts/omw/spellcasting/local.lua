@@ -12,6 +12,7 @@ local I = require('openmw.interfaces')
 local auxUtil = require('openmw_aux.util')
 local common = require('scripts.omw.spellcasting.common')
 local Actor = types.Actor
+local Item = types.Item
 local isPlayer = types.Player.objectIsInstance(self)
 
 local godMode = function() return false end
@@ -159,7 +160,7 @@ local function applyCosts(spellcast)
     local costHealth = I.SpellCasting.getCostHealth(spellcast.id)
 
     if costCharge and costCharge > 0 then
-        if spellcast.item and costCharge <= I.SpellCasting.getItemCharge(spellcast.item) then
+        if spellcast.item and costCharge <= Item.itemData(spellcast.item).enchantmentCharge then
             core.sendGlobalEvent('ModifyItemCharge', {amount = -costCharge, item = spellcast.item})
         else
             self:sendEvent('SpellcastFailed', {message = '#{sMagicInsufficientCharge}', sound = I.SpellCasting.utils.getFailureSound(spellcast.id)})
@@ -227,7 +228,7 @@ local function touchExplodePosition(target)
     if isPlayer and not Actor.objectIsInstance(target) then
         targetHeight = math.min(targetHeight, self:getCollisionBoundingBox().halfSize.z * 2)
     end
-    util.vector3(target.position.x, target.position.y, target.position.z + targetHeight * 0.7)
+    return util.vector3(target.position.x, target.position.y, target.position.z + targetHeight * 0.7)
 end
 
 local function releaseSpell(spellcast)
@@ -303,9 +304,9 @@ end
 
 
 local function valueOrDefaults(t1, defaults)
-    local t2 = {}
+    local t2 = defaults
     for k, v in pairs(t1) do
-        t2[k] = valueOr(v, defaults[k])
+        t2[k] = v
     end
     return t2
 end
@@ -343,9 +344,6 @@ local function castSpell(options)
 
     spellcast.projectile = I.SpellCasting.utils.getProjectileParams(
         I.SpellCasting.utils.getEffectsByRange(record.effects, core.magic.RANGE.Target))
-    spellcast.breakInvisibility = true
-    spellcast.caster = self
-    spellcast.godMode = spellcast.godMode or godMode()
 
     if auxUtil.callEventHandlers(onSpellCastHandlers, spellcast) or not I.SpellCasting.startSpell(spellcast) then
         -- Spellcasting was stopped before any side effects were applied.
@@ -419,10 +417,6 @@ end
 
 local function completeSpell(spellcast)
     validateSpellcast(spellcast)
-    if not spellcast then
-        print('Warning: Unexpected call to completeSpell()')
-        return
-    end
     releaseIfNotReleased(spellcast)
     cancelSpellcast(spellcast)
 end
@@ -565,7 +559,6 @@ interface.getCostItem = common.getCostItem
 interface.getCostHealth = function(_)
     return nil
 end
-interface.getItemCharge = common.getItemCharge
 interface.getChance = function(id, actor) return common.getChance(id, actor or self) end
 interface.getSchool = function(id, actor)
     local record = I.SpellCasting.utils.getMagicRecord(id)
@@ -581,9 +574,9 @@ interface.SPELL_TYPE = common.SPELL_TYPE
 interface.formulas.calculateBaseEnchantmentCastCost = common.calculateBaseEnchantmentCastCost
 interface.formulas.calculateBaseCastCost = common.calculateBaseCastCost
 interface.formulas.calculateEffectCost = common.calculateEffectCost
-interface.formulas.calculateProjectileDiffuseColour = common.calculateProjectileDiffuseColour
+interface.formulas.calculateProjectileDiffuseColor = common.calculateProjectileDiffuseColor
 interface.formulas.calculateProjectileSpeed = function(effects, actor)
-    return common.calculateProjectileSpeed(effects, actor or self, false)
+    return common.calculateProjectileSpeed(effects, actor or self, normalizeRaceSpeed)
 end
 interface.formulas.calculateSpellBaseChanceAndSchool = function(spellRecord, actor)
     return common.calculateSpellBaseChanceAndSchool(spellRecord, actor or self)

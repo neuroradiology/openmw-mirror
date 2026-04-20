@@ -14,8 +14,10 @@ local common = require('scripts.omw.spellcasting.common')
 -- Settings
 local settings = require('scripts.omw.spellcasting.settings')
 local areaEffectsHitCaster = false
+local normalizeRaceSpeed = false
 local function updateSettings()
     areaEffectsHitCaster = settings.spellcasting:get('areaEffectsHitCaster')
+    normalizeRaceSpeed = settings.spellcasting:get('normalizeRaceSpeed')
 end
 settings.spellcasting:subscribe(async:callback(updateSettings))
 updateSettings()
@@ -202,7 +204,6 @@ interface.getCostItem = common.getCostItem
 interface.getCostHealth = function(id)
     return nil
 end
-interface.getItemCharge = common.getItemCharge
 interface.getSchool = function(id, actor)
     local record = I.SpellCasting.utils.getMagicRecord(id)
     local _, school = I.SpellCasting.formulas.calculateSpellBaseChanceAndSchool(record, actor)
@@ -214,8 +215,8 @@ interface.SPELL_TYPE = common.SPELL_TYPE
 interface.formulas.calculateBaseEnchantmentCastCost = common.calculateBaseEnchantmentCastCost
 interface.formulas.calculateBaseCastCost = common.calculateBaseCastCost
 interface.formulas.calculateEffectCost = common.calculateEffectCost
-interface.formulas.calculateProjectileDiffuseColour = common.calculateProjectileDiffuseColour
-interface.formulas.calculateProjectileSpeed = common.calculateProjectileSpeed
+interface.formulas.calculateProjectileDiffuseColor = common.calculateProjectileDiffuseColor
+interface.formulas.calculateProjectileSpeed = function(effects, actor) common.calculateProjectileSpeed(effects, actor, normalizeRaceSpeed) end
 interface.formulas.calculateSpellBaseChanceAndSchool = common.calculateSpellBaseChanceAndSchool
 interface.formulas.calculateSpellSuccessChance = common.calculateSpellSuccessChance
 interface.formulas.calculateTotalEffectCost = common.calculateTotalEffectCost

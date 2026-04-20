@@ -14,12 +14,13 @@ local function onModifyItemCharge(data)
     local amount = data.amount
     local item = data.item
     if item and amount and amount ~= 0 then
-        local charge = I.SpellCasting.getItemCharge(item)
+        local itemData = Item.itemData(item)
+        local charge = itemData.enchantmentCharge
         if amount < 0 and charge + amount < 0 then
             amount = -charge
             print('Warning: Tried to consume more charge than available to the item')
         end
-        Item.setEnchantmentCharge(item, charge + amount)
+        itemData.enchantmentCharge = charge + amount
     end
 end
 
@@ -30,7 +31,7 @@ local function onConsumeItem(data)
         print('Warning: tried to consume '..tostring(amount)..' '..tostring(item)..'s, but there were only '..tostring(item.count))
         amount = item.count
     end
-    item:remove(data.amount)
+    item:remove(amount)
 end
 
 local function onPlaySound3d(data)

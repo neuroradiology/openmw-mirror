@@ -129,12 +129,6 @@ return {
         -- @return #number The cost
         getCostHealth = function(id) return nil end,
 
-        --- Gets the current charge of the given item.
-        -- @function [parent=#SpellCasting] getItemCharge
-        -- @param #gameObject
-        -- @return #number The amount of charge left in the item
-        getItemCharge = function(item) return 0 end,
-
         --- Gets the success chance of casting the given spell
         -- @function [parent=#SpellCasting] getChance
         -- @param #string id The string id of the spell.
@@ -213,10 +207,10 @@ return {
 
             --- Calculates the diffuse color to use for a projectile made from the list of effects.
             -- Note that this function assumes the effects are already filtered by range.
-            -- @function [parent=#SpellCastFormulas] calculateProjectileDiffuseColour
+            -- @function [parent=#SpellCastFormulas] calculateProjectileDiffuseColor
             -- @param #list<openmw.core#MagicEffectWithParams> effects
             -- @return openmw.util#Vector4 The color
-            calculateProjectileDiffuseColour = function(effects) return util.vector4(0,0,0,0) end,
+            calculateProjectileDiffuseColor = function(effects) return util.vector4(0,0,0,0) end,
 
             --- Calculates the projectile speed for a projectile made from the list of effects.
             -- Note that this function assumes the effects are already filtered by range.

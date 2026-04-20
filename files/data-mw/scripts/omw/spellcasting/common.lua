@@ -10,15 +10,10 @@ local Clothing = types.Clothing
 local Ingredient = types.Ingredient
 local Lockable = types.Lockable
 local NPC = types.NPC
-local Item = types.Item
 local Book = types.Book
 local common = require('scripts.omw.mechanics.common')
 
 local fEffectCostMult = core.getGMST('fEffectCostMult')
-local iMagicItemChargeOnce= core.getGMST('iMagicItemChargeOnce')
-local iMagicItemChargeStrike= core.getGMST('iMagicItemChargeStrike')
-local iMagicItemChargeUse= core.getGMST('iMagicItemChargeUse')
-local iMagicItemChargeConst= core.getGMST('iMagicItemChargeConst')
 
 local SPELL_TYPE = {
     ESM3Spell = 'ESM3Spell',
@@ -64,7 +59,7 @@ end
 
 -- Calculates the cost of a single effect by vanilla rules
 local function calculateEffectCost(effect, isEnchantment, isSpellCreation)
-    local mgef = core.magic.effects.records[effect.id]
+    local mgef = effect.effect
 
     local minMagnitude = 1
     local maxMagnitude = 1
@@ -110,35 +105,6 @@ local function calculateTotalEffectCost(effects, isEnchantment, isSpellCreation)
     return totalCost
 end
 
--- Gets the current enchantment charge of an enchanted item
--- Should be used instead of directly calling Item.getEnchantmentCharge to accurately
--- calculate how much charge an uninitialized item should have.
-local function getItemCharge(enchantedItem)
-    if not enchantedItem then return 0 end
-    local charge = Item.getEnchantmentCharge(enchantedItem)
-    if not charge or charge < 0 then
-        local enchantmentId = enchantedItem.type.record(enchantedItem).enchant
-        local enchantment = core.magic.enchantments.records[enchantmentId]
-        if enchantment then
-            if enchantment.autocalcFlag then
-                local cost = math.floor(I.SpellCasting.formulas.calculateTotalEffectCost(enchantment.effects, true, false) + 0.5)
-                if enchantment.type == core.magic.ENCHANTMENT_TYPE.CastOnStrike then
-                    return cost * iMagicItemChargeStrike
-                elseif enchantment.type == core.magic.ENCHANTMENT_TYPE.CastOnUse then
-                    return cost * iMagicItemChargeUse
-                elseif enchantment.type == core.magic.ENCHANTMENT_TYPE.CastOnce then
-                    return cost * iMagicItemChargeOnce
-                elseif enchantment.type == core.magic.ENCHANTMENT_TYPE.ConstantEffect then
-                    return cost * iMagicItemChargeConst
-                end
-            end
-            return enchantment.charge
-        end
-    end
-
-    return charge
-end
-
 local function calculateBaseCastCost(castable, isEnchantment)
     local cost = 0
     if castable.autocalcFlag then
@@ -167,16 +133,18 @@ local function calculateSpellBaseChanceAndSchool(spellRecord, caster)
     local school = ""
     local lowestSkill = 0
     for _, effect in pairs(spellRecord.effects) do
-        local mgef = core.magic.effects.records[effect.id]
+        local mgef = effect.effect
         local duration = effect.duration
 
         -- For some reason, vanilla doesn't do all of the same checks on duration/magnitude as
         -- during casting cost calculation. I.e. no duration offset for player, and no checking
         -- whether the spell even has a magnitude or duration before using it. This one check is the only one
         -- vanilla does when determining the spell school.
-        if mgef.isAppliedOnce then duration = math.max(1, duration) end
+        if not mgef.isAppliedOnce then
+            duration = math.max(1, duration)
+        end
 
-        local cost = 0.05 * (duration * (effect.magnitudeMin + effect.magnitudeMax) + effect.area * mgef.baseCost)
+        local cost = 0.05 * (duration * (effect.magnitudeMin + effect.magnitudeMax) + effect.area) * mgef.baseCost
         if effect.range == core.magic.RANGE.Target then cost = cost * 1.5 end
         cost = cost * fEffectCostMult
 
@@ -273,8 +241,8 @@ end
 local function calculateProjectileSpeed(effects, actor, normalizeRaceSpeed)
     local speed = 0
 
-    for _, enam in pairs(effects) do
-        local mgef = core.magic.effects.records[enam.id]
+    for _, effect in pairs(effects) do
+        local mgef = effect.effect
         speed = speed + mgef.speed
     end
     speed = (speed / #effects) * core.getGMST('fTargetSpellMaxSpeed')
@@ -292,10 +260,10 @@ local function calculateProjectileSpeed(effects, actor, normalizeRaceSpeed)
     return speed
 end
 
-local function calculateProjectileDiffuseColour(effects)
+local function calculateProjectileDiffuseColor(effects)
     local color = util.vector4(0,0,0,0)
-    for _, enam in pairs(effects) do
-        local mgef = core.magic.effects.records[enam.id]
+    for _, effect in pairs(effects) do
+        local mgef = effect.effect
         color = color + mgef.color:asRgba()
     end
     return color / #effects
@@ -314,7 +282,7 @@ local function getProjectileParams(effects, actor, normalizeRaceSpeed)
     local p = {}
     p.sounds = {}
     if #effects == 1 then
-        local mgef = core.magic.effects.records[effects[1].id]
+        local mgef = effects[1].effect
         p.model = modelFromWeapon(mgef.bolt)
         if mgef.boltSound and mgef.boltSound ~= '' then
             p.sounds[#p.sounds+1] = mgef.boltSound
@@ -327,7 +295,7 @@ local function getProjectileParams(effects, actor, normalizeRaceSpeed)
         p.attachments = {}
         for index, value in pairs(effects) do
             local key = string.format("Dummy%02d", index)
-            local mgef = core.magic.effects.records[value.id]
+            local mgef = value.effect
             local attachment = mgef.bolt
             if not attachment or attachment == '' then
                 attachment = 'VFX_DefaultBolt'
@@ -342,13 +310,13 @@ local function getProjectileParams(effects, actor, normalizeRaceSpeed)
     end
     p.actor = actor
     p.speed = I.SpellCasting.formulas.calculateProjectileSpeed(effects, actor, normalizeRaceSpeed)
-    p.diffuseColor = calculateProjectileDiffuseColour(effects)
+    p.diffuseColor = calculateProjectileDiffuseColor(effects)
     p.rotationSpeed = math.pi * 2
     p.rotationAxis = util.vector3(0, -1, 0)
     p.removeOnActorDeath = true
     if #effects == 1 then
-        -- Particule texture is only used when #effects == 1
-        p.texture = effects[1].effect.texture
+        -- Particle texture is only used when #effects == 1
+        p.texture = effects[1].effect.particle
     end
     return p
 end
@@ -426,12 +394,12 @@ local function playMagicEffects(target, type, effects)
     local addedStatic = {}
     local addedSounds = {}
     for _, effect in pairs(effects) do
-        local mgef = core.magic.effects.records[effect.id]
+        local mgef = effect.effect
         local school = core.stats.Skill.record(mgef.school).school
 
         local sound = mgef[type..'Sound']
         if not sound or sound == '' then sound = school[type..'Sound'] end
-        if not addedSounds[sound] then
+        if sound and not addedSounds[sound] then
             addedSounds[sound] = true
             if Actor.objectIsInstance(target) then
                 target:sendEvent('PlaySound3d', {sound = sound})
@@ -525,6 +493,7 @@ return {
     calculateBaseEnchantmentCastCost = calculateBaseEnchantmentCastCost,
     calculateBaseCastCost = calculateBaseCastCost,
     calculateEffectCost = calculateEffectCost,
+    calculateProjectileDiffuseColor = calculateProjectileDiffuseColor,
     calculateProjectileSpeed = calculateProjectileSpeed,
     calculateSpellBaseChanceAndSchool = calculateSpellBaseChanceAndSchool,
     calculateSpellSuccessChance = calculateSpellSuccessChance,
@@ -537,7 +506,6 @@ return {
     getCostItem = getCostItem,
     getCostMagicka = getCostMagicka,
     getFailureSound = getFailureSound,
-    getItemCharge = getItemCharge,
     getMagicRecord = getMagicRecord,
     getProjectileParams = getProjectileParams,
     hasAoe = hasAoe,
