@@ -1,9 +1,4 @@
---- Basic spell casting interface
--- @module SpellCasting
--- @usage require('openmw.interfaces').SpellCasting
-
 local self = require('openmw.self')
-local async = require('openmw.async')
 local types = require('openmw.types')
 local util = require('openmw.util')
 local core = require('openmw.core')
@@ -25,15 +20,6 @@ local ui = nil
 if isPlayer then
     ui = require('openmw.ui')
 end
-
-local settings = require('scripts.omw.spellcasting.settings')
-local useMagicItemAnimation = false
-local normalizeRaceSpeed = false
-local function updateSettings()
-    useMagicItemAnimation = settings.spellcasting:get('useMagicItemAnimation')
-    normalizeRaceSpeed = settings.spellcasting:get('normalizeRaceSpeed')
-end
-settings.spellcasting:subscribe(async:callback(updateSettings))
 
 local onSpellCastHandlers = {}
 local saveData = {}
@@ -294,15 +280,6 @@ local function releaseSpell(spellcast)
     end
 end
 
-local function valueOr(v1, v2)
-    if v1 == nil then
-        return v2
-    else
-        return v1
-    end
-end
-
-
 local function valueOrDefaults(t1, defaults)
     local t2 = defaults
     for k, v in pairs(t1) do
@@ -337,8 +314,7 @@ local function castSpell(options)
         print('Warning: Tried to cast item magic without an item')
         return
     end
-
-    if type == I.SpellCasting.SPELL_TYPE.ESM3Spell or (type == I.SpellCasting.SPELL_TYPE.ESM3Enchant and useMagicItemAnimation) then
+    if type == I.SpellCasting.SPELL_TYPE.ESM3Spell or (type == I.SpellCasting.SPELL_TYPE.ESM3Enchant and common.settings.useMagicItemAnimation) then
         spellcast.animation = createAnimation(record)
     end
 
@@ -505,16 +481,7 @@ local function onSave()
     return saveData
 end
 
-local function initialize()
-    updateSettings()
-end
-
-local function onInit()
-    initialize()
-end
-
 local function onLoad(data)
-    initialize()
     if data then
         saveData = data
         if not saveData.powerLastUsed then
@@ -576,7 +543,7 @@ interface.formulas.calculateBaseCastCost = common.calculateBaseCastCost
 interface.formulas.calculateEffectCost = common.calculateEffectCost
 interface.formulas.calculateProjectileDiffuseColor = common.calculateProjectileDiffuseColor
 interface.formulas.calculateProjectileSpeed = function(effects, actor)
-    return common.calculateProjectileSpeed(effects, actor or self, normalizeRaceSpeed)
+    return common.calculateProjectileSpeed(effects, actor or self)
 end
 interface.formulas.calculateSpellBaseChanceAndSchool = function(spellRecord, actor)
     return common.calculateSpellBaseChanceAndSchool(spellRecord, actor or self)
@@ -597,13 +564,14 @@ interface.utils.isPower = common.isPower
 interface.utils.playCastingEffects = function(id, actor)
     common.playCastingEffects(id, actor or self)
 end
-interface.utils.getProjectileParams = common.getProjectileParams
+interface.utils.getProjectileParams = function(effects, actor)
+    return common.getProjectileParams(effects, actor or self)
+end
 
 
 return {
     engineHandlers = {
         onUpdate = onUpdate,
-        onInit = onInit,
         onLoad = onLoad,
         onSave = onSave,
     },

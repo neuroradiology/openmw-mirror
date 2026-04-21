@@ -1,7 +1,9 @@
+local async = require('openmw.async')
 local core = require('openmw.core')
 local types = require('openmw.types')
 local util = require('openmw.util')
 local I = require('openmw.interfaces')
+local storage = require('openmw.storage')
 local Actor = types.Actor
 local Potion = types.Potion
 local Armor = types.Armor
@@ -14,6 +16,22 @@ local Book = types.Book
 local common = require('scripts.omw.mechanics.common')
 
 local fEffectCostMult = core.getGMST('fEffectCostMult')
+
+-- Settings
+local spellcastingSection = storage.globalSection('OMWSpellcastingGroup')
+local settings = {
+    areaEffectsHitCaster = false,
+    normalizeRaceSpeed = false,
+    useMagicItemAnimation = false,
+}
+
+local function updateSettings()
+    settings.areaEffectsHitCaster = spellcastingSection:get('areaEffectsHitCaster')
+    settings.normalizeRaceSpeed = spellcastingSection:get('normalizeRaceSpeed')
+    settings.useMagicItemAnimation = spellcastingSection:get('useMagicItemAnimation')
+end
+spellcastingSection:subscribe(async:callback(updateSettings))
+updateSettings()
 
 local SPELL_TYPE = {
     ESM3Spell = 'ESM3Spell',
@@ -238,7 +256,7 @@ local function hasAoe(effects, range)
     return false
 end
 
-local function calculateProjectileSpeed(effects, actor, normalizeRaceSpeed)
+local function calculateProjectileSpeed(effects, actor)
     local speed = 0
 
     for _, effect in pairs(effects) do
@@ -247,7 +265,7 @@ local function calculateProjectileSpeed(effects, actor, normalizeRaceSpeed)
     end
     speed = (speed / #effects) * core.getGMST('fTargetSpellMaxSpeed')
 
-    if not normalizeRaceSpeed and actor and NPC.objectIsInstance(actor) then
+    if not settings.normalizeRaceSpeed and actor and NPC.objectIsInstance(actor) then
         local npcRecord = NPC.record(actor)
         local race = NPC.races.record(npcRecord.race)
         if npcRecord.isMale then
@@ -273,7 +291,7 @@ local function modelFromWeapon(id)
     return Weapon.record(id).model
 end
 
-local function getProjectileParams(effects, actor, normalizeRaceSpeed)
+local function getProjectileParams(effects, actor)
     if not effects or #effects == 0 then
         -- Nothing to make a projectile from
         return nil
@@ -309,7 +327,7 @@ local function getProjectileParams(effects, actor, normalizeRaceSpeed)
         end
     end
     p.actor = actor
-    p.speed = I.SpellCasting.formulas.calculateProjectileSpeed(effects, actor, normalizeRaceSpeed)
+    p.speed = I.SpellCasting.formulas.calculateProjectileSpeed(effects, actor)
     p.diffuseColor = calculateProjectileDiffuseColor(effects)
     p.rotationSpeed = math.pi * 2
     p.rotationAxis = util.vector3(0, -1, 0)
@@ -514,5 +532,6 @@ return {
     isPower = isPower,
     playCastingEffects = playCastingEffects,
     playMagicEffects = playMagicEffects,
+    settings = settings,
     SPELL_TYPE = SPELL_TYPE,
 }

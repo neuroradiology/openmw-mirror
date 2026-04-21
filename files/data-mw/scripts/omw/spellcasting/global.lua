@@ -9,18 +9,11 @@ local util = require('openmw.util')
 local world = require('openmw.world')
 local core = require('openmw.core')
 local auxUtil = require('openmw_aux.util')
-local common = require('scripts.omw.spellcasting.common')
 
--- Settings
-local settings = require('scripts.omw.spellcasting.settings')
-local areaEffectsHitCaster = false
-local normalizeRaceSpeed = false
-local function updateSettings()
-    areaEffectsHitCaster = settings.spellcasting:get('areaEffectsHitCaster')
-    normalizeRaceSpeed = settings.spellcasting:get('normalizeRaceSpeed')
-end
-settings.spellcasting:subscribe(async:callback(updateSettings))
-updateSettings()
+-- Setup settings group
+require('scripts.omw.spellcasting.settings').registerGroup()
+
+local common = require('scripts.omw.spellcasting.common')
 
 local function tableHasValue(table, value)
     if table == nil then return false end
@@ -38,11 +31,7 @@ local function copyTable(table)
     return t
 end
 
-local function targetIsValid(target)
-    return target ~=nil and (Actor.objectIsInstance(target) or Lockable.objectIsInstance(target))
-end
-
-function explodeEffect(position, effect)
+local function explodeEffect(position, effect)
     local mgef = core.magic.effects.records[effect.id]
     local areaStatic = mgef.areaStatic
     if areaStatic == nil or areaStatic == "" then
@@ -89,7 +78,7 @@ local function explodeSpell(spellcast, options)
     local casterIsActor = spellcast.caster and Actor.objectIsInstance(spellcast.caster)
 
     local ignore = options.ignore
-    if spellcast.caster and not areaEffectsHitCaster then
+    if spellcast.caster and not common.settings.areaEffectsHitCaster then
         if not ignore then ignore = {} end
         ignore[#ignore + 1] = spellcast.caster
     end
@@ -118,14 +107,14 @@ local function explodeSpell(spellcast, options)
     -- For each object compute each effect in range and apply
     for _, object in pairs(objectsInRange) do
         if not tableHasValue(ignore, object) then
-            local effects = {}
+            local effectIndexes = {}
             local distance = (object.position - position):length() / util.constants.GameUnitsPerFoot
             for _, effect in pairs(applicableEffects) do
                 if distance < effect.area then
-                    effects[#effects + 1] = effect.index
+                    effectIndexes[#effectIndexes + 1] = effect.index
                 end
             end
-            eventOptions.effects = effects
+            eventOptions.effects = effectIndexes
             object:sendEvent('ApplyMagicEffects', eventOptions)
         else
         end
@@ -216,16 +205,16 @@ interface.formulas.calculateBaseEnchantmentCastCost = common.calculateBaseEnchan
 interface.formulas.calculateBaseCastCost = common.calculateBaseCastCost
 interface.formulas.calculateEffectCost = common.calculateEffectCost
 interface.formulas.calculateProjectileDiffuseColor = common.calculateProjectileDiffuseColor
-interface.formulas.calculateProjectileSpeed = function(effects, actor) common.calculateProjectileSpeed(effects, actor, normalizeRaceSpeed) end
+interface.formulas.calculateProjectileSpeed = common.calculateProjectileSpeed
 interface.formulas.calculateSpellBaseChanceAndSchool = common.calculateSpellBaseChanceAndSchool
 interface.formulas.calculateSpellSuccessChance = common.calculateSpellSuccessChance
 interface.formulas.calculateTotalEffectCost = common.calculateTotalEffectCost
 
 interface.utils.filterByIndex = common.filterByIndex
 interface.utils.getEffectsByRange = common.getEffectsByRange
-interface.utils.getFailureSound = function(id, actor) common.getFailureSound(id, actor) end
+interface.utils.getFailureSound = common.getFailureSound
 interface.utils.getMagicRecord = common.getMagicRecord
-interface.utils.getProjectileParams = function(effects, actor) common.getProjectileParams(effects, actor, false) end
+interface.utils.getProjectileParams = common.getProjectileParams
 interface.utils.playMagicEffects = common.playMagicEffects
 interface.utils.isPower = common.isPower
 interface.utils.playCastingEffects = common.playCastingEffects

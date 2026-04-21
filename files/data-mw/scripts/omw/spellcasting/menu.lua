@@ -1,0 +1,1 @@
+require('scripts.omw.spellcasting.settings').registerPage()

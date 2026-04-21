@@ -38,6 +38,7 @@ set(BUILTIN_DATA_MW_FILES
     scripts/omw/spellcasting/global.lua
     scripts/omw/spellcasting/local.lua
     scripts/omw/spellcasting/lockable.lua
+    scripts/omw/spellcasting/menu.lua
     scripts/omw/spellcasting/settings.lua
 )
 

@@ -9,6 +9,7 @@ PLAYER: scripts/omw/music/music.lua
 MENU: scripts/omw/music/settings.lua
 PLAYER: scripts/omw/playerskillhandlers.lua
 LOAD: scripts/omw/esmfallbacks.lua
+GLOBAL: scripts/omw/spellcasting/global.lua
+MENU: scripts/omw/spellcasting/menu.lua
 CREATURE, NPC, PLAYER: scripts/omw/spellcasting/local.lua
 DOOR, CONTAINER: scripts/omw/spellcasting/lockable.lua
-GLOBAL: scripts/omw/spellcasting/global.lua
