@@ -36,16 +36,6 @@ if [[ $CI_OPENMW_USE_STATIC_DEPS ]]; then
     )
 fi
 
-if [[ $CI_CLANG_TIDY ]]; then
-    CMAKE_CONF_OPTS+=(
-        -DCMAKE_CXX_CLANG_TIDY=clang-tidy-19
-        -DBUILD_COMPONENTS_TESTS=ON
-        -DBUILD_OPENMW_TESTS=ON
-        -DBUILD_OPENCS_TESTS=ON
-        -DBUILD_BENCHMARKS=ON
-    )
-fi
-
 if [[ "${CMAKE_BUILD_TYPE}" ]]; then
     CMAKE_CONF_OPTS+=(
         -DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE}
