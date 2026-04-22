@@ -15,6 +15,10 @@ require('scripts.omw.spellcasting.settings').registerGroup()
 
 local common = require('scripts.omw.spellcasting.common')
 
+local function targetIsValid(target)
+    return target ~=nil and (Actor.objectIsInstance(target) or Lockable.objectIsInstance(target))
+end
+
 local function tableHasValue(table, value)
     if table == nil then return false end
     for _, v in pairs(table) do
@@ -32,7 +36,7 @@ local function copyTable(table)
 end
 
 local function explodeEffect(position, effect)
-    local mgef = core.magic.effects.records[effect.id]
+    local mgef = effect.effect
     local areaStatic = mgef.areaStatic
     if areaStatic == nil or areaStatic == "" then
         areaStatic = "VFX_DefaultArea"
@@ -44,7 +48,7 @@ local function explodeEffect(position, effect)
         model = types.Static.record(areaStatic).model,
         position = position,
         options = {
-            particleTextureOverride = mgef.texture,
+            particleTextureOverride = mgef.particle,
             scale = effect.area * 2,
         },
     })
@@ -106,7 +110,7 @@ local function explodeSpell(spellcast, options)
 
     -- For each object compute each effect in range and apply
     for _, object in pairs(objectsInRange) do
-        if not tableHasValue(ignore, object) then
+        if targetIsValid(object) and not tableHasValue(ignore, object) then
             local effectIndexes = {}
             local distance = (object.position - position):length() / util.constants.GameUnitsPerFoot
             for _, effect in pairs(applicableEffects) do
@@ -114,9 +118,10 @@ local function explodeSpell(spellcast, options)
                     effectIndexes[#effectIndexes + 1] = effect.index
                 end
             end
-            eventOptions.effects = effectIndexes
-            object:sendEvent('ApplyMagicEffects', eventOptions)
-        else
+            if #effectIndexes > 0 then
+                eventOptions.effects = effectIndexes
+                object:sendEvent('ApplyMagicEffects', eventOptions)
+            end
         end
     end
 end
@@ -147,7 +152,7 @@ local function onMagicBoltHit(data)
     for _, effect in pairs(effects) do
         if not (effect.area > 0 or haveValidTarget) then
             -- Non-aoe effects spawn a magical orb when the magic bolt misses
-            local mgef = core.magic.effects.records[effect.id]
+            local mgef = effect.effect
             local static = mgef.areaStatic
             if static == nil or static == "" then
                 static = "VFX_DefaultArea"
@@ -155,7 +160,7 @@ local function onMagicBoltHit(data)
             core.sendGlobalEvent('SpawnVfx', {
                 model = types.Static.record(static).model,
                 position = result.hitPos,
-                options = { particleTextureOverride = mgef.texture }
+                options = { particleTextureOverride = mgef.particle }
             })
         end
     end

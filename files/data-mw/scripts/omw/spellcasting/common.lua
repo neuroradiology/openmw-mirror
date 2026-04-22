@@ -257,6 +257,9 @@ local function hasAoe(effects, range)
 end
 
 local function calculateProjectileSpeed(effects, actor)
+    if #effects == 0 then
+        return 0
+    end
     local speed = 0
 
     for _, effect in pairs(effects) do
@@ -280,6 +283,9 @@ end
 
 local function calculateProjectileDiffuseColor(effects)
     local color = util.vector4(0,0,0,0)
+    if #effects == 0 then
+        return color
+    end
     for _, effect in pairs(effects) do
         local mgef = effect.effect
         color = color + mgef.color:asRgba()
@@ -494,17 +500,19 @@ end
 local function playCastingEffects(record, target)
     -- Vanilla uses the last magic effect in the list to texture the vfx.
     local effects = record.effects
-    local lastEffect = effects[#effects]
-    local eventParams = {
-        model = types.Static.record('VFX_Hands').model,
-        options = {
-            boneName = 'Bip01 L Hand',
-            particleTextureOverride = lastEffect.effect.particle,
-        },
-    }
-    target:sendEvent('AddVfx', eventParams)
-    eventParams.options.boneName = 'Bip01 R Hand'
-    target:sendEvent('AddVfx', eventParams)
+    if #effects > 0 then
+        local lastEffect = effects[#effects]
+        local eventParams = {
+            model = types.Static.record('VFX_Hands').model,
+            options = {
+                boneName = 'Bip01 L Hand',
+                particleTextureOverride = lastEffect.effect.particle,
+            },
+        }
+        target:sendEvent('AddVfx', eventParams)
+        eventParams.options.boneName = 'Bip01 R Hand'
+        target:sendEvent('AddVfx', eventParams)
+    end
 end
 
 return {
