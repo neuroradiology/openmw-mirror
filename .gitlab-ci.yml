@@ -173,6 +173,7 @@ Ubuntu_GCC:
     CC: gcc
     CXX: g++
     CCACHE_SIZE: 3G
+    ARTIFACT_COMPRESSION_LEVEL: default
   # When CCache doesn't exist (e.g. first build on a fork), build takes more than 1h, which is the default for forks.
   timeout: 2h
 
@@ -482,20 +483,6 @@ Ubuntu_Clang_Tidy_other:
     BUILD_TARGETS: components-tests bsatool esmtool openmw-launcher openmw-iniimporter openmw-essimporter openmw-wizard niftest openmw-navmeshtool openmw-bulletobjecttool
   timeout: 3h
 
-.Ubuntu_Clang_tests:
-  extends: Ubuntu_Clang
-  cache:
-    key: Ubuntu_Clang_tests.ubuntu_24.04.v2
-  variables:
-    CCACHE_SIZE: 1G
-    BUILD_TESTS_ONLY: 1
-  artifacts:
-    paths: []
-    name: ${CI_JOB_NAME}-${CI_COMMIT_REF_NAME}-${CI_COMMIT_SHA}
-    when: always
-    reports:
-      junit: build/*-tests.xml
-
 Ubuntu_Clang_tests_Debug:
   extends: Ubuntu_Clang
   cache:
@@ -569,7 +556,7 @@ Ubuntu_GCC_integration_tests_asan:
     - CI/before_script.macos.sh -C
     - CI/macos/build.sh
     - cd build
-    - for dmg in *.dmg; do mv "$dmg" "${dmg%.dmg}_${DMG_IDENTIFIER}_${CI_COMMIT_REF_NAME##*/}.dmg"; done
+    - for dmg in *.dmg; do mv "$dmg" "${dmg%.dmg}_${CI_COMMIT_REF_NAME##*/}.dmg"; done
     - brew install s3cmd
     - |
       if [[ -n "${AWS_ACCESS_KEY_ID}" ]]; then
@@ -607,7 +594,6 @@ macOS15_Xcode16_amd64:
       - ccache/
   variables:
     CCACHE_SIZE: 3G
-    DMG_IDENTIFIER: amd64
     MACOS_AMD64: true
     HOMEBREW_NO_AUTO_UPDATE: 1
     HOMEBREW_NO_EMOJI: true
@@ -626,7 +612,6 @@ macOS15_Xcode16_arm64:
     paths:
       - ccache/
   variables:
-    DMG_IDENTIFIER: arm64
     CCACHE_SIZE: 3G
     HOMEBREW_NO_AUTO_UPDATE: 1
     HOMEBREW_NO_EMOJI: true
