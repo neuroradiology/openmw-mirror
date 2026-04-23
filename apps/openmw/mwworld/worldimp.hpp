@@ -556,12 +556,6 @@ namespace MWWorld
          */
         MWWorld::SpellCastState startSpellCast(const MWWorld::Ptr& actor) override;
 
-        /**
-         * @brief Cast the actual spell, should be called mid-animation
-         * @param actor
-         */
-        void castSpell(const MWWorld::Ptr& actor, bool manualSpell = false) override;
-
         void launchProjectile(MWWorld::Ptr& actor, MWWorld::Ptr& projectile, const osg::Vec3f& worldPos,
             const osg::Quat& orient, MWWorld::Ptr& bow, float speed, float attackStrength) override;
 

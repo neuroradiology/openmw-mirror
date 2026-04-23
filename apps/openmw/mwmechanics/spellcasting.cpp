@@ -343,7 +343,7 @@ namespace MWMechanics
         if (isProjectile || !mTarget.isEmpty())
             inflict(mTarget, enchantment->mEffects, ESM::RT_Touch);
 
-        else if (isProjectile || !mTarget.isEmpty())
+        if (isProjectile || !mTarget.isEmpty())
             inflict(mTarget, enchantment->mEffects, ESM::RT_Target);
 
         return true;
