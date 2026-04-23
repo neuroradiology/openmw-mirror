@@ -15,6 +15,8 @@ require('scripts.omw.spellcasting.settings').registerGroup()
 
 local common = require('scripts.omw.spellcasting.common')
 
+local onSpellCastHandlers = {}
+
 local function targetIsValid(target)
     return target ~=nil and (Actor.objectIsInstance(target) or Lockable.objectIsInstance(target))
 end
@@ -181,11 +183,41 @@ local function itemOrIdAsId(itemOrId)
     end
 end
 
+local function castSpell(options)
+    -- castSpell in global scope is more simplified, designed to cast scripted / trap spells from objects with no
+    -- fanfare.
+    common.validateSpellcast(options)
+    local spellcast = auxUtil.shallowCopy(options)
+    if not spellcast.id then
+        -- common.validateSpellcast() already checked that item is non-nil in this case
+        spellcast.id = spellcast.item.recordId
+    end
+
+    local record, type = I.SpellCasting.utils.getMagicRecord(spellcast.id)
+    spellcast.projectile = I.SpellCasting.utils.getProjectileParams(
+        I.SpellCasting.utils.getEffectsByRange(record.effects, core.magic.RANGE.Target))
+
+
+    if auxUtil.callEventHandlers(onSpellCastHandlers, spellcast) then
+        -- Spellcasting was stopped before any side effects were applied.
+        -- exit and do nothing.
+        return
+    end
+    if spellcast.caster then
+        common.playMagicEffects(spellcast.caster, 'cast', record.effects)
+    end
+    common.releaseSpell(spellcast)
+end
+
 local interface = auxUtil.shallowCopy(I.SpellCasting)
 interface.formulas = auxUtil.shallowCopy(I.SpellCasting.formulas)
 interface.utils = auxUtil.shallowCopy(I.SpellCasting.utils)
 
+interface.addOnSpellCastHandler = function(handler)
+    onSpellCastHandlers[#onSpellCastHandlers+1] = handler
+end
 interface.breakInvisibility = breakInvisibility
+interface.castSpell = castSpell
 interface.explodeSpell = explodeSpell
 interface.getCostCharge = function(itemOrId, actor)
     return common.getCostCharge(itemOrIdAsId(itemOrId), actor)
@@ -203,7 +235,9 @@ interface.getSchool = function(id, actor)
     local _, school = I.SpellCasting.formulas.calculateSpellBaseChanceAndSchool(record, actor)
     return school
 end
+interface.releaseSpell = common.releaseSpell
 interface.inflict = common.inflict
+interface.explodeTrap = explodeTrap
 interface.SPELL_TYPE = common.SPELL_TYPE
 
 interface.formulas.calculateBaseEnchantmentCastCost = common.calculateBaseEnchantmentCastCost

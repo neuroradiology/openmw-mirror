@@ -12,6 +12,7 @@
 #include "../mwmechanics/attacktype.hpp"
 #include "../mwmechanics/damagesourcetype.hpp"
 #include "../mwrender/animationpriority.hpp"
+#include "components/esm3/refnum.hpp"
 #include <components/sdlutil/events.hpp>
 
 namespace osg

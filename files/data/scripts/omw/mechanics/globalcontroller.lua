@@ -52,6 +52,28 @@ local function onModifyItemCondition(data)
     end
 end
 
+local function trapHandler(obj, actor)
+    local locked = Lockable.isLocked(obj)
+    local trapSpell = Lockable.getTrapSpell(obj)
+    if trapSpell and not locked then
+        I.SpellCasting.castSpell{
+            id = trapSpell.id,
+            caster = obj,
+            target = actor
+        }
+        -- calling Lockable.setTrapSpell directly here causes a problem with order of operations.
+        -- Opening trapped containers/doors should trigger the trap and not open the door/container.
+        -- But if we set the trap spell to nil here, the engine won't see it as trapped, and will
+        -- open the door/container right away.
+        -- Using an event delays opening one frame, and allows for event handlers.
+        core.sendGlobalEvent('SetTrapSpell', {target = obj})
+        core.sendGlobalEvent('PlaySound3d', {sound = 'Disarm Trap Fail', position = obj.position})
+    end
+end
+
+I.Activation.addHandlerForType(types.Door, trapHandler)
+I.Activation.addHandlerForType(types.Container, trapHandler)
+
 return {
     eventHandlers = {
         ModifyItemCharge = onModifyItemCharge,
@@ -67,5 +89,6 @@ return {
             Lockable.unlock(data.target)
         end,
         ModifyItemCondition = onModifyItemCondition,
+        SetTrapSpell = function(data) Lockable.setTrapSpell(data.target, data.spellId) end,
     },
 }

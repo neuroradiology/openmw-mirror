@@ -11,6 +11,7 @@ local Weapon = types.Weapon
 local Clothing = types.Clothing
 local Ingredient = types.Ingredient
 local Lockable = types.Lockable
+local Player = types.Player
 local NPC = types.NPC
 local Book = types.Book
 local common = require('scripts.omw.mechanics.common')
@@ -39,6 +40,15 @@ local SPELL_TYPE = {
     ESM3Potion = 'ESM3Potion',
     ESM3Ingredient = 'ESM3Ingredient',
 }
+
+local function validateSpellcast(spellcast)
+    if not spellcast then
+        error('spellcast must not be nil')
+    end
+    if not spellcast.id and not spellcast.item then
+        error('spellcast must have either a valid record ID or a valid item')
+    end
+end
 
 -- Translate the given ID into a magic record, meaning a record with an .effects member.
 -- For example, if id is the record ID of an armor, this will find the corresponding ESM3_Enchantment record
@@ -452,6 +462,12 @@ local function playMagicEffects(target, type, effects)
                 core.sendGlobalEvent('SpawnVfx', eventParams)
             end
         end
+        if not Actor.objectIsInstance(target) then
+            target:sendEvent('AddGlow', {
+                color = mgef.color,
+                duration = 1.5
+            })
+        end
     end
 end
 
@@ -515,6 +531,100 @@ local function playCastingEffects(record, target)
     end
 end
 
+local function touchExplodePosition(caster, target)
+    -- -- Note: This comment is copied from the original engine code
+    -- Touch explosion placement doesn't depend on where the target was "touched".
+    -- In Morrowind, it's at 0.7 of the actor's AABB (collision bounding box) height for actors
+    -- or at 0.7 of the player's height for non-actors if the player is the caster
+    -- This is probably meant to prevent the explosion from being too far above on large objects
+    -- but it often puts the explosions way above small objects, so we'll deviate here
+    -- and use the object's bounds when reasonable (it's $CURRENT_YEAR, we can afford that)
+    -- Note collision object origin is intentionally not used
+    local targetHeight = target:getCollisionBoundingBox().halfSize.z * 2
+    if (caster and Player.objectIsInstance(caster)) and not Actor.objectIsInstance(target) then
+        targetHeight = math.min(targetHeight, caster:getCollisionBoundingBox().halfSize.z * 2)
+    end
+    return util.vector3(target.position.x, target.position.y, target.position.z + targetHeight * 0.7)
+end
+
+local function rollChance(spellcast)
+    if spellcast.caster and Actor.objectIsInstance(spellcast.caster) then
+        local chance = I.SpellCasting.getChance(spellcast.id, spellcast.caster)
+        if chance then
+            return math.random(0, 99) < chance
+        end
+    end
+    return true
+end
+
+local function releaseSpell(spellcast)
+    validateSpellcast(spellcast)
+    spellcast.released = true
+    local caster = spellcast.caster
+    local casterIsActor = caster and Actor.objectIsInstance(caster)
+    local casterIsSwimming = casterIsActor and Actor.isSwimming(caster)
+
+    if not spellcast.failed and not spellcast.godMode then
+        if not rollChance(spellcast) then
+            spellcast.failed = true
+            if caster then
+                caster:sendEvent('SpellcastFailed', {
+                    message = '#{sMagicSkillFail}',
+                    sound = I.SpellCasting.utils.getFailureSound(spellcast.id),
+                    spellcast = spellcast,
+                })
+            end
+        end
+    end
+
+    if not spellcast.failed then
+        local record = I.SpellCasting.utils.getMagicRecord(spellcast.id)
+        if caster and hasEffectRange(record.effects, core.magic.RANGE.Self) then
+            I.SpellCasting.inflict(spellcast, caster, core.magic.RANGE.Self)
+            if hasAoe(record.effects, core.magic.RANGE.Self) then
+                core.sendGlobalEvent('ExplodeSpell', {
+                    spellcast = spellcast,
+                    options = {
+                        range = core.magic.RANGE.Self,
+                        position = caster.position,
+                    }
+                })
+            end
+        end
+
+        local target = spellcast.target
+        if not target then
+            target = I.ActorController.getTouchTarget()
+        end
+        if target and hasEffectRange(record.effects, core.magic.RANGE.Touch) then
+            local hitPos = touchExplodePosition(caster, target)
+            I.SpellCasting.inflict(spellcast, target, core.magic.RANGE.Touch)
+            if hasAoe(record.effects, core.magic.RANGE.Touch) then
+                spellcast.ignore = spellcast.ignore or {}
+                spellcast.ignore[#spellcast.ignore+1] = target
+                core.sendGlobalEvent('ExplodeSpell', {
+                    spellcast = spellcast,
+                    options = {
+                        range = core.magic.RANGE.Touch,
+                        position = hitPos,
+                    }
+                })
+                spellcast.ignore[#spellcast.ignore] = nil
+            end
+        end
+
+        -- Can't launch a magic projectile underwater
+        if spellcast.projectile and not casterIsSwimming then
+            core.sendGlobalEvent('LaunchProjectile', {
+                actor = caster,
+                spellcast = spellcast,
+                options = spellcast.projectile,
+                target = target,
+            })
+        end
+    end
+end
+
 return {
     calculateBaseEnchantmentCastCost = calculateBaseEnchantmentCastCost,
     calculateBaseCastCost = calculateBaseCastCost,
@@ -541,5 +651,7 @@ return {
     playCastingEffects = playCastingEffects,
     playMagicEffects = playMagicEffects,
     settings = settings,
+    validateSpellcast = validateSpellcast,
+    releaseSpell = releaseSpell,
     SPELL_TYPE = SPELL_TYPE,
 }

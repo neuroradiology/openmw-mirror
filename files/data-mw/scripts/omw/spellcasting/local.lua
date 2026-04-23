@@ -24,15 +24,6 @@ end
 local onSpellCastHandlers = {}
 local saveData = {}
 
-local function validateSpellcast(spellcast)
-    if not spellcast then
-        error('spellcast must not be nil')
-    end
-    if not spellcast.id and not spellcast.item then
-        error('spellcast must have either a valid record ID or a valid item')
-    end
-end
-
 local function onApplyMagicEffects(options)
     if Actor.isDead(self) then return end
     Actor.activeSpells(self):add(options)
@@ -72,15 +63,6 @@ local function releaseIfNotReleased(spellcast)
         I.SpellCasting.releaseSpell(spellcast)
         self:sendEvent('SpellcastComplete', {spellcast = spellcast})
     end
-end
-
-local function rollChance(spellcast)
-    local chance = I.SpellCasting.getChance(spellcast.id)
-    if chance then
-        return math.random(0, 99) < chance
-    end
-
-    return true
 end
 
 local function createAnimation(record)
@@ -181,7 +163,7 @@ local function applyCosts(spellcast)
 end
 
 local function startSpell(spellcast)
-    validateSpellcast(spellcast)
+    common.validateSpellcast(spellcast)
     if not applyPower(spellcast) then
         -- For some reason, a power already being used is the one condition where the rest is skipped entirely
         -- So we early out here
@@ -201,85 +183,6 @@ local function startSpell(spellcast)
     return true
 end
 
-local function touchExplodePosition(target)
-    -- -- Note: This comment is copied from the original engine code
-    -- Touch explosion placement doesn't depend on where the target was "touched".
-    -- In Morrowind, it's at 0.7 of the actor's AABB (collision bounding box) height for actors
-    -- or at 0.7 of the player's height for non-actors if the player is the caster
-    -- This is probably meant to prevent the explosion from being too far above on large objects
-    -- but it often puts the explosions way above small objects, so we'll deviate here
-    -- and use the object's bounds when reasonable (it's $CURRENT_YEAR, we can afford that)
-    -- Note collision object origin is intentionally not used
-    local targetHeight = target:getCollisionBoundingBox().halfSize.z * 2
-    if isPlayer and not Actor.objectIsInstance(target) then
-        targetHeight = math.min(targetHeight, self:getCollisionBoundingBox().halfSize.z * 2)
-    end
-    return util.vector3(target.position.x, target.position.y, target.position.z + targetHeight * 0.7)
-end
-
-local function releaseSpell(spellcast)
-    validateSpellcast(spellcast)
-    spellcast.released = true
-
-    if not spellcast.failed and not spellcast.godMode then
-        if not rollChance(spellcast) then
-            spellcast.failed = true
-            self:sendEvent('SpellcastFailed', {
-                message = '#{sMagicSkillFail}',
-                sound = I.SpellCasting.utils.getFailureSound(spellcast.id),
-                spellcast = spellcast,
-            })
-        end
-    end
-
-    if not spellcast.failed then
-        local record = I.SpellCasting.utils.getMagicRecord(spellcast.id)
-        if common.hasEffectRange(record.effects, core.magic.RANGE.Self) then
-            I.SpellCasting.inflict(spellcast, self, core.magic.RANGE.Self)
-            if common.hasAoe(record.effects, core.magic.RANGE.Self) then
-                core.sendGlobalEvent('ExplodeSpell', {
-                    spellcast = spellcast,
-                    options = {
-                        range = core.magic.RANGE.Self,
-                        position = self.position,
-                    }
-                })
-            end
-        end
-
-        local target = spellcast.target
-        if not target then
-            target = I.ActorController.getTouchTarget()
-        end
-        if target and common.hasEffectRange(record.effects, core.magic.RANGE.Touch) then
-            local hitPos = touchExplodePosition(target)
-            I.SpellCasting.inflict(spellcast, target, core.magic.RANGE.Touch)
-            if common.hasAoe(record.effects, core.magic.RANGE.Touch) then
-                spellcast.ignore = spellcast.ignore or {}
-                spellcast.ignore[#spellcast.ignore+1] = target
-                core.sendGlobalEvent('ExplodeSpell', {
-                    spellcast = spellcast,
-                    options = {
-                        range = core.magic.RANGE.Touch,
-                        position = hitPos,
-                    }
-                })
-                spellcast.ignore[#spellcast.ignore] = nil
-            end
-        end
-
-        -- Can't launch a magic projectile underwater
-        if spellcast.projectile and not Actor.isSwimming(self) then
-            core.sendGlobalEvent('LaunchProjectile', {
-                actor = self,
-                spellcast = spellcast,
-                options = spellcast.projectile,
-                target = target,
-            })
-        end
-    end
-end
-
 local function valueOrDefaults(t1, defaults)
     local t2 = defaults
     for k, v in pairs(t1) do
@@ -292,7 +195,7 @@ local function castSpell(options)
     if not I.ActorController.isReady() then
         return
     end
-    validateSpellcast(options)
+    common.validateSpellcast(options)
 
     local spellcast = valueOrDefaults(options, {
         breakInvisibility = true,
@@ -302,7 +205,7 @@ local function castSpell(options)
     saveData.spellcast = spellcast
 
     if not spellcast.id then
-        -- validateSpellcast() already checked that item is non-nil in this case
+        -- common.validateSpellcast() already checked that item is non-nil in this case
         spellcast.id = spellcast.item.recordId
     end
 
@@ -392,7 +295,7 @@ local function cancelSpellcast(spellcast)
 end
 
 local function completeSpell(spellcast)
-    validateSpellcast(spellcast)
+    common.validateSpellcast(spellcast)
     releaseIfNotReleased(spellcast)
     cancelSpellcast(spellcast)
 end
@@ -533,7 +436,7 @@ interface.getSchool = function(id, actor)
     return school
 end
 interface.startSpell = startSpell
-interface.releaseSpell = releaseSpell
+interface.releaseSpell = common.releaseSpell
 interface.completeSpell = completeSpell
 interface.inflict = common.inflict
 interface.SPELL_TYPE = common.SPELL_TYPE
