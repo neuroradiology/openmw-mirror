@@ -435,9 +435,9 @@ Ubuntu_Clang:
     - cp extern/.clang-tidy build/apps/launcher/
     - cp extern/.clang-tidy build/apps/opencs/
     - cp extern/.clang-tidy build/apps/wizard/
-    # - clang-tidy --verify-config
+    - clang-tidy-20 --verify-config
     - git fetch origin '+refs/heads/*:refs/remotes/origin/*' --unshallow
-    - git diff -W origin/master...HEAD | clang-tidy-diff -p1 -j $(nproc) -clang-tidy-binary /usr/bin/clang-tidy-19  -path build
+    - git diff -W origin/master...HEAD | clang-tidy-diff-20.py -p1 -j $(nproc) -path build -clang-tidy-binary /usr/bin/clang-tidy-20 -only-check-in-db
   timeout: 3h
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
