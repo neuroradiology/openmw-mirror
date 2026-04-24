@@ -514,6 +514,18 @@ namespace MWLua
         });
     }
 
+    void LuaManager::mwscriptCast(const MWWorld::Ptr actor, const ESM::RefId& spell, const MWWorld::Ptr target)
+    {
+        mLua.protectedCall([&](LuaUtil::LuaView& view) {
+            sol::table data = view.newTable();
+            data["caster"] = LObject(actor);
+            data["id"] = spell.serializeText();
+            data["target"] = LObject(target);
+            data["godMode"] = true;
+            sendLocalEvent(actor, "CastSpell", data);
+        });
+    }
+
     void LuaManager::useItem(const MWWorld::Ptr& object, const MWWorld::Ptr& actor, bool force)
     {
         MWBase::Environment::get().getWorldModel()->registerPtr(object);

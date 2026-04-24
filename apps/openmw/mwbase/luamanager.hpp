@@ -112,6 +112,7 @@ namespace MWBase
         // `arg` is either forwarded from MWGui::pushGuiMode or empty
         virtual void uiModeChanged(const MWWorld::Ptr& arg) = 0;
         virtual void savePermanentStorage(const std::filesystem::path& userConfigPath) = 0;
+        virtual void mwscriptCast(const MWWorld::Ptr actor, const ESM::RefId& spell, const MWWorld::Ptr target) = 0;
 
         // TODO: notify LuaManager about other events
         // virtual void objectOnHit(const MWWorld::Ptr &ptr, float damage, bool ishealth, const MWWorld::Ptr &object,
@@ -169,7 +170,6 @@ namespace MWBase
             // this to a single state.
             std::string mCharacterState{ "none" };
             std::string mUpperBodyState{ "none" };
-            bool mCastingScriptedSpell{ false };
         };
 
         virtual ActorMechanics* getActorMechanics(const MWWorld::Ptr&) const = 0;

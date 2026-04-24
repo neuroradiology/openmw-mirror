@@ -273,9 +273,6 @@ namespace MWMechanics
         CharacterState getMovementState() const { return mMovementState; }
         CharacterState getIdleState() const { return mIdleState; }
 
-        bool getCastingScriptedSpell() const { return mCastingScriptedSpell; }
-        void setCastingScriptedSpell(bool castingScriptedSpell) { mCastingScriptedSpell = castingScriptedSpell; }
-
         static bool isStateHardcoded(std::string_view state);
     };
 }

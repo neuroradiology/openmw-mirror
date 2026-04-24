@@ -266,17 +266,6 @@ local function castSelected()
             return
         end
     end
-    if self.mechanics.castingScriptedSpell then
-        -- Scripted spells never fail and do not provide XP
-        params.godMode = true
-        params.noSkill = true
-
-        if not isPlayer then
-            params.target = getAiCastPackageTarget()
-        end
-
-        self.mechanics.castingScriptedSpell = false
-    end
     I.SpellCasting.castSpell(params)
 end
 
@@ -485,5 +474,8 @@ return {
         ApplyMagicEffects = onApplyMagicEffects,
         SpellcastFailed = onSpellcastFailed,
         SpellcastComplete = onSpellcastComplete,
+        CastSpell = function(options)
+            I.SpellCasting.castSpell(options)
+        end,
     },
 }

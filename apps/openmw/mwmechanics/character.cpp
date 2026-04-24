@@ -50,6 +50,7 @@
 
 #include "actorutil.hpp"
 #include "aicombataction.hpp"
+#include "apps/openmw/mwmechanics/aipackage.hpp"
 #include "creaturestats.hpp"
 #include "movement.hpp"
 #include "npcstats.hpp"
@@ -1538,7 +1539,26 @@ namespace MWMechanics
                 {
                     mCurrentWeapon = chooseRandomAttackAnimation();
                 }
-                if (mWeaponType != ESM::Weapon::Spell)
+                if (mWeaponType == ESM::Weapon::Spell && mCastingScriptedSpell)
+                {
+                    MWWorld::Ptr target;
+                    if (mPtr != MWMechanics::getPlayer())
+                    {
+                        for (const auto& package : stats.getAiSequence())
+                        {
+                            if (package->getTypeId() == MWMechanics::AiPackageTypeId::Cast)
+                            {
+                                target = package->getTarget();
+                                break;
+                            }
+                        }
+                    }
+                    if (!target.isEmpty())
+                        MWBase::Environment::get().getLuaManager()->mwscriptCast(
+                            mPtr, stats.getSpells().getSelectedSpell(), target);
+                    mCastingScriptedSpell = false;
+                }
+                else if (mWeaponType != ESM::Weapon::Spell)
                 {
                     std::string startKey = "start";
                     std::string stopKey = "stop";

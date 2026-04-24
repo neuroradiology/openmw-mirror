@@ -419,13 +419,10 @@ namespace MWMechanics
             if (mechanics.mChanged)
             {
                 controller.setUpperBodyState(upperBodyStateFromString(mechanics.mUpperBodyState));
-                controller.setCastingScriptedSpell(mechanics.mCastingScriptedSpell);
                 mechanics.mChanged = false;
             }
             if (controller.getUpperBodyState() != UpperBodyState::Lua)
                 mechanics.mUpperBodyState = upperBodyStateToString(controller.getUpperBodyState());
-
-            mechanics.mCastingScriptedSpell = controller.getCastingScriptedSpell();
 
             if (controller.isDead() != CharState_None)
                 mechanics.mCharacterState

@@ -116,13 +116,6 @@ namespace MWLua
             m.FIELD = v;                                                                                               \
             m.mChanged = true;                                                                                         \
         });
-
-        mechanics["castingScriptedSpell"]
-            = sol::property([](const ActorMechanics& m) { return m.mCastingScriptedSpell; },
-                [](ActorMechanics& m, const bool& v) {
-                    m.mCastingScriptedSpell = v;
-                    m.mChanged = true;
-                });
         mechanics["characterState"] = MECHANIC_STATE(mCharacterState);
         mechanics["upperBodyState"] = MECHANIC_STATE(mUpperBodyState);
 #undef MECHANIC_STATE
