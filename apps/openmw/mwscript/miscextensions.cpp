@@ -1335,11 +1335,7 @@ namespace MWScript
                 if (target.isEmpty())
                     return;
 
-                MWMechanics::CastSpell cast(ptr, target, false, true);
-                cast.playSpellCastingEffects(spell);
-                cast.mHitPosition = target.getRefData().getPosition().asVec3();
-                cast.mAlwaysSucceed = true;
-                cast.cast(spell);
+                MWBase::Environment::get().getLuaManager()->mwscriptCast(ptr, spell->mId, target);
             }
         };
 
@@ -1378,10 +1374,7 @@ namespace MWScript
                     return;
                 }
 
-                MWMechanics::CastSpell cast(ptr, ptr, false, true);
-                cast.mHitPosition = ptr.getRefData().getPosition().asVec3();
-                cast.mAlwaysSucceed = true;
-                cast.cast(spell);
+                MWBase::Environment::get().getLuaManager()->mwscriptCast(ptr, spell->mId, ptr);
             }
         };
 

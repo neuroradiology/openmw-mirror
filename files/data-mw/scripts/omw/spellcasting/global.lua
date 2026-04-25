@@ -268,5 +268,8 @@ return {
             I.SpellCasting.explodeSpell(data.spellcast, data.options)
         end,
         MagicBoltHit = onMagicBoltHit,
+        CastSpell = function(options)
+            I.SpellCasting.castSpell(options)
+        end,
     },
 }

@@ -217,6 +217,16 @@ namespace MWLua
         mLuaEvents.addLocalEvent({ getId(target), name, std::move(binary) });
     }
 
+    void LuaManager::sendGlobalEvent(const std::string& name, const std::optional<sol::table>& data)
+    {
+        LuaUtil::BinaryData binary = {};
+        if (data)
+        {
+            binary = LuaUtil::serialize(*data, mLocalSerializer.get());
+        }
+        mLuaEvents.addGlobalEvent({ name, std::move(binary) });
+    }
+
     void LuaManager::update()
     {
         if (const int steps = Settings::lua().mGcStepsPerFrame; steps > 0)
@@ -514,15 +524,18 @@ namespace MWLua
         });
     }
 
-    void LuaManager::mwscriptCast(const MWWorld::Ptr actor, const ESM::RefId& spell, const MWWorld::Ptr target)
+    void LuaManager::mwscriptCast(const MWWorld::Ptr caster, const ESM::RefId& spell, const MWWorld::Ptr target)
     {
         mLua.protectedCall([&](LuaUtil::LuaView& view) {
             sol::table data = view.newTable();
-            data["caster"] = LObject(actor);
+            data["caster"] = LObject(caster);
             data["id"] = spell.serializeText();
             data["target"] = LObject(target);
             data["godMode"] = true;
-            sendLocalEvent(actor, "CastSpell", data);
+            if (caster.getClass().isActor())
+                sendLocalEvent(caster, "CastSpell", data);
+            else
+                sendGlobalEvent("CastSpell", data);
         });
     }
 

@@ -114,8 +114,7 @@ namespace MWLua
         void actorDied(const MWWorld::Ptr& actor) override;
         void onDialogueResponse(
             const MWWorld::Ptr& actor, const ESM::DialInfo& info, const ESM::Dialogue& record) override;
-
-        void mwscriptCast(const MWWorld::Ptr actor, const ESM::RefId& spell, const MWWorld::Ptr target) override;
+        void mwscriptCast(const MWWorld::Ptr caster, const ESM::RefId& spell, const MWWorld::Ptr target) override;
 
         MWBase::LuaManager::ActorControls* getActorControls(const MWWorld::Ptr&) const override;
         MWBase::LuaManager::ActorMechanics* getActorMechanics(const MWWorld::Ptr&) const override;
@@ -185,6 +184,8 @@ namespace MWLua
 
         void sendLocalEvent(
             const MWWorld::Ptr& target, const std::string& name, const std::optional<sol::table>& data = std::nullopt);
+
+        void sendGlobalEvent(const std::string& name, const std::optional<sol::table>& data = std::nullopt);
 
         bool isSynchronizedUpdateRunning() const { return mRunningSynchronizedUpdates; }
 

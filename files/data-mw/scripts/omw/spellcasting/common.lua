@@ -317,7 +317,9 @@ local function getProjectileParams(effects, actor)
     p.sounds = {}
     if #effects == 1 then
         local mgef = effects[1].effect
-        p.model = modelFromWeapon(mgef.bolt)
+        if mgef.bolt then
+            p.model = modelFromWeapon(mgef.bolt)
+        end
         if mgef.boltSound and mgef.boltSound ~= '' then
             p.sounds[#p.sounds+1] = mgef.boltSound
         else
@@ -532,6 +534,11 @@ local function playCastingEffects(record, target)
 end
 
 local function touchExplodePosition(caster, target)
+    -- Non-actor casters explode spells at the base of the target.
+    if caster and not Actor.objectIsInstance(caster) then
+        return target.position
+    end
+
     -- -- Note: This comment is copied from the original engine code
     -- Touch explosion placement doesn't depend on where the target was "touched".
     -- In Morrowind, it's at 0.7 of the actor's AABB (collision bounding box) height for actors
