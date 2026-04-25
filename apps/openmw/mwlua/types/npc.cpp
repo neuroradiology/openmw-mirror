@@ -5,6 +5,7 @@
 #include "servicesoffered.hpp"
 
 #include <components/esm3/loadfact.hpp>
+#include <components/esm3/loadgmst.hpp>
 #include <components/esm3/loadnpc.hpp>
 #include <components/lua/luastate.hpp>
 #include <components/lua/util.hpp>
@@ -294,6 +295,32 @@ namespace MWLua
             verifyNpc(cls);
             auto& stats = cls.getNpcStats(o.ptr());
             stats.setBaseDisposition(stats.getBaseDisposition() + value);
+        };
+
+        npc["getBreathTimer"] = [](const Object& o) -> float {
+            const MWWorld::Class& cls = o.ptr().getClass();
+            if (!cls.isNpc())
+                throw std::runtime_error("NPC or Player expected");
+            float time = cls.getNpcStats(o.ptr()).getTimeToStartDrowning();
+            if (time == -1.f)
+            {
+                static const float fHoldBreathTime = MWBase::Environment::get()
+                                                         .getESMStore()
+                                                         ->get<ESM::GameSetting>()
+                                                         .find("fHoldBreathTime")
+                                                         ->mValue.getFloat();
+                return fHoldBreathTime;
+            }
+            return time;
+        };
+
+        npc["setBreathTimer"] = [](Object& o, float time) {
+            if (o.isLObject() && !o.isSelfObject())
+                throw std::runtime_error("Local scripts can modify only self");
+            const MWWorld::Class& cls = o.ptr().getClass();
+            if (!cls.isNpc())
+                throw std::runtime_error("NPC or Player expected");
+            cls.getNpcStats(o.ptr()).setTimeToStartDrowning(time);
         };
 
         npc["createRecordDraft"] = tableToNPC;

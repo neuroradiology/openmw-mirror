@@ -1130,6 +1130,20 @@
 -- self.type.setWerewolf(self, false)
 
 ---
+-- Get the time in seconds remaining before the NPC or player starts drowning.
+-- Returns the maximum breath time (fHoldBreathTime GMST) when the actor has never been submerged.
+-- @function [parent=#NPC] getBreathTimer
+-- @param openmw.core#GameObject actor
+-- @return #number seconds remaining
+
+---
+-- Set the time in seconds remaining before the NPC or player starts drowning.
+-- Can only be used in global scripts or on self in local scripts.
+-- @function [parent=#NPC] setBreathTimer
+-- @param openmw.core#GameObject actor
+-- @param #number time Seconds remaining (0 triggers drowning damage, max is fHoldBreathTime GMST)
+
+---
 -- Returns the read-only @{#NpcRecord} of an NPC
 -- @function [parent=#NPC] record
 -- @param #any objectOrRecordId
