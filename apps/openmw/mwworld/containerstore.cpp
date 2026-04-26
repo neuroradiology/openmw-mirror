@@ -13,6 +13,7 @@
 #include <components/sceneutil/positionattitudetransform.hpp>
 
 #include "../mwbase/environment.hpp"
+#include "../mwbase/luamanager.hpp"
 #include "../mwbase/windowmanager.hpp"
 #include "../mwbase/world.hpp"
 
@@ -769,6 +770,7 @@ void MWWorld::ContainerStore::addInitialItemImp(
         else
         {
             const auto& itemId = MWMechanics::getLevelledItem(ptr.get<ESM::ItemLevList>()->mBase, false, *prng);
+            MWBase::Environment::get().getLuaManager()->levelledItemResolved(getPtr(), ptr);
             if (itemId.empty())
                 return;
             addInitialItem(itemId, owner, count, prng, false);

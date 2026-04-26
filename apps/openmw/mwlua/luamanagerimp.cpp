@@ -14,6 +14,7 @@
 #include <components/esm/luascripts.hpp>
 #include <components/esm3/esmreader.hpp>
 #include <components/esm3/esmwriter.hpp>
+#include <components/esm3/loadlevlist.hpp>
 
 #include <components/settings/values.hpp>
 
@@ -622,6 +623,16 @@ namespace MWLua
             }
 
             sendLocalEvent(victim, "Hit", data);
+        });
+    }
+
+    void LuaManager::levelledItemResolved(const MWWorld::Ptr& container, const MWWorld::Ptr& list)
+    {
+        mLua.protectedCall([&](LuaUtil::LuaView& view) {
+            sol::table data = view.newTable();
+            data["list"] = list.getCellRef().getRefId().serializeText();
+
+            sendLocalEvent(container, "ItemResolved", data);
         });
     }
 
