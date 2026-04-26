@@ -111,15 +111,6 @@ return {
         -- @return #number The cost
         getCostFatigue = function(id, actor) return nil end,
 
-        --- Gets the item cost of the given spell.
-        -- The default implementation always returns 1 for potions/ingredients, and nil for other spells.
-        -- This interface function is provided for modding convenience.
-        -- Only available in local or player context
-        -- @function [parent=#SpellCasting] getCostItem
-        -- @param #string Spell ID
-        -- @return #number The cost
-        getCostItem = function(id) return nil end,
-
         --- Gets the health cost of the given spell.
         -- The default implementation always returns nil.
         -- This interface function is provided for modding convenience.

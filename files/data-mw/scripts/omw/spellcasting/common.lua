@@ -145,15 +145,7 @@ end
 
 local function getCostMagicka(id)
     local cost = I.SpellCasting.formulas.calculateBaseCastCost(I.SpellCasting.utils.getMagicRecord(id), false)
-    return math.max(math.floor(cost + 0.5), 1)
-end
-
-local function getCostItem(id)
-    local _, type = I.SpellCasting.utils.getMagicRecord(id)
-    if type == I.SpellCasting.SPELL_TYPE.ESM3Potion or type == I.SpellCasting.SPELL_TYPE.ESM3Ingredient then
-        return 1
-    end
-    return nil
+    return cost and math.max(math.floor(cost + 0.5), 1)
 end
 
 local function calculateSpellBaseChanceAndSchool(spellRecord, caster)
@@ -646,7 +638,6 @@ return {
     getEffectsByRange = getEffectsByRange,
     getCostCharge = getCostCharge,
     getCostFatigue = getCostFatigue,
-    getCostItem = getCostItem,
     getCostMagicka = getCostMagicka,
     getFailureSound = getFailureSound,
     getMagicRecord = getMagicRecord,

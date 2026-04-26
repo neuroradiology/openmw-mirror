@@ -124,7 +124,6 @@ local function applyCosts(spellcast)
     local costCharge = spellcast.item and I.SpellCasting.getCostCharge(spellcast.item) or nil
     local costMagicka = I.SpellCasting.getCostMagicka(spellcast.id)
     local costFatigue = I.SpellCasting.getCostFatigue(spellcast.id)
-    local costItem = I.SpellCasting.getCostItem(spellcast.id)
     local costHealth = I.SpellCasting.getCostHealth(spellcast.id)
 
     if costCharge and costCharge > 0 then
@@ -155,10 +154,6 @@ local function applyCosts(spellcast)
         self:sendEvent('ModifyStat', {stat = 'health', amount = costHealth})
     end
 
-    if costItem and costItem > 0 then
-        core.sendGlobalEvent('ConsumeItem', {amount = costItem, item = spellcast.item, actor = self.object})
-    end
-
     return true
 end
 
@@ -169,8 +164,6 @@ local function startSpell(spellcast)
         -- So we early out here
         return false
     end
-
-    self.mechanics.upperBodyState = self.mechanics.UPPER_BODY_STATE.Lua
 
     if spellcast.breakInvisibility then
         I.SpellCasting.breakInvisibility()
@@ -192,9 +185,6 @@ local function valueOrDefaults(t1, defaults)
 end
 
 local function castSpell(options)
-    if not I.ActorController.isReady() then
-        return
-    end
     common.validateSpellcast(options)
 
     local spellcast = valueOrDefaults(options, {
@@ -213,8 +203,8 @@ local function castSpell(options)
     if not record then
         error('Failed to find a magic record for "'..tostring(spellcast.id)..'"')
     end
-    if type ~= I.SpellCasting.SPELL_TYPE.ESM3Spell and not spellcast.item then
-        print('Warning: Tried to cast item magic without an item')
+    if type == I.SpellCasting.SPELL_TYPE.ESM3Enchant and not spellcast.item then
+        print('Warning: Tried to cast enchanted item magic without an item')
         return
     end
     if type == I.SpellCasting.SPELL_TYPE.ESM3Spell or (type == I.SpellCasting.SPELL_TYPE.ESM3Enchant and common.settings.useMagicItemAnimation) then
@@ -231,6 +221,7 @@ local function castSpell(options)
         return
     end
     if spellcast.animation then
+        self.mechanics.upperBodyState = self.mechanics.UPPER_BODY_STATE.Lua
         I.SpellCasting.utils.playCastingEffects(record)
         I.SpellCasting.utils.playMagicEffects(self, 'cast', record.effects)
         I.AnimationController.playBlendedAnimation(spellcast.animation.groupname, spellcast.animation.options)
@@ -275,8 +266,9 @@ local function cancelSpellcast(spellcast)
         if spellcast.animation then
             animation.cancel(self, spellcast.animation.groupname)
         end
-
-        self.mechanics.upperBodyState = self.mechanics.UPPER_BODY_STATE.WeaponEquipped
+        if self.mechanics.upperBodyState == self.mechanics.UPPER_BODY_STATE.Lua then
+            self.mechanics.upperBodyState = self.mechanics.UPPER_BODY_STATE.WeaponEquipped
+        end
     end
     saveData.spellcast = nil
     saveData.releaseKey = nil
@@ -296,8 +288,8 @@ end
 local function updateSpellcast()
     local spellcast = saveData.spellcast
     if spellcast then
-        self.mechanics.upperBodyState = self.mechanics.UPPER_BODY_STATE.Lua
         if spellcast.animation then
+            self.mechanics.upperBodyState = self.mechanics.UPPER_BODY_STATE.Lua
             local gn = spellcast.animation.groupname
             if not animation.isPlaying(self, gn) or animation.getCompletion(self, gn) >= 1 then
                 completeSpell(spellcast)
@@ -390,6 +382,11 @@ local function onLoad(data)
     end
 end
 
+local function onConsume(item)
+    -- Cast using id instead of item since the item may be deleted now
+    I.SpellCasting.castSpell{id = item.recordId, target = self.object}
+end
+
 
 local interface = auxUtil.shallowCopy(I.SpellCasting)
 interface.formulas = auxUtil.shallowCopy(I.SpellCasting.formulas)
@@ -414,7 +411,6 @@ interface.getCostMagicka = common.getCostMagicka
 interface.getCostFatigue = function(id, actor)
     return common.getCostFatigue(id, actor or self)
 end
-interface.getCostItem = common.getCostItem
 interface.getCostHealth = function(_)
     return nil
 end
@@ -466,6 +462,7 @@ return {
         onUpdate = onUpdate,
         onLoad = onLoad,
         onSave = onSave,
+        onConsume = onConsume,
     },
     interfaceName = 'SpellCasting',
     interface = interface,

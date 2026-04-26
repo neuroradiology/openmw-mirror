@@ -226,7 +226,6 @@ interface.getCostMagicka = common.getCostMagicka
 interface.getCostFatigue = function(id, actor)
     return common.getCostFatigue(id, actor)
 end
-interface.getCostItem = common.getCostItem
 interface.getCostHealth = function(id)
     return nil
 end

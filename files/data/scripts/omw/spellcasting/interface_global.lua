@@ -10,7 +10,6 @@ return {
         getCostCharge = function(itemOrId, actor) return nil end,
         getCostMagicka = function(id, actor) return nil end,
         getCostFatigue = function(id, actor) return nil end,
-        getCostItem = function(id) return nil end,
         getCostHealth = function(id) return nil end,
         getSchool = function(id, actor) return 'Alteration' end,
         inflict = function(spellcast, target, range) end,

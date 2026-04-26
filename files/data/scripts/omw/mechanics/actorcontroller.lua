@@ -102,7 +102,8 @@ local function isIncapacitated()
 end
 
 local function isReady()
-    return self.mechanics.upperBodyState == self.mechanics.UPPER_BODY_STATE.WeaponEquipped and not (isKnockBack() or isIncapacitated())
+    return self.mechanics.upperBodyState == self.mechanics.UPPER_BODY_STATE.WeaponEquipped
+    and not (isKnockBack() or isIncapacitated())
 end
 
 local function chooseAttackAnimation(stance)

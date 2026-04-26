@@ -24,16 +24,6 @@ local function onModifyItemCharge(data)
     end
 end
 
-local function onConsumeItem(data)
-    local item = data.item
-    local amount = data.amount
-    if amount > item.count then
-        print('Warning: tried to consume '..tostring(amount)..' '..tostring(item)..'s, but there were only '..tostring(item.count))
-        amount = item.count
-    end
-    item:remove(amount)
-end
-
 local function onPlaySound3d(data)
     if data.sound then
         core.sound.playSound3d(data.sound, data.position, data.options)
@@ -81,7 +71,6 @@ return {
             world.vfx.spawn(data.model, data.position, data.options)
         end,
         PlaySound3d = onPlaySound3d,
-        ConsumeItem = onConsumeItem,
         Lock = function(data)
             Lockable.lock(data.target, data.magnitude)
         end,
