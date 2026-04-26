@@ -67,7 +67,9 @@ namespace MWLua
     void addLightBindings(sol::table light, const Context& context);
     ESM::Light tableToLight(const sol::table& rec);
     void addMutableLightType(sol::state_view& lua);
+    void addLevelledListItemBindings(const Context& context);
     void addLevelledCreatureBindings(sol::table list, const Context& context);
+    void addLevelledItemBindings(sol::table list, const Context& context);
 
     void addESM4DoorBindings(sol::table door, const Context& context);
     void addESM4TerminalBindings(sol::table term, const Context& context);
