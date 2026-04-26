@@ -56,13 +56,7 @@ namespace MWMechanics
                 = MWBase::Environment::get().getESMStore()->get<ESM::Enchantment>().find(enchantmentName);
             if (enchantment->mData.mType == ESM::Enchantment::WhenStrikes)
             {
-                MWMechanics::CastSpell cast(attacker, victim, fromProjectile);
-                cast.mHitPosition = hitPosition;
-                cast.cast(object, false);
-                // Apply magic effects directly instead of waiting a frame to allow soul trap to work on one-hit kills
-                if (!victim.isEmpty() && victim.getClass().isActor())
-                    MWBase::Environment::get().getMechanicsManager()->updateMagicEffects(victim);
-                return true;
+                MWBase::Environment::get().getLuaManager()->castOnStrike(attacker, object, victim);
             }
         }
         return false;

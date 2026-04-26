@@ -539,6 +539,17 @@ namespace MWLua
         });
     }
 
+    void LuaManager::castOnStrike(const MWWorld::Ptr caster, const MWWorld::Ptr item, const MWWorld::Ptr target)
+    {
+        mLua.protectedCall([&](LuaUtil::LuaView& view) {
+            sol::table data = view.newTable();
+            data["caster"] = LObject(caster);
+            data["item"] = LObject(item);
+            data["target"] = LObject(target);
+            sendLocalEvent(caster, "CastSpell", data);
+        });
+    }
+
     void LuaManager::useItem(const MWWorld::Ptr& object, const MWWorld::Ptr& actor, bool force)
     {
         MWBase::Environment::get().getWorldModel()->registerPtr(object);
