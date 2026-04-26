@@ -124,6 +124,11 @@
 -- @return #boolean
 
 ---
+-- Whether god mode is active (player takes no damage).
+-- @function [parent=#world] isGodMode
+-- @return #boolean
+
+---
 -- Pause the game starting from the next frame.
 -- @function [parent=#world] pause
 -- @param #string tag (optional, empty string by default) The game will be paused until `unpause` is called with the same tag.

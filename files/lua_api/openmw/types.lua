@@ -150,6 +150,12 @@
 -- @return #boolean
 
 ---
+-- Is the actor knocked down (unconscious).
+-- @function [parent=#Actor] isKnockedDown
+-- @param openmw.core#GameObject actor
+-- @return #boolean
+
+---
 -- Returns the current stance (whether a weapon/spell is readied), see the list of @{#STANCE} values.
 -- @function [parent=#Actor] getStance
 -- @param openmw.core#GameObject actor

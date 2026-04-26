@@ -18,13 +18,21 @@ local function processActor(actor, dt)
     local hasWaterBreathing = Actor.activeEffects(actor):getEffect(WaterBreathing).magnitude > 0
 
     if submerged and not hasWaterBreathing then
-        local timeLeft = math.max(0, NPC.getBreathTimer(actor) - dt)
+        local timeLeft
+        if Actor.isKnockedDown(actor) then
+            timeLeft = 0
+        else
+            timeLeft = math.max(0, NPC.getBreathTimer(actor) - dt)
+        end
         NPC.setBreathTimer(actor, timeLeft)
 
-        if timeLeft == 0 then
+        if timeLeft == 0 and not world.isGodMode() then
             actor:sendEvent('ModifyStat', { stat = 'health', amount = -fSuffocationDamage * dt })
             if not core.sound.isSoundPlaying(drownSound, actor) then
                 actor:sendEvent('PlaySound3d', { sound = drownSound })
+            end
+            if Player.objectIsInstance(actor) then
+                actor:sendEvent('DrownOverlay', {})
             end
         end
 
