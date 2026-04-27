@@ -33,6 +33,8 @@ namespace MWInput
         , mGuiCursorEnabled(true)
         , mJoystickLastUsed(false)
         , mGamepadMousePressed(false)
+        , mLeftTriggerGuiPressed(false)
+        , mRightTriggerGuiPressed(false)
     {
         if (!controllerBindingsFile.empty())
         {
@@ -340,6 +342,9 @@ namespace MWInput
 
     bool ControllerManager::gamepadToGuiControl(const SDL_ControllerAxisEvent& arg)
     {
+        const int sTriggerPressThreshold = 30000;
+        const int sTriggerReleaseThreshold = sTriggerPressThreshold - 2000;
+
         MWBase::WindowManager* winMgr = MWBase::Environment::get().getWindowManager();
 
         if (Settings::gui().mControllerMenus)
@@ -347,14 +352,30 @@ namespace MWInput
             // Left and right triggers toggle through open GUI windows.
             if (arg.axis == SDL_CONTROLLER_AXIS_TRIGGERRIGHT)
             {
-                if (arg.value >= 32000) // Treat like a button.
+                if (arg.value >= sTriggerPressThreshold && !mRightTriggerGuiPressed) // Treat like a button
+                {
                     winMgr->cycleActiveControllerWindow(true);
+                    mRightTriggerGuiPressed = true;
+                }
+                else if (arg.value < sTriggerReleaseThreshold)
+                {
+                    // Reset the latch so it can be pressed again
+                    mRightTriggerGuiPressed = false;
+                }
                 return true;
             }
             else if (arg.axis == SDL_CONTROLLER_AXIS_TRIGGERLEFT)
             {
-                if (arg.value >= 32000) // Treat like a button.
+                if (arg.value >= sTriggerPressThreshold && !mLeftTriggerGuiPressed) // Treat like a button
+                {
                     winMgr->cycleActiveControllerWindow(false);
+                    mLeftTriggerGuiPressed = true;
+                }
+                else if (arg.value < sTriggerReleaseThreshold)
+                {
+                    // Reset the latch so it can be pressed again
+                    mLeftTriggerGuiPressed = false;
+                }
                 return true;
             }
 
@@ -402,12 +423,28 @@ namespace MWInput
         switch (arg.axis)
         {
             case SDL_CONTROLLER_AXIS_TRIGGERRIGHT:
-                if (arg.value >= 32000) // Treat like a button.
+                if (arg.value >= sTriggerPressThreshold && !mRightTriggerGuiPressed) // Treat like a button
+                {
                     winMgr->injectKeyPress(MyGUI::KeyCode::Minus, 0, false);
+                    mRightTriggerGuiPressed = true;
+                }
+                else if (arg.value < sTriggerReleaseThreshold)
+                {
+                    // Reset the latch so it can be pressed again
+                    mRightTriggerGuiPressed = false;
+                }
                 break;
             case SDL_CONTROLLER_AXIS_TRIGGERLEFT:
-                if (arg.value >= 32000) // Treat like a button.
+                if (arg.value >= sTriggerPressThreshold && !mLeftTriggerGuiPressed) // Treat like a button
+                {
                     winMgr->injectKeyPress(MyGUI::KeyCode::Equals, 0, false);
+                    mLeftTriggerGuiPressed = true;
+                }
+                else if (arg.value < sTriggerReleaseThreshold)
+                {
+                    // Reset the latch so it can be pressed again
+                    mLeftTriggerGuiPressed = false;
+                }
                 break;
             case SDL_CONTROLLER_AXIS_LEFTX:
             case SDL_CONTROLLER_AXIS_LEFTY:
