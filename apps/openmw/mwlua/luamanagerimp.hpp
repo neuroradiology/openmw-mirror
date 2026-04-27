@@ -115,7 +115,8 @@ namespace MWLua
         void onDialogueResponse(
             const MWWorld::Ptr& actor, const ESM::DialInfo& info, const ESM::Dialogue& record) override;
         void mwscriptCast(const MWWorld::Ptr caster, const ESM::RefId& spell, const MWWorld::Ptr target) override;
-        void castOnStrike(const MWWorld::Ptr caster, const MWWorld::Ptr item, const MWWorld::Ptr target) override;
+        void applyMagicEffects(const MWWorld::Ptr caster, const MWWorld::Ptr item, const MWWorld::Ptr target,
+            const std::vector<int>& effects) override;
 
         MWBase::LuaManager::ActorControls* getActorControls(const MWWorld::Ptr&) const override;
         MWBase::LuaManager::ActorMechanics* getActorMechanics(const MWWorld::Ptr&) const override;

@@ -14,6 +14,7 @@
 #include "../mwrender/animationpriority.hpp"
 #include "components/esm3/refnum.hpp"
 #include <components/sdlutil/events.hpp>
+#include <vector>
 
 namespace osg
 {
@@ -113,7 +114,8 @@ namespace MWBase
         virtual void uiModeChanged(const MWWorld::Ptr& arg) = 0;
         virtual void savePermanentStorage(const std::filesystem::path& userConfigPath) = 0;
         virtual void mwscriptCast(const MWWorld::Ptr caster, const ESM::RefId& spell, const MWWorld::Ptr target) = 0;
-        virtual void castOnStrike(const MWWorld::Ptr caster, const MWWorld::Ptr item, const MWWorld::Ptr target) = 0;
+        virtual void applyMagicEffects(const MWWorld::Ptr caster, const MWWorld::Ptr item, const MWWorld::Ptr target,
+            const std::vector<int>& effects) = 0;
 
         // TODO: notify LuaManager about other events
         // virtual void objectOnHit(const MWWorld::Ptr &ptr, float damage, bool ishealth, const MWWorld::Ptr &object,

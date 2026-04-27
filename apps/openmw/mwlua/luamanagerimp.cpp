@@ -539,14 +539,20 @@ namespace MWLua
         });
     }
 
-    void LuaManager::castOnStrike(const MWWorld::Ptr caster, const MWWorld::Ptr item, const MWWorld::Ptr target)
+    void LuaManager::applyMagicEffects(
+        const MWWorld::Ptr caster, const MWWorld::Ptr item, const MWWorld::Ptr target, const std::vector<int>& effects)
     {
         mLua.protectedCall([&](LuaUtil::LuaView& view) {
+            sol::table luaEffects = view.newTable();
+            for (int i = 1; i <= static_cast<int>(effects.size()); i++)
+                luaEffects[i] = effects[i - 1];
             sol::table data = view.newTable();
             data["caster"] = LObject(caster);
             data["item"] = LObject(item);
+            data["id"] = item.getCellRef().getRefId().serializeText();
             data["target"] = LObject(target);
-            sendLocalEvent(caster, "CastSpell", data);
+            data["effects"] = luaEffects;
+            sendLocalEvent(target, "ApplyMagicEffects", data);
         });
     }
 
