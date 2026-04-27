@@ -59,9 +59,6 @@ namespace MWMechanics
                 MWMechanics::CastSpell cast(attacker, victim, fromProjectile);
                 cast.mHitPosition = hitPosition;
                 cast.cast(object);
-                // Apply magic effects directly instead of waiting a frame to allow soul trap to work on one-hit kills
-                if (!victim.isEmpty() && victim.getClass().isActor())
-                    MWBase::Environment::get().getMechanicsManager()->updateMagicEffects(victim);
                 return true;
             }
         }
