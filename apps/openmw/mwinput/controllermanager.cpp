@@ -342,8 +342,9 @@ namespace MWInput
 
     bool ControllerManager::gamepadToGuiControl(const SDL_ControllerAxisEvent& arg)
     {
-        const int sTriggerPressThreshold = 30000;
-        const int sTriggerReleaseThreshold = sTriggerPressThreshold - 2000;
+        const int sTriggerPressThreshold = Settings::gui().mControllerTriggerPressThreshold;
+        const int rawTriggerReleaseThreshold = Settings::gui().mControllerTriggerReleaseThreshold;
+        const int sTriggerReleaseThreshold = std::clamp(rawTriggerReleaseThreshold, 0, sTriggerPressThreshold - 1);
 
         MWBase::WindowManager* winMgr = MWBase::Environment::get().getWindowManager();
 
@@ -357,7 +358,7 @@ namespace MWInput
                     winMgr->cycleActiveControllerWindow(true);
                     mRightTriggerGuiPressed = true;
                 }
-                else if (arg.value < sTriggerReleaseThreshold)
+                else if (arg.value <= sTriggerReleaseThreshold)
                 {
                     // Reset the latch so it can be pressed again
                     mRightTriggerGuiPressed = false;
@@ -371,7 +372,7 @@ namespace MWInput
                     winMgr->cycleActiveControllerWindow(false);
                     mLeftTriggerGuiPressed = true;
                 }
-                else if (arg.value < sTriggerReleaseThreshold)
+                else if (arg.value <= sTriggerReleaseThreshold)
                 {
                     // Reset the latch so it can be pressed again
                     mLeftTriggerGuiPressed = false;
@@ -428,7 +429,7 @@ namespace MWInput
                     winMgr->injectKeyPress(MyGUI::KeyCode::Minus, 0, false);
                     mRightTriggerGuiPressed = true;
                 }
-                else if (arg.value < sTriggerReleaseThreshold)
+                else if (arg.value <= sTriggerReleaseThreshold)
                 {
                     // Reset the latch so it can be pressed again
                     mRightTriggerGuiPressed = false;
@@ -440,7 +441,7 @@ namespace MWInput
                     winMgr->injectKeyPress(MyGUI::KeyCode::Equals, 0, false);
                     mLeftTriggerGuiPressed = true;
                 }
-                else if (arg.value < sTriggerReleaseThreshold)
+                else if (arg.value <= sTriggerReleaseThreshold)
                 {
                     // Reset the latch so it can be pressed again
                     mLeftTriggerGuiPressed = false;
