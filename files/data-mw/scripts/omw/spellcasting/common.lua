@@ -50,6 +50,14 @@ local function validateSpellcast(spellcast)
     end
 end
 
+local function itemOrIdAsId(itemOrId)
+    if type(itemOrId) == 'string' then
+        return itemOrId
+    else
+        return itemOrId.recordId
+    end
+end
+
 -- Translate the given ID into a magic record, meaning a record with an .effects member.
 -- For example, if id is the record ID of an armor, this will find the corresponding ESM3_Enchantment record
 local function getMagicRecord(id)
@@ -371,8 +379,8 @@ local function filterByIndex(enams, filter)
     return enamsByIndex
 end
 
-local function getCostCharge(id, actor)
-    local record = I.SpellCasting.utils.getMagicRecord(id)
+local function getCostCharge(itemOrId, actor)
+    local record = I.SpellCasting.utils.getMagicRecord(itemOrIdAsId(itemOrId))
     local cost = I.SpellCasting.formulas.calculateBaseEnchantmentCastCost(record)
     if cost and cost > 0 and actor and Actor.objectIsInstance(actor) then
         local skillLevel = common.getSkill(actor, 'enchant')
@@ -651,5 +659,6 @@ return {
     settings = settings,
     validateSpellcast = validateSpellcast,
     releaseSpell = releaseSpell,
+    targetIsValid = targetIsValid,
     SPELL_TYPE = SPELL_TYPE,
 }

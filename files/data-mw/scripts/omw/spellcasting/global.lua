@@ -17,10 +17,6 @@ local common = require('scripts.omw.spellcasting.common')
 
 local onSpellCastHandlers = {}
 
-local function targetIsValid(target)
-    return target ~=nil and (Actor.objectIsInstance(target) or Lockable.objectIsInstance(target))
-end
-
 local function tableHasValue(table, value)
     if table == nil then return false end
     for _, v in pairs(table) do
@@ -112,7 +108,7 @@ local function explodeSpell(spellcast, options)
 
     -- For each object compute each effect in range and apply
     for _, object in pairs(objectsInRange) do
-        if targetIsValid(object) and not tableHasValue(ignore, object) then
+        if common.targetIsValid(object) and not tableHasValue(ignore, object) then
             local effectIndexes = {}
             local distance = (object.position - position):length() / util.constants.GameUnitsPerFoot
             for _, effect in pairs(applicableEffects) do
@@ -175,14 +171,6 @@ local function onMagicBoltHit(data)
     end
 end
 
-local function itemOrIdAsId(itemOrId)
-    if type(itemOrId) == 'string' then
-        return itemOrId
-    else
-        return itemOrId.type.record(itemOrId).id
-    end
-end
-
 local function castSpell(options)
     -- castSpell in global scope is more simplified, designed to cast scripted / trap spells from objects with no
     -- fanfare.
@@ -220,7 +208,7 @@ interface.breakInvisibility = breakInvisibility
 interface.castSpell = castSpell
 interface.explodeSpell = explodeSpell
 interface.getCostCharge = function(itemOrId, actor)
-    return common.getCostCharge(itemOrIdAsId(itemOrId), actor)
+    return common.getCostCharge(itemOrId, actor)
 end
 interface.getCostMagicka = common.getCostMagicka
 interface.getCostFatigue = function(id, actor)
@@ -236,7 +224,6 @@ interface.getSchool = function(id, actor)
 end
 interface.releaseSpell = common.releaseSpell
 interface.inflict = common.inflict
-interface.explodeTrap = explodeTrap
 interface.SPELL_TYPE = common.SPELL_TYPE
 
 interface.formulas.calculateBaseEnchantmentCastCost = common.calculateBaseEnchantmentCastCost

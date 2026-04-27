@@ -112,14 +112,6 @@ local function applyPower(cast)
     return true
 end
 
-local function itemOrIdAsId(itemOrId)
-    if type(itemOrId) == 'string' then
-        return itemOrId
-    else
-        return itemOrId.type.record(itemOrId).id
-    end
-end
-
 local function applyCosts(spellcast)
     local costCharge = spellcast.item and I.SpellCasting.getCostCharge(spellcast.item) or nil
     local costMagicka = I.SpellCasting.getCostMagicka(spellcast.id)
@@ -405,7 +397,7 @@ interface.resetPowerUsed = resetPowerUsed
 interface.usePower = function(id) saveData.powerLastUsed[id] = core.getGameTime() end
 interface.overrideSpellcasting = function(v) spellcastingOverridden = v end
 interface.getCostCharge = function(itemOrId, actor)
-    return common.getCostCharge(itemOrIdAsId(itemOrId), actor or self)
+    return common.getCostCharge(itemOrId, actor or self)
 end
 interface.getCostMagicka = common.getCostMagicka
 interface.getCostFatigue = function(id, actor)
