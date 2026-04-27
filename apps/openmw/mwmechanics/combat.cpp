@@ -56,6 +56,10 @@ namespace MWMechanics
                 = MWBase::Environment::get().getESMStore()->get<ESM::Enchantment>().find(enchantmentName);
             if (enchantment->mData.mType == ESM::Enchantment::WhenStrikes)
             {
+                // Cast one strike enchantment are the only spell cast that's still not fully Lua
+                // because the soul trap effect is timing sensitive for one-hit-kills and we cannot
+                // satisfy that from lua at the current level of combat dehardcoding. And combat dehardcoding
+                // cannot be dehardcoded further without first dehardcoding spellcast.
                 MWMechanics::CastSpell cast(attacker, victim, fromProjectile);
                 cast.mHitPosition = hitPosition;
                 cast.cast(object);
