@@ -301,17 +301,7 @@ namespace MWLua
             const MWWorld::Class& cls = o.ptr().getClass();
             if (!cls.isNpc())
                 throw std::runtime_error("NPC or Player expected");
-            float time = cls.getNpcStats(o.ptr()).getTimeToStartDrowning();
-            if (time == -1.f)
-            {
-                static const float fHoldBreathTime = MWBase::Environment::get()
-                                                         .getESMStore()
-                                                         ->get<ESM::GameSetting>()
-                                                         .find("fHoldBreathTime")
-                                                         ->mValue.getFloat();
-                return fHoldBreathTime;
-            }
-            return time;
+            return cls.getNpcStats(o.ptr()).getTimeToStartDrowning();
         };
 
         npc["_setBreathTimer"] = [](Object& o, float time) {

@@ -11,6 +11,11 @@ local fSuffocationDamage = core.getGMST('fSuffocationDamage')
 local WaterBreathing = core.magic.EFFECT_TYPE.WaterBreathing
 local drownSound = 'drown'
 
+local function getBreathTimer(actor)
+    local t = NPC._getBreathTimer(actor)
+    return t == -1 and fHoldBreathTime or t
+end
+
 local function processActor(actor, dt)
     if not NPC.objectIsInstance(actor) then return end
 
@@ -22,7 +27,7 @@ local function processActor(actor, dt)
         if Actor.isKnockedDown(actor) then
             timeLeft = 0
         else
-            timeLeft = math.max(0, NPC._getBreathTimer(actor) - dt)
+            timeLeft = math.max(0, getBreathTimer(actor) - dt)
         end
         NPC._setBreathTimer(actor, timeLeft)
 
