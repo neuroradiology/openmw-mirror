@@ -282,8 +282,6 @@ namespace MWLua
 
         api["vfx"] = initWorldVfxBindings(context);
 
-        api["isGodMode"] = []() { return MWBase::Environment::get().getWorld()->getGodModeState(); };
-
         return LuaUtil::makeReadOnly(api);
     }
 }

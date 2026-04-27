@@ -22,17 +22,18 @@ local function processActor(actor, dt)
         if Actor.isKnockedDown(actor) then
             timeLeft = 0
         else
-            timeLeft = math.max(0, NPC.getBreathTimer(actor) - dt)
+            timeLeft = math.max(0, NPC._getBreathTimer(actor) - dt)
         end
-        NPC.setBreathTimer(actor, timeLeft)
+        NPC._setBreathTimer(actor, timeLeft)
 
-        if timeLeft == 0 and not world.isGodMode() then
-            actor:sendEvent('ModifyStat', { stat = 'health', amount = -fSuffocationDamage * dt })
-            if not core.sound.isSoundPlaying(drownSound, actor) then
-                actor:sendEvent('PlaySound3d', { sound = drownSound })
-            end
+        if timeLeft == 0 then
             if Player.objectIsInstance(actor) then
-                actor:sendEvent('DrownOverlay', {})
+                actor:sendEvent('DrownDamage', { amount = fSuffocationDamage * dt, sound = drownSound })
+            else
+                actor:sendEvent('ModifyStat', { stat = 'health', amount = -fSuffocationDamage * dt })
+                if not core.sound.isSoundPlaying(drownSound, actor) then
+                    actor:sendEvent('PlaySound3d', { sound = drownSound })
+                end
             end
         end
 
@@ -40,7 +41,7 @@ local function processActor(actor, dt)
             actor:sendEvent('StartAIPackage', { type = 'Breathe', cancelOther = false })
         end
     else
-        NPC.setBreathTimer(actor, fHoldBreathTime)
+        NPC._setBreathTimer(actor, fHoldBreathTime)
     end
 end
 

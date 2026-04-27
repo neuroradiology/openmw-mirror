@@ -297,7 +297,7 @@ namespace MWLua
             stats.setBaseDisposition(stats.getBaseDisposition() + value);
         };
 
-        npc["getBreathTimer"] = [](const Object& o) -> float {
+        npc["_getBreathTimer"] = [](const Object& o) -> float {
             const MWWorld::Class& cls = o.ptr().getClass();
             if (!cls.isNpc())
                 throw std::runtime_error("NPC or Player expected");
@@ -314,7 +314,7 @@ namespace MWLua
             return time;
         };
 
-        npc["setBreathTimer"] = [](Object& o, float time) {
+        npc["_setBreathTimer"] = [](Object& o, float time) {
             if (o.isLObject() && !o.isSelfObject())
                 throw std::runtime_error("Local scripts can modify only self");
             const MWWorld::Class& cls = o.ptr().getClass();
