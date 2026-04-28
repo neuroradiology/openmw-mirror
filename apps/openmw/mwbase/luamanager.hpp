@@ -115,7 +115,8 @@ namespace MWBase
         virtual void savePermanentStorage(const std::filesystem::path& userConfigPath) = 0;
         virtual void mwscriptCast(const MWWorld::Ptr caster, const ESM::RefId& spell, const MWWorld::Ptr target) = 0;
         virtual void applyMagicEffects(const MWWorld::Ptr caster, const MWWorld::Ptr item, const MWWorld::Ptr target,
-            const std::vector<int>& effects) = 0;
+            const std::vector<int>& effects)
+            = 0;
 
         // TODO: notify LuaManager about other events
         // virtual void objectOnHit(const MWWorld::Ptr &ptr, float damage, bool ishealth, const MWWorld::Ptr &object,

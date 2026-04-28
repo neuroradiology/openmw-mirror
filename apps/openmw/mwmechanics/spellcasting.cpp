@@ -238,8 +238,8 @@ namespace MWMechanics
             item.getCellRef().setEnchantmentCharge(item.getCellRef().getEnchantmentCharge() - castCost);
         }
 
-            if (mCaster == getPlayer())
-                mCaster.getClass().skillUsageSucceeded(mCaster, ESM::Skill::Enchant, ESM::Skill::Enchant_CastOnStrike);
+        if (mCaster == getPlayer())
+            mCaster.getClass().skillUsageSucceeded(mCaster, ESM::Skill::Enchant, ESM::Skill::Enchant_CastOnStrike);
         if (isProjectile)
             inflict(mTarget, enchantment->mEffects, ESM::RT_Self);
         else
