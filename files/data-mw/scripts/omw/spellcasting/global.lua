@@ -17,22 +17,6 @@ local common = require('scripts.omw.spellcasting.common')
 
 local onSpellCastHandlers = {}
 
-local function tableHasValue(table, value)
-    if table == nil then return false end
-    for _, v in pairs(table) do
-        if v == value then return true end
-    end
-    return false
-end
-
-local function copyTable(table)
-    local t = {}
-    for k, v in pairs(table) do
-        t[k] = v
-    end
-    return t
-end
-
 local function explodeEffect(position, effect)
     local mgef = effect.effect
     local areaStatic = mgef.areaStatic
@@ -103,7 +87,7 @@ local function explodeSpell(spellcast, options)
 
     -- Get all objects within maxArea
     local objectsInRange = world.getObjectsInRange(position, maxArea * util.constants.GameUnitsPerFoot)
-    local eventOptions = copyTable(spellcast)
+    local eventOptions = auxUtil.shallowCopy(spellcast)
 
     -- For each object compute each effect in range and apply
     for _, object in pairs(objectsInRange) do

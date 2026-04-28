@@ -475,7 +475,7 @@ end
 
 local function targetIsValid(target)
         -- Spells can only be inflicted on Actors and Lockables.
-    return target ~=nil and (Actor.objectIsInstance(target) or Lockable.objectIsInstance(target))
+    return target ~= nil and (Actor.objectIsInstance(target) or Lockable.objectIsInstance(target))
 end
 
 local function inflict(spellcast, target, range)
