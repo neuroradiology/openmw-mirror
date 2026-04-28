@@ -79,10 +79,9 @@ local function explodeSpell(spellcast, options)
 
     local casterIsActor = spellcast.caster and Actor.objectIsInstance(spellcast.caster)
 
-    local ignore = options.ignore
+    local ignore = options.ignore or {}
     if spellcast.caster and not common.settings.areaEffectsHitCaster then
-        if not ignore then ignore = {} end
-        ignore[#ignore + 1] = spellcast.caster
+        ignore[spellcast.caster.id] = true
     end
 
     local applicableEffects = {}
@@ -108,7 +107,7 @@ local function explodeSpell(spellcast, options)
 
     -- For each object compute each effect in range and apply
     for _, object in pairs(objectsInRange) do
-        if common.targetIsValid(object) and not tableHasValue(ignore, object) then
+        if common.targetIsValid(object) and not ignore[object.id] then
             local effectIndexes = {}
             local distance = (object.position - position):length() / util.constants.GameUnitsPerFoot
             for _, effect in pairs(applicableEffects) do
@@ -165,7 +164,7 @@ local function onMagicBoltHit(data)
 
     if common.hasAoe(effects) then
         if haveValidTarget then
-            options.ignore[#options.ignore+1] = target
+            options.ignore[target.id] = true
         end
         I.SpellCasting.explodeSpell(spellcast, options)
     end

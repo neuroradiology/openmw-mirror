@@ -608,7 +608,10 @@ local function releaseSpell(spellcast)
             I.SpellCasting.inflict(spellcast, target, core.magic.RANGE.Touch)
             if hasAoe(record.effects, core.magic.RANGE.Touch) then
                 spellcast.ignore = spellcast.ignore or {}
-                spellcast.ignore[#spellcast.ignore+1] = target
+                -- Need to temporarily add target to ignore so we don't doubly inflict AOE effects,
+                -- and then remove target from ignore again for the projectile.
+                local temp = spellcast.ignore[target.id]
+                spellcast.ignore[target.id] = true
                 core.sendGlobalEvent('ExplodeSpell', {
                     spellcast = spellcast,
                     options = {
@@ -616,7 +619,7 @@ local function releaseSpell(spellcast)
                         position = hitPos,
                     }
                 })
-                spellcast.ignore[#spellcast.ignore] = nil
+                spellcast.ignore[target.id] = temp
             end
         end
 
