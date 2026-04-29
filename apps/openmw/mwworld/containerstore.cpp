@@ -737,13 +737,13 @@ void MWWorld::ContainerStore::addInitialItem(
         ManualRef ref(*MWBase::Environment::get().getESMStore(), id, count);
         if (ref.getPtr().getClass().getScript(ref.getPtr()).empty())
         {
-            addInitialItemImp(ref.getPtr(), owner, count, prng, topLevel);
+            MWBase::Environment::get().getLuaManager()->resolveItem(getPtr(), id, owner, count, prng != nullptr);
         }
         else
         {
             // Adding just one item per time to make sure there isn't a stack of scripted items
             for (int i = 0; i < std::abs(count); i++)
-                addInitialItemImp(ref.getPtr(), owner, count < 0 ? -1 : 1, prng, topLevel);
+                MWBase::Environment::get().getLuaManager()->resolveItem(getPtr(), id, owner, count < 0 ? -1 : 1, prng != nullptr);
         }
     }
     catch (const std::exception& e)
@@ -770,7 +770,7 @@ void MWWorld::ContainerStore::addInitialItemImp(
         else
         {
             const auto& itemId = MWMechanics::getLevelledItem(ptr.get<ESM::ItemLevList>()->mBase, false, *prng);
-            MWBase::Environment::get().getLuaManager()->levelledItemResolved(getPtr(), ptr);
+            // MWBase::Environment::get().getLuaManager()->resolveItem(getPtr(), ptr);
             if (itemId.empty())
                 return;
             addInitialItem(itemId, owner, count, prng, false);

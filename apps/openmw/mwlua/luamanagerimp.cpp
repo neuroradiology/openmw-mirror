@@ -626,14 +626,28 @@ namespace MWLua
         });
     }
 
-    void LuaManager::levelledItemResolved(const MWWorld::Ptr& container, const MWWorld::Ptr& list)
+    void LuaManager::resolveItem(const MWWorld::Ptr& container, const ESM::RefId& id, const ESM::RefId& owner, int count, bool randomize)
     {
-        mLua.protectedCall([&](LuaUtil::LuaView& view) {
-            sol::table data = view.newTable();
-            data["list"] = list.getCellRef().getRefId().serializeText();
+        if (container.isEmpty()) 
+            return;
 
-            sendLocalEvent(container, "ItemResolved", data);
+        mEngineEvents.addToQueue(EngineEvents::OnResolveItem{
+            getId(container),
+            id,
+            owner,
+            count,
+            randomize,
         });
+
+        // mLua.protectedCall([&](LuaUtil::LuaView& view) {
+        //     sol::table data = view.newTable();
+        //     data["id"] = id;
+        //     data["owner"] = owner;
+        //     data["count"] = count;
+        //     data["randomize"] = randomize;
+
+        //     sendLocalEvent(container, "ItemResolved", data);
+        // });
     }
 
     void LuaManager::objectAddedToScene(const MWWorld::Ptr& ptr)

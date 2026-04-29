@@ -176,6 +176,42 @@ namespace MWLua
         MWBase::Environment::get().getWindowManager()->setSelectedEnchantItem(*it);
     }
 
+    static void autoEquip(const MWWorld::Ptr& actor)
+    {
+        bool isPlayer = actor == MWBase::Environment::get().getWorld()->getPlayerPtr();
+        MWWorld::InventoryStore& store = actor.getClass().getInventoryStore(actor);
+        std::vector<MWWorld::Ptr> oldSlots;
+        for (int slot = 0; slot < MWWorld::InventoryStore::Slots; ++slot) 
+        {
+            auto it = store.getSlot(slot);
+            if (it != store.end())
+                oldSlots.push_back(*it);
+        }
+
+        store.autoEquip();
+
+        // In case this is called on a player for some reason, deal with attached mwscripts
+        if (isPlayer)
+        {
+            for (int slot = 0; slot < MWWorld::InventoryStore::Slots; ++slot)
+            {
+                auto it = store.getSlot(slot);
+                if (it == store.end()) 
+                    continue;
+
+                MWWorld::Ptr item = *it;
+                const ESM::RefId& script = item.getClass().getScript(item);
+                if (!script.empty() && std::find(oldSlots.begin(), oldSlots.end(), item) == oldSlots.end())
+                {
+                    MWScript::Locals& locals = item.getRefData().getLocals();
+                    locals.setVarByInt(script, "onpcequip", 1);
+                    if (locals.getIntVar(script, "pcskipequip") == 1)
+                        store.unequipItem(item);
+                }
+            }
+        }
+    }
+
     void addActorBindings(sol::table actor, const Context& context)
     {
         sol::state_view lua = context.sol();
@@ -376,6 +412,16 @@ namespace MWLua
             }
             context.mLuaManager->addAction(
                 [obj = Object(ptr), eqp = std::move(eqp)] { setEquipment(obj.ptr(), eqp); }, "SetEquipmentAction");
+        };
+        actor["autoEquip"] = [context](const Object& o) {
+            const MWWorld::Ptr& ptr = o.ptr();
+            if (!ptr.getClass().hasInventoryStore(ptr)) 
+                return;
+
+            context.mLuaManager->addAction(
+                [obj = Object(ptr)] { autoEquip(obj.ptr()); },
+                "AutoEquipAction"
+            );
         };
         actor["getPathfindingAgentBounds"] = [](sol::this_state thisState, const LObject& o) {
             const DetourNavigator::AgentBounds agentBounds

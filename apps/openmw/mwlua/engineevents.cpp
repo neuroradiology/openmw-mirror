@@ -48,6 +48,12 @@ namespace MWLua
                 scripts->setActive(false);
         }
 
+        void operator()(const OnResolveItem& event) const
+        {
+            MWWorld::Ptr container = getPtr(event.mContainer);
+            mGlobalScripts.resolveItem(GObject(container), event.mId, event.mOwner, event.mCount, event.mRandom);
+        }
+
         void operator()(const OnTeleported& event) const
         {
             if (auto* scripts = getLocalScripts(event.mObject))

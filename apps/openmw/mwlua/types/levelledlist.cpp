@@ -72,9 +72,11 @@ namespace MWLua
             return "ESM3_ItemLevelledList[" + rec.mId.toDebugString() + "]";
         };
         record["id"] = sol::readonly_property(
-            [](const ESM::ItemLevList& rec) -> std::string {return rec.mId.serializeText(); });
+            [](const ESM::ItemLevList& rec) -> std::string {return rec.mId.serializeText(); }
+        );
         record["chanceNone"] = sol::readonly_property(
-            [](const ESM::ItemLevList& rec) -> float { return std::clamp(rec.mChanceNone / 100.f, 0.f, 1.f); });
+            [](const ESM::ItemLevList& rec) -> float { return std::clamp(rec.mChanceNone / 100.f, 0.f, 1.f); }
+        );
         record["items"] = sol::readonly_property([state](const ESM::ItemLevList& rec) -> sol::table {
             sol::table res(state, sol::create);
             for (size_t i = 0; i < rec.mList.size(); ++i)
@@ -82,7 +84,11 @@ namespace MWLua
             return res;
         });
         record["calculateFromAllLevels"] = sol::readonly_property(
-            [](const ESM::ItemLevList& rec) -> bool { return rec.mFlags & ESM::ItemLevList::AllLevels; });
+            [](const ESM::ItemLevList& rec) -> bool { return rec.mFlags & ESM::ItemLevList::AllLevels; }
+        );
+        record["calculateForEach"] = sol::readonly_property(
+            [](const ESM::ItemLevList& rec) -> bool { return rec.mFlags & ESM::ItemLevList::Each; }
+        );
         record["getRandomId"] = [](const ESM::ItemLevList& rec, int level) -> std::string {
             auto& prng = MWBase::Environment::get().getWorld()->getPrng();
             return MWMechanics::getLevelledItem(&rec, false, prng, level).serializeText();
