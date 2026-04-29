@@ -295,6 +295,15 @@ namespace MWLua
                 "removeVfxAction");
         };
 
+        api["_setFirstPersonPitch"] = [context](const SelfObject& object, float pitch) {
+            context.mLuaManager->addAction(
+                [object = Object(object), pitch = pitch] {
+                    MWRender::Animation* anim = getMutableAnimationOrThrow(object);
+                    anim->setFirstPersonPitch(pitch);
+                },
+                "setFirstPersonPitch");
+        };
+
         return LuaUtil::makeReadOnly(api);
     }
 

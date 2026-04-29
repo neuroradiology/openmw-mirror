@@ -10,6 +10,7 @@
 #include "../mwworld/inventorystore.hpp"
 
 #include <array>
+#include <optional>
 
 namespace ESM
 {
@@ -77,8 +78,7 @@ namespace MWRender
 
         bool mSoundsDisabled;
 
-        bool mAccurateAiming;
-        float mAimingFactor;
+        std::optional<float> mFirstPersonPitch;
 
         void updateNpcBase();
 
@@ -128,7 +128,7 @@ namespace MWRender
 
         /// 1: the first person meshes follow the camera's rotation completely
         /// 0: the first person meshes follow the camera with a reduced factor, so you can look down at your own hands
-        void setAccurateAiming(bool enabled) override;
+        void setFirstPersonPitch(float pitch) override;
 
         void setWeaponGroup(const std::string& group, bool relativeDuration) override;
 

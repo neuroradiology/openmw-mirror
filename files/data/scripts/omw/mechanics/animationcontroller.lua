@@ -156,6 +156,12 @@ return {
             handlers[#handlers + 1] = handler
         end,
 
+        --- Sets the first person animation pitch
+        -- Used by built-in scripts to make the hands follow the camera
+        -- @function [parent=#AnimationController] setFirstPersonPitch
+        -- @param #number rotation The rotation in radians
+        setFirstPersonPitch = function(pitch) anim._setFirstPersonPitch(self, pitch) end,
+
         defaultWeaponPriority = {
             [anim.BONE_GROUP.RightArm] = anim.PRIORITY.Weapon,
             [anim.BONE_GROUP.LeftArm] = anim.PRIORITY.Weapon,

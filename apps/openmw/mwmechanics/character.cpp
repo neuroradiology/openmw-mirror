@@ -1278,7 +1278,6 @@ namespace MWMechanics
         if (mUpperBodyState == UpperBodyState::Lua)
         {
             // Lua script is doing its own sequence, so keep aiming straight and skip this section.
-            mAnimation->setAccurateAiming(true);
             return false;
         }
 
@@ -1787,8 +1786,6 @@ namespace MWMechanics
                     mAnimation->setPitchFactor(1.f - complete);
             }
         }
-
-        mAnimation->setAccurateAiming(mUpperBodyState > UpperBodyState::WeaponEquipped);
 
         return forcestateupdate;
     }

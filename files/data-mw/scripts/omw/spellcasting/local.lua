@@ -261,6 +261,9 @@ local function cancelSpellcast(spellcast)
         if self.mechanics.upperBodyState == self.mechanics.UPPER_BODY_STATE.Lua then
             self.mechanics.upperBodyState = self.mechanics.UPPER_BODY_STATE.WeaponEquipped
         end
+        if isPlayer then
+            I.ActorController.resetFirstPersonPitch()
+        end
     end
     saveData.spellcast = nil
     saveData.releaseKey = nil

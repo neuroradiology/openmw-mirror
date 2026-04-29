@@ -200,6 +200,11 @@ return {
         -- @function [parent=#ActorController] isIncapacitated
         -- @return #boolean
         isIncapacitated = isIncapacitated,
+
+        --- Resets the first person pitch
+        -- Can be called from any actor, but only has any effect when called on Player objects
+        -- @function [parent=#ActorController] resetFirstPersonPitch
+        resetFirstPersonPitch = function() end,
     },
 
     eventHandlers = {

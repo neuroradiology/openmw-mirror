@@ -80,6 +80,28 @@ local function processAutomaticDoors()
     end
 end
 
+local pitchStates = {
+    [self.mechanics.UPPER_BODY_STATE.None] = true,
+    [self.mechanics.UPPER_BODY_STATE.Equipping] = true,
+    [self.mechanics.UPPER_BODY_STATE.Unequipping] = true,
+    [self.mechanics.UPPER_BODY_STATE.WeaponEquipped] = true,
+}
+
+local pitchFactor = 0
+local function processFirstPersonPitch(dt)
+    if pitchStates[self.mechanics.upperBodyState] then
+        pitchFactor = math.max(0, pitchFactor - 0.5 * dt)
+    else
+        pitchFactor = 1
+    end
+    local rotateFactor = 0.75 + 0.25 * pitchFactor
+    I.AnimationController.setFirstPersonPitch(rotateFactor * self.object.rotation:getPitch())
+end
+
+local function resetFirstPersonPitch()
+    pitchFactor = 1
+end
+
 local function onUpdate(dt)
     if dt <= 0 then
         return
@@ -90,6 +112,7 @@ local function onUpdate(dt)
         onCellChange()
     end
     processAutomaticDoors()
+    processFirstPersonPitch(dt)
 end
 local function onFrame(dt)
     updateFacedObject()
@@ -99,6 +122,7 @@ end
 local interface = {
     getFacedObject = getFacedObject,
     getDistanceToFacedObject = getDistanceToFacedObject,
+    resetFirstPersonPitch = resetFirstPersonPitch,
 }
 
 return {
