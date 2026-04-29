@@ -97,10 +97,6 @@ namespace MWBase
 
         void setL10nManager(L10n::Manager& value) { mL10nManager = &value; }
 
-#ifdef __ANDROID__
-        void setViewer(osgViewer::Viewer& value) { mViewer = &value; }
-#endif
-
         Misc::NotNullPtr<World> getWorld() const { return mWorld; }
         Misc::NotNullPtr<MWWorld::WorldModel> getWorldModel() const { return mWorldModel; }
         Misc::NotNullPtr<MWWorld::Scene> getWorldScene() const { return mWorldScene; }
@@ -127,10 +123,6 @@ namespace MWBase
         Misc::NotNullPtr<Resource::ResourceSystem> getResourceSystem() const { return mResourceSystem; }
 
         Misc::NotNullPtr<L10n::Manager> getL10nManager() const { return mL10nManager; }
-
-#ifdef __ANDROID__
-        osgViewer::Viewer* getViewer() const { return mViewer; }
-#endif
 
         float getFrameRateLimit() const { return mFrameRateLimit; }
 
