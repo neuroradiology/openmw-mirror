@@ -22,13 +22,6 @@ namespace MWWorld
     class Scene;
 }
 
-#ifdef __ANDROID__
-namespace osgViewer
-{
-    class Viewer;
-}
-#endif
-
 namespace MWBase
 {
     class World;
@@ -65,9 +58,6 @@ namespace MWBase
         LuaManager* mLuaManager = nullptr;
         Resource::ResourceSystem* mResourceSystem = nullptr;
         L10n::Manager* mL10nManager = nullptr;
-#ifdef __ANDROID__
-        osgViewer::Viewer* mViewer = nullptr;
-#endif
         float mFrameRateLimit = 0;
         float mFrameDuration = 0;
 

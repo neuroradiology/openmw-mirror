@@ -70,9 +70,6 @@ extern "C" int Java_org_libsdl_app_SDLActivity_nativeInit(JNIEnv* env, jclass cl
     return 0;
 }
 
-extern osg::ref_ptr<osgViewer::Viewer> viewer;
-static osg::GraphicsContext *ctx;
-
 class CtxReleaseOperation final : public osg::Operation
 {
 public:
@@ -110,7 +107,7 @@ private:
 };
 
 extern "C" void Java_org_libsdl_app_SDLActivity_omwSurfaceDestroyed(JNIEnv *env, jclass cls, jobject obj) {
-    auto viewer = MWBase::Environment::get().getViewer();
+    auto viewer = OMW::Engine::get().getViewer();
     if (!viewer) return;
 
     auto ctx = viewer->getCamera()->getGraphicsContext();
@@ -123,7 +120,7 @@ extern "C" void Java_org_libsdl_app_SDLActivity_omwSurfaceDestroyed(JNIEnv *env,
 }
 
 extern "C" void Java_org_libsdl_app_SDLActivity_omwSurfaceRecreated(JNIEnv *env, jclass cls, jobject obj) {
-    auto viewer = MWBase::Environment::get().getViewer();
+    auto viewer = OMW::Engine::get().getViewer();
     if (!viewer) return;
 
     auto ctx = viewer->getCamera()->getGraphicsContext();
