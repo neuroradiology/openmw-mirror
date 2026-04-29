@@ -70,7 +70,8 @@ namespace MWBase
         virtual void noGame() = 0;
         virtual void objectAddedToScene(const MWWorld::Ptr& ptr) = 0;
         virtual void objectRemovedFromScene(const MWWorld::Ptr& ptr) = 0;
-        virtual void resolveItem(const MWWorld::Ptr& container, const ESM::RefId& id, const ESM::RefId& owner, int count, bool randomize) = 0;
+        virtual void resolveItem(const MWWorld::Ptr& container, const ESM::RefId& id, const ESM::RefId& owner,
+            int count, bool randomize) = 0;
         virtual void objectTeleported(const MWWorld::Ptr& ptr) = 0;
         virtual void itemConsumed(const MWWorld::Ptr& consumable, const MWWorld::Ptr& actor) = 0;
         virtual void objectActivated(const MWWorld::Ptr& object, const MWWorld::Ptr& actor) = 0;
@@ -78,23 +79,19 @@ namespace MWBase
         virtual void animationTextKey(const MWWorld::Ptr& actor, const std::string& key) = 0;
         virtual void playAnimation(const MWWorld::Ptr& object, const std::string& groupname,
             const MWRender::AnimPriority& priority, int blendMask, bool autodisable, float speedmult,
-            std::string_view start, std::string_view stop, float startpoint, uint32_t loops, bool loopfallback)
-            = 0;
+            std::string_view start, std::string_view stop, float startpoint, uint32_t loops, bool loopfallback) = 0;
         virtual void animationEnded(const MWWorld::Ptr& actor, std::string_view groupname, float time, float completion,
-            std::string_view startKey, std::string_view stopKey)
-            = 0;
+            std::string_view startKey, std::string_view stopKey) = 0;
         virtual void jailTimeServed(const MWWorld::Ptr& actor, int days) = 0;
         virtual void skillLevelUp(const MWWorld::Ptr& actor, ESM::RefId skillId, std::string_view source) = 0;
         virtual void skillUse(const MWWorld::Ptr& actor, ESM::RefId skillId, int useType, float scale) = 0;
         virtual void onHit(const MWWorld::Ptr& attacker, const MWWorld::Ptr& victim, const MWWorld::Ptr& weapon,
             const MWWorld::Ptr& ammo, int attackType, float attackStrength, float damage, bool isHealth,
-            const osg::Vec3f& hitPos, bool successful, MWMechanics::DamageSourceType)
-            = 0;
+            const osg::Vec3f& hitPos, bool successful, MWMechanics::DamageSourceType) = 0;
         virtual void exteriorCreated(MWWorld::CellStore& cell) = 0;
         virtual void actorDied(const MWWorld::Ptr& actor) = 0;
         virtual void onDialogueResponse(
-            const MWWorld::Ptr& actor, const ESM::DialInfo& info, const ESM::Dialogue& record)
-            = 0;
+            const MWWorld::Ptr& actor, const ESM::DialInfo& info, const ESM::Dialogue& record) = 0;
         virtual void questUpdated(const ESM::RefId& questId, int stage) = 0;
         // `arg` is either forwarded from MWGui::pushGuiMode or empty
         virtual void uiModeChanged(const MWWorld::Ptr& arg) = 0;
@@ -170,8 +167,7 @@ namespace MWBase
         virtual void reloadAllScripts() = 0;
 
         virtual void handleConsoleCommand(
-            const std::string& consoleMode, const std::string& command, const MWWorld::Ptr& selectedPtr)
-            = 0;
+            const std::string& consoleMode, const std::string& command, const MWWorld::Ptr& selectedPtr) = 0;
 
         virtual std::string formatResourceUsageStats() const = 0;
     };
