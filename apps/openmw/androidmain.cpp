@@ -110,7 +110,7 @@ private:
     osg::observer_ptr<osg::GraphicsContext> mCtx;
 };
 
-extern "C" void Java_org_libsdl_app_SDLActivity_omwSurfaceDestroyed(JNIEnv *env, jclass cls, jobject obj)
+extern "C" void Java_org_libsdl_app_SDLActivity_omwSurfaceDestroyed(JNIEnv* env, jclass cls, jobject obj)
 {
     auto viewer = OMW::Engine::get().getViewer();
     if (!viewer)
@@ -126,7 +126,7 @@ extern "C" void Java_org_libsdl_app_SDLActivity_omwSurfaceDestroyed(JNIEnv *env,
     win->windowVisibilityChange(false);
 }
 
-extern "C" void Java_org_libsdl_app_SDLActivity_omwSurfaceRecreated(JNIEnv *env, jclass cls, jobject obj)
+extern "C" void Java_org_libsdl_app_SDLActivity_omwSurfaceRecreated(JNIEnv* env, jclass cls, jobject obj)
 {
     auto viewer = OMW::Engine::get().getViewer();
     if (!viewer)
