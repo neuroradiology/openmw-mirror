@@ -5,10 +5,10 @@ int stderr = 0; // Hack: fix linker error
 #include "SDL_main.h"
 #include "engine.hpp"
 #include "mwbase/windowmanager.hpp"
-#include <SDL_gamecontroller.h>
-#include <SDL_mouse.h>
 #include <SDL_events.h>
+#include <SDL_gamecontroller.h>
 #include <SDL_hints.h>
+#include <SDL_mouse.h>
 
 #include <osg/GraphicsContext>
 #include <osg/OperationThread>
@@ -74,7 +74,9 @@ class CtxReleaseOperation final : public osg::Operation
 {
 public:
     explicit CtxReleaseOperation(const osg::ref_ptr<osg::GraphicsContext>& ctx)
-        : mCtx(ctx) {}
+        : mCtx(ctx)
+    {
+    }
 
     void operator()(osg::Object* caller) override
     {
@@ -92,7 +94,9 @@ class CtxAcquireOperation final : public osg::Operation
 {
 public:
     explicit CtxAcquireOperation(const osg::ref_ptr<osg::GraphicsContext>& ctx)
-        : mCtx(ctx) {}
+        : mCtx(ctx)
+    {
+    }
 
     void operator()(osg::Object* caller) override
     {
@@ -106,12 +110,15 @@ private:
     osg::observer_ptr<osg::GraphicsContext> mCtx;
 };
 
-extern "C" void Java_org_libsdl_app_SDLActivity_omwSurfaceDestroyed(JNIEnv *env, jclass cls, jobject obj) {
+extern "C" void Java_org_libsdl_app_SDLActivity_omwSurfaceDestroyed(JNIEnv *env, jclass cls, jobject obj)
+{
     auto viewer = OMW::Engine::get().getViewer();
-    if (!viewer) return;
+    if (!viewer)
+        return;
 
     auto ctx = viewer->getCamera()->getGraphicsContext();
-    if (ctx) {
+    if (ctx)
+    {
         ctx->add(new CtxReleaseOperation(ctx));
     }
 
@@ -119,12 +126,15 @@ extern "C" void Java_org_libsdl_app_SDLActivity_omwSurfaceDestroyed(JNIEnv *env,
     win->windowVisibilityChange(false);
 }
 
-extern "C" void Java_org_libsdl_app_SDLActivity_omwSurfaceRecreated(JNIEnv *env, jclass cls, jobject obj) {
+extern "C" void Java_org_libsdl_app_SDLActivity_omwSurfaceRecreated(JNIEnv *env, jclass cls, jobject obj)
+{
     auto viewer = OMW::Engine::get().getViewer();
-    if (!viewer) return;
+    if (!viewer)
+        return;
 
     auto ctx = viewer->getCamera()->getGraphicsContext();
-    if (ctx) {
+    if (ctx)
+    {
         ctx->add(new CtxAcquireOperation(ctx));
     }
 
