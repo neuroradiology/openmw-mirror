@@ -181,7 +181,7 @@ namespace MWLua
         bool isPlayer = actor == MWBase::Environment::get().getWorld()->getPlayerPtr();
         MWWorld::InventoryStore& store = actor.getClass().getInventoryStore(actor);
         std::vector<MWWorld::Ptr> oldSlots;
-        for (int slot = 0; slot < MWWorld::InventoryStore::Slots; ++slot) 
+        for (int slot = 0; slot < MWWorld::InventoryStore::Slots; ++slot)
         {
             auto it = store.getSlot(slot);
             if (it != store.end())
@@ -196,7 +196,7 @@ namespace MWLua
             for (int slot = 0; slot < MWWorld::InventoryStore::Slots; ++slot)
             {
                 auto it = store.getSlot(slot);
-                if (it == store.end()) 
+                if (it == store.end())
                     continue;
 
                 MWWorld::Ptr item = *it;
@@ -415,13 +415,10 @@ namespace MWLua
         };
         actor["autoEquip"] = [context](const Object& o) {
             const MWWorld::Ptr& ptr = o.ptr();
-            if (!ptr.getClass().hasInventoryStore(ptr)) 
+            if (!ptr.getClass().hasInventoryStore(ptr))
                 return;
 
-            context.mLuaManager->addAction(
-                [obj = Object(ptr)] { autoEquip(obj.ptr()); },
-                "AutoEquipAction"
-            );
+            context.mLuaManager->addAction([obj = Object(ptr)] { autoEquip(obj.ptr()); }, "AutoEquipAction");
         };
         actor["getPathfindingAgentBounds"] = [](sol::this_state thisState, const LObject& o) {
             const DetourNavigator::AgentBounds agentBounds

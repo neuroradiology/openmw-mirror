@@ -92,8 +92,8 @@ namespace MWLua
             ESM::RefNum mActor;
             int mDays;
         };
-        using Event = std::variant<OnActive, OnInactive, OnResolveItem, OnConsume, OnActivate, OnUseItem, OnNewExterior, OnTeleported,
-            OnAnimationTextKey, OnAnimationEnded, OnSkillUse, OnSkillLevelUp, OnJailTimeServed>;
+        using Event = std::variant<OnActive, OnInactive, OnResolveItem, OnConsume, OnActivate, OnUseItem, OnNewExterior,
+            OnTeleported, OnAnimationTextKey, OnAnimationEnded, OnSkillUse, OnSkillLevelUp, OnJailTimeServed>;
 
         void clear() { mQueue.clear(); }
         void addToQueue(Event e) { mQueue.push_back(std::move(e)); }

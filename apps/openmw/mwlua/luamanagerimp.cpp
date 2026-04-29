@@ -626,9 +626,10 @@ namespace MWLua
         });
     }
 
-    void LuaManager::resolveItem(const MWWorld::Ptr& container, const ESM::RefId& id, const ESM::RefId& owner, int count, bool randomize)
+    void LuaManager::resolveItem(
+        const MWWorld::Ptr& container, const ESM::RefId& id, const ESM::RefId& owner, int count, bool randomize)
     {
-        if (container.isEmpty()) 
+        if (container.isEmpty())
             return;
 
         mEngineEvents.addToQueue(EngineEvents::OnResolveItem{

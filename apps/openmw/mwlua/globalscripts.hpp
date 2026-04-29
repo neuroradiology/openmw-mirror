@@ -32,9 +32,11 @@ namespace MWLua
         void objectActive(const GObject& obj) { callEngineHandlers(mObjectActiveHandlers, obj); }
         void actorActive(const GObject& obj) { callEngineHandlers(mActorActiveHandlers, obj); }
         void itemActive(const GObject& obj) { callEngineHandlers(mItemActiveHandlers, obj); }
-        void resolveItem(const GObject& container, const ESM::RefId& id, const ESM::RefId& owner, int count, bool randomize) 
-        { 
-            callEngineHandlers(mResolveItemHandlers, container, id.serializeText(), owner.serializeText(), count, randomize);
+        void resolveItem(
+            const GObject& container, const ESM::RefId& id, const ESM::RefId& owner, int count, bool randomize)
+        {
+            callEngineHandlers(
+                mResolveItemHandlers, container, id.serializeText(), owner.serializeText(), count, randomize);
         }
         void playerAdded(const GObject& obj) { callEngineHandlers(mPlayerAddedHandlers, obj); }
         void onActivate(const GObject& obj, const GObject& actor)

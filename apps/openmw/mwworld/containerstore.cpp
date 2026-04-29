@@ -743,7 +743,8 @@ void MWWorld::ContainerStore::addInitialItem(
         {
             // Adding just one item per time to make sure there isn't a stack of scripted items
             for (int i = 0; i < std::abs(count); i++)
-                MWBase::Environment::get().getLuaManager()->resolveItem(getPtr(), id, owner, count < 0 ? -1 : 1, prng != nullptr);
+                MWBase::Environment::get().getLuaManager()->resolveItem(
+                    getPtr(), id, owner, count < 0 ? -1 : 1, prng != nullptr);
         }
     }
     catch (const std::exception& e)
