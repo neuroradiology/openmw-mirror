@@ -354,9 +354,6 @@ namespace MWLua
                 [types = getTypeToPackageTable(context.sol())](
                     const ObjectT& o) -> sol::object { return types[getLiveCellRefType(o.ptr().mRef)]; });
 
-            objectT["hasTooltip"] = sol::readonly_property(
-                [](const ObjectT& o) -> bool { return o.ptr().getClass().hasToolTip(o.ptr()); });
-
             objectT["count"] = sol::readonly_property([](const ObjectT& o) { return o.ptr().getCellRef().getCount(); });
             objectT[sol::meta_function::equal_to] = [](const ObjectT& a, const ObjectT& b) { return a.id() == b.id(); };
             objectT[sol::meta_function::to_string] = &ObjectT::toString;
