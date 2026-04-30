@@ -31,6 +31,9 @@
 -- @field [parent=#interfaces] scripts.omw.usehandlers#scripts.omw.usehandlers ItemUsage
 
 ---
+-- @field [parent=#interfaces] scripts.omw.itemresolutionhandlers#scripts.omw.itemresolutionhandlers ItemResolution
+
+---
 -- @field [parent=#interfaces] scripts.omw.skillhandlers#scripts.omw.skillhandlers SkillProgression
 
 ---
