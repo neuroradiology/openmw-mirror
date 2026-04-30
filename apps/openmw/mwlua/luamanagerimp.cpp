@@ -639,16 +639,6 @@ namespace MWLua
             count,
             randomize,
         });
-
-        // mLua.protectedCall([&](LuaUtil::LuaView& view) {
-        //     sol::table data = view.newTable();
-        //     data["id"] = id;
-        //     data["owner"] = owner;
-        //     data["count"] = count;
-        //     data["randomize"] = randomize;
-
-        //     sendLocalEvent(container, "ItemResolved", data);
-        // });
     }
 
     void LuaManager::objectAddedToScene(const MWWorld::Ptr& ptr)

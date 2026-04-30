@@ -774,7 +774,6 @@ void MWWorld::ContainerStore::addInitialItemImp(
         else
         {
             const auto& itemId = MWMechanics::getLevelledItem(ptr.get<ESM::ItemLevList>()->mBase, false, *prng);
-            // MWBase::Environment::get().getLuaManager()->resolveItem(getPtr(), ptr);
             if (itemId.empty())
                 return;
             addInitialItem(itemId, owner, count, prng, false);
