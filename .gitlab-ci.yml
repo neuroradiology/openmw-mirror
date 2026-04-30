@@ -425,24 +425,35 @@ Ubuntu_Clang:
     - CI/install_debian_deps.sh clang clang-tidy openmw-deps openmw-deps-dynamic
   cache:
     key: Ubuntu_Clang_Tidy.ubuntu_24.04.v2
+    paths:
+      - apt-cache/
+      - ctcache/
+      - ccache/
   variables:
     CMAKE_BUILD_TYPE: Debug
     CMAKE_CXX_FLAGS_DEBUG: -O0
     CI_CLANG_TIDY: 1
     CCACHE_BASEDIR: $CI_PROJECT_DIR
     CCACHE_DIR: $CI_PROJECT_DIR/ccache
+    CTCACHE_CLANG_TIDY: /usr/bin/clang-tidy-20
+    CTCACHE_SAVE_OUTPUT: 1
+    CTCACHE_DIR: ctcache
   script:
     - mkdir -pv "${CCACHE_DIR}"
+    - mkdir -pv "${CTCACHE_DIR}"
     - ccache -z -M "${CCACHE_SIZE}"
-    - CI/before_script.linux.sh
+    - ${CTCACHE_CLANG_TIDY} --verify-config
     - mkdir -p build/extern build/apps/launcher build/apps/opencs build/apps/wizard
     - cp extern/.clang-tidy build/extern/
     - cp extern/.clang-tidy build/apps/launcher/
     - cp extern/.clang-tidy build/apps/opencs/
     - cp extern/.clang-tidy build/apps/wizard/
-    - cd build
-    - find . -name *.o -exec touch {} \;
-    - cmake --build . -- -j $(nproc) ${BUILD_TARGETS}
+    - curl https://raw.githubusercontent.com/matus-chochlik/ctcache/1.2.0/src/ctcache/clang_tidy_cache.py -o CI/clang_tidy_cache.py
+    - chmod 0775 CI/clang_tidy_cache.py
+    - ./CI/clang_tidy_cache.py --show-stats
+    - CI/before_script.linux.sh
+    - cmake --build build -- -j $(nproc) ${BUILD_TARGETS}
+    - ./CI/clang_tidy_cache.py --show-stats
     - ccache -svv
   artifacts:
     paths:
