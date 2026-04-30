@@ -114,8 +114,8 @@ namespace MWLua
         void actorDied(const MWWorld::Ptr& actor) override;
         void onDialogueResponse(
             const MWWorld::Ptr& actor, const ESM::DialInfo& info, const ESM::Dialogue& record) override;
-        void mwscriptCast(const MWWorld::Ptr caster, const ESM::RefId& spell, const MWWorld::Ptr target) override;
-        void applyMagicEffects(const MWWorld::Ptr caster, const MWWorld::Ptr item, const MWWorld::Ptr target,
+        void mwscriptCast(const MWWorld::Ptr& caster, ESM::RefId spell, const MWWorld::Ptr& target) override;
+        void applyMagicEffects(const MWWorld::Ptr& caster, const MWWorld::Ptr& item, const MWWorld::Ptr& target,
             const std::vector<int>& effects) override;
 
         MWBase::LuaManager::ActorControls* getActorControls(const MWWorld::Ptr&) const override;
@@ -185,9 +185,9 @@ namespace MWLua
         LuaUtil::InputTrigger::Registry& inputTriggers() { return mInputTriggers; }
 
         void sendLocalEvent(
-            const MWWorld::Ptr& target, const std::string& name, const std::optional<sol::table>& data = std::nullopt);
+            const MWWorld::Ptr& target, std::string_view name, const std::optional<sol::table>& data = std::nullopt);
 
-        void sendGlobalEvent(const std::string& name, const std::optional<sol::table>& data = std::nullopt);
+        void sendGlobalEvent(std::string_view name, const std::optional<sol::table>& data = std::nullopt);
 
         bool isSynchronizedUpdateRunning() const { return mRunningSynchronizedUpdates; }
 

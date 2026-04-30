@@ -207,24 +207,24 @@ namespace MWLua
     }
 
     void LuaManager::sendLocalEvent(
-        const MWWorld::Ptr& target, const std::string& name, const std::optional<sol::table>& data)
+        const MWWorld::Ptr& target, std::string_view name, const std::optional<sol::table>& data)
     {
         LuaUtil::BinaryData binary = {};
         if (data)
         {
             binary = LuaUtil::serialize(*data, mLocalSerializer.get());
         }
-        mLuaEvents.addLocalEvent({ getId(target), name, std::move(binary) });
+        mLuaEvents.addLocalEvent({ getId(target), std::string(name), std::move(binary) });
     }
 
-    void LuaManager::sendGlobalEvent(const std::string& name, const std::optional<sol::table>& data)
+    void LuaManager::sendGlobalEvent(std::string_view name, const std::optional<sol::table>& data)
     {
         LuaUtil::BinaryData binary = {};
         if (data)
         {
             binary = LuaUtil::serialize(*data, mLocalSerializer.get());
         }
-        mLuaEvents.addGlobalEvent({ name, std::move(binary) });
+        mLuaEvents.addGlobalEvent({ std::string(name), std::move(binary) });
     }
 
     void LuaManager::update()
@@ -524,7 +524,7 @@ namespace MWLua
         });
     }
 
-    void LuaManager::mwscriptCast(const MWWorld::Ptr caster, const ESM::RefId& spell, const MWWorld::Ptr target)
+    void LuaManager::mwscriptCast(const MWWorld::Ptr& caster, ESM::RefId spell, const MWWorld::Ptr& target)
     {
         mLua.protectedCall([&](LuaUtil::LuaView& view) {
             sol::table data = view.newTable();
@@ -539,8 +539,8 @@ namespace MWLua
         });
     }
 
-    void LuaManager::applyMagicEffects(
-        const MWWorld::Ptr caster, const MWWorld::Ptr item, const MWWorld::Ptr target, const std::vector<int>& effects)
+    void LuaManager::applyMagicEffects(const MWWorld::Ptr& caster, const MWWorld::Ptr& item, const MWWorld::Ptr& target,
+        const std::vector<int>& effects)
     {
         mLua.protectedCall([&](LuaUtil::LuaView& view) {
             sol::table luaEffects = view.newTable();

@@ -174,21 +174,15 @@ namespace MWLua
         api["asyncCastRenderingRay"] = [context](const sol::table& callback, const osg::Vec3f& from,
                                            const osg::Vec3f& to, const sol::optional<sol::table>& options) {
             std::vector<MWWorld::Ptr> ignore;
-            bool ignorePlayer = false;
-            bool ignoreActors = false;
             if (options.has_value())
             {
                 ignore = parseIgnoreList(*options);
-                ignorePlayer = options->get_or("ignorePlayer", false);
-                ignoreActors = options->get_or("ignoreActors", false);
             }
 
             context.mLuaManager->addAction(
-                [context, ignore = std::move(ignore), callback = LuaUtil::Callback::fromLua(callback), from, to,
-                    ignorePlayer, ignoreActors] {
+                [context, ignore = std::move(ignore), callback = LuaUtil::Callback::fromLua(callback), from, to] {
                     MWPhysics::RayCastingResult res;
-                    MWBase::Environment::get().getWorld()->castRenderingRay(
-                        res, from, to, ignorePlayer, ignoreActors, ignore);
+                    MWBase::Environment::get().getWorld()->castRenderingRay(res, from, to, false, false, ignore);
                     context.mLuaManager->queueCallback(
                         callback, sol::main_object(context.mLua->unsafeState(), sol::in_place, res));
                 });

@@ -296,6 +296,8 @@ namespace MWLua
         };
 
         api["_setFirstPersonPitch"] = [context](const SelfObject& object, float pitch) {
+            if (object.ptr() != MWMechanics::getPlayer())
+                throw std::runtime_error("First person pitch can only be set on the player");
             context.mLuaManager->addAction(
                 [object = Object(object), pitch = pitch] {
                     MWRender::Animation* anim = getMutableAnimationOrThrow(object);

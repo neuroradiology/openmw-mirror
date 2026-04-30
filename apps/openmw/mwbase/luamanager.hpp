@@ -113,8 +113,8 @@ namespace MWBase
         // `arg` is either forwarded from MWGui::pushGuiMode or empty
         virtual void uiModeChanged(const MWWorld::Ptr& arg) = 0;
         virtual void savePermanentStorage(const std::filesystem::path& userConfigPath) = 0;
-        virtual void mwscriptCast(const MWWorld::Ptr caster, const ESM::RefId& spell, const MWWorld::Ptr target) = 0;
-        virtual void applyMagicEffects(const MWWorld::Ptr caster, const MWWorld::Ptr item, const MWWorld::Ptr target,
+        virtual void mwscriptCast(const MWWorld::Ptr& caster, ESM::RefId spell, const MWWorld::Ptr& target) = 0;
+        virtual void applyMagicEffects(const MWWorld::Ptr& caster, const MWWorld::Ptr& item, const MWWorld::Ptr& target,
             const std::vector<int>& effects)
             = 0;
 
