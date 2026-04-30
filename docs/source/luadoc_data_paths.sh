@@ -13,5 +13,6 @@ paths=(
   scripts/omw/usehandlers.lua
   scripts/omw/skillhandlers.lua
   scripts/omw/crimes.lua
+  scripts/omw/itemresolutionhandlers.lua
 )
 printf '%s\n' "${paths[@]}"
