@@ -342,9 +342,22 @@ namespace MWInput
 
     bool ControllerManager::gamepadToGuiControl(const SDL_ControllerAxisEvent& arg)
     {
-        const int sTriggerPressThreshold = Settings::gui().mControllerTriggerPressThreshold;
+        const int triggerPressThreshold = Settings::gui().mControllerTriggerPressThreshold;
         const int rawTriggerReleaseThreshold = Settings::gui().mControllerTriggerReleaseThreshold;
-        const int sTriggerReleaseThreshold = std::clamp(rawTriggerReleaseThreshold, 0, sTriggerPressThreshold - 1);
+        const int triggerReleaseThreshold = std::clamp(rawTriggerReleaseThreshold, 0, triggerPressThreshold - 1);
+
+        auto handleTriggerPress = [&](Sint16 value, bool& triggerGuiPressed, const auto& onPress)
+        {
+            if (value >= triggerPressThreshold && !triggerGuiPressed)
+            {
+                onPress();
+                triggerGuiPressed = true;
+            }
+            else if (value <= triggerReleaseThreshold)
+            {
+                triggerGuiPressed = false;
+            }
+        };
 
         MWBase::WindowManager* winMgr = MWBase::Environment::get().getWindowManager();
 
@@ -353,30 +366,16 @@ namespace MWInput
             // Left and right triggers toggle through open GUI windows.
             if (arg.axis == SDL_CONTROLLER_AXIS_TRIGGERRIGHT)
             {
-                if (arg.value >= sTriggerPressThreshold && !mRightTriggerGuiPressed) // Treat like a button
-                {
+                handleTriggerPress(arg.value, mRightTriggerGuiPressed, [&] {
                     winMgr->cycleActiveControllerWindow(true);
-                    mRightTriggerGuiPressed = true;
-                }
-                else if (arg.value <= sTriggerReleaseThreshold)
-                {
-                    // Reset the latch so it can be pressed again
-                    mRightTriggerGuiPressed = false;
-                }
+                });
                 return true;
             }
             else if (arg.axis == SDL_CONTROLLER_AXIS_TRIGGERLEFT)
             {
-                if (arg.value >= sTriggerPressThreshold && !mLeftTriggerGuiPressed) // Treat like a button
-                {
+                handleTriggerPress(arg.value, mLeftTriggerGuiPressed, [&] {
                     winMgr->cycleActiveControllerWindow(false);
-                    mLeftTriggerGuiPressed = true;
-                }
-                else if (arg.value <= sTriggerReleaseThreshold)
-                {
-                    // Reset the latch so it can be pressed again
-                    mLeftTriggerGuiPressed = false;
-                }
+                });
                 return true;
             }
 
@@ -424,28 +423,14 @@ namespace MWInput
         switch (arg.axis)
         {
             case SDL_CONTROLLER_AXIS_TRIGGERRIGHT:
-                if (arg.value >= sTriggerPressThreshold && !mRightTriggerGuiPressed) // Treat like a button
-                {
+                handleTriggerPress(arg.value, mRightTriggerGuiPressed, [&] {
                     winMgr->injectKeyPress(MyGUI::KeyCode::Minus, 0, false);
-                    mRightTriggerGuiPressed = true;
-                }
-                else if (arg.value <= sTriggerReleaseThreshold)
-                {
-                    // Reset the latch so it can be pressed again
-                    mRightTriggerGuiPressed = false;
-                }
+                });
                 break;
             case SDL_CONTROLLER_AXIS_TRIGGERLEFT:
-                if (arg.value >= sTriggerPressThreshold && !mLeftTriggerGuiPressed) // Treat like a button
-                {
+                handleTriggerPress(arg.value, mLeftTriggerGuiPressed, [&] {
                     winMgr->injectKeyPress(MyGUI::KeyCode::Equals, 0, false);
-                    mLeftTriggerGuiPressed = true;
-                }
-                else if (arg.value <= sTriggerReleaseThreshold)
-                {
-                    // Reset the latch so it can be pressed again
-                    mLeftTriggerGuiPressed = false;
-                }
+                });
                 break;
             case SDL_CONTROLLER_AXIS_LEFTX:
             case SDL_CONTROLLER_AXIS_LEFTY:
