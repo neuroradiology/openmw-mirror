@@ -49,15 +49,14 @@ namespace LuaUi
         }
 
         // Returns true if the requested grid cell rectangle is currently unoccupied
-        bool isAreaFree(const std::vector<std::vector<bool>>& occupied,
-            int column, int row, int columnSpan, int rowSpan)
+        bool isAreaFree(
+            const std::vector<std::vector<bool>>& occupied, int column, int row, int columnSpan, int rowSpan)
         {
             for (int r = row; r < row + rowSpan; ++r)
             {
                 for (int c = column; c < column + columnSpan; ++c)
                 {
-                    if (r < static_cast<int>(occupied.size())
-                        && c < static_cast<int>(occupied[r].size())
+                    if (r < static_cast<int>(occupied.size()) && c < static_cast<int>(occupied[r].size())
                         && occupied[r][c])
                         return false;
                 }
@@ -81,8 +80,7 @@ namespace LuaUi
         }
 
         // Marks all cells in the requested grid cell rectangle as occupied.
-        void reserveArea(std::vector<std::vector<bool>>& occupied,
-            int column, int row, int columnSpan, int rowSpan)
+        void reserveArea(std::vector<std::vector<bool>>& occupied, int column, int row, int columnSpan, int rowSpan)
         {
             ensureOccupiedSize(occupied, row + rowSpan, column + columnSpan);
             for (int r = row; r < row + rowSpan; ++r)
@@ -118,8 +116,8 @@ namespace LuaUi
         {
             const double number = value.as<double>();
             if (std::trunc(number) != number)
-                throw std::logic_error(std::string("Property \"") + std::string(propertyName)
-                    + "\" track at index " + std::to_string(index) + " must be an integer number or an integer fr string");
+                throw std::logic_error(std::string("Property \"") + std::string(propertyName) + "\" track at index "
+                    + std::to_string(index) + " must be an integer number or an integer fr string");
             def.mPixels = static_cast<int>(number);
             return def;
         }
@@ -128,13 +126,13 @@ namespace LuaUi
         {
             const std::string track = value.as<std::string>();
             if (track.size() < 3 || !track.ends_with("fr"))
-                throw std::logic_error(std::string("Property \"") + std::string(propertyName)
-                    + "\" track at index " + std::to_string(index) + " must be a number or \"Nfr\"");
+                throw std::logic_error(std::string("Property \"") + std::string(propertyName) + "\" track at index "
+                    + std::to_string(index) + " must be a number or \"Nfr\"");
 
             const std::string frPart = track.substr(0, track.size() - 2);
             if (frPart.empty() || !std::all_of(frPart.begin(), frPart.end(), [](unsigned char c) { return c >= '0' && c <= '9'; }))
-                throw std::logic_error(std::string("Property \"") + std::string(propertyName)
-                    + "\" track at index " + std::to_string(index) + " must use integer fr units (e.g. \"1fr\")");
+                throw std::logic_error(std::string("Property \"") + std::string(propertyName) + "\" track at index " 
+                    + std::to_string(index) + " must use integer fr units (e.g. \"1fr\")");
 
             def.mIsFraction = true;
             def.mFr = std::stoi(frPart);
@@ -230,14 +228,14 @@ namespace LuaUi
         {
             if (placement.mHasExplicitColumn && placement.mHasExplicitRow)
             {
-                if (!isAreaFree(occupied, placement.mResolvedColumn, placement.mResolvedRow,
-                        placement.mColumnSpan, placement.mRowSpan))
+                if (!isAreaFree(occupied, placement.mResolvedColumn, placement.mResolvedRow, placement.mColumnSpan,
+                    placement.mRowSpan))
                 {
                     throw std::logic_error("Grid child explicit placement overlaps another child");
                 }
 
-                reserveArea(occupied, placement.mResolvedColumn, placement.mResolvedRow,
-                    placement.mColumnSpan, placement.mRowSpan);
+                reserveArea(occupied, placement.mResolvedColumn, placement.mResolvedRow, placement.mColumnSpan, 
+                    placement.mRowSpan);
                 requiredColumns = std::max(requiredColumns, placement.mResolvedColumn + placement.mColumnSpan);
                 requiredRows = std::max(requiredRows, placement.mResolvedRow + placement.mRowSpan);
             }
@@ -252,8 +250,8 @@ namespace LuaUi
                     ++row;
 
                 placement.mResolvedRow = row;
-                reserveArea(occupied, placement.mResolvedColumn, placement.mResolvedRow,
-                    placement.mColumnSpan, placement.mRowSpan);
+                reserveArea(occupied, placement.mResolvedColumn, placement.mResolvedRow, placement.mColumnSpan,
+                    placement.mRowSpan);
                 requiredColumns = std::max(requiredColumns, placement.mResolvedColumn + placement.mColumnSpan);
                 requiredRows = std::max(requiredRows, placement.mResolvedRow + placement.mRowSpan);
             }
@@ -264,8 +262,8 @@ namespace LuaUi
                     ++column;
 
                 placement.mResolvedColumn = column;
-                reserveArea(occupied, placement.mResolvedColumn, placement.mResolvedRow,
-                    placement.mColumnSpan, placement.mRowSpan);
+                reserveArea(occupied, placement.mResolvedColumn, placement.mResolvedRow, placement.mColumnSpan,
+                    placement.mRowSpan);
                 requiredColumns = std::max(requiredColumns, placement.mResolvedColumn + placement.mColumnSpan);
                 requiredRows = std::max(requiredRows, placement.mResolvedRow + placement.mRowSpan);
             }
@@ -280,9 +278,11 @@ namespace LuaUi
             if (placement.mHasExplicitColumn || placement.mHasExplicitRow)
                 continue;
 
+            const bool enforceTemplateColumnWrap = autoFlowColumns > 0 && placement.mColumnSpan <= autoFlowColumns;
+
             while (true)
             {
-                if (autoFlowColumns > 0 && autoColumn + placement.mColumnSpan > autoFlowColumns)
+                if (enforceTemplateColumnWrap && autoColumn + placement.mColumnSpan > autoFlowColumns)
                 {
                     autoColumn = 0;
                     autoRow += 1;
@@ -293,8 +293,8 @@ namespace LuaUi
                 {
                     placement.mResolvedColumn = autoColumn;
                     placement.mResolvedRow = autoRow;
-                    reserveArea(occupied, placement.mResolvedColumn, placement.mResolvedRow,
-                        placement.mColumnSpan, placement.mRowSpan);
+                    reserveArea(occupied, placement.mResolvedColumn, placement.mResolvedRow, placement.mColumnSpan,
+                        placement.mRowSpan);
                     requiredColumns = std::max(requiredColumns, placement.mResolvedColumn + placement.mColumnSpan);
                     requiredRows = std::max(requiredRows, placement.mResolvedRow + placement.mRowSpan);
 
@@ -303,8 +303,8 @@ namespace LuaUi
                 }
 
                 autoColumn += 1;
-                if ((autoFlowColumns > 0 && autoColumn >= autoFlowColumns)
-                    || (autoFlowColumns <= 0 && autoColumn >= requiredColumns))
+                if ((enforceTemplateColumnWrap && autoColumn >= autoFlowColumns)
+                    || (!enforceTemplateColumnWrap && autoColumn >= std::max(1, requiredColumns)))
                 {
                     autoColumn = 0;
                     autoRow += 1;
