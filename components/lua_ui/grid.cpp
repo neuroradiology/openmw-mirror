@@ -104,43 +104,27 @@ namespace LuaUi
     LuaGrid::GridTrackDefinition LuaGrid::parseTrackDefinition(
         const sol::object& value, std::string_view propertyName, std::size_t index)
     {
+        if (!value.is<sol::table>())
+            throw std::logic_error(std::string("Property \"") + std::string(propertyName)
+                + "\" track at index " + std::to_string(index) + " must be a table with { size, relativeSize }");
+
+        const sol::table table = value.as<sol::table>();
+
+        const sol::object sizeValue = table.get<sol::object>("size");
+        const sol::object relativeSizeValue = table.get<sol::object>("relativeSize");
+
+        if (!(sizeValue == sol::nil || sizeValue.is<int>() || sizeValue.is<double>()))
+            throw std::logic_error(std::string("Property \"") + std::string(propertyName)
+                + "\" track at index " + std::to_string(index) + " has invalid \"size\" value");
+        if (!(relativeSizeValue == sol::nil || relativeSizeValue.is<float>() || relativeSizeValue.is<double>()
+                || relativeSizeValue.is<int>()))
+            throw std::logic_error(std::string("Property \"") + std::string(propertyName)
+                + "\" track at index " + std::to_string(index) + " has invalid \"relativeSize\" value");
+
         GridTrackDefinition def;
-
-        if (value.is<int>())
-        {
-            def.mPixels = value.as<int>();
-            return def;
-        }
-
-        if (value.is<double>())
-        {
-            const double number = value.as<double>();
-            if (std::trunc(number) != number)
-                throw std::logic_error(std::string("Property \"") + std::string(propertyName) + "\" track at index "
-                    + std::to_string(index) + " must be an integer number or an integer fr string");
-            def.mPixels = static_cast<int>(number);
-            return def;
-        }
-
-        if (value.is<std::string>())
-        {
-            const std::string track = value.as<std::string>();
-            if (track.size() < 3 || !track.ends_with("fr"))
-                throw std::logic_error(std::string("Property \"") + std::string(propertyName) + "\" track at index "
-                    + std::to_string(index) + " must be a number or \"Nfr\"");
-
-            const std::string frPart = track.substr(0, track.size() - 2);
-            if (frPart.empty() || !std::all_of(frPart.begin(), frPart.end(), [](unsigned char c) { return c >= '0' && c <= '9'; }))
-                throw std::logic_error(std::string("Property \"") + std::string(propertyName) + "\" track at index " 
-                    + std::to_string(index) + " must use integer fr units (e.g. \"1fr\")");
-
-            def.mIsFraction = true;
-            def.mFr = std::stoi(frPart);
-            return def;
-        }
-
-        throw std::logic_error(std::string("Property \"") + std::string(propertyName) + "\" track at index "
-            + std::to_string(index) + " must be a number or \"Nfr\"");
+        def.mSize = sizeValue == sol::nil ? 0 : static_cast<int>(std::round(sizeValue.as<double>()));
+        def.mRelativeSize = relativeSizeValue == sol::nil ? 0.f : static_cast<float>(relativeSizeValue.as<double>());
+        return def;
     }
 
     std::vector<LuaGrid::GridTrackDefinition> LuaGrid::parseTrackTemplate(std::string_view propertyName)
@@ -329,45 +313,40 @@ namespace LuaUi
         const auto resolveTrackPixels = [](const auto& templateTracks, int requiredCount, int availablePixels) {
             std::vector<int> trackPixels(requiredCount, 0);
             int fixedPixels = 0;
-            int frTotal = 0;
+            float relativeTotal = 0.f;
 
             for (int i = 0; i < requiredCount; ++i)
             {
                 if (i < static_cast<int>(templateTracks.size()))
                 {
                     const auto& track = templateTracks[i];
-                    if (track.mIsFraction)
-                        frTotal += std::max(0, track.mFr);
-                    else
-                    {
-                        trackPixels[i] = std::max(0, track.mPixels);
-                        fixedPixels += trackPixels[i];
-                    }
+                    fixedPixels += track.mSize;
+                    relativeTotal += std::max(0.f, track.mRelativeSize);
                 }
                 else
                 {
-                    // Implicit tracks default to 1fr-like behavior for now.
-                    frTotal += 1;
+                    // Implicit tracks default to relativeSize=1 for now.
+                    relativeTotal += 1.f;
                 }
             }
 
-            const int frPixels = std::max(0, availablePixels - fixedPixels);
+            const int relativePixels = std::max(0, availablePixels - fixedPixels);
             for (int i = 0; i < requiredCount; ++i)
             {
-                bool isFr = true;
-                int fr = 1;
+                float relativeSize = 1.f;
+                int size = 0;
                 if (i < static_cast<int>(templateTracks.size()))
                 {
                     const auto& track = templateTracks[i];
-                    isFr = track.mIsFraction;
-                    fr = std::max(0, track.mFr);
+                    relativeSize = std::max(0.f, track.mRelativeSize);
+                    size = track.mSize;
                 }
 
-                if (!isFr)
-                    continue;
+                int relativeResolved = 0;
+                if (relativeTotal > 0.f && relativeSize > 0.f)
+                    relativeResolved = static_cast<int>(std::round((relativePixels * relativeSize) / relativeTotal));
 
-                if (frTotal > 0 && fr > 0)
-                    trackPixels[i] = (frPixels * fr) / frTotal;
+                trackPixels[i] = std::max(0, size + relativeResolved);
             }
 
             return trackPixels;

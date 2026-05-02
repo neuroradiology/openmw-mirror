@@ -11,9 +11,8 @@ namespace LuaUi
 
         struct GridTrackDefinition
         {
-            int mPixels = 0;
-            int mFr = 0;
-            bool mIsFraction = false;
+            int mSize = 0;
+            float mRelativeSize = 0.f;
         };
 
         struct GridChildPlacement
@@ -39,7 +38,7 @@ namespace LuaUi
     private:
         // Parses a grid template property table into internal track definitions
         std::vector<GridTrackDefinition> parseTrackTemplate(std::string_view propertyName);
-        // Parses one template track value (pixels or integer fr) into a normalized track definition
+        // Parses one template track object ({ size, relativeSize }) into a normalized track definition
         static GridTrackDefinition parseTrackDefinition(
             const sol::object& value, std::string_view propertyName, std::size_t index);
 
