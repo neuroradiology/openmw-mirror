@@ -6,6 +6,47 @@
 
 namespace LuaUi
 {
+    namespace
+    {
+        int parseGridLineIndex(const sol::object& value, std::string_view propertyName, std::size_t childIndex)
+        {
+            if (value == sol::nil)
+                return 0;
+
+            if (value.is<int>())
+                return value.as<int>();
+
+            if (value.is<double>())
+            {
+                const double asDouble = value.as<double>();
+                if (std::trunc(asDouble) == asDouble)
+                    return static_cast<int>(asDouble);
+            }
+
+            throw std::logic_error(std::string("External value \"") + std::string(propertyName)
+                + "\" for grid child at index " + std::to_string(childIndex + 1) + " must be an integer or nil");
+        }
+
+        int parseGridSpan(const sol::object& value, std::string_view propertyName, std::size_t childIndex)
+        {
+            if (value == sol::nil)
+                return 0;
+
+            if (value.is<int>())
+                return value.as<int>();
+
+            if (value.is<double>())
+            {
+                const double asDouble = value.as<double>();
+                if (std::trunc(asDouble) == asDouble)
+                    return static_cast<int>(asDouble);
+            }
+
+            throw std::logic_error(std::string("External value \"") + std::string(propertyName)
+                + "\" for grid child at index " + std::to_string(childIndex + 1) + " must be an integer or nil");
+        }
+    }
+
     void LuaGrid::initialize()
     {
         WidgetExtension::initialize();
@@ -74,6 +115,31 @@ namespace LuaUi
             tracks.push_back(parseTrackDefinition(table.get<sol::object>(i), propertyName, i));
 
         return tracks;
+    }
+
+    LuaGrid::GridChildPlacement LuaGrid::readChildPlacement(WidgetExtension* child, std::size_t index)
+    {
+        GridChildPlacement placement;
+        placement.mWidget = child;
+
+        const sol::object columnValue = child->externalValue<sol::object>("column", sol::nil);
+        const sol::object rowValue = child->externalValue<sol::object>("row", sol::nil);
+        const sol::object columnSpanValue = child->externalValue<sol::object>("columnSpan", sol::nil);
+        const sol::object rowSpanValue = child->externalValue<sol::object>("rowSpan", sol::nil);
+
+        const int column = parseGridLineIndex(columnValue, "column", index);
+        const int row = parseGridLineIndex(rowValue, "row", index);
+        const int columnSpan = parseGridSpan(columnSpanValue, "columnSpan", index);
+        const int rowSpan = parseGridSpan(rowSpanValue, "rowSpan", index);
+
+        placement.mHasExplicitColumn = columnValue != sol::nil;
+        placement.mHasExplicitRow = rowValue != sol::nil;
+        placement.mResolvedColumn = std::max(0, column - 1);
+        placement.mResolvedRow = std::max(0, row - 1);
+        placement.mColumnSpan = std::max(1, columnSpan + 1);
+        placement.mRowSpan = std::max(1, rowSpan + 1);
+
+        return placement;
     }
 
     void LuaGrid::updateProperties()

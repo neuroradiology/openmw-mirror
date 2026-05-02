@@ -16,6 +16,17 @@ namespace LuaUi
             bool mIsFraction = false;
         };
 
+        struct GridChildPlacement
+        {
+            WidgetExtension* mWidget = nullptr;
+            int mResolvedColumn = 0;
+            int mResolvedRow = 0;
+            int mColumnSpan = 1;
+            int mRowSpan = 1;
+            bool mHasExplicitColumn = false;
+            bool mHasExplicitRow = false;
+        };
+
     protected:
         void initialize() override;
 
@@ -28,6 +39,8 @@ namespace LuaUi
         std::vector<GridTrackDefinition> parseTrackTemplate(std::string_view propertyName);
         static GridTrackDefinition parseTrackDefinition(
             const sol::object& value, std::string_view propertyName, std::size_t index);
+
+        static GridChildPlacement readChildPlacement(WidgetExtension* child, std::size_t index);
 
         int mGap = 0;
         int mRowGap = 0;
