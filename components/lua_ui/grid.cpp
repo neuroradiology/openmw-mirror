@@ -8,6 +8,20 @@ namespace LuaUi
 {
     namespace
     {
+        int alignSize(int container, int content, Alignment alignment)
+        {
+            switch (alignment)
+            {
+                case Alignment::Start:
+                    return 0;
+                case Alignment::Center:
+                    return (container - content) / 2;
+                case Alignment::End:
+                    return container - content;
+            }
+            return 0;
+        }
+
         // Parses an external row/column line value as an integer index or nil
         int parseGridLineIndex(const sol::object& value, std::string_view propertyName, std::size_t childIndex)
         {
@@ -188,6 +202,8 @@ namespace LuaUi
         mGap = propertyValue("gap", 0);
         mRowGap = propertyValue("rowGap", 0);
         mColumnGap = propertyValue("columnGap", 0);
+        mHorizontalAlign = propertyValue("horizontalAlign", Alignment::Start);
+        mVerticalAlign = propertyValue("verticalAlign", Alignment::Start);
         mTemplateColumns = parseTrackTemplate("templateColumns");
         mTemplateRows = parseTrackTemplate("templateRows");
 
@@ -366,6 +382,11 @@ namespace LuaUi
         for (int r = 0; r < requiredRows; ++r)
             rowPrefix[r + 1] = rowPrefix[r] + rowTrackPixels[r];
 
+        const int resolvedTracksWidth = columnPrefix[requiredColumns] + std::max(0, requiredColumns - 1) * columnGap;
+        const int resolvedTracksHeight = rowPrefix[requiredRows] + std::max(0, requiredRows - 1) * rowGap;
+        const int horizontalShift = alignSize(gridSize.width, resolvedTracksWidth, mHorizontalAlign);
+        const int verticalShift = alignSize(gridSize.height, resolvedTracksHeight, mVerticalAlign);
+
         for (auto& placement : placements)
         {
             const int startColumn = std::clamp(placement.mResolvedColumn, 0, requiredColumns - 1);
@@ -373,8 +394,8 @@ namespace LuaUi
             const int endColumn = std::clamp(placement.mResolvedColumn + placement.mColumnSpan, startColumn + 1, requiredColumns);
             const int endRow = std::clamp(placement.mResolvedRow + placement.mRowSpan, startRow + 1, requiredRows);
 
-            const int x = columnPrefix[startColumn] + startColumn * columnGap;
-            const int y = rowPrefix[startRow] + startRow * rowGap;
+            const int x = horizontalShift + columnPrefix[startColumn] + startColumn * columnGap;
+            const int y = verticalShift + rowPrefix[startRow] + startRow * rowGap;
             const int width = std::max(0, (columnPrefix[endColumn] - columnPrefix[startColumn])
                 + std::max(0, endColumn - startColumn - 1) * columnGap);
             const int height = std::max(0, (rowPrefix[endRow] - rowPrefix[startRow])
@@ -398,7 +419,15 @@ namespace LuaUi
     const std::vector<std::string_view>& LuaGrid::allUsedProperties() const
     {
         static std::vector<std::string_view> usedProps = std::invoke([this] {
-            std::vector<std::string_view> props = { "gap", "rowGap", "columnGap", "templateColumns", "templateRows" };
+            std::vector<std::string_view> props = {
+                "gap",
+                "rowGap",
+                "columnGap",
+                "horizontalAlign",
+                "verticalAlign",
+                "templateColumns",
+                "templateRows",
+            };
             auto baseProps = WidgetExtension::allUsedProperties();
             props.insert(props.end(), baseProps.begin(), baseProps.end());
             return props;

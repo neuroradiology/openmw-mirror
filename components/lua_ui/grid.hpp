@@ -1,6 +1,7 @@
 #ifndef OPENMW_LUAUI_GRID
 #define OPENMW_LUAUI_GRID
 
+#include "alignment.hpp"
 #include "widget.hpp"
 
 namespace LuaUi
@@ -48,6 +49,8 @@ namespace LuaUi
         int mGap = 0;
         int mRowGap = 0;
         int mColumnGap = 0;
+        Alignment mHorizontalAlign = Alignment::Start;
+        Alignment mVerticalAlign = Alignment::Start;
         std::vector<GridTrackDefinition> mTemplateColumns;
         std::vector<GridTrackDefinition> mTemplateRows;
     };
