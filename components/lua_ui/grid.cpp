@@ -320,8 +320,11 @@ namespace LuaUi
                 if (i < static_cast<int>(templateTracks.size()))
                 {
                     const auto& track = templateTracks[i];
-                    fixedPixels += track.mSize;
-                    relativeTotal += std::max(0.f, track.mRelativeSize);
+                    const float relativeSize = std::max(0.f, track.mRelativeSize);
+                    if (relativeSize > 0.f)
+                        relativeTotal += relativeSize;
+                    else
+                        fixedPixels += track.mSize;
                 }
                 else
                 {
