@@ -47,7 +47,7 @@ namespace LuaUi
         int parseGridSpan(const sol::object& value, std::string_view propertyName, std::size_t childIndex)
         {
             if (value == sol::nil)
-                return 0;
+                return 1;
 
             if (value.is<int>())
                 return value.as<int>();
@@ -197,19 +197,19 @@ namespace LuaUi
         if (rowValue != sol::nil && row < 1)
             throw std::logic_error(std::string("External value \"row\" for grid child at index ")
                 + std::to_string(index + 1) + " must be >= 1 when provided");
-        if (columnSpan < 0)
+        if (columnSpan < 1)
             throw std::logic_error(std::string("External value \"columnSpan\" for grid child at index ")
-                + std::to_string(index + 1) + " must be >= 0 when provided");
-        if (rowSpan < 0)
+                + std::to_string(index + 1) + " must be >= 1 when provided");
+        if (rowSpan < 1)
             throw std::logic_error(std::string("External value \"rowSpan\" for grid child at index ")
-                + std::to_string(index + 1) + " must be >= 0 when provided");
+                + std::to_string(index + 1) + " must be >= 1 when provided");
 
         placement.mHasExplicitColumn = columnValue != sol::nil;
         placement.mHasExplicitRow = rowValue != sol::nil;
         placement.mResolvedColumn = placement.mHasExplicitColumn ? (column - 1) : 0;
         placement.mResolvedRow = placement.mHasExplicitRow ? (row - 1) : 0;
-        placement.mColumnSpan = columnSpan + 1;
-        placement.mRowSpan = rowSpan + 1;
+        placement.mColumnSpan = columnSpan;
+        placement.mRowSpan = rowSpan;
 
         return placement;
     }
