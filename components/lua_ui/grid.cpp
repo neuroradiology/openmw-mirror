@@ -77,8 +77,7 @@ namespace LuaUi
             {
                 for (int c = column; c < column + columnSpan; ++c)
                 {
-                    if (r < occupied.mRows && c < occupied.mColumns
-                        && occupied.mCells[r * occupied.mColumns + c] != 0)
+                    if (r < occupied.mRows && c < occupied.mColumns && occupied.mCells[r * occupied.mColumns + c] != 0)
                         return false;
                 }
             }
@@ -107,8 +106,8 @@ namespace LuaUi
         }
 
         // Marks all cells in the requested grid cell rectangle as occupied and updates required track counts.
-        void reserveArea(
-            OccupancyGrid& occupied, int column, int row, int columnSpan, int rowSpan, int& requiredColumns, int& requiredRows)
+        void reserveArea(OccupancyGrid& occupied, int column, int row, int columnSpan, int rowSpan,
+            int& requiredColumns, int& requiredRows)
         {
             ensureOccupiedSize(occupied, row + rowSpan, column + columnSpan);
             for (int r = row; r < row + rowSpan; ++r)
@@ -145,12 +144,12 @@ namespace LuaUi
         const sol::object relativeSizeValue = table.get<sol::object>("relativeSize");
 
         if (!(sizeValue == sol::nil || sizeValue.is<int>() || sizeValue.is<double>()))
-            throw std::logic_error(std::string("Property \"") + std::string(propertyName) + "\" track at index " +
-                std::to_string(index) + " has invalid \"size\" value");
+            throw std::logic_error(std::string("Property \"") + std::string(propertyName) + "\" track at index "
+                + std::to_string(index) + " has invalid \"size\" value");
         if (!(relativeSizeValue == sol::nil || relativeSizeValue.is<float>() || relativeSizeValue.is<double>()
                 || relativeSizeValue.is<int>()))
-            throw std::logic_error(std::string("Property \"") + std::string(propertyName) + "\" track at index " +
-                std::to_string(index) + " has invalid \"relativeSize\" value");
+            throw std::logic_error(std::string("Property \"") + std::string(propertyName) + "\" track at index "
+                + std::to_string(index) + " has invalid \"relativeSize\" value");
 
         GridTrackDefinition def;
         def.mSize = sizeValue == sol::nil ? 0 : static_cast<int>(std::round(sizeValue.as<double>()));
@@ -418,15 +417,17 @@ namespace LuaUi
         {
             const int startColumn = std::clamp(placement.mResolvedColumn, 0, requiredColumns - 1);
             const int startRow = std::clamp(placement.mResolvedRow, 0, requiredRows - 1);
-            const int endColumn = std::clamp(placement.mResolvedColumn + placement.mColumnSpan, startColumn + 1, requiredColumns);
+            const int endColumn
+                = std::clamp(placement.mResolvedColumn + placement.mColumnSpan, startColumn + 1, requiredColumns);
             const int endRow = std::clamp(placement.mResolvedRow + placement.mRowSpan, startRow + 1, requiredRows);
 
             const int x = horizontalShift + columnPrefix[startColumn] + startColumn * columnGap;
             const int y = verticalShift + rowPrefix[startRow] + startRow * rowGap;
-            const int width = std::max(0, (columnPrefix[endColumn] - columnPrefix[startColumn])
-                + std::max(0, endColumn - startColumn - 1) * columnGap);
-            const int height = std::max(0, (rowPrefix[endRow] - rowPrefix[startRow])
-                + std::max(0, endRow - startRow - 1) * rowGap);
+            const int width = std::max(0,
+                (columnPrefix[endColumn] - columnPrefix[startColumn])
+                    + std::max(0, endColumn - startColumn - 1) * columnGap);
+            const int height
+                = std::max(0, (rowPrefix[endRow] - rowPrefix[startRow]) + std::max(0, endRow - startRow - 1) * rowGap);
 
             placement.mWidget->clearForced();
             placement.mWidget->forcePosition(MyGUI::IntPoint(x, y));
