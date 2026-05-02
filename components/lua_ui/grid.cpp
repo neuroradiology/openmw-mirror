@@ -326,20 +326,77 @@ namespace LuaUi
         const int usableWidth = std::max(0, gridSize.width - totalColumnGap);
         const int usableHeight = std::max(0, gridSize.height - totalRowGap);
 
-        const int cellWidth = requiredColumns > 0 ? usableWidth / requiredColumns : 0;
-        const int cellHeight = requiredRows > 0 ? usableHeight / requiredRows : 0;
+        const auto resolveTrackPixels = [](const auto& templateTracks, int requiredCount, int availablePixels) {
+            std::vector<int> trackPixels(requiredCount, 0);
+            int fixedPixels = 0;
+            int frTotal = 0;
+
+            for (int i = 0; i < requiredCount; ++i)
+            {
+                if (i < static_cast<int>(templateTracks.size()))
+                {
+                    const auto& track = templateTracks[i];
+                    if (track.mIsFraction)
+                        frTotal += std::max(0, track.mFr);
+                    else
+                    {
+                        trackPixels[i] = std::max(0, track.mPixels);
+                        fixedPixels += trackPixels[i];
+                    }
+                }
+                else
+                {
+                    // Implicit tracks default to 1fr-like behavior for now.
+                    frTotal += 1;
+                }
+            }
+
+            const int frPixels = std::max(0, availablePixels - fixedPixels);
+            for (int i = 0; i < requiredCount; ++i)
+            {
+                bool isFr = true;
+                int fr = 1;
+                if (i < static_cast<int>(templateTracks.size()))
+                {
+                    const auto& track = templateTracks[i];
+                    isFr = track.mIsFraction;
+                    fr = std::max(0, track.mFr);
+                }
+
+                if (!isFr)
+                    continue;
+
+                if (frTotal > 0 && fr > 0)
+                    trackPixels[i] = (frPixels * fr) / frTotal;
+            }
+
+            return trackPixels;
+        };
+
+        const std::vector<int> columnTrackPixels = resolveTrackPixels(mTemplateColumns, requiredColumns, usableWidth);
+        const std::vector<int> rowTrackPixels = resolveTrackPixels(mTemplateRows, requiredRows, usableHeight);
+
+        std::vector<int> columnPrefix(requiredColumns + 1, 0);
+        std::vector<int> rowPrefix(requiredRows + 1, 0);
+
+        for (int c = 0; c < requiredColumns; ++c)
+            columnPrefix[c + 1] = columnPrefix[c] + columnTrackPixels[c];
+        for (int r = 0; r < requiredRows; ++r)
+            rowPrefix[r + 1] = rowPrefix[r] + rowTrackPixels[r];
 
         for (auto& placement : placements)
         {
             const int startColumn = std::clamp(placement.mResolvedColumn, 0, requiredColumns - 1);
             const int startRow = std::clamp(placement.mResolvedRow, 0, requiredRows - 1);
-            const int spanColumns = std::clamp(placement.mColumnSpan, 1, requiredColumns - startColumn);
-            const int spanRows = std::clamp(placement.mRowSpan, 1, requiredRows - startRow);
+            const int endColumn = std::clamp(placement.mResolvedColumn + placement.mColumnSpan, startColumn + 1, requiredColumns);
+            const int endRow = std::clamp(placement.mResolvedRow + placement.mRowSpan, startRow + 1, requiredRows);
 
-            const int x = startColumn * cellWidth + std::max(0, startColumn) * columnGap;
-            const int y = startRow * cellHeight + std::max(0, startRow) * rowGap;
-            const int width = spanColumns * cellWidth + std::max(0, spanColumns - 1) * columnGap;
-            const int height = spanRows * cellHeight + std::max(0, spanRows - 1) * rowGap;
+            const int x = columnPrefix[startColumn] + startColumn * columnGap;
+            const int y = rowPrefix[startRow] + startRow * rowGap;
+            const int width = std::max(0, (columnPrefix[endColumn] - columnPrefix[startColumn])
+                + std::max(0, endColumn - startColumn - 1) * columnGap);
+            const int height = std::max(0, (rowPrefix[endRow] - rowPrefix[startRow])
+                + std::max(0, endRow - startRow - 1) * rowGap);
 
             placement.mWidget->clearForced();
             placement.mWidget->forcePosition(MyGUI::IntPoint(x, y));
