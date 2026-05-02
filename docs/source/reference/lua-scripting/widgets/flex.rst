@@ -131,3 +131,21 @@ External
   * - stretch
     - float (0)
     - | Stretches the child to a percentage of the Flex's cross axis size.
+  * - column
+    - int (nil)
+    - | The column index to place the child in.
+      | Takes priority over the column assigned by the order of children.
+      | Only applicable when widget is a child of a grid.
+  * - row
+    - int (nil)
+    - | The row index to place the child in.
+      | Takes priority over the row assigned by the order of children.
+      | Only applicable when widget is a child of a grid.
+  * - columnSpan
+    - int (nil)
+    - | The number of columns the child should span in addition to its assigned column.
+    - | Only applicable when widget is a child of a grid.
+  * - rowSpan
+    - int (nil)
+    - | The number of rows the child should span in addition to its assigned row.
+    - | Only applicable when widget is a child of a grid.
