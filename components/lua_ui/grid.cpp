@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <string>
 
 namespace LuaUi
@@ -62,46 +63,62 @@ namespace LuaUi
                 + "\" for grid child at index " + std::to_string(childIndex + 1) + " must be an integer or nil");
         }
 
-        // Returns true if the requested grid cell rectangle is currently unoccupied
-        bool isAreaFree(
-            const std::vector<std::vector<bool>>& occupied, int column, int row, int columnSpan, int rowSpan)
+        struct OccupancyGrid
+        {
+            int mRows = 0;
+            int mColumns = 0;
+            std::vector<std::uint8_t> mCells;
+        };
+
+        // Returns true if the requested grid cell rectangle is currently unoccupied.
+        bool isAreaFree(const OccupancyGrid& occupied, int column, int row, int columnSpan, int rowSpan)
         {
             for (int r = row; r < row + rowSpan; ++r)
             {
                 for (int c = column; c < column + columnSpan; ++c)
                 {
-                    if (r < static_cast<int>(occupied.size()) && c < static_cast<int>(occupied[r].size())
-                        && occupied[r][c])
+                    if (r < occupied.mRows && c < occupied.mColumns
+                        && occupied.mCells[r * occupied.mColumns + c] != 0)
                         return false;
                 }
             }
             return true;
         }
 
-        // Grows the occupancy matrix so it can represent at least the requested row/column count
-        void ensureOccupiedSize(std::vector<std::vector<bool>>& occupied, int rows, int columns)
+        // Grows the occupancy matrix so it can represent at least the requested row/column count.
+        void ensureOccupiedSize(OccupancyGrid& occupied, int rows, int columns)
         {
-            if (rows <= 0 || columns <= 0)
+            if (rows <= occupied.mRows && columns <= occupied.mColumns)
                 return;
 
-            if (occupied.size() < static_cast<size_t>(rows))
-                occupied.resize(rows);
-            for (auto& row : occupied)
+            const int newRows = std::max(rows, occupied.mRows);
+            const int newColumns = std::max(columns, occupied.mColumns);
+            std::vector<std::uint8_t> newCells(static_cast<size_t>(newRows) * static_cast<size_t>(newColumns), 0);
+
+            for (int r = 0; r < occupied.mRows; ++r)
             {
-                if (row.size() < static_cast<size_t>(columns))
-                    row.resize(columns, false);
+                for (int c = 0; c < occupied.mColumns; ++c)
+                    newCells[r * newColumns + c] = occupied.mCells[r * occupied.mColumns + c];
             }
+
+            occupied.mRows = newRows;
+            occupied.mColumns = newColumns;
+            occupied.mCells = std::move(newCells);
         }
 
-        // Marks all cells in the requested grid cell rectangle as occupied.
-        void reserveArea(std::vector<std::vector<bool>>& occupied, int column, int row, int columnSpan, int rowSpan)
+        // Marks all cells in the requested grid cell rectangle as occupied and updates required track counts.
+        void reserveArea(
+            OccupancyGrid& occupied, int column, int row, int columnSpan, int rowSpan, int& requiredColumns, int& requiredRows)
         {
             ensureOccupiedSize(occupied, row + rowSpan, column + columnSpan);
             for (int r = row; r < row + rowSpan; ++r)
             {
                 for (int c = column; c < column + columnSpan; ++c)
-                    occupied[r][c] = true;
+                    occupied.mCells[r * occupied.mColumns + c] = 1;
             }
+
+            requiredColumns = std::max(requiredColumns, column + columnSpan);
+            requiredRows = std::max(requiredRows, row + rowSpan);
         }
     }
 
@@ -119,8 +136,8 @@ namespace LuaUi
         const sol::object& value, std::string_view propertyName, std::size_t index)
     {
         if (!value.is<sol::table>())
-            throw std::logic_error(std::string("Property \"") + std::string(propertyName)
-                + "\" track at index " + std::to_string(index) + " must be a table with { size, relativeSize }");
+            throw std::logic_error(std::string("Property \"") + std::string(propertyName) + "\" track at index "
+                + std::to_string(index) + " must be a table with { size, relativeSize }");
 
         const sol::table table = value.as<sol::table>();
 
@@ -128,12 +145,12 @@ namespace LuaUi
         const sol::object relativeSizeValue = table.get<sol::object>("relativeSize");
 
         if (!(sizeValue == sol::nil || sizeValue.is<int>() || sizeValue.is<double>()))
-            throw std::logic_error(std::string("Property \"") + std::string(propertyName)
-                + "\" track at index " + std::to_string(index) + " has invalid \"size\" value");
+            throw std::logic_error(std::string("Property \"") + std::string(propertyName) + "\" track at index " +
+                std::to_string(index) + " has invalid \"size\" value");
         if (!(relativeSizeValue == sol::nil || relativeSizeValue.is<float>() || relativeSizeValue.is<double>()
                 || relativeSizeValue.is<int>()))
-            throw std::logic_error(std::string("Property \"") + std::string(propertyName)
-                + "\" track at index " + std::to_string(index) + " has invalid \"relativeSize\" value");
+            throw std::logic_error(std::string("Property \"") + std::string(propertyName) + "\" track at index " +
+                std::to_string(index) + " has invalid \"relativeSize\" value");
 
         GridTrackDefinition def;
         def.mSize = sizeValue == sol::nil ? 0 : static_cast<int>(std::round(sizeValue.as<double>()));
@@ -219,31 +236,43 @@ namespace LuaUi
         int requiredColumns = static_cast<int>(mTemplateColumns.size());
         int requiredRows = static_cast<int>(mTemplateRows.size());
 
-        std::vector<std::vector<bool>> occupied;
+        OccupancyGrid occupied;
+        std::vector<size_t> explicitBoth;
+        std::vector<size_t> explicitOne;
+        std::vector<size_t> autoPlaced;
+        explicitBoth.reserve(gridChildren.size());
+        explicitOne.reserve(gridChildren.size());
+        autoPlaced.reserve(gridChildren.size());
 
         for (size_t i = 0; i < gridChildren.size(); ++i)
-            placements.push_back(readChildPlacement(gridChildren[i], i));
-
-        for (auto& placement : placements)
         {
+            placements.push_back(readChildPlacement(gridChildren[i], i));
+            const auto& placement = placements.back();
             if (placement.mHasExplicitColumn && placement.mHasExplicitRow)
-            {
-                if (!isAreaFree(occupied, placement.mResolvedColumn, placement.mResolvedRow, placement.mColumnSpan,
-                    placement.mRowSpan))
-                {
-                    throw std::logic_error("Grid child explicit placement overlaps another child");
-                }
-
-                reserveArea(occupied, placement.mResolvedColumn, placement.mResolvedRow, placement.mColumnSpan, 
-                    placement.mRowSpan);
-                requiredColumns = std::max(requiredColumns, placement.mResolvedColumn + placement.mColumnSpan);
-                requiredRows = std::max(requiredRows, placement.mResolvedRow + placement.mRowSpan);
-            }
+                explicitBoth.push_back(i);
+            else if (placement.mHasExplicitColumn || placement.mHasExplicitRow)
+                explicitOne.push_back(i);
+            else
+                autoPlaced.push_back(i);
         }
 
-        for (auto& placement : placements)
+        for (size_t idx : explicitBoth)
         {
-            if (placement.mHasExplicitColumn && !placement.mHasExplicitRow)
+            auto& placement = placements[idx];
+            if (!isAreaFree(occupied, placement.mResolvedColumn, placement.mResolvedRow, placement.mColumnSpan,
+                    placement.mRowSpan))
+            {
+                throw std::logic_error("Grid child explicit placement overlaps another child");
+            }
+
+            reserveArea(occupied, placement.mResolvedColumn, placement.mResolvedRow, placement.mColumnSpan,
+                placement.mRowSpan, requiredColumns, requiredRows);
+        }
+
+        for (size_t idx : explicitOne)
+        {
+            auto& placement = placements[idx];
+            if (placement.mHasExplicitColumn)
             {
                 int row = 0;
                 while (!isAreaFree(occupied, placement.mResolvedColumn, row, placement.mColumnSpan, placement.mRowSpan))
@@ -251,11 +280,9 @@ namespace LuaUi
 
                 placement.mResolvedRow = row;
                 reserveArea(occupied, placement.mResolvedColumn, placement.mResolvedRow, placement.mColumnSpan,
-                    placement.mRowSpan);
-                requiredColumns = std::max(requiredColumns, placement.mResolvedColumn + placement.mColumnSpan);
-                requiredRows = std::max(requiredRows, placement.mResolvedRow + placement.mRowSpan);
+                    placement.mRowSpan, requiredColumns, requiredRows);
             }
-            else if (!placement.mHasExplicitColumn && placement.mHasExplicitRow)
+            else
             {
                 int column = 0;
                 while (!isAreaFree(occupied, column, placement.mResolvedRow, placement.mColumnSpan, placement.mRowSpan))
@@ -263,9 +290,7 @@ namespace LuaUi
 
                 placement.mResolvedColumn = column;
                 reserveArea(occupied, placement.mResolvedColumn, placement.mResolvedRow, placement.mColumnSpan,
-                    placement.mRowSpan);
-                requiredColumns = std::max(requiredColumns, placement.mResolvedColumn + placement.mColumnSpan);
-                requiredRows = std::max(requiredRows, placement.mResolvedRow + placement.mRowSpan);
+                    placement.mRowSpan, requiredColumns, requiredRows);
             }
         }
 
@@ -273,12 +298,11 @@ namespace LuaUi
         int autoRow = 0;
         const int autoFlowColumns = static_cast<int>(mTemplateColumns.size());
 
-        for (auto& placement : placements)
+        for (size_t idx : autoPlaced)
         {
-            if (placement.mHasExplicitColumn || placement.mHasExplicitRow)
-                continue;
-
+            auto& placement = placements[idx];
             const bool enforceTemplateColumnWrap = autoFlowColumns > 0 && placement.mColumnSpan <= autoFlowColumns;
+            int placementAttempts = 0;
 
             while (true)
             {
@@ -294,9 +318,7 @@ namespace LuaUi
                     placement.mResolvedColumn = autoColumn;
                     placement.mResolvedRow = autoRow;
                     reserveArea(occupied, placement.mResolvedColumn, placement.mResolvedRow, placement.mColumnSpan,
-                        placement.mRowSpan);
-                    requiredColumns = std::max(requiredColumns, placement.mResolvedColumn + placement.mColumnSpan);
-                    requiredRows = std::max(requiredRows, placement.mResolvedRow + placement.mRowSpan);
+                        placement.mRowSpan, requiredColumns, requiredRows);
 
                     autoColumn += placement.mColumnSpan;
                     break;
@@ -309,6 +331,11 @@ namespace LuaUi
                     autoColumn = 0;
                     autoRow += 1;
                 }
+
+                ++placementAttempts;
+                const int maxAttempts = std::max(1, requiredColumns) * std::max(1, requiredRows) * 4;
+                if (placementAttempts > maxAttempts)
+                    throw std::logic_error("Grid auto-placement exceeded safe search limit");
             }
         }
 
