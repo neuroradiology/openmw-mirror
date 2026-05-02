@@ -33,13 +33,17 @@ namespace LuaUi
         void updateTemplate() override;
         void updateProperties() override;
         void updateChildren() override;
+        void updateCoord() override;
         const std::vector<std::string_view>& allUsedProperties() const override;
 
     private:
+        // Parses a grid template property table into internal track definitions
         std::vector<GridTrackDefinition> parseTrackTemplate(std::string_view propertyName);
+        // Parses one template track value (pixels or integer fr) into a normalized track definition
         static GridTrackDefinition parseTrackDefinition(
             const sol::object& value, std::string_view propertyName, std::size_t index);
 
+        // Reads and normalizes one child's external grid placement and span settings
         static GridChildPlacement readChildPlacement(WidgetExtension* child, std::size_t index);
 
         int mGap = 0;
