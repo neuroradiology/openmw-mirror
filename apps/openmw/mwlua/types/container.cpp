@@ -106,5 +106,19 @@ namespace MWLua
             [](const ESM::Container& rec) -> bool { return rec.mFlags & ESM::Container::Organic; });
         record["isRespawning"] = sol::readonly_property(
             [](const ESM::Container& rec) -> bool { return rec.mFlags & ESM::Container::Respawn; });
+        record["lootTable"] = [](sol::this_state lua, const ESM::Container& rec) -> sol::table {
+            sol::table table(lua, sol::create);
+            const ESM::InventoryList& invList = rec.mInventory;
+
+            for (ESM::ContItem item : invList.mList)
+            {
+                sol::table tableEntry(lua, sol::create);
+                tableEntry["id"] = item.mItem.serializeText();
+                tableEntry["count"] = item.mCount;
+                table.add(tableEntry);
+            }
+
+            return table;
+        };
     }
 }
