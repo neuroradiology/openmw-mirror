@@ -246,6 +246,8 @@ namespace MWMechanics
                 MWBase::Environment::get().getLuaManager()->onHit(attacker, victim, weapon, projectile, 0,
                     attackStrength, damage, false, hitPosition, false, MWMechanics::DamageSourceType::Ranged);
                 MWMechanics::reduceWeaponCondition(damage, false, weapon, attacker);
+                if (attacker == getPlayer())
+                    attacker.getClass().skillUsageFailed(attacker, weaponSkill, ESM::Skill::Weapon_SuccessfulHit);
                 return;
             }
 

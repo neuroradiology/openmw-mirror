@@ -634,6 +634,13 @@ namespace MWClass
                 damage, false, hitPosition, false, MWMechanics::DamageSourceType::Melee);
             MWMechanics::reduceWeaponCondition(damage, false, weapon, ptr);
             MWMechanics::resistNormalWeapon(victim, ptr, weapon, damage);
+            if (ptr == MWMechanics::getPlayer())
+            {
+                ESM::RefId weapskill = ESM::Skill::HandToHand;
+                if (!weapon.isEmpty())
+                    weapskill = weapon.getClass().getEquipmentSkill(weapon);
+                skillUsageFailed(ptr, weapskill, ESM::Skill::Weapon_SuccessfulHit);
+            }
             return;
         }
 
@@ -1075,6 +1082,11 @@ namespace MWClass
     void Npc::skillUsageSucceeded(const MWWorld::Ptr& ptr, ESM::RefId skill, int usageType, float extraFactor) const
     {
         MWBase::Environment::get().getLuaManager()->skillUse(ptr, skill, usageType, extraFactor);
+    }
+
+    void Npc::skillUsageFailed(const MWWorld::Ptr& ptr, ESM::RefId skill, int usageType, float extraFactor) const
+    {
+        MWBase::Environment::get().getLuaManager()->skillUseFailed(ptr, skill, usageType, extraFactor);
     }
 
     float Npc::getArmorRating(const MWWorld::Ptr& ptr, bool useLuaInterfaceIfAvailable) const

@@ -417,6 +417,8 @@ namespace MWMechanics
                     MWBase::SoundManager* sndMgr = MWBase::Environment::get().getSoundManager();
                     const ESM::Skill* skill = MWBase::Environment::get().getESMStore()->get<ESM::Skill>().find(school);
                     sndMgr->playSound3D(mCaster, skill->mSchool->mFailureSound, 1.0f, 1.0f);
+                    if (mCaster == getPlayer() && spellIncreasesSkill(spell))
+                        mCaster.getClass().skillUsageFailed(mCaster, school, ESM::Skill::Spellcast_Success);
                     return false;
                 }
             }

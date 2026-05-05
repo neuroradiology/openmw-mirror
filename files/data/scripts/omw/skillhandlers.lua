@@ -44,33 +44,50 @@ local Skill = core.stats.Skill
 
 
 local skillUsedHandlers = {}
+local skillUsedFailedHandlers = {}
 local skillLevelUpHandlers = {}
+
+local function computeSkillGain(skillid, options)
+    -- Make a copy so we don't change the caller's table
+    options = auxUtil.shallowCopy(options)
+
+    -- Compute use value if it was not supplied directly
+    if not options.skillGain then
+        if not options.useType or options.useType > 3 or options.useType < 0 then
+            print('Error: Unknown useType: '..tostring(options.useType))
+            return nil
+        end
+        local skillRecord = Skill.record(skillid)
+        options.skillGain = skillRecord.skillGain[options.useType + 1]
+
+        if options.scale then
+            options.skillGain = options.skillGain * options.scale
+        end
+    end
+    return options
+end
 
 local function skillUsed(skillid, options)
     if #skillUsedHandlers == 0 then
         -- If there are no handlers, then there won't be any effect, so skip calculations
         return
     end
-    
-    -- Make a copy so we don't change the caller's table
-    options = auxUtil.shallowCopy(options)
-    
-    -- Compute use value if it was not supplied directly
-    if not options.skillGain then
-        if not options.useType or options.useType > 3 or options.useType < 0 then
-            print('Error: Unknown useType: '..tostring(options.useType))
-            return
-        end
-        local skillStat = NPC.stats.skills[skillid](self)
-        local skillRecord = Skill.record(skillid)
-        options.skillGain = skillRecord.skillGain[options.useType + 1]
 
-        if options.scale then 
-            options.skillGain = options.skillGain * options.scale
-        end
-    end
+    options = computeSkillGain(skillid, options)
+    if not options then return end
 
     auxUtil.callEventHandlers(skillUsedHandlers, skillid, options)
+end
+
+local function skillUsedFailed(skillid, options)
+    if #skillUsedFailedHandlers == 0 then
+        return
+    end
+
+    options = computeSkillGain(skillid, options)
+    if not options then return end
+
+    auxUtil.callEventHandlers(skillUsedFailedHandlers, skillid, options)
 end
 
 local function skillLevelUp(skillid, source)
@@ -119,7 +136,7 @@ return {
     interface = {
         --- Interface version
         -- @field [parent=#SkillProgression] #number version
-        version = 2,
+        version = 3,
 
         --- Add new skill level up handler for this actor.
         -- For load order consistency, handlers should be added in the body if your script.
@@ -151,6 +168,21 @@ return {
         addSkillUsedHandler = function(handler)
             skillUsedHandlers[#skillUsedHandlers + 1] = handler
         end,
+
+        --- Add new skillUsedFailed handler for this actor.
+        -- Fires when an action that would normally grant skill XP on success has failed
+        -- (e.g. a missed weapon swing, failed lockpick, fizzled spell, detected pickpocket).
+        -- For load order consistency, handlers should be added in the body of your script.
+        -- If `handler(skillid, options)` returns false, other handlers will be skipped.
+        -- `options` is a modifiable table containing `skillGain` (the gain a successful use of
+        -- the same useType would have produced) plus a shallow copy of the options passed to
+        -- @{#SkillProgression.skillUsedFailed}. By default no XP is applied; handlers may grant
+        -- a fraction of `skillGain` by routing through @{#SkillProgression.skillUsed}.
+        -- @function [parent=#SkillProgression] addSkillUsedFailedHandler
+        -- @param #function handler The handler.
+        addSkillUsedFailedHandler = function(handler)
+            skillUsedFailedHandlers[#skillUsedFailedHandlers + 1] = handler
+        end,
         
         --- Trigger a skill use, activating relevant handlers
         -- @function [parent=#SkillProgression] skillUsed
@@ -169,6 +201,11 @@ return {
         -- custom handlers when making custom skill progressions.
         --
         skillUsed = skillUsed,
+
+        --- Trigger a failed skill use, activating relevant handlers.
+        -- Same parameter shape as @{#SkillProgression.skillUsed}.
+        -- @function [parent=#SkillProgression] skillUsedFailed
+        skillUsedFailed = skillUsedFailed,
 
         --- @{#SkillUseType}
         -- @field [parent=#SkillProgression] #SkillUseType SKILL_USE_TYPES Available skill usage types
@@ -228,10 +265,13 @@ return {
         -- @param #string skillid The id of the skill to compute skill progress requirement for
         getSkillProgressRequirement = function(skillid) return 1 end
     },
-    engineHandlers = { 
+    engineHandlers = {
         -- Use the interface in these handlers so any overrides will receive the calls.
         _onSkillUse = function (skillid, useType, scale)
             I.SkillProgression.skillUsed(skillid, {useType = useType, scale = scale})
+        end,
+        _onSkillUseFailed = function (skillid, useType, scale)
+            I.SkillProgression.skillUsedFailed(skillid, {useType = useType, scale = scale})
         end,
         _onSkillLevelUp = function (skillid, source)
             I.SkillProgression.skillLevelUp(skillid, source)

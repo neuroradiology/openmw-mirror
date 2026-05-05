@@ -98,6 +98,7 @@ namespace MWGui
                 player, mActor, MWBase::MechanicsManager::OT_Pickpocket, ESM::RefId(), 0, true);
             mPickpocketDetected = true;
             MWBase::Environment::get().getWindowManager()->removeGuiMode(MWGui::GM_Container);
+            player.getClass().skillUsageFailed(player, ESM::Skill::Sneak, ESM::Skill::Sneak_PickPocket);
         }
     }
 
@@ -126,6 +127,7 @@ namespace MWGui
                 player, mActor, MWBase::MechanicsManager::OT_Pickpocket, ESM::RefId(), 0, true);
             mPickpocketDetected = true;
             MWBase::Environment::get().getWindowManager()->removeGuiMode(MWGui::GM_Container);
+            player.getClass().skillUsageFailed(player, ESM::Skill::Sneak, ESM::Skill::Sneak_PickPocket);
             return false;
         }
         else
