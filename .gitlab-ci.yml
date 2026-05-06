@@ -65,6 +65,7 @@ Ubuntu_GCC_preprocess:
   stage: build
   variables:
     CMAKE_EXE_LINKER_FLAGS: -fuse-ld=mold
+    CMAKE_EXPORT_COMPILE_COMMANDS: ON
     OPENMW_CXX_FLAGS: "-Werror -Werror=implicit-fallthrough"
   script:
     - df -h
@@ -89,7 +90,7 @@ Ubuntu_GCC_preprocess:
     - ccache -svv
     - df -h
     - if [[ "${BUILD_WITH_CODE_COVERAGE}" ]]; then ~/.local/bin/gcovr --xml-pretty --exclude-unreachable-branches --gcov-ignore-parse-errors=negative_hits.warn_once_per_file --print-summary --root "${CI_PROJECT_DIR}" -j $(nproc) -o ../coverage.xml; fi
-    - ls | grep -v -e '^extern$' -e '^install$' -e '^components-tests.xml$' -e '^openmw-tests.xml$' -e '^openmw-cs-tests.xml$' | xargs -I '{}' rm -rf './{}'
+    - ls | grep -v -e '^extern$' -e '^install$' -e '^components-tests.xml$' -e '^openmw-tests.xml$' -e '^openmw-cs-tests.xml$' -e '^compile_commands.json$'| xargs -I '{}' rm -rf './{}'
     - cd ..
     - df -h
     - du -sh build/
@@ -418,70 +419,38 @@ Ubuntu_Clang:
     CCACHE_SIZE: 2G
   # When CCache doesn't exist (e.g. first build on a fork), build takes more than 1h, which is the default for forks.
   timeout: 3h
+  artifacts:
+    paths:
+      - build/
 
 .Ubuntu_Clang_Tidy_Base:
-  extends: Ubuntu_Clang
-  before_script:
-    - CI/install_debian_deps.sh clang clang-tidy openmw-deps openmw-deps-dynamic
-  cache:
-    key: Ubuntu_Clang_Tidy.ubuntu_24.04.v2
+  extends:
+    - .Ubuntu_Image
   variables:
-    CMAKE_BUILD_TYPE: Debug
-    CMAKE_CXX_FLAGS_DEBUG: -O0
-    CI_CLANG_TIDY: 1
-    CCACHE_BASEDIR: $CI_PROJECT_DIR
-    CCACHE_DIR: $CI_PROJECT_DIR/ccache
+    GIT_CHECKOUT: true
   script:
-    - mkdir -pv "${CCACHE_DIR}"
-    - ccache -z -M "${CCACHE_SIZE}"
-    - CI/before_script.linux.sh
+    - CI/install_debian_deps.sh clang-tidy clang openmw-deps openmw-deps-dynamic
     - mkdir -p build/extern build/apps/launcher build/apps/opencs build/apps/wizard
     - cp extern/.clang-tidy build/extern/
     - cp extern/.clang-tidy build/apps/launcher/
     - cp extern/.clang-tidy build/apps/opencs/
     - cp extern/.clang-tidy build/apps/wizard/
-    - cd build
-    - find . -name *.o -exec touch {} \;
-    - cmake --build . -- -j $(nproc) ${BUILD_TARGETS}
-    - ccache -svv
-  artifacts:
-    paths:
-      - build/
-    expire_in: 12h
+    - clang-tidy-20 --verify-config
+    - git fetch origin '+refs/heads/*:refs/remotes/origin/*' --unshallow
+    - git diff -W origin/master...HEAD | clang-tidy-diff-20.py -p1 -j $(nproc) -path build -clang-tidy-binary /usr/bin/clang-tidy-20 -only-check-in-db
   timeout: 3h
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_PIPELINE_SOURCE == "push" && $CI_PROJECT_ID != "7107382"
 
-Ubuntu_Clang_Tidy_components:
-  extends: .Ubuntu_Clang_Tidy_Base
-  variables:
-    BUILD_TARGETS: components components_qt oics osg-ffmpeg-videoplayer osgQt
-  timeout: 3h
-
-Ubuntu_Clang_Tidy_openmw:
-  extends: .Ubuntu_Clang_Tidy_Base
+Ubuntu_Clang_Tidy:
+  cache:
+    key: Ubuntu_Clang_Tidy.ubuntu_24.04
+  stage: build
+  extends:
+    - .Ubuntu_Clang_Tidy_Base
   needs:
-    - Ubuntu_Clang_Tidy_components
-  variables:
-    BUILD_TARGETS: openmw openmw-tests
-  timeout: 3h
-
-Ubuntu_Clang_Tidy_openmw-cs:
-  extends: .Ubuntu_Clang_Tidy_Base
-  needs:
-    - Ubuntu_Clang_Tidy_components
-  variables:
-    BUILD_TARGETS: openmw-cs openmw-cs-tests
-  timeout: 3h
-
-Ubuntu_Clang_Tidy_other:
-  extends: .Ubuntu_Clang_Tidy_Base
-  needs:
-    - Ubuntu_Clang_Tidy_components
-  variables:
-    BUILD_TARGETS: components-tests bsatool esmtool openmw-launcher openmw-iniimporter openmw-essimporter openmw-wizard niftest openmw-navmeshtool openmw-bulletobjecttool
-  timeout: 3h
+    - Ubuntu_Clang
 
 Ubuntu_Clang_tests_Debug:
   extends: Ubuntu_Clang
