@@ -8,7 +8,7 @@ namespace LuaUi
 {
     class LuaGrid : public MyGUI::Widget, public WidgetExtension
     {
-        MYGUI_RTTI_DERIVED(LuaGrid);
+        MYGUI_RTTI_DERIVED(LuaGrid)
 
         struct GridTrackDefinition
         {
