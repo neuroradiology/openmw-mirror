@@ -13,12 +13,17 @@ local function onApplyMagicEffects(options)
     local effects = common.getMagicRecord(options.id).effects
 
     -- Lockables are only affected by Lock/Unlock spells
+    -- Lock state from global scripts, so we need to use events to affect lock state.
+    -- This gives a 1 frame delay, so to keep track of the current lock state we have to track it locally
+    local lockLevel = Lockable.getLockLevel(self)
+    local isLocked = Lockable.isLocked(self)
     local playEffects = {}
-    for _, effect in pairs(effects) do
+    for _, effect in ipairs(effects) do
         if effect.id == core.magic.EFFECT_TYPE.Lock then
             local magnitude = math.random(effect.magnitudeMin, effect.magnitudeMax)
-            local lockLevel = Lockable.getLockLevel(self)
-            if magnitude >= lockLevel or not Lockable.isLocked(self) then
+            if magnitude >= lockLevel or not isLocked then
+                lockLevel = magnitude
+                isLocked = true
                 playEffects[#playEffects + 1] = effect
                 core.sendGlobalEvent('Lock', {target = self, magnitude = magnitude})
                 core.sendGlobalEvent('PlaySound3d', {sound = 'Open Lock', position = self.position})
@@ -27,10 +32,11 @@ local function onApplyMagicEffects(options)
                 end
             end
         end
-        if effect.id == core.magic.EFFECT_TYPE.Open and Lockable.isLocked(self) then
+        if effect.id == core.magic.EFFECT_TYPE.Open and isLocked then
             local magnitude = math.random(effect.magnitudeMin, effect.magnitudeMax)
-            local lockLevel = Lockable.getLockLevel(self)
             if magnitude >= lockLevel then
+                lockLevel = 0
+                isLocked = false
                 playEffects[#playEffects + 1] = effect
                 core.sendGlobalEvent('Unlock', {target = self})
                 core.sendGlobalEvent('PlaySound3d', {sound = 'Open Lock', position = self.position})
