@@ -10,6 +10,8 @@ local world = require('openmw.world')
 local core = require('openmw.core')
 local common = require('scripts.omw.mechanics.common')
 
+local iMaxActivateDist = core.getGMST('iMaxActivateDist')
+
 local function onModifyItemCharge(data)
     local amount = data.amount
     local item = data.item
@@ -46,10 +48,11 @@ local function trapHandler(obj, actor)
     local locked = Lockable.isLocked(obj)
     local trapSpell = Lockable.getTrapSpell(obj)
     if trapSpell and not locked then
+        local distance = common.getCollisionDistance(actor, obj)
         I.SpellCasting.castSpell{
             id = trapSpell.id,
             caster = obj,
-            target = actor
+            target = (distance <= iMaxActivateDist) and actor or obj,
         }
         -- calling Lockable.setTrapSpell directly here causes a problem with order of operations.
         -- Opening trapped containers/doors should trigger the trap and not open the door/container.

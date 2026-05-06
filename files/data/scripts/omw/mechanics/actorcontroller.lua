@@ -33,17 +33,11 @@ local function getMeleeTarget()
     return nearby._getHitContact(self, fCombatDistance)
 end
 
-local function getCollisionDistance(target)
-    local distance = (target.position - self.object.position):length()
-    distance = distance - target:getCollisionBoundingBox().halfSize.y
-    distance = distance - self.object:getCollisionBoundingBox().halfSize.y
-    return distance
-end
-
 local function getTouchTarget(target)
     local maxActivationDistance = core.getGMST('iMaxActivateDist')
+    local collisionDistance = common.getCollisionDistance(self.object, target)
 
-    if target and getCollisionDistance(target) < maxActivationDistance then
+    if target and collisionDistance < maxActivationDistance then
         return target
     end
 
@@ -61,7 +55,7 @@ local function getTouchTarget(target)
         -- No need to check distance here
         target = I.ActorController.getMeleeTarget()
         if target then
-            distance = getCollisionDistance(target)
+            distance = collisionDistance
         else
             distance = nil
         end

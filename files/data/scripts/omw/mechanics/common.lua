@@ -35,6 +35,13 @@ local function getFatigueMultiplier(actor)
     return fFatigueBase - fFatigueMult * normalized
 end
 
+local function getCollisionDistance(actor1, actor2)
+    local distance = (actor2.position - actor1.position):length()
+    distance = distance - actor2:getCollisionBoundingBox().halfSize.y
+    distance = distance - actor1:getCollisionBoundingBox().halfSize.y
+    return distance
+end
+
 return {
     overrideInterface = function(table, base)
         -- copy base but only the entries that aren't already present (overridden)
@@ -45,6 +52,7 @@ return {
         end
     end,
     feetToGameUnits = feetToGameUnits,
+    getCollisionDistance = getCollisionDistance,
     getSkill = getSkill,
     getFatigueMultiplier = getFatigueMultiplier,
 }
