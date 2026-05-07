@@ -435,7 +435,7 @@ Ubuntu_Clang:
     CI_CLANG_TIDY: 1
     CCACHE_BASEDIR: $CI_PROJECT_DIR
     CCACHE_DIR: $CI_PROJECT_DIR/ccache
-    CTCACHE_CLANG_TIDY: /usr/bin/clang-tidy-20
+    CTCACHE_CLANG_TIDY: /usr/bin/clang-tidy-19
     CTCACHE_SAVE_OUTPUT: 1
     CTCACHE_DIR: ctcache
   script:
