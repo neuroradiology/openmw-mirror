@@ -564,6 +564,16 @@ local function rollChance(spellcast)
     return true
 end
 
+local function getTarget(spellcast)
+    if spellcast.target then
+        return spellcast.target
+    end
+    if I.ActorController then
+        return I.ActorController.getTouchTarget()
+    end
+    return nil
+end
+
 local function releaseSpell(spellcast)
     validateSpellcast(spellcast)
     spellcast.released = true
@@ -599,27 +609,21 @@ local function releaseSpell(spellcast)
             end
         end
 
-        local target = spellcast.target
-        if not target then
-            target = I.ActorController.getTouchTarget()
-        end
+        local target = getTarget(spellcast)
         if target and hasEffectRange(record.effects, core.magic.RANGE.Touch) then
             local hitPos = touchExplodePosition(caster, target)
             I.SpellCasting.inflict(spellcast, target, core.magic.RANGE.Touch)
             if hasAoe(record.effects, core.magic.RANGE.Touch) then
-                spellcast.ignore = spellcast.ignore or {}
-                -- Need to temporarily add target to ignore so we don't doubly inflict AOE effects,
-                -- and then remove target from ignore again for the projectile.
-                local temp = spellcast.ignore[target.id]
-                spellcast.ignore[target.id] = true
                 core.sendGlobalEvent('ExplodeSpell', {
                     spellcast = spellcast,
                     options = {
                         range = core.magic.RANGE.Touch,
                         position = hitPos,
+                        ignore = {
+                            [target.id] = true
+                        }
                     }
                 })
-                spellcast.ignore[target.id] = temp
             end
         end
 
