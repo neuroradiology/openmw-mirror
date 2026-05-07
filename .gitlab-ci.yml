@@ -432,7 +432,6 @@ Ubuntu_Clang:
   variables:
     CMAKE_BUILD_TYPE: Debug
     CMAKE_CXX_FLAGS_DEBUG: -O0
-    CMAKE_CXX_CLANG_TIDY: ${CI_PROJECT_DIR}/CI/clang_tidy.sh
     CI_CLANG_TIDY: 1
     CCACHE_BASEDIR: $CI_PROJECT_DIR
     CCACHE_DIR: $CI_PROJECT_DIR/ccache
@@ -440,6 +439,7 @@ Ubuntu_Clang:
     CTCACHE_SAVE_OUTPUT: 1
     CTCACHE_DIR: ctcache
     CTCACHE_PYTHON_SCRIPT: $CI_PROJECT_DIR/build/clang_tidy_cache.py
+    CMAKE_CXX_CLANG_TIDY: '$CTCACHE_PYTHON_SCRIPT;$CTCACHE_CLANG_TIDY'
   script:
     - mkdir -pv "${CCACHE_DIR}"
     - mkdir -pv "${CTCACHE_DIR}"
