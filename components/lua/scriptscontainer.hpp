@@ -174,8 +174,8 @@ namespace LuaUtil
         void registerTimerCallback(int scriptId, std::string_view callbackName, sol::main_protected_function callback);
 
         // Sets up a timer, that can be automatically saved and loaded.
-        //   type - the type of timer, either SIMULATION_TIME or GAME_TIME.
-        //   time - the absolute game time (in seconds or in hours) when the timer should be executed.
+        //   type - the type of timer: SIMULATION_TIME, GAME_TIME, or REAL_TIME.
+        //   time - the absolute time (in seconds) when the timer should be executed.
         //   scriptPath - script path in VFS is used as script id. The script with the given path should already present
         //   in the container. callbackName - callback (should be registered in advance) for this timer. callbackArg -
         //   parameter for the callback (should be serializable).
@@ -184,18 +184,9 @@ namespace LuaUtil
 
         // Creates a timer. `callback` is an arbitrary Lua function. These timers are called "unsavable"
         // because they can not be stored in saves. I.e. loading a saved game will not fully restore the state.
+        // type can be SIMULATION_TIME, GAME_TIME, or REAL_TIME.
+        // REAL_TIME timers run even when the game is paused.
         void setupUnsavableTimer(TimerType type, double time, int scriptId, sol::main_protected_function callback);
-
-        // Sets up a real-time timer, that can be automatically saved and loaded.
-        //   time - the absolute real time (in seconds, system clock) when the timer should be executed.
-        //   scriptPath - script path in VFS is used as script id. The script with the given path should already present
-        //   in the container. callbackName - callback (should be registered in advance) for this timer. callbackArg -
-        //   parameter for the callback (should be serializable).
-        void setupSerializableRealTimeTimer(
-            double time, int scriptId, std::string_view callbackName, sol::main_object callbackArg);
-
-        // Creates an unsavable real-time timer. Real-time timers run even when the game is paused.
-        void setupUnsavableRealTimeTimer(double time, int scriptId, sol::main_protected_function callback);
 
         // Informs that new frame is started. Needed to track Lua instruction count per frame.
         void statsNextFrame();
