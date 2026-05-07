@@ -432,6 +432,7 @@ Ubuntu_Clang:
   variables:
     CMAKE_BUILD_TYPE: Debug
     CMAKE_CXX_FLAGS_DEBUG: -O0
+    CMAKE_CXX_CLANG_TIDY: ${CI_PROJECT_DIR}/CI/clang_tidy.sh
     CI_CLANG_TIDY: 1
     CCACHE_BASEDIR: $CI_PROJECT_DIR
     CCACHE_DIR: $CI_PROJECT_DIR/ccache
