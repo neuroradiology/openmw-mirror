@@ -35,9 +35,8 @@ end
 
 local function getTouchTarget(target)
     local maxActivationDistance = core.getGMST('iMaxActivateDist')
-    local collisionDistance = common.getCollisionDistance(self.object, target)
 
-    if target and collisionDistance < maxActivationDistance then
+    if target and common.getCollisionDistance(self.object, target) < maxActivationDistance then
         return target
     end
 
@@ -55,7 +54,7 @@ local function getTouchTarget(target)
         -- No need to check distance here
         target = I.ActorController.getMeleeTarget()
         if target then
-            distance = collisionDistance
+            distance = common.getCollisionDistance(self.object, target)
         else
             distance = nil
         end

@@ -36,6 +36,9 @@ local function getFatigueMultiplier(actor)
 end
 
 local function getCollisionDistance(actor1, actor2)
+    if not (actor1 and actor2) then
+        return 0
+    end
     local distance = (actor2.position - actor1.position):length()
     distance = distance - actor2:getCollisionBoundingBox().halfSize.y
     distance = distance - actor1:getCollisionBoundingBox().halfSize.y
