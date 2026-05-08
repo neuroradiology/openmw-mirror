@@ -1,11 +1,58 @@
 local types = require('openmw.types')
 local animation = require('openmw.animation')
 local Lockable = types.Lockable
+local NPC = types.NPC
+local Player = types.Player
 local I = require('openmw.interfaces')
 local util = require('openmw.util')
 local core = require('openmw.core')
 local self = require('openmw.self')
 local common = require('scripts.omw.spellcasting.common')
+local nearby = require('openmw.nearby')
+
+
+local function isAllowedToOpen(player)
+    local owner = self.object.owner
+    local isOwned = false
+    local isFactionOwned = false
+    if owner.recordId and owner.recordId ~= player.recordId then
+        isOwned = true
+    end
+
+    local faction = owner.factionId
+    if faction then
+        local rank = NPC.getFactionRank(player, owner.factionId)
+        if rank == 0 then
+            -- Not in faction.
+            isFactionOwned = true
+        else
+            isFactionOwned = rank < (owner.factionRank or 0)
+        end
+    end
+
+    -- TODO: global variables
+
+    return not(isFactionOwned or isOwned)
+end
+
+local function findActor(recordId)
+    for _, actor in pairs(nearby.actors) do
+        if actor.recordId == recordId then
+            return actor
+        end
+    end
+end
+
+local function unlockAttempted(actor)
+    if Player.objectIsInstance(actor) and not isAllowedToOpen(actor) then
+        core.sendGlobalEvent('CommitCrime',{
+            player = actor,
+            type = Player.OFFENSE_TYPE.Trespassing,
+            faction = self.object.owner.factionId,
+            victim = findActor(self.object.owner.recordId),
+        })
+    end
+end
 
 local function onApplyMagicEffects(options)
     -- Non-actors do not have an active spell store so we have to manually
@@ -18,6 +65,7 @@ local function onApplyMagicEffects(options)
     local lockLevel = Lockable.getLockLevel(self)
     local isLocked = Lockable.isLocked(self)
     local playEffects = {}
+    local unlockAttempt = false
     for _, effect in ipairs(effects) do
         if effect.id == core.magic.EFFECT_TYPE.Lock then
             playEffects[#playEffects + 1] = effect
@@ -34,6 +82,7 @@ local function onApplyMagicEffects(options)
         end
         if effect.id == core.magic.EFFECT_TYPE.Open then
             playEffects[#playEffects + 1] = effect
+            unlockAttempt = true
             local magnitude = math.random(effect.magnitudeMin, effect.magnitudeMax)
             if magnitude >= lockLevel then
                 lockLevel = 0
@@ -57,6 +106,10 @@ local function onApplyMagicEffects(options)
 
     if #playEffects > 0 then
         common.playMagicEffects(self, 'hit', playEffects)
+    end
+
+    if unlockAttempt and options.caster then
+        unlockAttempted(options.caster)
     end
 end
 
