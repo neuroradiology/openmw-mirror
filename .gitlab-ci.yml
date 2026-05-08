@@ -439,7 +439,7 @@ Ubuntu_Clang:
     CCACHE_DIR: $CI_PROJECT_DIR/ccache
     CTCACHE_CLANG_TIDY: /usr/bin/clang-tidy-19
     CTCACHE_SAVE_OUTPUT: 1
-    CTCACHE_DIR: ctcache
+    CTCACHE_DIR: $CI_PROJECT_DIR/ctcache
     
     CMAKE_CXX_CLANG_TIDY: 'clang_tidy_cache.py;$CTCACHE_CLANG_TIDY'
   script:
