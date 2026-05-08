@@ -241,10 +241,14 @@ namespace MWWorld
         ///
         /// (default implementations: throws an exception)
 
-        virtual void skillUsageFailed(
+        virtual bool skillUsageFailed(
             const MWWorld::Ptr& ptr, ESM::RefId skill, int usageType, float extraFactor = 1.f) const;
         ///< Inform actor \a ptr that a skill use has failed (e.g. missed swing,
         ///  failed lockpick, fizzled spell, detected pickpocket).
+        ///
+        /// Returns true if a Lua handler asked the engine to suppress its own
+        /// vanilla "you failed" messageBox for this failure (the handler is taking
+        /// over the UI). Returns false otherwise. Non-player actors always return false.
         ///
         /// (default implementation: throws an exception)
 

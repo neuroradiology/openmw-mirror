@@ -380,7 +380,8 @@ namespace MWGui
         else
         {
             MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("enchant fail"));
-            MWBase::Environment::get().getWindowManager()->messageBox("#{sNotifyMessage34}");
+            if (!mEnchanting.lastSkillFailureSuppressedMessage())
+                MWBase::Environment::get().getWindowManager()->messageBox("#{sNotifyMessage34}");
             if (!mEnchanting.getGem().isEmpty() && !mEnchanting.getGem().getCellRef().getCount())
             {
                 setSoulGem(MWWorld::Ptr());

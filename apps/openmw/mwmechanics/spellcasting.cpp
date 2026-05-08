@@ -405,20 +405,24 @@ namespace MWMechanics
                 float successChance = getSpellSuccessChance(spell, mCaster, nullptr, true, false);
                 auto& prng = MWBase::Environment::get().getWorld()->getPrng();
                 if (Misc::Rng::roll0to99(prng) >= successChance)
-                {
-                    if (mCaster == getPlayer())
-                        MWBase::Environment::get().getWindowManager()->messageBox("#{sMagicSkillFail}");
                     fail = true;
-                }
 
                 if (fail)
                 {
+                    // Dispatch the failure event first so a Lua handler can ask the
+                    // engine to suppress the vanilla "spell fizzles" messageBox.
+                    bool suppressFailMessage = false;
+                    if (mCaster == getPlayer() && spellIncreasesSkill(spell))
+                        suppressFailMessage
+                            = mCaster.getClass().skillUsageFailed(mCaster, school, ESM::Skill::Spellcast_Success);
+
+                    if (mCaster == getPlayer() && !suppressFailMessage)
+                        MWBase::Environment::get().getWindowManager()->messageBox("#{sMagicSkillFail}");
+
                     // Failure sound
                     MWBase::SoundManager* sndMgr = MWBase::Environment::get().getSoundManager();
                     const ESM::Skill* skill = MWBase::Environment::get().getESMStore()->get<ESM::Skill>().find(school);
                     sndMgr->playSound3D(mCaster, skill->mSchool->mFailureSound, 1.0f, 1.0f);
-                    if (mCaster == getPlayer() && spellIncreasesSkill(spell))
-                        mCaster.getClass().skillUsageFailed(mCaster, school, ESM::Skill::Spellcast_Success);
                     return false;
                 }
             }

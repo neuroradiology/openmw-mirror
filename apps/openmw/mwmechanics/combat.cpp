@@ -174,6 +174,8 @@ namespace MWMechanics
 
             return true;
         }
+        if (blocker == getPlayer())
+            blocker.getClass().skillUsageFailed(blocker, ESM::Skill::Block, ESM::Skill::Block_Success);
         return false;
     }
 

@@ -45,7 +45,8 @@ namespace
         return static_cast<int>(price * count);
     }
 
-    bool haggle(const MWWorld::Ptr& player, const MWWorld::Ptr& merchant, int playerOffer, int merchantOffer)
+    bool haggle(const MWWorld::Ptr& player, const MWWorld::Ptr& merchant, int playerOffer, int merchantOffer,
+        bool& suppressFailMessage)
     {
         // accept if merchant offer is better than player offer
         if (playerOffer <= merchantOffer)
@@ -93,6 +94,8 @@ namespace
         // (or if player tries to buy things and get money)
         if (roll > x || (merchantOffer < 0 && 0 < playerOffer))
         {
+            suppressFailMessage
+                = player.getClass().skillUsageFailed(player, ESM::Skill::Mercantile, ESM::Skill::Mercantile_Success);
             return false;
         }
 
@@ -444,7 +447,8 @@ namespace MWGui
             }
         }
 
-        bool offerAccepted = haggle(player, mPtr, mCurrentBalance, mCurrentMerchantOffer);
+        bool suppressFailMessage = false;
+        bool offerAccepted = haggle(player, mPtr, mCurrentBalance, mCurrentMerchantOffer, suppressFailMessage);
 
         // apply disposition change if merchant is NPC
         if (mPtr.getClass().isNpc())
@@ -458,7 +462,8 @@ namespace MWGui
         // display message on haggle failure
         if (!offerAccepted)
         {
-            MWBase::Environment::get().getWindowManager()->messageBox("#{sNotifyMessage9}");
+            if (!suppressFailMessage)
+                MWBase::Environment::get().getWindowManager()->messageBox("#{sNotifyMessage9}");
             return;
         }
 

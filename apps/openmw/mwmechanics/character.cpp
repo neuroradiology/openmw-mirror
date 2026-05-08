@@ -2264,6 +2264,8 @@ namespace MWMechanics
                         {
                             if (!godmode)
                                 cls.getCreatureStats(mPtr).setKnockedDown(true);
+                            if (isPlayer)
+                                cls.skillUsageFailed(mPtr, ESM::Skill::Acrobatics, ESM::Skill::Acrobatics_Fall);
                         }
                         else
                         {

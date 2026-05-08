@@ -571,10 +571,21 @@ namespace MWLua
         mEngineEvents.addToQueue(EngineEvents::OnSkillUse{ getId(actor), skillId.serializeText(), useType, scale });
     }
 
-    void LuaManager::skillUseFailed(const MWWorld::Ptr& actor, ESM::RefId skillId, int useType, float scale)
+    bool LuaManager::skillUseFailed(const MWWorld::Ptr& actor, ESM::RefId skillId, int useType, float scale)
     {
+        // For the player we dispatch synchronously through the SkillProgression
+        // interface so the engine can learn whether a Lua handler wants to
+        // suppress the vanilla "you failed" messageBox for this failure.
+        // For non-player actors we keep the existing async event behavior.
+        if (actor == MWMechanics::getPlayer())
+        {
+            auto res = LocalScripts::callPlayerInterface<bool>(
+                "SkillProgression", "_dispatchSkillUseFailedSync", skillId.serializeText(), useType, scale);
+            return res.value_or(false);
+        }
         mEngineEvents.addToQueue(
             EngineEvents::OnSkillUseFailed{ getId(actor), skillId.serializeText(), useType, scale });
+        return false;
     }
 
     void LuaManager::skillLevelUp(const MWWorld::Ptr& actor, ESM::RefId skillId, std::string_view source)

@@ -1084,9 +1084,9 @@ namespace MWClass
         MWBase::Environment::get().getLuaManager()->skillUse(ptr, skill, usageType, extraFactor);
     }
 
-    void Npc::skillUsageFailed(const MWWorld::Ptr& ptr, ESM::RefId skill, int usageType, float extraFactor) const
+    bool Npc::skillUsageFailed(const MWWorld::Ptr& ptr, ESM::RefId skill, int usageType, float extraFactor) const
     {
-        MWBase::Environment::get().getLuaManager()->skillUseFailed(ptr, skill, usageType, extraFactor);
+        return MWBase::Environment::get().getLuaManager()->skillUseFailed(ptr, skill, usageType, extraFactor);
     }
 
     float Npc::getArmorRating(const MWWorld::Ptr& ptr, bool useLuaInterfaceIfAvailable) const

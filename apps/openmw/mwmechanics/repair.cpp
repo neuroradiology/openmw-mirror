@@ -78,7 +78,10 @@ namespace MWMechanics
         else
         {
             MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Repair Fail"));
-            MWBase::Environment::get().getWindowManager()->messageBox("#{sRepairFailed}");
+            const bool suppressFailMessage
+                = player.getClass().skillUsageFailed(player, ESM::Skill::Armorer, ESM::Skill::Armorer_Repair);
+            if (!suppressFailMessage)
+                MWBase::Environment::get().getWindowManager()->messageBox("#{sRepairFailed}");
         }
 
         // tool used up?
