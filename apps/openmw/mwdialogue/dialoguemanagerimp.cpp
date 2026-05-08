@@ -546,6 +546,8 @@ namespace MWDialogue
         MWWorld::Ptr player = MWMechanics::getPlayer();
         player.getClass().skillUsageSucceeded(
             player, ESM::Skill::Speechcraft, success ? ESM::Skill::Speechcraft_Success : ESM::Skill::Speechcraft_Fail);
+        if (!success)
+            player.getClass().skillUsageFailed(player, ESM::Skill::Speechcraft, ESM::Skill::Speechcraft_Success);
 
         if (success)
         {
