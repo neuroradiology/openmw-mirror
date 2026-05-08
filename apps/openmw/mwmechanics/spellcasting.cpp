@@ -162,7 +162,7 @@ namespace MWMechanics
         if (!exploded)
             explodeSpell(effects, target, range);
 
-        if (targetIsActor && !target.isEmpty() && !mItem.isEmpty())
+        if (!target.isEmpty() && !mItem.isEmpty())
         {
             std::vector<int> indexes;
             for (auto& enam : effects.mList)
@@ -171,9 +171,6 @@ namespace MWMechanics
                     break;
 
                 if (enam.mData.mRange != range)
-                    continue;
-                const ESM::MagicEffect* magicEffect = store.find(enam.mData.mEffectID);
-                if (!magicEffect)
                     continue;
                 indexes.push_back(enam.mIndex);
             }
