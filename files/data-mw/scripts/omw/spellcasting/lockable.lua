@@ -20,11 +20,11 @@ local function onApplyMagicEffects(options)
     local playEffects = {}
     for _, effect in ipairs(effects) do
         if effect.id == core.magic.EFFECT_TYPE.Lock then
+            playEffects[#playEffects + 1] = effect
             local magnitude = math.random(effect.magnitudeMin, effect.magnitudeMax)
             if magnitude >= lockLevel or not isLocked then
                 lockLevel = magnitude
                 isLocked = true
-                playEffects[#playEffects + 1] = effect
                 core.sendGlobalEvent('Lock', {target = self, magnitude = magnitude})
                 core.sendGlobalEvent('PlaySound3d', {sound = 'Open Lock', position = self.position})
                 if options.caster then
@@ -32,12 +32,12 @@ local function onApplyMagicEffects(options)
                 end
             end
         end
-        if effect.id == core.magic.EFFECT_TYPE.Open and isLocked then
+        if effect.id == core.magic.EFFECT_TYPE.Open then
+            playEffects[#playEffects + 1] = effect
             local magnitude = math.random(effect.magnitudeMin, effect.magnitudeMax)
             if magnitude >= lockLevel then
                 lockLevel = 0
                 isLocked = false
-                playEffects[#playEffects + 1] = effect
                 core.sendGlobalEvent('Unlock', {target = self})
                 core.sendGlobalEvent('PlaySound3d', {sound = 'Open Lock', position = self.position})
                 if options.caster then
@@ -46,6 +46,7 @@ local function onApplyMagicEffects(options)
             else
                 core.sendGlobalEvent('PlaySound3d', {sound = 'Open Lock Fail', position = self.position})
             end
+            -- TODO: Crimes
         end
     end
 
