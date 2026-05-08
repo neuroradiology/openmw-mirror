@@ -317,15 +317,12 @@ local function getProjectileParams(effects, actor)
     p.sounds = {}
     if #effects == 1 then
         local mgef = effects[1].effect
-        if mgef.bolt then
-            p.model = modelFromWeapon(mgef.bolt)
-        end
+        p.model = modelFromWeapon(mgef.bolt or 'VFX_DefaultBolt')
         if mgef.boltSound and mgef.boltSound ~= '' then
             p.sounds[#p.sounds+1] = mgef.boltSound
         else
             p.sounds[#p.sounds+1] = core.stats.Skill.record(mgef.school).school.boltSound
         end
-        --p.projectile = 'steel dart'
     else
         p.model = modelFromWeapon('VFX_Multiple'..tostring(#effects))
         p.attachments = {}
