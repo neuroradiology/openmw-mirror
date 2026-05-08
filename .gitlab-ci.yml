@@ -444,6 +444,7 @@ Ubuntu_Clang:
     - mkdir -pv "${CCACHE_DIR}"
     - mkdir -pv "${CTCACHE_DIR}"
     - ccache -z -M "${CCACHE_SIZE}"
+    - CI/before_script.linux.sh
     - mkdir -p build/extern build/apps/launcher build/apps/opencs build/apps/wizard
     - cp extern/.clang-tidy build/extern/
     - cp extern/.clang-tidy build/apps/launcher/
@@ -452,7 +453,6 @@ Ubuntu_Clang:
     - curl https://raw.githubusercontent.com/matus-chochlik/ctcache/1.2.0/src/ctcache/clang_tidy_cache.py -o ${CTCACHE_PYTHON_SCRIPT}
     - chmod 0775 ${CTCACHE_PYTHON_SCRIPT}
     - ${CTCACHE_PYTHON_SCRIPT} --show-stats
-    - CI/before_script.linux.sh
     - cmake --build build -- -j $(nproc) ${BUILD_TARGETS}
     - ${CTCACHE_PYTHON_SCRIPT} --show-stats
     - ccache -svv
