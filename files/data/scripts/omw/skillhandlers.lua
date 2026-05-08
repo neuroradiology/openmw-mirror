@@ -79,36 +79,15 @@ local function skillUsed(skillid, options)
     auxUtil.callEventHandlers(skillUsedHandlers, skillid, options)
 end
 
--- Iterates the failure handlers in reverse insertion order (matching the
--- iteration order used by aux_util.callEventHandlers for other event lists).
--- See addSkillUsedFailedHandler for the return-value contract. Returns true
--- if any handler asked the engine to suppress its vanilla messageBox.
-local function dispatchFailureHandlers(skillid, options)
-    local consume = false
-    if not skillUsedFailedHandlers then return false end
-    for i = #skillUsedFailedHandlers, 1, -1 do
-        local ret = skillUsedFailedHandlers[i](skillid, options)
-        if ret == false then
-            return consume
-        elseif ret == true then
-            consume = true
-        elseif type(ret) == 'table' then
-            if ret.consumeVanillaMessage then consume = true end
-            if ret.stopPropagation then return consume end
-        end
-    end
-    return consume
-end
-
 local function skillUsedFailed(skillid, options)
     if #skillUsedFailedHandlers == 0 then
-        return false
+        return
     end
 
     options = computeSkillGain(skillid, options)
-    if not options then return false end
+    if not options then return end
 
-    return dispatchFailureHandlers(skillid, options)
+    auxUtil.callEventHandlers(skillUsedFailedHandlers, skillid, options)
 end
 
 local function skillLevelUp(skillid, source)
@@ -194,25 +173,12 @@ return {
         -- Fires when an action that would normally grant skill XP on success has failed
         -- (e.g. a missed weapon swing, failed lockpick, fizzled spell, detected pickpocket).
         -- For load order consistency, handlers should be added in the body of your script.
-        -- `options` is a modifiable table containing `skillGain` (the gain a successful use of
-        -- the same useType would have produced) plus a shallow copy of the options passed to
-        -- @{#SkillProgression.skillUsedFailed}. By default no XP is applied; handlers may grant
-        -- a fraction of `skillGain` by routing through @{#SkillProgression.skillUsed}.
-        --
-        -- The return value of `handler(skillid, options)` is interpreted as follows:
-        --
-        --   * `false` -> stop propagation (no further handlers run).
-        --   * `true`  -> ask the engine to suppress its own vanilla "you failed"
-        --                messageBox for this failure (e.g. sRepairFailed, sNotifyMessage9).
-        --                Use this when your mod is taking over the failure UI.
-        --   * `{ consumeVanillaMessage = bool, stopPropagation = bool }` -> explicit
-        --                form when you need to combine signals.
-        --   * any other value (including nil) -> neutral; continue propagation
-        --                without suppressing the vanilla message.
-        --
-        -- The "suppress vanilla messageBox" signal is only honored for the player.
-        -- For non-player actors the dispatch is asynchronous and the engine has
-        -- already moved past the messageBox call site by the time handlers run.
+        -- If `handler(skillid, options)` returns false, other handlers (including the default
+        -- vanilla failure-message handler) will be skipped. Where options is a modifiable table
+        -- containing `skillGain` (the gain a successful use of the same useType would have
+        -- produced) plus a shallow copy of the options passed to @{#SkillProgression.skillUsedFailed}.
+        -- By default no XP is applied; handlers may grant a fraction of `skillGain` by routing
+        -- through @{#SkillProgression.skillUsed}.
         -- @function [parent=#SkillProgression] addSkillUsedFailedHandler
         -- @param #function handler The handler.
         addSkillUsedFailedHandler = function(handler)
@@ -239,18 +205,8 @@ return {
 
         --- Trigger a failed skill use, activating relevant handlers.
         -- Same parameter shape as @{#SkillProgression.skillUsed}.
-        -- Returns true if any handler asked the engine to suppress its vanilla
-        -- "you failed" messageBox for this failure.
         -- @function [parent=#SkillProgression] skillUsedFailed
         skillUsedFailed = skillUsedFailed,
-
-        -- Internal entry point: invoked synchronously by the engine via
-        -- callPlayerInterface so the C++ failure paths can learn whether to
-        -- suppress their own vanilla messageBox before showing it. Not part of
-        -- the public interface; mods should use addSkillUsedFailedHandler.
-        _dispatchSkillUseFailedSync = function(skillid, useType, scale)
-            return skillUsedFailed(skillid, { useType = useType, scale = scale })
-        end,
 
         --- @{#SkillUseType}
         -- @field [parent=#SkillProgression] #SkillUseType SKILL_USE_TYPES Available skill usage types
@@ -315,10 +271,6 @@ return {
         _onSkillUse = function (skillid, useType, scale)
             I.SkillProgression.skillUsed(skillid, {useType = useType, scale = scale})
         end,
-        -- For non-player actors this flows through the async event queue.
-        -- For the player, MWLua::LuaManager::skillUseFailed bypasses the queue
-        -- and calls _dispatchSkillUseFailedSync directly so the consume vote
-        -- can be returned to C++ before the vanilla messageBox would fire.
         _onSkillUseFailed = function (skillid, useType, scale)
             I.SkillProgression.skillUsedFailed(skillid, {useType = useType, scale = scale})
         end,

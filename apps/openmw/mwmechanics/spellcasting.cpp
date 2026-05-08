@@ -409,15 +409,8 @@ namespace MWMechanics
 
                 if (fail)
                 {
-                    // Dispatch the failure event first so a Lua handler can ask the
-                    // engine to suppress the vanilla "spell fizzles" messageBox.
-                    bool suppressFailMessage = false;
                     if (mCaster == getPlayer() && spellIncreasesSkill(spell))
-                        suppressFailMessage
-                            = mCaster.getClass().skillUsageFailed(mCaster, school, ESM::Skill::Spellcast_Success);
-
-                    if (mCaster == getPlayer() && !suppressFailMessage)
-                        MWBase::Environment::get().getWindowManager()->messageBox("#{sMagicSkillFail}");
+                        mCaster.getClass().skillUsageFailed(mCaster, school, ESM::Skill::Spellcast_Success);
 
                     // Failure sound
                     MWBase::SoundManager* sndMgr = MWBase::Environment::get().getSoundManager();

@@ -27,11 +27,6 @@ namespace MWMechanics
         unsigned int mObjectType;
         int mWeaponType;
 
-        // Set during the most recent self-enchant create() call: true when a Lua
-        // failure handler asked the engine to suppress its own vanilla "enchant
-        // failed" messageBox. Read by the caller right after create() returns.
-        bool mLastSkillFailureSuppressedMessage = false;
-
         const ESM::Enchantment* getRecord(const ESM::Enchantment& newEnchantment) const;
         int getBaseCastCost() const; // To be saved in the enchantment's record
         int getEnchantItemsCount() const;
@@ -51,7 +46,6 @@ namespace MWMechanics
         void setEffect(const ESM::EffectList& effectList);
         void setSoulGem(const MWWorld::Ptr& soulGem);
         bool create(); // Return true if created, false if failed.
-        bool lastSkillFailureSuppressedMessage() const { return mLastSkillFailureSuppressedMessage; }
         void nextCastStyle(); // Set enchant type to next possible type (for mOldItemPtr object)
         int getCastStyle() const;
         float getEnchantPoints(bool precise = true) const;

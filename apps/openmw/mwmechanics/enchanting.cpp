@@ -78,13 +78,12 @@ namespace MWMechanics
         if (mSoulGemPtr.get<ESM::Miscellaneous>()->mBase->mId == azurasStarId)
             store.add(azurasStarId, 1);
 
-        mLastSkillFailureSuppressedMessage = false;
         if (mSelfEnchanting)
         {
             auto& prng = MWBase::Environment::get().getWorld()->getPrng();
             if (getEnchantChance() <= (Misc::Rng::roll0to99(prng)))
             {
-                mLastSkillFailureSuppressedMessage = mEnchanter.getClass().skillUsageFailed(
+                mEnchanter.getClass().skillUsageFailed(
                     mEnchanter, ESM::Skill::Enchant, ESM::Skill::Enchant_CreateMagicItem);
                 return false;
             }

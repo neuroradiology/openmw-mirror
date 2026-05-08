@@ -122,11 +122,9 @@ namespace MWClass
             const MWWorld::Ptr& ptr, ESM::RefId skill, int usageType, float extraFactor = 1.f) const override;
         ///< Inform actor \a ptr that a skill use has succeeded.
 
-        bool skillUsageFailed(
+        void skillUsageFailed(
             const MWWorld::Ptr& ptr, ESM::RefId skill, int usageType, float extraFactor = 1.f) const override;
-        ///< Inform actor \a ptr that a skill use has failed. Returns true when
-        ///  a Lua handler has consumed the failure event and the engine should
-        ///  suppress its own vanilla "you failed" messageBox.
+        ///< Inform actor \a ptr that a skill use has failed.
 
         bool isEssential(const MWWorld::ConstPtr& ptr) const override;
         ///< Is \a ptr essential? (i.e. may losing \a ptr make the game unwinnable)
