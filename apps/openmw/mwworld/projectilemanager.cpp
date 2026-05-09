@@ -656,6 +656,14 @@ namespace MWWorld
             mLuaProjectiles.push_back(std::move(state));
             return true;
         }
+        if (type == ESM::REC_MPRJ)
+        {
+            // Dehardcoded into Lua, now implemented as a Lua Projectile (REC_LPRJ)
+            // Not worth writing conversion code, as we will only be deleting projectiles that were
+            // in flight at the moment of upgrading OpenMW version.
+            reader.skipRecord();
+            return true;
+        }
 
         return false;
     }
