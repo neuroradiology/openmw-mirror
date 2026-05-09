@@ -512,24 +512,6 @@ local function inflict(spellcast, target, range)
     target:sendEvent('ApplyMagicEffects', options)
 end
 
-local function playCastingEffects(record, target)
-    -- Vanilla uses the last magic effect in the list to texture the vfx.
-    local effects = record.effects
-    if #effects > 0 then
-        local lastEffect = effects[#effects]
-        local eventParams = {
-            model = types.Static.record('VFX_Hands').model,
-            options = {
-                boneName = 'Bip01 L Hand',
-                particleTextureOverride = lastEffect.effect.particle,
-            },
-        }
-        target:sendEvent('AddVfx', eventParams)
-        eventParams.options.boneName = 'Bip01 R Hand'
-        target:sendEvent('AddVfx', eventParams)
-    end
-end
-
 local function touchExplodePosition(caster, target)
     -- Non-actor casters explode spells at the base of the target.
     if caster and not Actor.objectIsInstance(caster) then
@@ -658,7 +640,6 @@ return {
     hasEffectRange = hasEffectRange,
     inflict = inflict,
     isPower = isPower,
-    playCastingEffects = playCastingEffects,
     playMagicEffects = playMagicEffects,
     settings = settings,
     validateSpellcast = validateSpellcast,

@@ -225,7 +225,6 @@ interface.utils.getMagicRecord = common.getMagicRecord
 interface.utils.getProjectileParams = common.getProjectileParams
 interface.utils.playMagicEffects = common.playMagicEffects
 interface.utils.isPower = common.isPower
-interface.utils.playCastingEffects = common.playCastingEffects
 
 
 return {

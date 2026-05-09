@@ -31,7 +31,6 @@ return {
             getMagicRecord = function(id) return nil end,
             playMagicEffects = function(target, type, effects) end,
             isPower = function(id) return false end,
-            playCastingEffects = function(record, target) end,
             getProjectileParams = function(effects, actor) return {} end,
         },
     },

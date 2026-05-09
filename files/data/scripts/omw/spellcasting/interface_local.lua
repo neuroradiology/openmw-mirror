@@ -284,7 +284,7 @@ return {
             -- @return #boolean True if the spell is a power, false otherwise. Always false for enchantments/potions/ingredients.
             isPower = function(id) return false end,
 
-            --- Play casting magic VFX on this actor. This adds the vfx seen on the hands when casting a spell
+            --- Play casting magic VFX on this actor. This adds the vfx seen on the hands when casting a spell. Only available in local scripts, and will only have an effect when used on actors that have the 'Bip01 L Hand' and 'Bip01 R Hand' bones.
             -- @function [parent=#SpellCastUtils] playCastingEffects
             -- @param #string id String id of the spell being cast. Can be any spell, enchantment, enchanted item, potion, or ingredient.
             -- @param openmw.core#GameObject caster The casting actor. Defaults to self in local scope.

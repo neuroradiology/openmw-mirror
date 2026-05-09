@@ -337,6 +337,27 @@ local function spellcastAllowed()
     return not spellcastingOverridden and I.ActorController.isReady()
 end
 
+local function playCastingEffects(record, target)
+    -- Vanilla uses the last magic effect in the list to texture the vfx.
+    local effects = record.effects
+    if #effects > 0 then
+        local lastEffect = effects[#effects]
+        local eventParams = {
+            model = types.Static.record('VFX_Hands').model,
+            options = {
+                particleTextureOverride = lastEffect.effect.particle,
+            },
+        }
+        local bones = {'Bip01 R Hand', 'Bip01 L Hand'}
+        for _, bone in ipairs(bones) do
+            if animation.hasBone(target, bone) then
+                eventParams.options.boneName = bone
+                target:sendEvent('AddVfx', eventParams)
+            end
+        end
+    end
+end
+
 local function onUpdate()
     updatePowerUsed()
     updateSpellcast()
@@ -445,7 +466,7 @@ interface.utils.getMagicRecord = common.getMagicRecord
 interface.utils.playMagicEffects = common.playMagicEffects
 interface.utils.isPower = common.isPower
 interface.utils.playCastingEffects = function(id, actor)
-    common.playCastingEffects(id, actor or self)
+    playCastingEffects(id, actor or self)
 end
 interface.utils.getProjectileParams = function(effects, actor)
     return common.getProjectileParams(effects, actor or self)
