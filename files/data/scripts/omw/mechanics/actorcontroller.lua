@@ -94,9 +94,13 @@ local function isIncapacitated()
     return isKnockOut() or isKnockDown() or isDeadOrDying()
 end
 
+local function isParalyzed()
+    return Actor.activeEffects(self):getEffect(core.magic.EFFECT_TYPE.Paralyze).magnitude > 0
+end
+
 local function isReady()
     return self.mechanics.upperBodyState == self.mechanics.UPPER_BODY_STATE.WeaponEquipped
-    and not (isKnockBack() or isIncapacitated())
+    and not (isKnockBack() or isIncapacitated() or isParalyzed())
 end
 
 local function chooseAttackAnimation(stance)
