@@ -240,8 +240,8 @@
 ---
 -- Table of parameters that describe a projectile
 -- @type ProjectileParams
--- @field #string projectile (Required) string weapon ID used to generate the projectile shape.
--- @field #table attachments (Optional, default = nil) A table of <string node id, string weapon id> that form attachments by attaching a shape based on the weapon id to the node by that id if that node id exists as a child of the main projectile.
+-- @field #string model (Required) The projectile model path.
+-- @field #table attachments (Optional, default = nil) A table of <string node id, string model path> that attaches extra models to nodes of the main projectile. Only works if the main projectile has those nodes.
 -- @field #list<#string> sounds (Optional, default = nil) A list of sounds that will be played in 3D on loop at the position of the projectile
 -- @field #boolean removeOnActorDeath (Optional, default = nil) If set to true, the projectile will be removed if the caster dies or is removed from the scene for any reason.
 -- @field #number radius (Optional, default = autocalculated) Collision radius
