@@ -30,6 +30,7 @@ return {
         --
         --   * `releaseKey` - If present then the spell will be released when this textkey is seen in the animation. If not included, the spell will be release immediately (but the animation will still play). If a release key is set, but is never seen, then the spell is released when the animation ends.
         -- @field #string name If set, overrides the name displayed in the HUD list of active effects
+        -- @field #boolean noVanillaCompatibleCrime If set and true, do not apply crime to player if an NPC casts open on an owned container.
         -- @field #boolean ignoreResistances If set and true, target's resistances will be ignored
         -- @field #boolean ignoreSpellAbsorption If set and true, target's spell absorption will be ignored
         -- @field #boolean ignoreReflect If set and true, target's reflect will be ignored

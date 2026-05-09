@@ -108,8 +108,12 @@ local function onApplyMagicEffects(options)
         common.playMagicEffects(self, 'hit', playEffects)
     end
 
-    if unlockAttempt and options.caster then
-        unlockAttempted(options.caster)
+    local crimeActor = options.caster
+    if not options.noVanillaCompatibleCrime then
+        crimeActor = nearby.players[1]
+    end
+    if unlockAttempt and crimeActor then
+        unlockAttempted(crimeActor)
     end
 end
 

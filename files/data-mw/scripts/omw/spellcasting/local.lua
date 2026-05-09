@@ -177,6 +177,9 @@ local function valueOrDefaults(t1, defaults)
 end
 
 local function castSpell(options)
+    if not I.ActorController.isReady() then
+        error('Tried to cast a spell while actor was not ready')
+    end
     common.validateSpellcast(options)
 
     local spellcast = valueOrDefaults(options, {
