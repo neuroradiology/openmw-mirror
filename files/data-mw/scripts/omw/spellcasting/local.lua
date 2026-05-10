@@ -403,7 +403,7 @@ end
 
 local function onConsume(item)
     -- Cast using id instead of item since the item may be deleted now
-    I.SpellCasting.castSpell{id = item.recordId, target = self.object}
+    I.SpellCasting.castSpell{id = item.recordId, target = self.object, stackable = true}
 end
 
 
