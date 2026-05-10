@@ -34,6 +34,7 @@
 #include "../mwworld/inventorystore.hpp"
 #include "../mwworld/worldmodel.hpp"
 
+#include "apps/openmw/mwbase/mechanicsmanager.hpp"
 #include "localscripts.hpp"
 #include "luamanagerimp.hpp"
 #include "magictypebindings.hpp"
@@ -797,6 +798,10 @@ namespace MWLua
                     // target's HP bar.
                     // TODO: This should be moved to Lua once the HUD has been dehardcoded
                     MWBase::Environment::get().getWindowManager()->setEnemy(spells.mActor.ptr());
+
+                // Need to update UI explicitly in case game is currently paused
+                MWBase::Environment::get().getMechanicsManager()->updateMagicEffects(spells.mActor.ptr());
+                MWBase::Environment::get().getWindowManager()->updateSpellWindow();
             }
         };
 
