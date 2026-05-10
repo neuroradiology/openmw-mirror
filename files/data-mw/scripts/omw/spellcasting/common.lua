@@ -216,6 +216,14 @@ local function calculateSpellSuccessChance(spellRecord, caster)
     return math.max(chance,0), school
 end
 
+local function calculateIngredientSuccessChance(effect, caster)
+    local skill = common.getSkill(caster, 'alchemy')
+    local intelligence = Actor.stats.attributes.intelligence(caster).modified
+    local luck = Actor.stats.attributes.luck(caster).modified
+    local fatigueMultiplier = common.getFatigueMultiplier(caster)
+    return (skill + (intelligence / 5) + (luck / 10)) * fatigueMultiplier
+end
+
 local function calculateBaseEnchantmentCastCost(record)
     local cost = I.SpellCasting.formulas.calculateBaseCastCost(record, true)
     return math.max(cost, 1)
@@ -248,6 +256,10 @@ local function getChance(id, actor)
     local record, type = I.SpellCasting.utils.getMagicRecord(id)
     if type == I.SpellCasting.SPELL_TYPE.ESM3Spell then
         local chance = I.SpellCasting.formulas.calculateSpellSuccessChance(record, actor)
+        return math.min(chance, 100)
+    end
+    if type == I.SpellCasting.SPELL_TYPE.ESM3Ingredient then
+        local chance = I.SpellCasting.formulas.calculateIngredientSuccessChance(record.effects[1], actor)
         return math.min(chance, 100)
     end
     return nil
@@ -480,9 +492,17 @@ local function inflict(spellcast, target, range)
         return
     end
 
-    local enams = getEffectsByRange(I.SpellCasting.utils.getMagicRecord(spellcast.id).effects, range)
+    local record, type = I.SpellCasting.utils.getMagicRecord(spellcast.id)
+
+    local enams = getEffectsByRange(record.effects, range)
     if #enams == 0 or not targetIsValid(target) then
         return
+    end
+    if type == I.SpellCasting.SPELL_TYPE.ESM3Ingredient then
+        -- Ingredients only inflict the first entry
+        enams = {
+            enams[1]
+        }
     end
 
     local targetIsActor = Actor.objectIsInstance(target)
@@ -559,14 +579,23 @@ local function releaseSpell(spellcast)
     local caster = spellcast.caster
     local casterIsActor = caster and Actor.objectIsInstance(caster)
     local casterIsSwimming = casterIsActor and Actor.isSwimming(caster)
+    local record, type = I.SpellCasting.utils.getMagicRecord(spellcast.id)
 
     if not spellcast.failed and not spellcast.godMode then
         if not rollChance(spellcast) then
             spellcast.failed = true
             if caster then
+                local message = nil
+                local sound = nil
+                if type == I.SpellCasting.SPELL_TYPE.ESM3Spell then
+                    message = '#{sMagicSkillFail}'
+                    sound = I.SpellCasting.utils.getFailureSound(spellcast.id)
+                elseif type == I.SpellCasting.SPELL_TYPE.ESM3Ingredient then
+                    message = '#{sNotifyMessage50}'
+                end
                 caster:sendEvent('SpellcastFailed', {
-                    message = '#{sMagicSkillFail}',
-                    sound = I.SpellCasting.utils.getFailureSound(spellcast.id),
+                    message = message,
+                    sound = sound,
                     spellcast = spellcast,
                 })
             end
@@ -622,6 +651,7 @@ return {
     calculateBaseEnchantmentCastCost = calculateBaseEnchantmentCastCost,
     calculateBaseCastCost = calculateBaseCastCost,
     calculateEffectCost = calculateEffectCost,
+    calculateIngredientSuccessChance = calculateIngredientSuccessChance,
     calculateProjectileDiffuseColor = calculateProjectileDiffuseColor,
     calculateProjectileSpeed = calculateProjectileSpeed,
     calculateSpellBaseChanceAndSchool = calculateSpellBaseChanceAndSchool,

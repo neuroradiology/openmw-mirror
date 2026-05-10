@@ -212,6 +212,7 @@ interface.SPELL_TYPE = common.SPELL_TYPE
 interface.formulas.calculateBaseEnchantmentCastCost = common.calculateBaseEnchantmentCastCost
 interface.formulas.calculateBaseCastCost = common.calculateBaseCastCost
 interface.formulas.calculateEffectCost = common.calculateEffectCost
+interface.formulas.calculateIngredientSuccessChance = common.calculateIngredientSuccessChance
 interface.formulas.calculateProjectileDiffuseColor = common.calculateProjectileDiffuseColor
 interface.formulas.calculateProjectileSpeed = common.calculateProjectileSpeed
 interface.formulas.calculateSpellBaseChanceAndSchool = common.calculateSpellBaseChanceAndSchool

@@ -448,6 +448,9 @@ interface.SPELL_TYPE = common.SPELL_TYPE
 interface.formulas.calculateBaseEnchantmentCastCost = common.calculateBaseEnchantmentCastCost
 interface.formulas.calculateBaseCastCost = common.calculateBaseCastCost
 interface.formulas.calculateEffectCost = common.calculateEffectCost
+interface.formulas.calculateIngredientSuccessChance = function(effect, actor)
+    return common.calculateIngredientSuccessChance(effect, actor or self)
+end
 interface.formulas.calculateProjectileDiffuseColor = common.calculateProjectileDiffuseColor
 interface.formulas.calculateProjectileSpeed = function(effects, actor)
     return common.calculateProjectileSpeed(effects, actor or self)
