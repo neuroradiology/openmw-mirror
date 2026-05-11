@@ -453,7 +453,7 @@ Ubuntu_Clang:
     - cp extern/.clang-tidy build/apps/launcher/
     - cp extern/.clang-tidy build/apps/opencs/
     - cp extern/.clang-tidy build/apps/wizard/
-    - clang_tidy_cache.py --show-stats
+    - clang_tidy_cache.py --zero-stats
     - cmake --build build -- -j $(nproc) ${BUILD_TARGETS}
     - clang_tidy_cache.py --show-stats
     - ccache -svv
