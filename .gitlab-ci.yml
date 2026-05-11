@@ -423,7 +423,8 @@ Ubuntu_Clang:
   extends: Ubuntu_Clang
   before_script:
     - CI/install_debian_deps.sh clang clang-tidy openmw-deps openmw-deps-dynamic
-    - curl https://raw.githubusercontent.com/matus-chochlik/ctcache/1.2.0/src/ctcache/clang_tidy_cache.py -o /usr/local/bin/clang_tidy_cache.py
+    # Download 1.2.0 tag of clang_tidy_cache.py
+    - curl https://raw.githubusercontent.com/matus-chochlik/ctcache/e33c063ca6e52b48bcefbc45d46d8c150ffa81ca/src/ctcache/clang_tidy_cache.py -o /usr/local/bin/clang_tidy_cache.py
     - chmod 0775 /usr/local/bin/clang_tidy_cache.py
   cache:
     key: Ubuntu_Clang_Tidy.ubuntu_24.04.v2
