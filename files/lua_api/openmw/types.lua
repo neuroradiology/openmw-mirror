@@ -144,6 +144,12 @@
 -- @return #boolean
 
 ---
+-- Is the actor's body position underwater (lower threshold than isSubmerged; true when feet/base are in water).
+-- @function [parent=#Actor] isUnderwater
+-- @param openmw.core#GameObject actor
+-- @return #boolean
+
+---
 -- Is the actor's head submerged underwater.
 -- @function [parent=#Actor] isSubmerged
 -- @param openmw.core#GameObject actor

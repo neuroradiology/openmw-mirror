@@ -20,11 +20,12 @@ local function processActor(actor, dt)
     if not NPC.objectIsInstance(actor) then return end
 
     local submerged = Actor.isSubmerged(actor)
+    local koUnderwater = Actor.isKnockedDown(actor) and Actor.isUnderwater(actor)
     local hasWaterBreathing = Actor.activeEffects(actor):getEffect(WaterBreathing).magnitude > 0
 
-    if submerged and not hasWaterBreathing then
+    if (submerged or koUnderwater) and not hasWaterBreathing then
         local timeLeft
-        if Actor.isKnockedDown(actor) then
+        if koUnderwater then
             timeLeft = 0
         else
             timeLeft = math.max(0, getBreathTimer(actor) - dt)

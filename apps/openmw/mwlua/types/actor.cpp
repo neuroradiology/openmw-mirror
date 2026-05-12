@@ -313,6 +313,8 @@ namespace MWLua
             = [](const LObject& o) { return MWBase::Environment::get().getWorld()->isSwimming(o.ptr()); };
         actor["isSubmerged"]
             = [](const Object& o) { return MWBase::Environment::get().getWorld()->isSubmerged(o.ptr()); };
+        actor["isUnderwater"]
+            = [](const Object& o) { return MWBase::Environment::get().getWorld()->isUnderwater(o.ptr(), 0.0f); };
         actor["isKnockedDown"] = [](const Object& o) {
             return o.ptr().getClass().getCreatureStats(o.ptr()).getKnockedDown();
         };
