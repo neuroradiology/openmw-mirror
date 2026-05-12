@@ -18,6 +18,7 @@ end
 
 local function processActor(actor, dt)
     if not NPC.objectIsInstance(actor) then return end
+    if not Actor.isInActorsProcessingRange(actor) then return end
 
     local submerged = Actor.isSubmerged(actor)
     local koUnderwater = Actor.isKnockedDown(actor) and Actor.isUnderwater(actor)
