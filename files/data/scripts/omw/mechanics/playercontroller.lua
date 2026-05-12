@@ -59,9 +59,6 @@ return {
                 self:sendEvent('ModifyStat', { stat = 'health', amount = -data.amount })
                 ui.activateHitOverlay()
             end
-            if not core.sound.isSoundPlaying(data.sound, self) then
-                core.sound.playSound3d(data.sound, self)
-            end
         end,
     },
 }
