@@ -36,10 +36,6 @@
 -- @field Container Automatically wraps around its contents
 
 ---
--- Activates the screen-edge hit overlay effect (red vignette flash).
--- @function [parent=#ui] activateHitOverlay
-
----
 -- Shows given message at the bottom of the screen.
 -- @function [parent=#ui] showMessage
 -- @param #string msg

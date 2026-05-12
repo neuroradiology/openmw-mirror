@@ -57,7 +57,7 @@ return {
         DrownDamage = function(data)
             if not debug.isGodMode() then
                 self:sendEvent('ModifyStat', { stat = 'health', amount = -data.amount })
-                ui.activateHitOverlay()
+                ui._activateHitOverlay()
             end
         end,
     },

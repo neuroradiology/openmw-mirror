@@ -292,7 +292,7 @@ namespace MWLua
               };
         api["_isWindowVisible"]
             = [windowManager](std::string_view window) { return windowManager->isWindowVisible(window); };
-        api["activateHitOverlay"] = [windowManager]() { windowManager->activateHitOverlay(false); };
+        api["_activateHitOverlay"] = [windowManager]() { windowManager->activateHitOverlay(false); };
 
         // TODO
         // api["_showMouseCursor"] = [](bool) {};
