@@ -61,6 +61,16 @@ namespace LuaUi
             w->deinitialize();
     }
 
+    void WidgetExtension::fireFocusLossIfFocused()
+    {
+        if (mFocused)
+            propagateEvent("focusLoss", [](auto) { return sol::nil; });
+        for (WidgetExtension* w : mChildren)
+            w->fireFocusLossIfFocused();
+        for (WidgetExtension* w : mTemplateChildren)
+            w->fireFocusLossIfFocused();
+    }
+
     void WidgetExtension::registerEvents(MyGUI::Widget* w)
     {
         w->eventKeyButtonPressed += MyGUI::newDelegate(this, &WidgetExtension::keyPress);
@@ -523,11 +533,13 @@ namespace LuaUi
 
     void WidgetExtension::focusGain(MyGUI::Widget*, MyGUI::Widget*)
     {
+        mFocused = true;
         propagateEvent("focusGain", [](auto) { return sol::nil; });
     }
 
     void WidgetExtension::focusLoss(MyGUI::Widget*, MyGUI::Widget*)
     {
+        mFocused = false;
         propagateEvent("focusLoss", [](auto) { return sol::nil; });
     }
 }

@@ -322,6 +322,8 @@ namespace MWLua
             uiElement["destroy"] = [luaManager = context.mLuaManager](const std::shared_ptr<LuaUi::Element>& element) {
                 if (element->mState == LuaUi::Element::Destroyed)
                     return;
+                if (element->mRoot != nullptr)
+                    element->mRoot->fireFocusLossIfFocused();
                 luaManager->addAction([element] { LuaUi::Element::erase(element.get()); }, "Destroy UI");
                 element->mState = LuaUi::Element::Destroy;
             };

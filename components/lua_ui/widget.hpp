@@ -31,6 +31,7 @@ namespace LuaUi
         void initialize(lua_State* lua, MyGUI::Widget* self, bool isRoot);
         // must be called after before destroying the underlying MyGUI::Widget
         virtual void deinitialize();
+        void fireFocusLossIfFocused();
 
         MyGUI::Widget* widget() const { return mWidget; }
 
@@ -160,6 +161,7 @@ namespace LuaUi
 
         bool mPropagateEvents;
         bool mVisible; // used to implement updateVisible
+        bool mFocused = false;
 
     private:
         // use lua_State* instead of sol::state_view because MyGUI requires a default constructor
