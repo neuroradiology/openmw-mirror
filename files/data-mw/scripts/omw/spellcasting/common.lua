@@ -316,7 +316,12 @@ local function calculateProjectileDiffuseColor(effects)
 end
 
 local function modelFromWeapon(id)
-    return Weapon.record(id).model
+    local record = Weapon.record(id)
+    if record then
+        return record.model
+    else
+        return ''
+    end
 end
 
 local function getProjectileParams(effects, actor)
