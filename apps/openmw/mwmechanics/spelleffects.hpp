@@ -19,7 +19,8 @@ namespace MWMechanics
         {
             APPLIED,
             REMOVED,
-            REFLECTED
+            REFLECTED,
+            PENDING,
         };
         Type mType;
         bool mShowHit;

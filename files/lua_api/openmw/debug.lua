@@ -1,6 +1,6 @@
 ---
 -- Provides an interface to the engine debug utils.
--- @context player
+-- @context player|global
 -- @module Debug
 -- @usage local debug = require('openmw.debug')
 

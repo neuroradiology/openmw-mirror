@@ -3,6 +3,7 @@
 
 #include <variant>
 
+#include <components/esm/refid.hpp>
 #include <components/esm3/cellref.hpp> // defines RefNum that is used as a unique id
 
 #include "../mwworld/cellstore.hpp"
@@ -84,8 +85,26 @@ namespace MWLua
             ESM::RefNum mActor;
             int mDays;
         };
+        struct OnSpellEffectAdded
+        {
+            ESM::RefNum mCaster;
+            ESM::RefNum mTarget;
+            ESM::RefId mActiveSpellId;
+            int mEffectIndex;
+        };
+        struct OnSpellEffectRemoved
+        {
+            ESM::RefNum mCaster;
+            ESM::RefNum mTarget;
+            ESM::RefId mActiveSpellId;
+            int mEffectIndex;
+            ESM::RefId mEffectId;
+            float mMagnitude;
+        };
+
         using Event = std::variant<OnActive, OnInactive, OnConsume, OnActivate, OnUseItem, OnNewExterior, OnTeleported,
-            OnAnimationTextKey, OnAnimationEnded, OnSkillUse, OnSkillLevelUp, OnJailTimeServed>;
+            OnAnimationTextKey, OnAnimationEnded, OnSkillUse, OnSkillLevelUp, OnJailTimeServed, OnSpellEffectAdded,
+            OnSpellEffectRemoved>;
 
         void clear() { mQueue.clear(); }
         void addToQueue(Event e) { mQueue.push_back(std::move(e)); }

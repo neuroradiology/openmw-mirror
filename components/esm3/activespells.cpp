@@ -254,4 +254,9 @@ namespace ESM
             return *actor;
         return {};
     }
+
+    bool ActiveEffect::hasFlag(Flags flag) const
+    {
+        return (mFlags & flag) == flag;
+    }
 }

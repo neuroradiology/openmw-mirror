@@ -11,6 +11,7 @@
 #include "apps/openmw/mwbase/inputmanager.hpp"
 #include "apps/openmw/mwbase/journal.hpp"
 #include "apps/openmw/mwbase/mechanicsmanager.hpp"
+#include "apps/openmw/mwbase/windowmanager.hpp"
 #include "apps/openmw/mwbase/world.hpp"
 #include "apps/openmw/mwmechanics/npcstats.hpp"
 #include "apps/openmw/mwworld/class.hpp"
@@ -437,6 +438,18 @@ namespace MWLua
         };
         player["isCharGenFinished"] = [](const Object&) -> bool {
             return MWBase::Environment::get().getWorld()->getGlobalFloat(MWWorld::Globals::sCharGenState) == -1;
+        };
+        player["activateHitOverlay"] = [](const Object& object) {
+            verifyPlayer(object);
+            MWBase::Environment::get().getWindowManager()->activateHitOverlay(false);
+        };
+        player["setCombatTarget"] = [](const Object& object, const Object& enemy) {
+            verifyPlayer(object);
+            MWBase::Environment::get().getWindowManager()->setEnemy(enemy.ptr());
+        };
+        player["showMessage"] = [context](const Object& object, std::string_view message) {
+            verifyPlayer(object);
+            context.mLuaManager->addUIMessage(message, MWGui::ShowInDialogueMode_IfPossible);
         };
 
         player["OFFENSE_TYPE"]

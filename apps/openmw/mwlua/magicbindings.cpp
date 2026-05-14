@@ -20,12 +20,14 @@
 #include <components/resource/resourcesystem.hpp>
 
 #include "../mwbase/environment.hpp"
+#include "../mwbase/luamanager.hpp"
 #include "../mwbase/windowmanager.hpp"
 #include "../mwbase/world.hpp"
 #include "../mwmechanics/activespells.hpp"
 #include "../mwmechanics/actorutil.hpp"
 #include "../mwmechanics/creaturestats.hpp"
 #include "../mwmechanics/magiceffects.hpp"
+#include "../mwmechanics/spelleffects.hpp"
 #include "../mwmechanics/spellutil.hpp"
 #include "../mwworld/class.hpp"
 #include "../mwworld/esmstore.hpp"
@@ -125,11 +127,6 @@ namespace MWLua
     {
         MWMechanics::EffectKey key;
         MWMechanics::EffectParam param;
-    };
-    struct ActiveSpell
-    {
-        ObjectVariant mActor;
-        MWMechanics::ActiveSpells::ActiveSpellParams mParams;
     };
 
     // class returned via 'types.Actor.spells(obj)' in Lua
@@ -298,6 +295,30 @@ namespace MWLua
                       return sol::nullopt;
                   return self.mMagnitude;
               });
+        activeSpellEffectT["magnitude"]
+            = sol::property([](const ESM::ActiveEffect& self) -> float { return self.mMagnitude; },
+                [](ESM::ActiveEffect& self, float v) { self.mMagnitude = v; });
+        activeSpellEffectT["timeLeft"]
+            = sol::property([](const ESM::ActiveEffect& self) -> float { return self.mTimeLeft; },
+                [](ESM::ActiveEffect& self, float v) { self.mTimeLeft = v; });
+        activeSpellEffectT["applied"] = sol::property(
+            [](const ESM::ActiveEffect& self) { return (self.mFlags & ESM::ActiveEffect::Flag_Applied) != 0; },
+            [](ESM::ActiveEffect& self, bool v) {
+                if (v)
+                    self.mFlags |= ESM::ActiveEffect::Flag_Applied;
+                else
+                    self.mFlags &= ~ESM::ActiveEffect::Flag_Applied;
+            });
+        activeSpellEffectT["removing"] = sol::property(
+            [](const ESM::ActiveEffect& self) { return (self.mFlags & ESM::ActiveEffect::Flag_Remove) != 0; },
+            [](ESM::ActiveEffect& self, bool v) {
+                if (v)
+                    self.mFlags |= ESM::ActiveEffect::Flag_Remove;
+                else
+                    self.mFlags &= ~ESM::ActiveEffect::Flag_Remove;
+            });
+        activeSpellEffectT["flagInvalid"] = sol::readonly_property(
+            [](const ESM::ActiveEffect& self) { return (self.mFlags & ESM::ActiveEffect::Flag_Invalid) != 0; });
         activeSpellEffectT["minMagnitude"]
             = sol::readonly_property([magicEffectStore](const ESM::ActiveEffect& self) -> sol::optional<float> {
                   auto* rec = magicEffectStore->find(self.mEffectId);
@@ -332,6 +353,14 @@ namespace MWLua
                       return sol::nullopt;
                   return self.mDuration;
               });
+        activeSpellEffectT["ignoreReflect"] = sol::readonly_property(
+            [](const ESM::ActiveEffect& self) { return (self.mFlags & ESM::ActiveEffect::Flag_Ignore_Reflect) != 0; });
+        activeSpellEffectT["ignoreSpellAbsorption"] = sol::readonly_property([](const ESM::ActiveEffect& self) {
+            return (self.mFlags & ESM::ActiveEffect::Flag_Ignore_SpellAbsorption) != 0;
+        });
+        activeSpellEffectT["ignoreResistances"] = sol::readonly_property([](const ESM::ActiveEffect& self) {
+            return (self.mFlags & ESM::ActiveEffect::Flag_Ignore_Resistances) != 0;
+        });
 
         auto activeSpellT = state.new_usertype<ActiveSpell>("ActiveSpellParams");
         activeSpellT[sol::meta_function::to_string] = [](const ActiveSpell& activeSpell) {
@@ -386,6 +415,9 @@ namespace MWLua
         activeSpellT["temporary"] = sol::readonly_property([](const ActiveSpell& activeSpell) -> bool {
             return activeSpell.mParams.hasFlag(ESM::ActiveSpells::Flag_Temporary);
         });
+        activeSpellT["skipFx"] = sol::readonly_property([](const ActiveSpell& activeSpell) -> bool {
+            return activeSpell.mParams.hasFlag(ESM::ActiveSpells::Flag_SkipFx);
+        });
         activeSpellT["affectsBaseValues"] = sol::readonly_property([](const ActiveSpell& activeSpell) -> bool {
             return activeSpell.mParams.hasFlag(ESM::ActiveSpells::Flag_AffectsBaseValues);
         });
@@ -426,6 +458,50 @@ namespace MWLua
             = sol::readonly_property([](const ActiveEffect& self) { return self.param.getBase(); });
         activeEffectT["magnitudeModifier"]
             = sol::readonly_property([](const ActiveEffect& self) { return self.param.getModifier(); });
+
+        magicApi["calcSpellCost"] = [](std::string_view spellId) -> int {
+            const auto& store = MWBase::Environment::get().getWorld()->getStore();
+            const ESM::Spell* spell = store.get<ESM::Spell>().search(ESM::RefId::deserializeText(spellId));
+            if (!spell)
+                return 0;
+            return MWMechanics::calcSpellCost(*spell);
+        };
+
+        magicApi["getEffectiveEnchantmentCastCost"]
+            = [](std::string_view itemRecordId, const sol::object& caster) -> int {
+            const auto& esmStore = *MWBase::Environment::get().getESMStore();
+            const ESM::RefId id = ESM::RefId::deserializeText(itemRecordId);
+            ESM::RefId enchantId;
+            switch (esmStore.find(id))
+            {
+                case ESM::REC_ARMO:
+                    enchantId = esmStore.get<ESM::Armor>().find(id)->mEnchant;
+                    break;
+                case ESM::REC_WEAP:
+                    enchantId = esmStore.get<ESM::Weapon>().find(id)->mEnchant;
+                    break;
+                case ESM::REC_CLOT:
+                    enchantId = esmStore.get<ESM::Clothing>().find(id)->mEnchant;
+                    break;
+                case ESM::REC_BOOK:
+                    enchantId = esmStore.get<ESM::Book>().find(id)->mEnchant;
+                    break;
+                default:
+                    return 0;
+            }
+            const ESM::Enchantment* ench = esmStore.get<ESM::Enchantment>().search(enchantId);
+            if (!ench)
+                return 0;
+            MWWorld::Ptr casterPtr = ObjectVariant(caster).ptr();
+            if (casterPtr.isEmpty())
+                return 0;
+            return MWMechanics::getEffectiveEnchantmentCastCost(*ench, casterPtr);
+        };
+
+        magicApi["_registerSpellEffectHandler"] = [](std::string_view effectId) {
+            MWBase::Environment::get().getLuaManager()->registerSpellEffectHandler(
+                ESM::RefId::deserializeText(effectId));
+        };
 
         return LuaUtil::makeReadOnly(magicApi);
     }
@@ -696,6 +772,28 @@ namespace MWLua
             });
         };
 
+        // types.Actor.activeSpells(o):getEffect(activeSpellId, effectIndex) -> (ActiveSpell, ActiveSpellEffect)
+        activeSpellsT["getEffect"]
+            = [](sol::this_state ts, const ActorActiveSpells& spells, std::string_view activeSpellIdStr,
+                  int effectIndex) -> std::tuple<sol::object, sol::object> {
+            sol::state_view lua(ts);
+            auto* store = spells.getStore();
+            if (!store)
+                return { sol::lua_nil, sol::lua_nil };
+            ESM::RefId activeSpellId = ESM::RefId::deserializeText(activeSpellIdStr);
+            auto it = store->getActiveSpellById(activeSpellId);
+            if (it == store->end())
+                return { sol::lua_nil, sol::lua_nil };
+            auto& spellParams = const_cast<MWMechanics::ActiveSpells::ActiveSpellParams&>(*it);
+            auto& effects = spellParams.getEffects();
+            auto effectIt = std::find_if(effects.begin(), effects.end(),
+                [&](const ESM::ActiveEffect& e) { return e.mEffectIndex == effectIndex; });
+            if (effectIt == effects.end())
+                return { sol::lua_nil, sol::lua_nil };
+            return { sol::make_object(lua, ActiveSpell{ spells.mActor, spellParams }),
+                sol::make_object(lua, &*effectIt) };
+        };
+
         // types.Actor.activeSpells(o):isSpellActive(id)
         activeSpellsT["isSpellActive"]
             = [](const ActorActiveSpells& activeSpells, const sol::object& recordOrId) -> bool {
@@ -718,10 +816,42 @@ namespace MWLua
                     auto it = store->getActiveSpellById(id);
                     if (it != store->end())
                     {
+                        // Non-temporary spells (abilities, constant-effect enchantments) have
+                        // their entries kept by the cleanup pass and matched-by-presence by
+                        // the re-activation passes (isSpellActive / the equipment find_if both
+                        // ignore mEffects). Removing one here would leave a permanent zombie
+                        // entry: it blocks re-init, and the engine has no path to restore the
+                        // effects. Drop the source instead — Actor.spells:remove for abilities,
+                        // unequip the item for enchantments.
                         if (it->hasFlag(ESM::ActiveSpells::Flag_Temporary))
                             store->removeEffectsByActiveSpellId(spells.mActor.ptr(), id);
                         else
                             throw std::runtime_error("Can only remove temporary effects.");
+                    }
+                }
+            });
+        };
+
+        // types.Actor.activeSpells(o):removeEffect(activeSpellId, effectIndex)
+        activeSpellsT["removeEffect"] = [context](
+                                            const ActorActiveSpells& spells, std::string_view idStr, int effectIndex) {
+            if (spells.isLObject())
+                throw std::runtime_error("Local scripts can modify effect only on the actor they are attached to.");
+
+            context.mLuaManager->addAction([spells = spells, id = ESM::RefId::deserializeText(idStr), effectIndex]() {
+                if (auto* store = spells.getStore())
+                {
+                    auto it = store->getActiveSpellById(id);
+                    if (it != store->end())
+                    {
+                        // See sibling remove() above — non-temporary spells leave permanent
+                        // zombie entries if you strip their effects, since the cleanup pass
+                        // keeps them and re-activation matches by presence only. Drop the
+                        // source instead (Actor.spells:remove or unequip the item).
+                        if (it->hasFlag(ESM::ActiveSpells::Flag_Temporary))
+                            store->removeEffectByIndex(spells.mActor.ptr(), id, effectIndex);
+                        else
+                            throw std::runtime_error("Can only remove effects from temporary spells.");
                     }
                 }
             });
@@ -744,6 +874,7 @@ namespace MWLua
                 bool ignoreReflect = options.get_or("ignoreReflect", false);
                 bool ignoreSpellAbsorption = options.get_or("ignoreSpellAbsorption", false);
                 bool ignoreResistances = options.get_or("ignoreResistances", false);
+                bool skipFx = options.get_or("skipFx", true);
                 sol::table effects = options.get<sol::table>("effects");
                 bool quiet = options.get_or("quiet", false);
                 if (effects.empty())
@@ -758,10 +889,11 @@ namespace MWLua
 
                 bool affectsHealth = false;
                 MWMechanics::ActiveSpells::ActiveSpellParams params(casterPtr, id, name, itemId);
-                params.setFlag(ESM::ActiveSpells::Flag_Lua);
                 params.setFlag(ESM::ActiveSpells::Flag_Temporary);
                 if (stackable)
                     params.setFlag(ESM::ActiveSpells::Flag_Stackable);
+                if (skipFx)
+                    params.setFlag(ESM::ActiveSpells::Flag_SkipFx);
 
                 for (const ESM::IndexedENAMstruct& enam : enams)
                 {
@@ -884,6 +1016,16 @@ namespace MWLua
                 auto& activeSpells = ptr.getClass().getCreatureStats(ptr).getActiveSpells();
                 activeSpells.purgeEffect(ptr, key.mId, key.mArg);
             });
+        };
+
+        activeEffectsT["add"] = [getEffectKey](const ActorActiveEffects& effects, float delta, std::string_view idStr,
+                                    sol::optional<std::string_view> argStr) {
+            if (!effects.isActor())
+                return;
+            if (effects.isLObject())
+                throw std::runtime_error("Local scripts can modify effect only on the actor they are attached to.");
+            MWMechanics::EffectKey key = getEffectKey(idStr, argStr);
+            effects.getStore()->add(key, MWMechanics::EffectParam(delta));
         };
 
         // types.Actor.activeEffects(o):set(value, id, ?arg)

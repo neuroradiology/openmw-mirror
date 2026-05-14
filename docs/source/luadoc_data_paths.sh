@@ -3,6 +3,7 @@ paths=(
   scripts/omw/activationhandlers.lua
   scripts/omw/ai.lua
   scripts/omw/combat/interface.lua
+  scripts/omw/spelleffects/interface.lua
   scripts/omw/input/playercontrols.lua
   scripts/omw/mechanics/animationcontroller.lua
   scripts/omw/input/gamepadcontrols.lua

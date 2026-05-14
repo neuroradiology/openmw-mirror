@@ -12,6 +12,7 @@
 #include "../mwmechanics/attacktype.hpp"
 #include "../mwmechanics/damagesourcetype.hpp"
 #include "../mwrender/animationpriority.hpp"
+#include <components/esm/refid.hpp>
 #include <components/sdlutil/events.hpp>
 
 namespace MWWorld
@@ -29,7 +30,6 @@ namespace ESM
 {
     class ESMReader;
     class ESMWriter;
-    class RefId;
     struct LuaScripts;
     struct DialInfo;
     struct Dialogue;
@@ -98,6 +98,15 @@ namespace MWBase
         // `arg` is either forwarded from MWGui::pushGuiMode or empty
         virtual void uiModeChanged(const MWWorld::Ptr& arg) = 0;
         virtual void savePermanentStorage(const std::filesystem::path& userConfigPath) = 0;
+        virtual void onSpellEffectAdded(
+            const MWWorld::Ptr& caster, const MWWorld::Ptr& target, const ESM::RefId& activeSpellId, int effectIndex)
+            = 0;
+        virtual void onSpellEffectRemoved(const MWWorld::Ptr& caster, const MWWorld::Ptr& target,
+            const ESM::RefId& activeSpellId, int effectIndex, const ESM::RefId& effectId, float magnitude)
+            = 0;
+
+        virtual void registerSpellEffectHandler(ESM::RefId effectId) = 0;
+        virtual bool hasSpellEffectHandler(ESM::RefId effectId) const = 0;
 
         // TODO: notify LuaManager about other events
         // virtual void objectOnHit(const MWWorld::Ptr &ptr, float damage, bool ishealth, const MWWorld::Ptr &object,

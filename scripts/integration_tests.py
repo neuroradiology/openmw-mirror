@@ -21,6 +21,8 @@ parser.add_argument(
     "--workdir", type=str, default="integration_tests_output", help="directory for temporary files and logs"
 )
 parser.add_argument("--verbose", action='store_true', help="print all openmw output")
+parser.add_argument("--filter", type=str, default=None,
+                    help="only run test directories whose name contains this substring")
 args = parser.parse_args()
 
 example_suite_dir = Path(args.example_suite).resolve()
@@ -152,6 +154,8 @@ def run_test(test_name):
 status = 0
 for entry in tests_dir.glob("test_*"):
     if entry.is_dir():
+        if args.filter and args.filter not in entry.name:
+            continue
         if not run_test(entry.name):
             status = -1
 if status == 0:

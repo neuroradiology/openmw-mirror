@@ -71,6 +71,16 @@
 -- @return #number
 
 ---
+-- Whether fatigue damage can reduce fatigue below zero.
+-- @function [parent=#core] getUncappedDamageFatigue
+-- @return #boolean
+
+---
+-- Whether reflected/absorbed spells use classic caster attribution.
+-- @function [parent=#core] getClassicReflectedAbsorbSpells
+-- @return #boolean
+
+---
 -- Return l10n formatting function for the given context.
 -- Localisation files (containing the message names and translations) should be stored in
 -- VFS as files of the form `l10n/<ContextName>/<Locale>.yaml`.
@@ -370,6 +380,7 @@
 -- @field #GameObject caster The caster object, or nil if the spell has no defined caster
 -- @field #boolean fromEquipment If set, this spell is tied to an equipped item and can only be ended by unequipping the item.
 -- @field #boolean temporary If set, this spell effect is temporary and should end on its own. Either after a single application or after its duration has run out.
+-- @field #boolean skipFx If set, the engine should suppress applying FX (hit sound, hit static, continuous VFX) when applying this spell. Set automatically when the spell is added via `ActorActiveSpells:add` with `skipFx = true` (the default), or by the engine for inventory auto-equip bursts.
 -- @field #boolean affectsBaseValues If set, this spell affects the base values of affected stats, rather than modifying current values.
 -- @field #boolean stackable If set, this spell can be applied multiple times. If not set, the same spell can only be applied once from the same source (where source is determined by caster + item). In vanilla rules, consumables are stackable while spells and enchantments are not.
 -- @field #string activeSpellId Uniquely identifies this active spell within the affected actor's list of active spells.
@@ -387,6 +398,14 @@
 -- @field #number maxMagnitude The maximum magnitude of this effect, or nil if the effect has no magnitude.
 -- @field #number duration Total duration in seconds of this spell effect, should not be confused with remaining duration. Or nil if the effect is not temporary.
 -- @field #number durationLeft Remaining duration in seconds of this spell effect, or nil if the effect is not temporary.
+-- @field #boolean ignoreReflect True if this effect was constructed with the engine's `Flag_Ignore_Reflect` set (e.g. it's the redirected half of a previously-reflected spell). Reflect handlers in the I.SpellEffects chain use this to skip already-reflected effects and avoid infinite-bouncing.
+-- @field #boolean ignoreSpellAbsorption True if `Flag_Ignore_SpellAbsorption` is set on this effect.
+-- @field #boolean ignoreResistances True if `Flag_Ignore_Resistances` is set on this effect.
+-- @field #boolean flagInvalid Read-only. True if the engine marked this effect invalid (e.g. its target stat could not be resolved); the dispatcher skips invalid effects.
+-- @field #number magnitude Writable per-tick magnitude. I.SpellEffects handlers roll this each tick (between `minMagnitude` and `maxMagnitude`) so the global dispatcher can publish the resulting delta to the magnitudes display.
+-- @field #number timeLeft Writable remaining duration in seconds. The global dispatcher decrements it each tick; handlers may shorten it to make an effect expire early.
+-- @field #boolean applied Writable. True after the engine has applied this effect at least once. AppliedOnce effects use this as a one-shot gate; standard handlers set it during the first tick.
+-- @field #boolean removing Writable. Set to `true` to signal "this effect is being torn down this tick, skip the magnitudes-display commit". `I.SpellEffects.applyReflect` and `I.SpellEffects.applyAbsorb` set it on success.
 
 
 --- Possible @{#EnchantmentType} values
@@ -734,6 +753,21 @@
 --         print(ench.id)
 --     end
 -- end
+
+---
+-- Returns the effective casting cost of a spell, accounting for autocalc.
+-- Returns 0 if the spell record is not found.
+-- @function [parent=#Magic] calcSpellCost
+-- @param #string spellId
+-- @return #number
+
+---
+-- Returns the effective enchantment cast cost for an item, accounting for the caster's Enchant skill.
+-- Returns 0 if the item record or its enchantment is not found, or if the caster is nil.
+-- @function [parent=#Magic] getEffectiveEnchantmentCastCost
+-- @param #string itemRecordId
+-- @param openmw.core#GameObject caster
+-- @return #number
 
 
 ---
