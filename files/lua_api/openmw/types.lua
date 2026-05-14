@@ -36,6 +36,17 @@
 -- @param #number amount
 
 ---
+-- Resurrect the actor.
+-- For the player, restores the game from a game-over state if necessary.
+-- For non-player actors that are dead, fully resets their runtime state
+-- (stats, inventory, AI) while keeping their world position, refreshing
+-- the base record from the current content files. Reopens the loot window
+-- if it was open on this actor.
+-- Available in global and local scripts. Can only be used on self in local scripts.
+-- @function [parent=#Actor] resurrect
+-- @param openmw.core#GameObject actor
+
+---
 -- Check if the given actor is dead (health reached 0, so death process started).
 -- @function [parent=#Actor] isDead
 -- @param openmw.core#GameObject actor

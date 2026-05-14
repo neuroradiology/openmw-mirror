@@ -14,6 +14,7 @@
 #include "apps/openmw/mwmechanics/actorutil.hpp"
 #include "apps/openmw/mwmechanics/creaturestats.hpp"
 #include "apps/openmw/mwmechanics/drawstate.hpp"
+#include "apps/openmw/mwmechanics/resurrect.hpp"
 #include "apps/openmw/mwworld/class.hpp"
 #include "apps/openmw/mwworld/inventorystore.hpp"
 #include "apps/openmw/mwworld/worldmodel.hpp"
@@ -440,6 +441,13 @@ namespace MWLua
                     ptr.getClass().getCreatureStats(ptr).setGoldPool(gold);
                 },
                 "SetBarterGoldAction");
+        };
+
+        actor["resurrect"] = [context](const Object& object) {
+            if (!object.isGObject() && !object.isSelfObject())
+                throw std::runtime_error("Can only be used in global scripts or in local scripts on self.");
+            context.mLuaManager->addAction(
+                [obj = Object(object)] { MWMechanics::resurrect(obj.ptr()); }, "ResurrectAction");
         };
 
         actor["_onHit"] = [context](const SelfObject& self, const sol::table& options) {
