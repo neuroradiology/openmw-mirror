@@ -419,7 +419,7 @@ namespace MWSound
             while (true)
             {
                 std::unique_lock<std::mutex> lock(mQuitNowMutex);
-                mCondVar.wait_for(lock, waitDuration, [this]{ return mQuitNow; });
+                mCondVar.wait_for(lock, waitDuration, [this] { return mQuitNow; });
                 if (mQuitNow)
                 {
                     break;
@@ -431,8 +431,8 @@ namespace MWSound
                     std::unique_lock<std::mutex> deviceLock(mMutex);
                     currentName = mCurrentName = defaultName;
                     Log(Debug::Info) << "Default audio device changed to \"" << mCurrentName << "\"";
-+                   ALCboolean reopened
-+                       = alcReopenDeviceSOFT(mOutput.mDevice, mCurrentName.data(), mOutput.mContextAttributes.data());
+                    ALCboolean reopened
+                        = alcReopenDeviceSOFT(mOutput.mDevice, mCurrentName.data(), mOutput.mContextAttributes.data());
                     if (reopened == AL_FALSE)
                         Log(Debug::Warning) << "Failed to switch to new audio device";
                 }
