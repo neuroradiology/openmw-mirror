@@ -167,8 +167,10 @@ namespace
         getALError();
     }
 
-    std::basic_string_view<ALCchar> getDeviceName(ALCdevice* device)
+    std::basic_string<ALCchar> getDeviceName(ALCdevice* device)
     {
+        static std::mutex getDeviceNameMutex; 
+        std::lock_guard<std::mutex> lock(getDeviceNameMutex);
         const ALCchar* name = nullptr;
         if (alcIsExtensionPresent(device, "ALC_ENUMERATE_ALL_EXT"))
             name = alcGetString(device, ALC_ALL_DEVICES_SPECIFIER);
@@ -401,34 +403,40 @@ namespace MWSound
     private:
         OpenALOutput& mOutput;
 
-        std::atomic<bool> mQuitNow;
-        std::mutex mMutex;
+        bool mQuitNow;
+        std::mutex mQuitNowMutex;
         std::condition_variable mCondVar;
         std::thread mThread;
+        std::mutex mMutex;
 
         DefaultDeviceThread(const DefaultDeviceThread&) = delete;
         DefaultDeviceThread& operator=(const DefaultDeviceThread&) = delete;
 
-        void run()
+        void run(std::basic_string<ALCchar> currentName)
         {
             Misc::setCurrentThreadIdlePriority();
-            std::unique_lock<std::mutex> lock(mMutex);
-            while (!mQuitNow)
+            std::chrono::seconds waitDuration = std::chrono::seconds(0);
+            while (true)
             {
-                {
-                    const std::lock_guard<std::mutex> openLock(mOutput.mReopenMutex);
-                    std::basic_string_view<ALCchar> defaultName = getDeviceName(nullptr);
-                    if (mCurrentName != defaultName)
-                    {
-                        mCurrentName = defaultName;
-                        Log(Debug::Info) << "Default audio device changed to \"" << mCurrentName << "\"";
-                        ALCboolean reopened = alcReopenDeviceSOFT(
-                            mOutput.mDevice, mCurrentName.data(), mOutput.mContextAttributes.data());
-                        if (reopened == AL_FALSE)
-                            Log(Debug::Warning) << "Failed to switch to new audio device";
-                    }
+                std::unique_lock<std::mutex> lock(mQuitNowMutex);
+                mCondVar.wait_for(lock, waitDuration, [this]{ return mQuitNow; });
+                if (mQuitNow) {
+                    break;
                 }
-                mCondVar.wait_for(lock, std::chrono::seconds(2));
+
+                std::basic_string<ALCchar> defaultName = getDeviceName(nullptr);
+                if (currentName != defaultName)
+                {
+                    std::unique_lock<std::mutex> deviceLock(mMutex);
+                    currentName = mCurrentName = defaultName;
+                    Log(Debug::Info) << "Default audio device changed to \"" << mCurrentName << "\"";
+                    ALCboolean reopened = alcReopenDeviceSOFT(
+                        mOutput.mDevice, mCurrentName.data(), mOutput.mContextAttributes.data());
+                    if (reopened == AL_FALSE)
+                        Log(Debug::Warning) << "Failed to switch to new audio device";
+                }
+
+                waitDuration = std::chrono::seconds(2);
             }
         }
 
@@ -437,13 +445,15 @@ namespace MWSound
             : mCurrentName(name)
             , mOutput(output)
             , mQuitNow(false)
-            , mThread([this] { run(); })
+            , mThread([this, currentName = mCurrentName] { run(currentName); })
         {
         }
 
         ~DefaultDeviceThread()
         {
+            mQuitNowMutex.lock();
             mQuitNow = true;
+            mQuitNowMutex.unlock();
             mMutex.lock();
             mMutex.unlock();
             mCondVar.notify_all();
