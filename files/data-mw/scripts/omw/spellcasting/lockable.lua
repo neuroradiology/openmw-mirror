@@ -9,7 +9,7 @@ local core = require('openmw.core')
 local self = require('openmw.self')
 local common = require('scripts.omw.spellcasting.common')
 local nearby = require('openmw.nearby')
-
+local l10n = core.l10n('OMWEngine')
 
 local function isAllowedToOpen(player)
     local owner = self.object.owner
@@ -76,7 +76,7 @@ local function onApplyMagicEffects(options)
                 core.sendGlobalEvent('Lock', {target = self, magnitude = magnitude})
                 core.sendGlobalEvent('PlaySound3d', {sound = 'Open Lock', position = self.position})
                 if options.caster then
-                    options.caster:sendEvent('ShowMessage', { message = '#{sMagicLockSuccess}' })
+                    options.caster:sendEvent('ShowMessage', { message = l10n'MagicLockSuccess' })
                 end
             end
         end
@@ -90,7 +90,7 @@ local function onApplyMagicEffects(options)
                 core.sendGlobalEvent('Unlock', {target = self})
                 core.sendGlobalEvent('PlaySound3d', {sound = 'Open Lock', position = self.position})
                 if options.caster then
-                    options.caster:sendEvent('ShowMessage', { message = '#{sMagicOpenSuccess}' })
+                    options.caster:sendEvent('ShowMessage', { message = l10n'MagicOpenSuccess' })
                 end
             else
                 core.sendGlobalEvent('PlaySound3d', {sound = 'Open Lock Fail', position = self.position})

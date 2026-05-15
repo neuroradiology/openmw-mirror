@@ -21,6 +21,8 @@ if isPlayer then
     ui = require('openmw.ui')
 end
 
+local l10n = core.l10n('OMWEngine')
+
 local onSpellCastHandlers = {}
 local saveData = {}
 
@@ -103,7 +105,7 @@ end
 local function applyPower(cast)
     if I.SpellCasting.utils.isPower(cast.id) then
         if not I.SpellCasting.canUsePower(cast.id) then
-            self:sendEvent('SpellcastFailed', { message = '#{sPowerAlreadyUsed}', spell = {id = cast.id}})
+            self:sendEvent('SpellcastFailed', { message = l10n'PowerAlreadyUsed', spell = {id = cast.id}})
             return false
         else
             I.SpellCasting.usePower(cast.id)
@@ -122,7 +124,7 @@ local function applyCosts(spellcast)
         if spellcast.item and costCharge <= Item.itemData(spellcast.item).enchantmentCharge then
             core.sendGlobalEvent('ModifyItemCharge', {amount = -costCharge, item = spellcast.item})
         else
-            self:sendEvent('SpellcastFailed', {message = '#{sMagicInsufficientCharge}', sound = I.SpellCasting.utils.getFailureSound(spellcast.id)})
+            self:sendEvent('SpellcastFailed', {message = l10n'MagicInsufficientCharge', sound = I.SpellCasting.utils.getFailureSound(spellcast.id)})
             return false
         end
     end
@@ -133,7 +135,7 @@ local function applyCosts(spellcast)
             self:sendEvent('ModifyStat', {stat = 'magicka', amount = -costMagicka})
         else
             -- Note: This case does not play any sounds
-            self:sendEvent('SpellcastFailed', {message = '#{sMagicInsufficientSP}'})
+            self:sendEvent('SpellcastFailed', {message = l10n'MagicInsufficientSpellPoints'})
             return false
         end
     end

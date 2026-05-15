@@ -15,7 +15,7 @@ local Player = types.Player
 local NPC = types.NPC
 local Book = types.Book
 local common = require('scripts.omw.mechanics.common')
-
+local l10n = core.l10n('OMWEngine')
 local fEffectCostMult = core.getGMST('fEffectCostMult')
 
 -- Settings
@@ -520,7 +520,7 @@ local function inflict(spellcast, target, range)
         end
     end
     if casterIsActor and targetIsActor and not recastable and Actor.activeSpells(target):isSpellActive(spellcast.id) then
-        spellcast.caster:sendEvent('ShowMessage', { message = '#{sMagicCannotRecast}' })
+        spellcast.caster:sendEvent('ShowMessage', { message = l10n'MagicCannotRecast' })
         return
     end
     if #effects == 0 then
@@ -591,10 +591,10 @@ local function releaseSpell(spellcast)
                 local message = nil
                 local sound = nil
                 if type == I.SpellCasting.SPELL_TYPE.ESM3Spell then
-                    message = '#{sMagicSkillFail}'
+                    message = l10n'MagicSkillFail'
                     sound = I.SpellCasting.utils.getFailureSound(spellcast.id)
                 elseif type == I.SpellCasting.SPELL_TYPE.ESM3Ingredient then
-                    message = '#{sNotifyMessage50}'
+                    message = l10n('MagicIngredientFail', {ingredientName = I.SpellCasting.utils.getMagicRecord(spellcast.id).name})
                 end
                 caster:sendEvent('SpellcastFailed', {
                     message = message,
