@@ -198,11 +198,9 @@ local function calculateSpellSuccessChance(spellRecord, caster)
     local silence = Actor.activeEffects(caster):getEffect(core.magic.EFFECT_TYPE.Silence)
     if silence and silence.magnitude > 0 then return 0, school end
 
-    if spellRecord.type == core.magic.SPELL_TYPE.Power and not I.SpellCasting.canUsePower(spellRecord.id) then
-        return 0, school
+    if spellRecord.type ~= core.magic.SPELL_TYPE.Spell then
+        return 100, school
     end
-
-    if spellRecord.type ~= core.magic.SPELL_TYPE.Spell then return 100, school end
 
     if spellRecord.alwaysSucceedFlag then return 100, school end
 
