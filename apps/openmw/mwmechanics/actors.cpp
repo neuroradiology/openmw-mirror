@@ -2288,6 +2288,15 @@ namespace MWMechanics
         return it->second->getCharacterController().isAttackingOrSpell();
     }
 
+    bool Actors::isKnockedOut(const MWWorld::Ptr& ptr) const
+    {
+        const auto it = mIndex.find(ptr.mRef);
+        if (it == mIndex.end())
+            return false;
+
+        return it->second->getCharacterController().isKnockedOut();
+    }
+
     int Actors::getGreetingTimer(const MWWorld::Ptr& ptr) const
     {
         const auto it = mIndex.find(ptr.mRef);

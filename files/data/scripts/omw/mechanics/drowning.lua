@@ -16,13 +16,18 @@ local function getBreathTimer(actor)
     return t == -1 and fHoldBreathTime or t
 end
 
+local function isUnderwater(actor)
+    local waterLevel = actor.cell and actor.cell.waterLevel
+    return waterLevel ~= nil and actor.position.z < waterLevel
+end
+
 local function processActor(actor, dt)
     if not NPC.objectIsInstance(actor) then return end
     if Actor.isDead(actor) then return end
     if not Actor.isInActorsProcessingRange(actor) then return end
 
-    local submerged = Actor.isSubmerged(actor)
-    local koUnderwater = Actor.isKnockedDown(actor) and Actor.isUnderwater(actor)
+    local submerged = Actor._isSubmerged(actor)
+    local koUnderwater = Actor._isKnockedOut(actor) and isUnderwater(actor)
     local hasWaterBreathing = Actor.activeEffects(actor):getEffect(WaterBreathing).magnitude > 0
 
     if (submerged or koUnderwater) and not hasWaterBreathing then
