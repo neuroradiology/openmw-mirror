@@ -58,6 +58,9 @@ return {
             if not debug.isGodMode() then
                 self:sendEvent('ModifyStat', { stat = 'health', amount = -data.amount })
                 ui._activateHitOverlay()
+                if not core.sound.isSoundPlaying(data.sound, self) then
+                    core.sound.playSound3d(data.sound, self)
+                end
             end
         end,
     },

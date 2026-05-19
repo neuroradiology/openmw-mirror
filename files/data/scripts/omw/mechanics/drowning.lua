@@ -41,12 +41,12 @@ local function processActor(actor, dt)
 
         if timeLeft == 0 then
             if Player.objectIsInstance(actor) then
-                actor:sendEvent('DrownDamage', { amount = fSuffocationDamage * dt })
+                actor:sendEvent('DrownDamage', { amount = fSuffocationDamage * dt, sound = drownSound })
             else
                 actor:sendEvent('ModifyStat', { stat = 'health', amount = -fSuffocationDamage * dt })
-            end
-            if not core.sound.isSoundPlaying(drownSound, actor) then
-                core.sound.playSound3d(drownSound, actor)
+                if not core.sound.isSoundPlaying(drownSound, actor) then
+                    core.sound.playSound3d(drownSound, actor)
+                end
             end
         end
 
