@@ -689,11 +689,12 @@ namespace MWSound
         if (eventType != ALC_EVENT_TYPE_DEFAULT_DEVICE_CHANGED_SOFT || deviceType != ALC_PLAYBACK_DEVICE_SOFT)
             return;
 
-        const std::lock_guard<std::mutex> openLock(mReopenMutex);
-        std::basic_string_view<ALCchar> defaultName = getDeviceName(nullptr);
+        OpenALOutput* output = static_cast<OpenALOutput*>(userParam);
 
+        const std::lock_guard<std::mutex> openLock(output->mReopenMutex);
+        std::basic_string_view<ALCchar> defaultName = getDeviceName(nullptr);
         Log(Debug::Info) << "Default audio device changed to \"" << defaultName << "\"";
-        ALCboolean reopened = alcReopenDeviceSOFT(mDevice, defaultName, mContextAttributes.data());
+        ALCboolean reopened = alcReopenDeviceSOFT(output->mDevice, defaultName, output->mContextAttributes.data());
         if (reopened == AL_FALSE)
             Log(Debug::Warning) << "Failed to switch to new audio device";
     }
