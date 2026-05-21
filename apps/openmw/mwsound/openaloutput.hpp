@@ -63,6 +63,7 @@ namespace MWSound
 
         class DefaultDeviceThread;
         std::unique_ptr<DefaultDeviceThread> mDefaultDeviceThread;
+        bool mUseSystemEvents;
 
         void initCommon2D(ALuint source, const osg::Vec3f& pos, ALfloat gain, ALfloat pitch, bool loop, bool useenv);
         void initCommon3D(ALuint source, const osg::Vec3f& pos, const osg::Vec3f& vel, ALfloat mindist, ALfloat maxdist,

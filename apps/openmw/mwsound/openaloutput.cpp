@@ -692,9 +692,10 @@ namespace MWSound
         OpenALOutput* output = static_cast<OpenALOutput*>(userParam);
 
         const std::lock_guard<std::mutex> openLock(output->mReopenMutex);
-        std::basic_string_view<ALCchar> defaultName = getDeviceName(nullptr);
+        std::string defaultName = getDeviceName(nullptr);
         Log(Debug::Info) << "Default audio device changed to \"" << defaultName << "\"";
-        ALCboolean reopened = alcReopenDeviceSOFT(output->mDevice, defaultName, output->mContextAttributes.data());
+        ALCboolean reopened
+            = alcReopenDeviceSOFT(output->mDevice, defaultName.c_str(), output->mContextAttributes.data());
         if (reopened == AL_FALSE)
             Log(Debug::Warning) << "Failed to switch to new audio device";
     }
@@ -767,7 +768,7 @@ namespace MWSound
             mContextAttributes.push_back(hrtfmode == HrtfMode::Disable ? ALC_FALSE
                     : hrtfmode == HrtfMode::Enable                     ? ALC_TRUE
                                                                        :
-                                                   /*hrtfmode == HrtfMode::Auto ?*/ ALC_DONT_CARE_SOFT);
+                                                                       /*hrtfmode == HrtfMode::Auto ?*/ ALC_DONT_CARE_SOFT);
             if (!hrtfname.empty())
             {
                 ALCint index = -1;
