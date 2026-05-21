@@ -692,7 +692,7 @@ namespace MWSound
         OpenALOutput* output = static_cast<OpenALOutput*>(userParam);
 
         const std::lock_guard<std::mutex> openLock(output->mReopenMutex);
-        std::string defaultName = getDeviceName(nullptr);
+        std::basic_string<ALCchar> defaultName = getDeviceName(nullptr);
         Log(Debug::Info) << "Default audio device changed to \"" << defaultName << "\"";
         ALCboolean reopened
             = alcReopenDeviceSOFT(output->mDevice, defaultName.c_str(), output->mContextAttributes.data());
