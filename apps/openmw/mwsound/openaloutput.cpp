@@ -171,7 +171,7 @@ namespace
         getALError();
     }
 
-    std::basic_string_view<ALCchar> getDeviceName(ALCdevice* device)
+    std::basic_string<ALCchar> getDeviceName(ALCdevice* device)
     {
         const ALCchar* name = nullptr;
         if (alcIsExtensionPresent(device, "ALC_ENUMERATE_ALL_EXT"))
@@ -421,7 +421,7 @@ namespace MWSound
             {
                 {
                     const std::lock_guard<std::mutex> openLock(mOutput.mReopenMutex);
-                    std::basic_string_view<ALCchar> defaultName = getDeviceName(nullptr);
+                    std::basic_string<ALCchar> defaultName = getDeviceName(nullptr);
                     if (mCurrentName != defaultName)
                     {
                         mCurrentName = defaultName;
