@@ -590,15 +590,15 @@ extern "C"
 #define ALC_EVENT_SUPPORTED_SOFT 0x19D9
 #define ALC_EVENT_NOT_SUPPORTED_SOFT 0x19DA
 typedef void(ALC_APIENTRY* ALCEVENTPROCTYPESOFT)(ALCenum eventType, ALCenum deviceType, ALCdevice* device,
-    ALCsizei length, const ALCchar* message, void* userParam) noexcept;
-typedef ALCenum(ALC_APIENTRY* LPALCEVENTISSUPPORTEDSOFT)(ALCenum eventType, ALCenum deviceType) noexcept;
+    ALCsizei length, const ALCchar* message, void* userParam);
+typedef ALCenum(ALC_APIENTRY* LPALCEVENTISSUPPORTEDSOFT)(ALCenum eventType, ALCenum deviceType);
 typedef ALCboolean(ALC_APIENTRY* LPALCEVENTCONTROLSOFT)(
-    ALCsizei count, const ALCenum* events, ALCboolean enable) noexcept;
-typedef void(ALC_APIENTRY* LPALCEVENTCALLBACKSOFT)(ALCEVENTPROCTYPESOFT callback, void* userParam) noexcept;
+    ALCsizei count, const ALCenum* events, ALCboolean enable);
+typedef void(ALC_APIENTRY* LPALCEVENTCALLBACKSOFT)(ALCEVENTPROCTYPESOFT callback, void* userParam);
 #ifdef AL_ALEXT_PROTOTYPES
-ALCenum ALC_APIENTRY alcEventIsSupportedSOFT(ALCenum eventType, ALCenum deviceType) noexcept;
-ALCboolean ALC_APIENTRY alcEventControlSOFT(ALCsizei count, const ALCenum* events, ALCboolean enable) noexcept;
-void ALC_APIENTRY alcEventCallbackSOFT(ALCEVENTPROCTYPESOFT callback, void* userParam) noexcept;
+ALCenum ALC_APIENTRY alcEventIsSupportedSOFT(ALCenum eventType, ALCenum deviceType);
+ALCboolean ALC_APIENTRY alcEventControlSOFT(ALCsizei count, const ALCenum* events, ALCboolean enable);
+void ALC_APIENTRY alcEventCallbackSOFT(ALCEVENTPROCTYPESOFT callback, void* userParam);
 #endif
 #endif
 
