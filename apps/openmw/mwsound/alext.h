@@ -596,9 +596,9 @@ typedef ALCboolean(ALC_APIENTRY* LPALCEVENTCONTROLSOFT)(
     ALCsizei count, const ALCenum* events, ALCboolean enable) noexcept;
 typedef void(ALC_APIENTRY* LPALCEVENTCALLBACKSOFT)(ALCEVENTPROCTYPESOFT callback, void* userParam) noexcept;
 #ifdef AL_ALEXT_PROTOTYPES
-ALCenum ALC_APIENTRY alcEventIsSupportedSOFT(ALCenum eventType, ALCenum deviceType) ALC_API_NOEXCEPT;
-ALCboolean ALC_APIENTRY alcEventControlSOFT(ALCsizei count, const ALCenum* events, ALCboolean enable) ALC_API_NOEXCEPT;
-void ALC_APIENTRY alcEventCallbackSOFT(ALCEVENTPROCTYPESOFT callback, void* userParam) ALC_API_NOEXCEPT;
+ALCenum ALC_APIENTRY alcEventIsSupportedSOFT(ALCenum eventType, ALCenum deviceType) noexcept;
+ALCboolean ALC_APIENTRY alcEventControlSOFT(ALCsizei count, const ALCenum* events, ALCboolean enable) noexcept;
+void ALC_APIENTRY alcEventCallbackSOFT(ALCEVENTPROCTYPESOFT callback, void* userParam) noexcept;
 #endif
 #endif
 
