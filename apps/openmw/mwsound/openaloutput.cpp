@@ -3,14 +3,14 @@
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
+#include <cstdint>
 #include <cstring>
 #include <memory>
 #include <semaphore>
 #include <string_view>
 #include <thread>
+#include <utility>
 #include <vector>
-
-#include <cstdint>
 
 #include <components/debug/debuglog.hpp>
 #include <components/misc/constants.hpp>
@@ -434,7 +434,7 @@ namespace MWSound
                     }
                 }
                 if (mWakePeriodically)
-                    mSemaphore.try_acquire_for(std::chrono::seconds(2));
+                    std::ignore = mSemaphore.try_acquire_for(std::chrono::seconds(2));
                 else
                     mSemaphore.acquire();
             }
