@@ -693,12 +693,12 @@ namespace MWSound
 
         const std::lock_guard<std::mutex> openLock(output->mReopenMutex);
         std::basic_string<ALCchar> defaultName = getDeviceName(nullptr);
-        if (defaultName == mCurrentName)
+        if (defaultName == output->mCurrentName)
         {
             return;
         }
 
-        mCurrentName = defaultName;
+        output->mCurrentName = defaultName;
         Log(Debug::Info) << "Default audio device changed to \"" << defaultName << "\"";
         ALCboolean reopened
             = alcReopenDeviceSOFT(output->mDevice, defaultName.c_str(), output->mContextAttributes.data());
@@ -751,7 +751,7 @@ namespace MWSound
         }
 
         mCurrentName = getDeviceName(mDevice);
-        Log(Debug::Info) << "Opened \"" << name << "\"";
+        Log(Debug::Info) << "Opened \"" << mCurrentName << "\"";
 
         ALCint major = 0, minor = 0;
         alcGetIntegerv(mDevice, ALC_MAJOR_VERSION, 1, &major);
@@ -843,7 +843,7 @@ namespace MWSound
                 = (alcEventIsSupportedSOFT(ALC_EVENT_TYPE_DEFAULT_DEVICE_CHANGED_SOFT, ALC_PLAYBACK_DEVICE_SOFT)
                     == ALC_EVENT_SUPPORTED_SOFT);
         }
-        if (mDeviceName.empty() && !name.empty())
+        if (mDeviceName.empty() && !mCurrentName.empty())
         {
             // If we opened the default device, switch devices if a new default is selected
             if (alcReopenDeviceSOFT)
