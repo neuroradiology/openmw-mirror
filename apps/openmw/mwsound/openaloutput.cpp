@@ -414,8 +414,6 @@ namespace MWSound
         DefaultDeviceThread(const DefaultDeviceThread&) = delete;
         DefaultDeviceThread& operator=(const DefaultDeviceThread&) = delete;
 
-        void pulse() { mCondVar.notify_one(); }
-
         void run()
         {
             Misc::setCurrentThreadIdlePriority();
@@ -443,6 +441,8 @@ namespace MWSound
         }
 
     public:
+        void pulse() { mCondVar.notify_one(); }
+
         DefaultDeviceThread(OpenALOutput& output, bool useSystemEvents, std::basic_string_view<ALCchar> name = {})
             : mCurrentName(name)
             , mOutput(output)
