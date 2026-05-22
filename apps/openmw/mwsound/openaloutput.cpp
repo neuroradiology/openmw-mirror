@@ -400,10 +400,11 @@ namespace MWSound
     class OpenALOutput::DefaultDeviceThread
     {
     public:
-        std::basic_string<ALCchar>& mCurrentName;
+        std::basic_string<ALCchar> mCurrentName;
 
     private:
         OpenALOutput& mOutput;
+        bool mWakePeriodically;
 
         std::atomic<bool> mQuitNow;
         std::mutex mMutex;
@@ -412,6 +413,8 @@ namespace MWSound
 
         DefaultDeviceThread(const DefaultDeviceThread&) = delete;
         DefaultDeviceThread& operator=(const DefaultDeviceThread&) = delete;
+
+        void pulse() { mCondVar.notify_one(); }
 
         void run()
         {
@@ -432,14 +435,18 @@ namespace MWSound
                             Log(Debug::Warning) << "Failed to switch to new audio device";
                     }
                 }
-                mCondVar.wait_for(lock, std::chrono::seconds(2));
+                if (mWakePeriodically)
+                    mCondVar.wait_for(lock, std::chrono::seconds(2));
+                else
+                    mCondVar.wait(lock);
             }
         }
 
     public:
-        DefaultDeviceThread(OpenALOutput& output, std::basic_string<ALCchar>& currentName)
-            : mCurrentName(currentName)
+        DefaultDeviceThread(OpenALOutput& output, bool useSystemEvents, std::basic_string_view<ALCchar> name = {})
+            : mCurrentName(name)
             , mOutput(output)
+            , mWakePeriodically(!useSystemEvents)
             , mQuitNow(false)
             , mThread([this] { run(); })
         {
@@ -689,21 +696,7 @@ namespace MWSound
         if (eventType != ALC_EVENT_TYPE_DEFAULT_DEVICE_CHANGED_SOFT || deviceType != ALC_PLAYBACK_DEVICE_SOFT)
             return;
 
-        OpenALOutput* output = static_cast<OpenALOutput*>(userParam);
-
-        const std::lock_guard<std::mutex> openLock(output->mReopenMutex);
-        std::basic_string<ALCchar> defaultName = getDeviceName(nullptr);
-        if (defaultName == output->mCurrentName)
-        {
-            return;
-        }
-
-        output->mCurrentName = defaultName;
-        Log(Debug::Info) << "Default audio device changed to \"" << defaultName << "\"";
-        ALCboolean reopened
-            = alcReopenDeviceSOFT(output->mDevice, defaultName.c_str(), output->mContextAttributes.data());
-        if (reopened == AL_FALSE)
-            Log(Debug::Warning) << "Failed to switch to new audio device";
+        static_cast<OpenALOutput*>(userParam)->mDefaultDeviceThread->pulse();
     }
 
     void OpenALOutput::onDisconnect()
@@ -716,15 +709,24 @@ namespace MWSound
         if (reopened == AL_FALSE && !mDeviceName.empty())
         {
             reopened = alcReopenDeviceSOFT(mDevice, nullptr, mContextAttributes.data());
-            if (reopened == AL_TRUE && !mUseSystemEvents && !mDefaultDeviceThread)
-                mDefaultDeviceThread = std::make_unique<DefaultDeviceThread>(*this, mCurrentName);
+            if (reopened == AL_TRUE && !mDefaultDeviceThread)
+            {
+                mDefaultDeviceThread = std::make_unique<DefaultDeviceThread>(*this, mUseSystemEvents);
+                if (mUseSystemEvents)
+                {
+                    static const std::array<ALCenum, 1> events{ { ALC_EVENT_TYPE_DEFAULT_DEVICE_CHANGED_SOFT } };
+                    alcEventControlSOFT(static_cast<ALCsizei>(events.size()), events.data(), AL_TRUE);
+                    alcEventCallbackSOFT(&OpenALOutput::systemEventCallback, this);
+                }
+            }
         }
         if (reopened == AL_FALSE)
             Log(Debug::Error) << "Failed to reopen audio device";
         else
         {
             Log(Debug::Info) << "Reopened audio device";
-            mCurrentName = getDeviceName(mDevice);
+            if (mDefaultDeviceThread)
+                mDefaultDeviceThread->mCurrentName = getDeviceName(mDevice);
         }
     }
 
@@ -750,8 +752,8 @@ namespace MWSound
             return false;
         }
 
-        mCurrentName = getDeviceName(mDevice);
-        Log(Debug::Info) << "Opened \"" << mCurrentName << "\"";
+        auto name = getDeviceName(mDevice);
+        Log(Debug::Info) << "Opened \"" << name << "\"";
 
         ALCint major = 0, minor = 0;
         alcGetIntegerv(mDevice, ALC_MAJOR_VERSION, 1, &major);
@@ -843,18 +845,17 @@ namespace MWSound
                 = (alcEventIsSupportedSOFT(ALC_EVENT_TYPE_DEFAULT_DEVICE_CHANGED_SOFT, ALC_PLAYBACK_DEVICE_SOFT)
                     == ALC_EVENT_SUPPORTED_SOFT);
         }
-        if (mDeviceName.empty() && !mCurrentName.empty())
+        if (mDeviceName.empty() && !name.empty())
         {
             // If we opened the default device, switch devices if a new default is selected
             if (alcReopenDeviceSOFT)
-                if (mUseSystemEvents)
-                {
-                    static const std::array<ALCenum, 1> events{ { ALC_EVENT_TYPE_DEFAULT_DEVICE_CHANGED_SOFT } };
-                    alcEventControlSOFT(static_cast<ALCsizei>(events.size()), events.data(), AL_TRUE);
-                    alcEventCallbackSOFT(&OpenALOutput::systemEventCallback, this);
-                }
-                else
-                    mDefaultDeviceThread = std::make_unique<DefaultDeviceThread>(*this, mCurrentName);
+                mDefaultDeviceThread = std::make_unique<DefaultDeviceThread>(*this, mUseSystemEvents, name);
+            if (mUseSystemEvents)
+            {
+                static const std::array<ALCenum, 1> events{ { ALC_EVENT_TYPE_DEFAULT_DEVICE_CHANGED_SOFT } };
+                alcEventControlSOFT(static_cast<ALCsizei>(events.size()), events.data(), AL_TRUE);
+                alcEventCallbackSOFT(&OpenALOutput::systemEventCallback, this);
+            }
             else
                 Log(Debug::Warning) << "Cannot switch audio devices if the default changes";
         }
@@ -1043,8 +1044,6 @@ namespace MWSound
         if (mUseSystemEvents)
             alcEventCallbackSOFT(nullptr, nullptr);
         mUseSystemEvents = false;
-
-        mCurrentName.clear();
 
         alcMakeContextCurrent(nullptr);
         if (mContext)
