@@ -420,6 +420,7 @@ namespace MWSound
                 Misc::setCurrentThreadIdlePriority();
             while (!mQuitNow)
             {
+                const std::lock_guard<std::mutex> openLock(mOutput.mReopenMutex);
                 std::basic_string<ALCchar> defaultName = getDeviceName(nullptr);
                 if (mCurrentName != defaultName)
                 {
