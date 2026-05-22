@@ -34,6 +34,7 @@ namespace MWGui
 
     public:
         MenuVideo(const VFS::Manager* vfs);
+        void commitFrame();
         void resize(int w, int h);
         ~MenuVideo();
     };
@@ -53,6 +54,7 @@ namespace MWGui
 
         void setVisible(bool visible) override;
 
+        void onFrame(float duration) override;
         bool exit() override;
 
     private:

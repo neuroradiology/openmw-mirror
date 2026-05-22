@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cassert>
 #include <cstddef>
+#include <cstring>
 #include <iostream>
 #include <memory>
 #include <thread>
@@ -288,26 +289,44 @@ int64_t VideoState::istream_seek(void *user_data, int64_t offset, int whence)
     return stream.tellg();
 }
 
-void VideoState::video_display(VideoPicture *vp)
+void VideoState::video_display(VideoPicture* vp)
 {
-    if(this->video_ctx->width != 0 && this->video_ctx->height != 0)
+    if (this->video_ctx->width == 0 || this->video_ctx->height == 0)
+        return;
+
+    const int w = vp->rgbaFrame->width;
+    const int h = vp->rgbaFrame->height;
+    const std::size_t byteSize = static_cast<std::size_t>(w) * h * 4;
+
+    osg::ref_ptr<osg::Image> image = new osg::Image;
+    unsigned char* frameData = new unsigned char[byteSize];
+    std::memcpy(frameData, vp->rgbaFrame->data[0], byteSize);
+    image->setImage(w, h, 1, GL_RGBA, GL_RGBA, GL_UNSIGNED_BYTE, frameData, osg::Image::USE_NEW_DELETE);
+
+    std::lock_guard<std::mutex> lock(mStagedMutex);
+    mStagedFrame = image;
+}
+
+void VideoState::commitFrame()
+{
+    if (!mTexture.get())
     {
-        if (!mTexture.get())
-        {
-            mTexture = new osg::Texture2D;
-            mTexture->setDataVariance(osg::Object::DYNAMIC);
-            mTexture->setResizeNonPowerOfTwoHint(false);
-            mTexture->setWrap(osg::Texture::WRAP_S, osg::Texture::REPEAT);
-            mTexture->setWrap(osg::Texture::WRAP_T, osg::Texture::REPEAT);
-        }
-
-        osg::ref_ptr<osg::Image> image = new osg::Image;
-
-        image->setImage(this->video_ctx->width, this->video_ctx->height,
-                        1, GL_RGBA, GL_RGBA, GL_UNSIGNED_BYTE, vp->rgbaFrame->data[0], osg::Image::NO_DELETE);
-
-        mTexture->setImage(image);
+        mTexture = new osg::Texture2D;
+        mTexture->setDataVariance(osg::Object::DYNAMIC);
+        mTexture->setResizeNonPowerOfTwoHint(false);
+        mTexture->setWrap(osg::Texture::WRAP_S, osg::Texture::REPEAT);
+        mTexture->setWrap(osg::Texture::WRAP_T, osg::Texture::REPEAT);
     }
+
+    osg::ref_ptr<osg::Image> stagedFrame;
+    {
+        std::lock_guard<std::mutex> lock(mStagedMutex);
+        if (!mStagedFrame)
+            return;
+        stagedFrame = mStagedFrame;
+        mStagedFrame = nullptr;
+    }
+    mTexture->setImage(stagedFrame);
 }
 
 void VideoState::video_refresh()
@@ -822,6 +841,11 @@ void VideoState::deinit()
     this->videoq.flush();
 
     mAudioDecoder.reset();
+
+    {
+        std::lock_guard<std::mutex> lock(mStagedMutex);
+        mStagedFrame = nullptr;
+    }
 
     if (this->parse_thread)
     {

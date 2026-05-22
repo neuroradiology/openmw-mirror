@@ -41,6 +41,9 @@ namespace MWGui
         /// @return Is the video still playing?
         bool update();
 
+        /// Must be called from the main/render thread each frame, before rendering.
+        void commitFrame();
+
         /// Return true if a video is currently playing and it has an audio stream.
         bool hasAudioStream();
 

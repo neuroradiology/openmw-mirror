@@ -37,13 +37,6 @@ void VideoPlayer::playVideo(std::unique_ptr<std::istream>&& inputstream, const s
         mState = new VideoState;
         mState->setAudioFactory(mAudioFactory.get());
         mState->init(std::move(inputstream), name);
-
-        // wait until we have the first picture
-        while (mState->video_st && !mState->mTexture.get())
-        {
-            if (!mState->update())
-                break;
-        }
     }
     catch(std::exception& e) {
         OSG_FATAL << "Failed to play video: " << e.what() << std::endl;
@@ -56,6 +49,12 @@ bool VideoPlayer::update ()
     if(mState)
         return mState->update();
     return false;
+}
+
+void VideoPlayer::commitFrame()
+{
+    if (mState)
+        mState->commitFrame();
 }
 
 osg::ref_ptr<osg::Texture2D> VideoPlayer::getVideoTexture()

@@ -78,6 +78,12 @@ namespace MWGui
         mVideo->setVisible(true);
     }
 
+    void MenuVideo::commitFrame()
+    {
+        if (mVideo) // video widget
+            mVideo->commitFrame();
+    }
+
     MenuVideo::~MenuVideo()
     {
         mRunning = false;
@@ -271,6 +277,12 @@ namespace MWGui
             }
             mBackground->setVisible(true);
         }
+    }
+
+    void MainMenu::onFrame(float duration)
+    {
+        if (mVideo) // menu video
+            mVideo->commitFrame();
     }
 
     bool MainMenu::exit()

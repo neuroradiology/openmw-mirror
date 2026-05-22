@@ -44,17 +44,10 @@ namespace MWGui
             return;
         }
 
+        mTexture.reset();
+        setRenderItemTexture(nullptr);
+
         mPlayer->playVideo(std::move(videoStream), video);
-
-        osg::ref_ptr<osg::Texture2D> texture = mPlayer->getVideoTexture();
-        if (!texture)
-            return;
-
-        mTexture = std::make_unique<MyGUIPlatform::OSGTexture>(texture);
-
-        setRenderItemTexture(mTexture.get());
-        // Both the widget and the video frame are Y-down, so this UV is not inverted
-        getSubWidgetMain()->_setUVSet(MyGUI::FloatRect(0.f, 0.f, 1.f, 1.f));
     }
 
     int VideoWidget::getVideoWidth()
@@ -72,9 +65,29 @@ namespace MWGui
         return mPlayer->update();
     }
 
+    void VideoWidget::commitFrame()
+    {
+        mPlayer->commitFrame();
+
+        osg::ref_ptr<osg::Texture2D> texture = mPlayer->getVideoTexture();
+        if (!texture)
+            return;
+
+        auto* current = static_cast<MyGUIPlatform::OSGTexture*>(mTexture.get());
+        if (!current || current->getTexture() != texture.get())
+        {
+            mTexture = std::make_unique<MyGUIPlatform::OSGTexture>(texture);
+            setRenderItemTexture(mTexture.get());
+            // Both the widget and the video frame are Y-down, so this UV is not inverted
+            getSubWidgetMain()->_setUVSet(MyGUI::FloatRect(0.f, 0.f, 1.f, 1.f));
+        }
+    }
+
     void VideoWidget::stop()
     {
         mPlayer->close();
+        mTexture.reset();
+        setRenderItemTexture(nullptr);
     }
 
     void VideoWidget::pause()
