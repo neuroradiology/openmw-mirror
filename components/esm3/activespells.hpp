@@ -43,6 +43,7 @@ namespace ESM
 
         RefId getSkillOrAttribute() const;
         RefNum getActor() const;
+        bool hasFlag(Flags flag) const;
     };
 
     // format 0, saved games only
@@ -56,8 +57,8 @@ namespace ESM
             Flag_AffectsBaseValues = 1 << 3, //!< Effects will affect base values instead of current values.
             Flag_Stackable
             = 1 << 4, //!< Effect can stack. If this flag is not set, spells from the same caster and item cannot stack.
-            Flag_Lua
-            = 1 << 5, //!< Effect was added via Lua. Should not do any vfx/sound as this is handled by Lua scripts.
+            Flag_SkipFx = 1 << 5, //!< Suppress applying FX. Lua handlers fire their own effects, so the engine must not
+                                  //!< duplicate them.
         };
 
         struct ActiveSpellParams

@@ -1,9 +1,13 @@
 #include "engineevents.hpp"
 
+#include <algorithm>
+
 #include <components/debug/debuglog.hpp>
 #include <components/settings/values.hpp>
 
 #include "../mwbase/environment.hpp"
+#include "../mwmechanics/activespells.hpp"
+#include "../mwmechanics/creaturestats.hpp"
 #include "../mwworld/class.hpp"
 #include "../mwworld/worldmodel.hpp"
 
@@ -132,12 +136,41 @@ namespace MWLua
                 scripts->onJailTimeServed(event.mDays);
         }
 
+        void operator()(const OnSpellEffectAdded& event) const
+        {
+            MWWorld::Ptr target = getPtr(event.mTarget);
+            if (target.isEmpty() || !target.getClass().isActor())
+                return;
+            auto& activeSpells = target.getClass().getCreatureStats(target).getActiveSpells();
+            auto activeIt = activeSpells.getActiveSpellById(event.mActiveSpellId);
+            if (activeIt == activeSpells.end())
+                return;
+            auto& spellParams = const_cast<MWMechanics::ActiveSpells::ActiveSpellParams&>(*activeIt);
+            auto& effects = spellParams.getEffects();
+            auto effectIt = std::find_if(effects.begin(), effects.end(),
+                [&](const ESM::ActiveEffect& e) { return e.mEffectIndex == event.mEffectIndex; });
+            if (effectIt == effects.end())
+                return;
+            MWWorld::Ptr caster = getPtr(event.mCaster);
+            mGlobalScripts.onSpellEffectAdded(spellParams, *effectIt, caster, target);
+        }
+
+        void operator()(const OnSpellEffectRemoved& event) const
+        {
+            MWWorld::Ptr target = getPtr(event.mTarget);
+            if (target.isEmpty() || !target.getClass().isActor())
+                return;
+            MWWorld::Ptr caster = getPtr(event.mCaster);
+            mGlobalScripts.onSpellEffectRemoved(
+                caster, target, event.mActiveSpellId, event.mEffectIndex, event.mEffectId, event.mMagnitude);
+        }
+
     private:
         MWWorld::Ptr getPtr(ESM::RefNum id) const
         {
             MWWorld::Ptr res = mWorldModel->getPtr(id);
             if (res.isEmpty() && Settings::lua().mLuaDebug)
-                Log(Debug::Verbose) << "Can not find object" << id.toString() << " when calling engine hanglers";
+                Log(Debug::Verbose) << "Can not find object" << id.toString() << " when calling engine handlers";
             return res;
         }
 

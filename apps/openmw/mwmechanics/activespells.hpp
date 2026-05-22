@@ -150,6 +150,8 @@ namespace MWMechanics
         void removeEffectsBySourceSpellId(const MWWorld::Ptr& ptr, const ESM::RefId& id);
         /// Removes the active effects of a specific active spell
         void removeEffectsByActiveSpellId(const MWWorld::Ptr& ptr, const ESM::RefId& id);
+        /// Removes a single effect (by mEffectIndex) from a specific active spell
+        void removeEffectByIndex(const MWWorld::Ptr& ptr, const ESM::RefId& id, int32_t effectIndex);
 
         /// Remove all active effects with this effect id
         void purgeEffect(const MWWorld::Ptr& ptr, ESM::RefId effectId, ESM::RefId effectArg = {});

@@ -48,6 +48,7 @@ namespace MWLua
         initCellBindingsForGlobalScripts(context);
         return {
             { "openmw.core", initCorePackage(context) },
+            { "openmw.debug", initDebugPackage(context) },
             { "openmw.types", initTypesPackage(context) },
             { "openmw.world", initWorldPackage(context) },
         };

@@ -146,6 +146,8 @@ set(BUILTIN_DATA_FILES
     scripts/omw/settings/global.lua
     scripts/omw/settings/common.lua
     scripts/omw/settings/renderers.lua
+    scripts/omw/spelleffects/interface.lua
+    scripts/omw/spelleffects/global.lua
     scripts/omw/mwui/constants.lua
     scripts/omw/mwui/borders.lua
     scripts/omw/mwui/filters.lua

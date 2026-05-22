@@ -25,9 +25,13 @@
 #include "../mwbase/windowmanager.hpp"
 #include "../mwbase/world.hpp"
 
+#include "../mwmechanics/activespells.hpp"
+#include "../mwmechanics/creaturestats.hpp"
+
 #include "../mwrender/bonegroup.hpp"
 #include "../mwrender/postprocessor.hpp"
 
+#include "../mwworld/class.hpp"
 #include "../mwworld/datetimemanager.hpp"
 #include "../mwworld/esmstore.hpp"
 #include "../mwworld/player.hpp"
@@ -390,6 +394,7 @@ namespace MWLua
         mActiveLocalScripts.clear();
         mLuaEvents.clear();
         mEngineEvents.clear();
+        mSpellEffectHandlers.clear();
         mInputEvents.clear();
         mMenuInputEvents.clear();
         mObjectLists.clear();
@@ -506,6 +511,46 @@ namespace MWLua
             data["recordId"] = record.mId.serializeText();
             sendLocalEvent(mPlayer, "DialogueResponse", data);
         });
+    }
+
+    void LuaManager::onSpellEffectAdded(
+        const MWWorld::Ptr& caster, const MWWorld::Ptr& target, const ESM::RefId& activeSpellId, int effectIndex)
+    {
+        if (target.isEmpty())
+            return;
+        ESM::RefNum casterId = caster.isEmpty() ? ESM::RefNum{} : getId(caster);
+        mEngineEvents.addToQueue(EngineEvents::OnSpellEffectAdded{
+            casterId,
+            getId(target),
+            activeSpellId,
+            effectIndex,
+        });
+    }
+
+    void LuaManager::onSpellEffectRemoved(const MWWorld::Ptr& caster, const MWWorld::Ptr& target,
+        const ESM::RefId& activeSpellId, int effectIndex, const ESM::RefId& effectId, float magnitude)
+    {
+        if (target.isEmpty())
+            return;
+        ESM::RefNum casterId = caster.isEmpty() ? ESM::RefNum{} : getId(caster);
+        mEngineEvents.addToQueue(EngineEvents::OnSpellEffectRemoved{
+            casterId,
+            getId(target),
+            activeSpellId,
+            effectIndex,
+            effectId,
+            magnitude,
+        });
+    }
+
+    void LuaManager::registerSpellEffectHandler(ESM::RefId effectId)
+    {
+        mSpellEffectHandlers.insert(effectId);
+    }
+
+    bool LuaManager::hasSpellEffectHandler(ESM::RefId effectId) const
+    {
+        return mSpellEffectHandlers.contains(effectId);
     }
 
     void LuaManager::useItem(const MWWorld::Ptr& object, const MWWorld::Ptr& actor, bool force)

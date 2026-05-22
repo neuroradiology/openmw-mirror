@@ -12,6 +12,7 @@
 #include <components/settings/values.hpp>
 
 #include "../mwbase/environment.hpp"
+#include "../mwbase/luamanager.hpp"
 #include "../mwbase/mechanicsmanager.hpp"
 #include "../mwbase/soundmanager.hpp"
 #include "../mwbase/windowmanager.hpp"
@@ -1217,11 +1218,42 @@ namespace MWMechanics
                     target);
             }
         }
+
+        bool hasSpellEffectHandler(ESM::RefId effectId)
+        {
+            return MWBase::Environment::get().getLuaManager()->hasSpellEffectHandler(effectId);
+        }
+
+        MagicApplicationResult onSpellEffectAdded(const MWWorld::Ptr& target, const MWWorld::Ptr& caster,
+            ActiveSpells::ActiveSpellParams& spellParams, ESM::ActiveEffect& activeEffect, float dt)
+        {
+            if (activeEffect.hasFlag(ESM::ActiveEffect::Flag_Remove))
+                return { MagicApplicationResult::Type::REMOVED, false, false };
+
+            if (activeEffect.hasFlag(ESM::ActiveEffect::Flag_Applied))
+            {
+                const bool temporary = spellParams.hasFlag(ESM::ActiveSpells::Flag_Temporary);
+                activeEffect.mTimeLeft -= temporary ? std::min(activeEffect.mTimeLeft, dt) : dt;
+
+                if (temporary && activeEffect.mTimeLeft <= 0.f)
+                    activeEffect.mFlags |= ESM::ActiveEffect::Flag_Remove;
+
+                return { MagicApplicationResult::Type::APPLIED, false, false };
+            }
+
+            MWBase::Environment::get().getLuaManager()->onSpellEffectAdded(
+                caster, target, spellParams.getActiveSpellId(), activeEffect.mEffectIndex);
+
+            return { MagicApplicationResult::Type::PENDING, false, false };
+        }
     }
 
     MagicApplicationResult applyMagicEffect(const MWWorld::Ptr& target, const MWWorld::Ptr& caster,
         ActiveSpells::ActiveSpellParams& spellParams, ESM::ActiveEffect& effect, float dt, bool playNonLooping)
     {
+        if (target.getClass().isActor() && hasSpellEffectHandler(effect.mEffectId))
+            return onSpellEffectAdded(target, caster, spellParams, effect, dt);
+
         const auto world = MWBase::Environment::get().getWorld();
         int32_t applied = ESM::ActiveEffect::Flag_Remove;
         bool receivedMagicDamage = false;
@@ -1343,7 +1375,7 @@ namespace MWMechanics
                 bool isTemporary = spellParams.hasFlag(ESM::ActiveSpells::Flag_Temporary);
                 bool isEquipment = spellParams.hasFlag(ESM::ActiveSpells::Flag_Equipment);
 
-                if (!spellParams.hasFlag(ESM::ActiveSpells::Flag_Lua))
+                if (!spellParams.hasFlag(ESM::ActiveSpells::Flag_SkipFx))
                     playEffects(target, *magicEffect, (isTemporary || (isEquipment && playNonLooping)));
 
                 if (effect.mEffectId == ESM::MagicEffect::Soultrap && !target.getClass().isNpc()
@@ -1404,6 +1436,13 @@ namespace MWMechanics
     {
         if (!(effect.mFlags & ESM::ActiveEffect::Flag_Applied))
             return;
+        auto luaManager = MWBase::Environment::get().getLuaManager();
+        if (target.getClass().isActor() && luaManager->hasSpellEffectHandler(effect.mEffectId))
+        {
+            MWWorld::Ptr caster = MWBase::Environment::get().getWorldModel()->getPtr(spellParams.getCaster());
+            luaManager->onSpellEffectRemoved(caster, target, spellParams.getActiveSpellId(), effect.mEffectIndex,
+                effect.mEffectId, effect.mMagnitude);
+        }
         auto& magnitudes = target.getClass().getCreatureStats(target).getMagicEffects();
         magnitudes.add(EffectKey(effect.mEffectId, effect.getSkillOrAttribute()), EffectParam(-effect.mMagnitude));
         removeMagicEffect(target, spellParams, effect);

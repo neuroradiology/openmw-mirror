@@ -169,6 +169,9 @@ namespace MWLua
             [lua]() { return LuaUtil::initL10nLoader(lua, MWBase::Environment::get().getL10nManager()); });
 
         api["getGameDifficulty"] = []() { return Settings::game().mDifficulty.get(); };
+        api["getUncappedDamageFatigue"] = []() { return Settings::game().mUncappedDamageFatigue.get(); };
+        api["getClassicReflectedAbsorbSpells"]
+            = []() { return Settings::game().mClassicReflectedAbsorbSpellsBehavior.get(); };
 
         sol::table readOnlyApi = LuaUtil::makeReadOnly(api);
         return context.setTypePackage(readOnlyApi, "openmw_core");

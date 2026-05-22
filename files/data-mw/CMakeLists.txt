@@ -18,6 +18,9 @@ set(BUILTIN_DATA_MW_FILES
     # L10n for game-specific mechanics
     l10n/Mechanics/gmst.yaml
 
+    # L10n for spell-effect handler messages
+    l10n/SpellEffects/gmst.yaml
+
     # L10n for OpenMW menus and non-game-specific messages
     l10n/OMWEngine/gmst.yaml
 
@@ -34,6 +37,9 @@ set(BUILTIN_DATA_MW_FILES
     scripts/omw/music/music.lua
     scripts/omw/music/settings.lua
     scripts/omw/playerskillhandlers.lua
+    scripts/omw/spelleffects/init.lua
+    scripts/omw/spelleffects/defaults.lua
+    scripts/omw/spelleffects/handlers/dynamic_stats.lua
 )
 
 foreach (f ${BUILTIN_DATA_MW_FILES})

@@ -14,6 +14,7 @@
 #include "apps/openmw/mwmechanics/actorutil.hpp"
 #include "apps/openmw/mwmechanics/creaturestats.hpp"
 #include "apps/openmw/mwmechanics/drawstate.hpp"
+#include "apps/openmw/mwrender/animation.hpp"
 #include "apps/openmw/mwworld/class.hpp"
 #include "apps/openmw/mwworld/inventorystore.hpp"
 #include "apps/openmw/mwworld/worldmodel.hpp"
@@ -250,6 +251,27 @@ namespace MWLua
             else if (mechanics->isAttackingOrSpell(self.ptr()))
                 return; // can't be interrupted; ignore setStance
             stats.setDrawState(newDrawState);
+        };
+
+        actor["addVfx"] = [context](const Object& object, std::string_view model, sol::optional<sol::table> options) {
+            std::string effectId = options ? options->get_or<std::string>("vfxId", "") : std::string();
+            bool loop = options ? options->get_or("loop", false) : false;
+            std::string boneName = options ? options->get_or<std::string>("boneName", "") : std::string();
+            std::string particleTexture
+                = options ? options->get_or<std::string>("particleTextureOverride", "") : std::string();
+            bool useAmbientLight = options ? options->get_or("useAmbientLight", true) : true;
+            context.mLuaManager->addAction(
+                [object = Object(object), model = std::string(model), effectId = std::move(effectId), loop,
+                    boneName = std::move(boneName), particleTexture = std::move(particleTexture), useAmbientLight] {
+                    const MWWorld::Ptr& ptr = object.ptr();
+                    if (!ptr.getRefData().isEnabled())
+                        return;
+                    MWRender::Animation* anim = MWBase::Environment::get().getWorld()->getAnimation(ptr);
+                    if (!anim)
+                        return;
+                    anim->addEffect(model, effectId, loop, boneName, particleTexture, useAmbientLight);
+                },
+                "addVfxAction");
         };
 
         actor["getSelectedEnchantedItem"] = [](sol::this_state thisState, const Object& o) -> sol::object {

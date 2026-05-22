@@ -341,7 +341,11 @@ namespace MWMechanics
                     // invisibility manually
                     purgeEffect(ptr, ESM::MagicEffect::Invisibility);
                     applyPurges(ptr);
-                    const bool added = initParams(ptr, ActiveSpellParams{ *slot, enchantment, ptr }, context);
+                    ActiveSpellParams params{ *slot, enchantment, ptr };
+                    // Avoid every equipped constant-effect enchantment firing its hit sound on save-load.
+                    if (!context.mPlayNonLooping)
+                        params.setFlag(ESM::ActiveSpells::Flag_SkipFx);
+                    const bool added = initParams(ptr, params, context);
                     if (added)
                         context.mUpdateSpellWindow = true;
                 }
@@ -649,6 +653,15 @@ namespace MWMechanics
     void ActiveSpells::removeEffectsByActiveSpellId(const MWWorld::Ptr& ptr, const ESM::RefId& id)
     {
         purge([=](const ActiveSpellParams& params) { return params.mActiveSpellId == id; }, ptr);
+    }
+
+    void ActiveSpells::removeEffectByIndex(const MWWorld::Ptr& ptr, const ESM::RefId& id, int32_t effectIndex)
+    {
+        purge(
+            [=](const ActiveSpellParams& params, const ESM::ActiveEffect& effect) {
+                return params.mActiveSpellId == id && effect.mEffectIndex == effectIndex;
+            },
+            ptr);
     }
 
     void ActiveSpells::purgeEffect(const MWWorld::Ptr& ptr, ESM::RefId effectId, ESM::RefId effectArg)

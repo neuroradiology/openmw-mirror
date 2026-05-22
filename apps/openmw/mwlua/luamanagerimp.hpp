@@ -4,6 +4,7 @@
 #include <filesystem>
 #include <map>
 #include <set>
+#include <unordered_set>
 
 #include <osg/Stats>
 
@@ -112,6 +113,12 @@ namespace MWLua
         void actorDied(const MWWorld::Ptr& actor) override;
         void onDialogueResponse(
             const MWWorld::Ptr& actor, const ESM::DialInfo& info, const ESM::Dialogue& record) override;
+        void onSpellEffectAdded(const MWWorld::Ptr& caster, const MWWorld::Ptr& target, const ESM::RefId& activeSpellId,
+            int effectIndex) override;
+        void onSpellEffectRemoved(const MWWorld::Ptr& caster, const MWWorld::Ptr& target,
+            const ESM::RefId& activeSpellId, int effectIndex, const ESM::RefId& effectId, float magnitude) override;
+        void registerSpellEffectHandler(ESM::RefId effectId) override;
+        bool hasSpellEffectHandler(ESM::RefId effectId) const override;
 
         MWBase::LuaManager::ActorControls* getActorControls(const MWWorld::Ptr&) const override;
 
@@ -214,6 +221,7 @@ namespace MWLua
 
         LuaEvents mLuaEvents{ mGlobalScripts, mMenuScripts };
         EngineEvents mEngineEvents{ mGlobalScripts };
+        std::unordered_set<ESM::RefId> mSpellEffectHandlers;
         std::vector<MWBase::LuaManager::InputEvent> mInputEvents;
         std::vector<MWBase::LuaManager::InputEvent> mMenuInputEvents;
 

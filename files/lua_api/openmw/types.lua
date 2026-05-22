@@ -157,6 +157,16 @@
 -- @param #number stance
 
 ---
+-- Plays a VFX on the actor. Equivalent to @{openmw.animation#animation.addVfx} but callable from
+-- global scripts on any actor (the underlying scene-graph mutation is deferred to the engine main
+-- thread). Silently no-ops if the actor is disabled or has no animation.
+-- @function [parent=#Actor] addVfx
+-- @param openmw.core#GameObject actor
+-- @param #string model Model path (typically @{openmw.types#StaticRecord.model}).
+-- @param #table options Optional table; see @{openmw.animation#animation.addVfx} for fields
+-- (`vfxId`, `loop`, `boneName`, `particleTextureOverride`, `useAmbientLight`).
+
+---
 -- Returns `true` if the item is equipped on the actor.
 -- @function [parent=#Actor] hasEquipped
 -- @param openmw.core#GameObject actor
@@ -283,6 +293,14 @@
 -- @param #string extraParam Optional skill or attribute ID
 
 ---
+-- Add `delta` to the modifier component of an active effect's running magnitude (only in global scripts or on self). The active-effects magnitude tracked by the engine is a running sum maintained by add/subtract deltas — pass the change since the last call (e.g. `newMagnitude - oldMagnitude` for a per-tick re-roll, or `-magnitude` to retract a contribution when the spell ends). Used by the I.SpellEffects global dispatcher to keep the running-effects display in sync with handler-driven magnitude changes. Unlike @{#ActorActiveEffects.modify}, which mutates the base component, this updates the modifier component, mirroring the engine's own per-tick bookkeeping.
+-- @function [parent=#ActorActiveEffects] add
+-- @param self
+-- @param #number delta Magnitude delta to add to the running modifier total.
+-- @param #string effectId effect ID
+-- @param #string extraParam Optional skill or attribute ID
+
+---
 -- Return the active spells (@{#ActorActiveSpells}) currently affecting the given actor.
 -- @function [parent=#Actor] activeSpells
 -- @param openmw.core#GameObject actor
@@ -336,6 +354,13 @@
 -- @param #any id Active spell ID.
 
 ---
+-- Remove a single effect from an active spell by active spell ID and effect index (see @{openmw_core#ActiveSpell.activeSpellId} and @{openmw_core#ActiveSpellEffect.index}). Can only be used in global scripts or on self.
+-- @function [parent=#ActorActiveSpells] removeEffect
+-- @param self
+-- @param #any id Active spell ID.
+-- @param #number effectIndex The effect index (@{openmw_core#ActiveSpellEffect.index}).
+
+---
 -- Adds a new spell to the list of active spells (only in global scripts or on self).
 -- Note that this does not play any related VFX or sounds.
 -- Note that this should not be used to add spells without durations (i.e. abilities, curses, and diseases) as they will expire instantly. Use @{#ActorSpells.add} instead.
@@ -356,6 +381,7 @@
 --   * `item` - A game object that identifies the specific enchanted item instance used to cast the spell. Default: nil
 --   * `stackable` - If true, the spell will be able to stack. If false, existing instances of spells with the same id from the same source (where source is caster + item)
 --   * `quiet` - If true, no messages will be printed if the spell is an Ingredient and it had no effect. Always true if the target is not the player.
+--   * `skipFx` - If true, audiovisuals are suppressed. Default: true. Pass false to play them on the target.
 -- @usage
 -- -- Adds the effect of the chameleon spell to the character
 -- Actor.activeSpells(self):add({id = 'chameleon', effects = { 0 }})
@@ -446,26 +472,43 @@
 -- @field #SkillIncreasesForAttributeStats skillIncreasesForAttribute The NPC's attribute contributions towards the next level up. Values affect how much each attribute can be increased at level up.
 -- @field #SkillIncreasesForSpecializationStats skillIncreasesForSpecialization The NPC's attribute contributions towards the next level up. Values affect the graphic used on the level up screen.
 
---- Value modification is delayed
+--- Property assignment is delayed (requires `openmw.self`). The `adjust*` methods write synchronously
+-- and are callable from any script context.
 -- @type DynamicStat
 -- @field #number base
 -- @field #number current
 -- @field #number modifier
+-- @field #function adjustCurrent `(delta, allowBelowZero?, allowAboveModified?)` adds `delta` to current.
+-- Defaults match `MWMechanics::DynamicStat::setCurrent`: floor at 0 on decrease, cap at modified on increase.
+-- @field #function adjustBase `(delta)` adds `delta` to base, floored at 0.
+-- @field #function adjustModifier `(delta)` adds `delta` to modifier.
 
---- Value modification is delayed
+--- Property assignment is delayed (requires `openmw.self`). The `adjust*` methods write synchronously
+-- and are callable from any script context.
 -- @type AttributeStat
 -- @field #number base The actor's base attribute value.
 -- @field #number damage The amount the attribute has been damaged.
 -- @field #number modified The actor's current attribute value (read-only.)
 -- @field #number modifier The attribute's modifier.
+-- @field #function adjustCurrent `(delta)` shifts the effective value via the damage field. Negative
+-- delta increases damage; positive delta restores damage (clamped at 0). Modified-cap clamping is
+-- the caller's responsibility.
+-- @field #function adjustBase `(delta)` adds `delta` to base, floored at 0.
+-- @field #function adjustModifier `(delta)` adds `delta` to modifier.
 
---- Value modification is delayed
+--- Property assignment is delayed (requires `openmw.self`). The `adjust*` methods write synchronously
+-- and are callable from any script context.
 -- @type SkillStat
 -- @field #number base The NPC's base skill value.
 -- @field #number damage The amount the skill has been damaged.
 -- @field #number modified The NPC's current skill value (read-only.)
 -- @field #number modifier The skill's modifier.
 -- @field #number progress [0-1] The NPC's skill progress.
+-- @field #function adjustCurrent `(delta)` shifts the effective value via the damage field. Negative
+-- delta increases damage; positive delta restores damage (clamped at 0). Modified-cap clamping is
+-- the caller's responsibility.
+-- @field #function adjustBase `(delta)` adds `delta` to base, floored at 0.
+-- @field #function adjustModifier `(delta)` adds `delta` to modifier.
 
 --- Value modification is delayed
 -- @type AIStat
@@ -1243,6 +1286,13 @@
 -- @function [parent=#PLAYER] isCharGenFinished
 -- @param openmw.core#GameObject player
 -- @return #boolean
+
+---
+-- Show an in-game UI message on the player's HUD. Equivalent to @{openmw.ui#ui.showMessage} but
+-- callable from global scripts.
+-- @function [parent=#PLAYER] showMessage
+-- @param openmw.core#GameObject player
+-- @param #string message
 
 ---
 -- Whether teleportation for this player is enabled.

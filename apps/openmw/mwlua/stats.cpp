@@ -261,6 +261,33 @@ namespace MWLua
                     stat.setModifier(floatValue);
                 stats.setDynamic(index, stat);
             }
+
+            void adjustCurrent(float delta, bool allowBelowZero, bool allowAboveModified) const
+            {
+                const MWWorld::Ptr& ptr = mObject.ptr();
+                auto& stats = ptr.getClass().getCreatureStats(ptr);
+                auto stat = stats.getDynamic(mIndex);
+                stat.setCurrent(stat.getCurrent() + delta, allowBelowZero, allowAboveModified);
+                stats.setDynamic(mIndex, stat);
+            }
+
+            void adjustBase(float delta) const
+            {
+                const MWWorld::Ptr& ptr = mObject.ptr();
+                auto& stats = ptr.getClass().getCreatureStats(ptr);
+                auto stat = stats.getDynamic(mIndex);
+                stat.setBase(std::max(0.f, stat.getBase() + delta));
+                stats.setDynamic(mIndex, stat);
+            }
+
+            void adjustModifier(float delta) const
+            {
+                const MWWorld::Ptr& ptr = mObject.ptr();
+                auto& stats = ptr.getClass().getCreatureStats(ptr);
+                auto stat = stats.getDynamic(mIndex);
+                stat.setModifier(stat.getModifier() + delta);
+                stats.setDynamic(mIndex, stat);
+            }
         };
 
         class AttributeStat
@@ -324,6 +351,36 @@ namespace MWLua
                 else if (prop == "modifier")
                     stat.setModifier(floatValue);
                 stats.setAttribute(id, stat);
+            }
+
+            void adjustCurrent(float delta) const
+            {
+                const MWWorld::Ptr& ptr = mObject.ptr();
+                auto& stats = ptr.getClass().getCreatureStats(ptr);
+                auto stat = stats.getAttribute(mId);
+                if (delta < 0)
+                    stat.damage(-delta);
+                else if (delta > 0)
+                    stat.restore(delta);
+                stats.setAttribute(mId, stat);
+            }
+
+            void adjustBase(float delta) const
+            {
+                const MWWorld::Ptr& ptr = mObject.ptr();
+                auto& stats = ptr.getClass().getCreatureStats(ptr);
+                auto stat = stats.getAttribute(mId);
+                stat.setBase(std::max(0.f, stat.getBase() + delta));
+                stats.setAttribute(mId, stat);
+            }
+
+            void adjustModifier(float delta) const
+            {
+                const MWWorld::Ptr& ptr = mObject.ptr();
+                auto& stats = ptr.getClass().getCreatureStats(ptr);
+                auto stat = stats.getAttribute(mId);
+                stat.setModifier(stat.getModifier() + delta);
+                stats.setAttribute(mId, stat);
             }
         };
 
@@ -411,6 +468,36 @@ namespace MWLua
                 else if (prop == "progress")
                     stat.setProgress(floatValue * getMaxProgress(ptr, id, stat));
                 stats.setSkill(id, stat);
+            }
+
+            void adjustCurrent(float delta) const
+            {
+                const MWWorld::Ptr& ptr = mObject.ptr();
+                auto& stats = ptr.getClass().getNpcStats(ptr);
+                auto stat = stats.getSkill(mId);
+                if (delta < 0)
+                    stat.damage(-delta);
+                else if (delta > 0)
+                    stat.restore(delta);
+                stats.setSkill(mId, stat);
+            }
+
+            void adjustBase(float delta) const
+            {
+                const MWWorld::Ptr& ptr = mObject.ptr();
+                auto& stats = ptr.getClass().getNpcStats(ptr);
+                auto stat = stats.getSkill(mId);
+                stat.setBase(std::max(0.f, stat.getBase() + delta));
+                stats.setSkill(mId, stat);
+            }
+
+            void adjustModifier(float delta) const
+            {
+                const MWWorld::Ptr& ptr = mObject.ptr();
+                auto& stats = ptr.getClass().getNpcStats(ptr);
+                auto stat = stats.getSkill(mId);
+                stat.setModifier(stat.getModifier() + delta);
+                stats.setSkill(mId, stat);
             }
         };
 
@@ -601,6 +688,12 @@ namespace MWLua
         addProp(context, dynamicStatT, "base", &MWMechanics::DynamicStat<float>::getBase);
         addProp(context, dynamicStatT, "current", &MWMechanics::DynamicStat<float>::getCurrent);
         addProp(context, dynamicStatT, "modifier", &MWMechanics::DynamicStat<float>::getModifier);
+        dynamicStatT["adjustCurrent"] = [](const DynamicStat& self, float delta, sol::optional<bool> allowBelowZero,
+                                            sol::optional<bool> allowAboveModified) {
+            self.adjustCurrent(delta, allowBelowZero.value_or(false), allowAboveModified.value_or(false));
+        };
+        dynamicStatT["adjustBase"] = [](const DynamicStat& self, float delta) { self.adjustBase(delta); };
+        dynamicStatT["adjustModifier"] = [](const DynamicStat& self, float delta) { self.adjustModifier(delta); };
         sol::table dynamic(lua, sol::create);
         stats["dynamic"] = LuaUtil::makeReadOnly(dynamic);
         dynamic["health"] = addIndexedAccessor<DynamicStat>(0);
@@ -613,6 +706,9 @@ namespace MWLua
         attributeStatT["modified"]
             = sol::readonly_property([=](const AttributeStat& stat) { return stat.getModified(context); });
         addProp(context, attributeStatT, "modifier", &MWMechanics::AttributeValue::getModifier);
+        attributeStatT["adjustCurrent"] = [](const AttributeStat& self, float delta) { self.adjustCurrent(delta); };
+        attributeStatT["adjustBase"] = [](const AttributeStat& self, float delta) { self.adjustBase(delta); };
+        attributeStatT["adjustModifier"] = [](const AttributeStat& self, float delta) { self.adjustModifier(delta); };
         sol::table attributes(lua, sol::create);
         stats["attributes"] = LuaUtil::makeReadOnly(attributes);
         for (const ESM::Attribute& attribute : MWBase::Environment::get().getESMStore()->get<ESM::Attribute>())
@@ -647,6 +743,9 @@ namespace MWLua
         addProp(context, skillStatT, "modifier", &MWMechanics::SkillValue::getModifier);
         skillStatT["progress"] = sol::property([context](const SkillStat& stat) { return stat.getProgress(context); },
             [context](const SkillStat& stat, const sol::object& value) { stat.cache(context, "progress", value); });
+        skillStatT["adjustCurrent"] = [](const SkillStat& self, float delta) { self.adjustCurrent(delta); };
+        skillStatT["adjustBase"] = [](const SkillStat& self, float delta) { self.adjustBase(delta); };
+        skillStatT["adjustModifier"] = [](const SkillStat& self, float delta) { self.adjustModifier(delta); };
         sol::table skills(lua, sol::create);
         npcStats["skills"] = LuaUtil::makeReadOnly(skills);
         for (const ESM::Skill& skill : MWBase::Environment::get().getESMStore()->get<ESM::Skill>())

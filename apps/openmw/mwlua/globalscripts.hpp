@@ -1,8 +1,11 @@
 #ifndef MWLUA_GLOBALSCRIPTS_H
 #define MWLUA_GLOBALSCRIPTS_H
 
+#include <components/esm3/activespells.hpp>
 #include <components/lua/luastate.hpp>
 #include <components/lua/scriptscontainer.hpp>
+
+#include "../mwmechanics/activespells.hpp"
 
 #include "object.hpp"
 
@@ -24,6 +27,8 @@ namespace MWLua
                 &mOnActivateHandlers,
                 &mOnUseItemHandlers,
                 &mOnNewExteriorHandlers,
+                &mOnSpellEffectAddedHandlers,
+                &mOnSpellEffectRemovedHandlers,
             });
         }
 
@@ -41,6 +46,10 @@ namespace MWLua
             callEngineHandlers(mOnUseItemHandlers, obj, actor, force);
         }
         void onNewExterior(const GCell& cell) { callEngineHandlers(mOnNewExteriorHandlers, cell); }
+        void onSpellEffectAdded(MWMechanics::ActiveSpells::ActiveSpellParams& spellParams, ESM::ActiveEffect& effect,
+            const MWWorld::Ptr& caster, const MWWorld::Ptr& target);
+        void onSpellEffectRemoved(const MWWorld::Ptr& caster, const MWWorld::Ptr& target,
+            const ESM::RefId& activeSpellId, int effectIndex, const ESM::RefId& effectId, float magnitude);
 
     private:
         EngineHandlerList mObjectActiveHandlers{ "onObjectActive" };
@@ -51,6 +60,8 @@ namespace MWLua
         EngineHandlerList mOnActivateHandlers{ "onActivate" };
         EngineHandlerList mOnUseItemHandlers{ "_onUseItem" };
         EngineHandlerList mOnNewExteriorHandlers{ "onNewExterior" };
+        EngineHandlerList mOnSpellEffectAddedHandlers{ "_onSpellEffectAdded" };
+        EngineHandlerList mOnSpellEffectRemovedHandlers{ "_onSpellEffectRemoved" };
     };
 
 }

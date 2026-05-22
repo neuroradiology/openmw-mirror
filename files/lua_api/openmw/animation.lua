@@ -236,15 +236,18 @@
 -- -- later:
 -- anim.removeVfx(self, mgef.id..'_myuniquenamehere')
 -- 
--- @usage -- Add vfx to another actor using an event
+-- @usage -- Add vfx to another actor from a global script using a direct API call
 -- local mgef = core.magic.effects.records[myEffectName]
+-- types.Actor.addVfx(target, types.Static.record(mgef.hitStatic).model, {
+--   vfxId = mgef.id,
+--   particleTextureOverride = mgef.particle,
+--   loop = false,
+-- })
+--
+-- @usage -- Or send an AddVfx event to the target
 -- target:sendEvent('AddVfx', {
 --   model = types.Static.record(mgef.hitStatic).model,
---   options = {
---     vfxId = mgef.id,
---     particleTextureOverride = mgef.particle,
---     loop = false,
---   }
+--   options = { vfxId = mgef.id }
 -- })
 --
 
