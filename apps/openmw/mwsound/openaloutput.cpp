@@ -437,8 +437,8 @@ namespace MWSound
         }
 
     public:
-        DefaultDeviceThread(OpenALOutput& output, std::basic_string<ALCchar>& mCurrentName)
-            : mCurrentName(mCurrentName)
+        DefaultDeviceThread(OpenALOutput& output, std::basic_string<ALCchar>& currentName)
+            : mCurrentName(currentName)
             , mOutput(output)
             , mQuitNow(false)
             , mThread([this] { run(); })
