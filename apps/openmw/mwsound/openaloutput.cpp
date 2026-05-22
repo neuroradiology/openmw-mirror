@@ -416,7 +416,8 @@ namespace MWSound
 
         void run()
         {
-            Misc::setCurrentThreadIdlePriority();
+            if (mWakePeriodically)
+                Misc::setCurrentThreadIdlePriority();
             std::unique_lock<std::mutex> lock(mMutex);
             while (!mQuitNow)
             {
