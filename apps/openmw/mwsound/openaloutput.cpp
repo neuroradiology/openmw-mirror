@@ -420,16 +420,18 @@ namespace MWSound
                 Misc::setCurrentThreadIdlePriority();
             while (!mQuitNow)
             {
-                const std::lock_guard<std::mutex> openLock(mOutput.mReopenMutex);
-                std::basic_string<ALCchar> defaultName = getDeviceName(nullptr);
-                if (mCurrentName != defaultName)
                 {
-                    mCurrentName = defaultName;
-                    Log(Debug::Info) << "Default audio device changed to \"" << mCurrentName << "\"";
-                    ALCboolean reopened
-                        = alcReopenDeviceSOFT(mOutput.mDevice, mCurrentName.data(), mOutput.mContextAttributes.data());
-                    if (reopened == AL_FALSE)
-                        Log(Debug::Warning) << "Failed to switch to new audio device";
+                    const std::lock_guard<std::mutex> openLock(mOutput.mReopenMutex);
+                    std::basic_string<ALCchar> defaultName = getDeviceName(nullptr);
+                    if (mCurrentName != defaultName)
+                    {
+                        mCurrentName = defaultName;
+                        Log(Debug::Info) << "Default audio device changed to \"" << mCurrentName << "\"";
+                        ALCboolean reopened
+                            = alcReopenDeviceSOFT(mOutput.mDevice, mCurrentName.data(), mOutput.mContextAttributes.data());
+                        if (reopened == AL_FALSE)
+                            Log(Debug::Warning) << "Failed to switch to new audio device";
+                    }
                 }
                 if (mWakePeriodically)
                     mSemaphore.try_acquire_for(std::chrono::seconds(2));
@@ -445,6 +447,7 @@ namespace MWSound
             : mCurrentName(name)
             , mOutput(output)
             , mWakePeriodically(!useSystemEvents)
+            , mSemaphore(0)
             , mQuitNow(false)
             , mThread([this] { run(); })
         {
