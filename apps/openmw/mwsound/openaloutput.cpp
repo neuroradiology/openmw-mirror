@@ -828,6 +828,7 @@ namespace MWSound
         else
             Log(Debug::Warning) << "Cannot detect audio device changes";
 
+        mUseSystemEvents = false;
         if (alIsExtensionPresent("ALC_SOFT_system_events"))
         {
             getALFunc(alcEventIsSupportedSOFT, "alcEventIsSupportedSOFT");
@@ -1033,6 +1034,10 @@ namespace MWSound
 
         if (alEventCallbackSOFT)
             alEventCallbackSOFT(nullptr, nullptr);
+
+        if (mUseSystemEvents)
+            alcEventCallbackSOFT(nullptr, nullptr);
+        mUseSystemEvents = false;
 
         alcMakeContextCurrent(nullptr);
         if (mContext)
