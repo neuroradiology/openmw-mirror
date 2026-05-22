@@ -425,8 +425,8 @@ namespace MWSound
                 {
                     mCurrentName = defaultName;
                     Log(Debug::Info) << "Default audio device changed to \"" << mCurrentName << "\"";
-                    ALCboolean reopened = alcReopenDeviceSOFT(
-                        mOutput.mDevice, mCurrentName.data(), mOutput.mContextAttributes.data());
+                    ALCboolean reopened
+                        = alcReopenDeviceSOFT(mOutput.mDevice, mCurrentName.data(), mOutput.mContextAttributes.data());
                     if (reopened == AL_FALSE)
                         Log(Debug::Warning) << "Failed to switch to new audio device";
                 }
