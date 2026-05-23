@@ -1,6 +1,7 @@
 0.52.0
 ------
 
+    Feature #9113: Lua: Add Actor.resurrect binding
 
 0.51.0
 ------
