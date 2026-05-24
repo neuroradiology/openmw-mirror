@@ -594,6 +594,23 @@ namespace MWLua
         mEngineEvents.addToQueue(EngineEvents::OnJailTimeServed{ getId(actor), days });
     }
 
+    void LuaManager::onStartCombat(
+        const MWWorld::Ptr& ptr, const MWWorld::Ptr& target, const std::set<MWWorld::Ptr>* targetAllies)
+    {
+        mLua.protectedCall([&](LuaUtil::LuaView& view) {
+            sol::table data = view.newTable();
+            sol::table allies = view.newTable();
+            if (targetAllies)
+            {
+                for (const auto& ally : *targetAllies)
+                    allies.add(LObject(ally));
+                data["targetAllies"] = allies;
+            }
+            data["target"] = LObject(target);
+            sendLocalEvent(ptr, "_onStartCombat", data);
+        });
+    }
+
     void LuaManager::onHit(const MWWorld::Ptr& attacker, const MWWorld::Ptr& victim, const MWWorld::Ptr& weapon,
         const MWWorld::Ptr& ammo, int attackType, float attackStrength, float damage, bool isHealth,
         const osg::Vec3f& hitPos, bool successful, MWMechanics::DamageSourceType sourceType)

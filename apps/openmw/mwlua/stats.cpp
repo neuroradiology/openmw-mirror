@@ -628,6 +628,14 @@ namespace MWLua
         ai["fight"] = addIndexedAccessor<AIStat>(MWMechanics::AiSetting::Fight);
         ai["flee"] = addIndexedAccessor<AIStat>(MWMechanics::AiSetting::Flee);
         ai["hello"] = addIndexedAccessor<AIStat>(MWMechanics::AiSetting::Hello);
+        ai["_resetFriendlyHits"] = [](Object& o) {
+            const MWWorld::Ptr& ptr = o.ptr();
+            ptr.getClass().getCreatureStats(ptr).resetFriendlyHits();
+        };
+        ai["_setHitAttemptActor"] = [](Object& o, Object& target) {
+            const MWWorld::Ptr& ptr = o.ptr();
+            ptr.getClass().getCreatureStats(ptr).setHitAttemptActor(target.ptr().getCellRef().getRefNum());
+        };
     }
 
     void addNpcStatsBindings(sol::table& npc, const Context& context)

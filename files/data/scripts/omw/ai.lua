@@ -2,10 +2,49 @@ local self = require('openmw.self')
 local interfaces = require('openmw.interfaces')
 local types = require('openmw.types')
 local util = require('openmw.util')
+local core = require('openmw.core')
+local nearby = require('openmw.nearby')
+local auxUtil = require('openmw_aux.util')
+
+local handlersPerType = {}
+
+local function callHandlersByType(packageType, target, cancelOther)
+    if cancelOther == nil then cancelOther = true end
+    local handlerArg = { type = packageType, target = target, cancelOther = cancelOther }
+    return auxUtil.callEventHandlers(handlersPerType[packageType], handlerArg)
+end
+
+local function getNumOfPackages(packageType)
+    local count = 0
+    interfaces.AI.forEachPackage(function(package)
+        if package.type == packageType then
+            count = count + 1
+        end
+    end)
+    return count
+end
+
+local function isInCombat(target)
+    local numOfCombatPackages = getNumOfPackages('Combat')
+    if not target then return numOfCombatPackages >= 0 end
+    if numOfCombatPackages <= 0 then return false end
+    local inCombat = false
+    interfaces.AI.forEachPackage(function(package)
+        if package.type == 'Combat' and package.target == target then
+            inCombat = true
+            return
+        end
+    end)
+    return inCombat
+end
 
 local function startPackage(args)
+    if args.cancelOther == nil then args.cancelOther = true end
     local cancelOther = args.cancelOther
-    if cancelOther == nil then cancelOther = true end
+
+    local handled = auxUtil.callEventHandlers(handlersPerType[args.type], args)
+    if handled then return end
+
     if args.type == 'Combat' then
         if not args.target then error("target required") end
         self:_startAiCombat(args.target, cancelOther)
@@ -52,6 +91,80 @@ end
 
 local function filterPackages(filter)
     self:_iterateAndFilterAiSequence(filter)
+end
+
+local function onStartCombat(data)
+    local target, targetAllies = data.target, data.targetAllies
+    if callHandlersByType('Combat', target, true) then return end
+
+    -- Don't add duplicate packages nor add packages to dead actors.
+    if types.Actor.isDead(self.object) or isInCombat(target) then return end
+
+    -- The target is somehow the same as the actor. Early-out.
+    if self.object == target then
+        -- We don't care about dialogue filters since the target is invalid.
+        -- We still want to play the combat taunt.
+        core.dialogue._runDialogueSay(self.object, "attack")
+        if not isInCombat() then
+            types.Actor.stats.ai._resetFriendlyHits(self.object)
+        end
+        return
+    end
+
+    local inCombat = isInCombat()
+    local shout = not inCombat
+
+    if inCombat then
+        local function isInCombatWithOneOf(allies)
+            for _, ally in ipairs(allies) do
+                if isInCombat(ally) then
+                    return true
+                end
+            end
+            return false
+        end
+        if targetAllies then
+            shout = isInCombatWithOneOf(targetAllies)
+        else
+            shout = isInCombat(target)
+            if not shout then
+                local sidingActors = types.Actor._getActorsSidingWith(target)
+                shout = not isInCombatWithOneOf(sidingActors)
+            end
+        end
+    end
+    self:_startAiCombat(target, true)
+    if target.type == types.Player then
+        -- if guard starts combat with player, guards pursuing player should do the same
+        local function getActorClass(actor)
+            return actor.type.records[actor.recordId].class
+        end
+        if getActorClass(self) == 'guard' then
+            -- Stops guard from ending combat if player is unreachable
+            types.Actor.stats.ai._setHitAttemptActor(self.object, target)
+            for _, actor in ipairs(nearby.actors) do
+                if actor:isValid() and getActorClass(actor) == 'guard' then
+                    actor:sendEvent("_onStartCombatGuard", { target = target })
+                end
+            end
+        end
+    end
+
+    -- Must be done after the target is set up, so that CreatureTargetted dialogue filter works properly
+    if shout then
+        core.dialogue._runDialogueSay(self.object, "attack")
+    end
+end
+
+local function onStartCombatGuard(data)
+    local activePackage = interfaces.AI.getActivePackage()
+    if activePackage and activePackage.type == 'Pursue' then
+        if callHandlersByType('Combat', data.target, true) then return end
+        interfaces.AI.removePackages('Pursue')
+        self:_startAiCombat(data.target, true)
+        -- Stops guard from ending combat if player is unreachable
+        types.Actor.stats.ai._setHitAttemptActor(self.object, data.target)
+    end
 end
 
 return {
@@ -142,9 +255,26 @@ return {
             end)
             return res
         end,
+
+        --- Add a new handler for a type of AI package.
+        -- If `handler(packageArg)` returns false, other handlers for
+        -- the same type of package will be skipped.
+        -- @function [parent=#AI] addHandlerForType
+        -- @param #string packageType The type of AI package.
+        -- @param #function handler The handler.
+        addHandlerForType = function(type, handler)
+            local handlers = handlersPerType[type]
+            if handlers == nil then
+                handlers = {}
+                handlersPerType[type] = handlers
+            end
+            handlers[#handlers + 1] = handler
+        end
     },
     eventHandlers = {
         StartAIPackage = function(options) interfaces.AI.startPackage(options) end,
         RemoveAIPackages = function(packageType) interfaces.AI.removePackages(packageType) end,
+        _onStartCombat = onStartCombat,
+        _onStartCombatGuard = onStartCombatGuard
     },
 }
