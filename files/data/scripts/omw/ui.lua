@@ -6,10 +6,19 @@ local ambient = require('openmw.ambient')
 
 local MODE = ui._getAllUiModes()
 local WINDOW = ui._getAllWindowIds()
+local HUD_ELEMENT = ui._getAllHudElements()
 
 local replacedWindows = {}
 local hiddenWindows = {}
 local modeStack = {}
+
+local replacedHudElements = {}
+local hudElementVisibility = {}
+for _, element in pairs(HUD_ELEMENT) do
+    hudElementVisibility[element] = true
+end
+
+local drowningListeners = {}
 
 local modePause = {}
 for _, mode in pairs(MODE) do
@@ -27,6 +36,77 @@ local function registerWindow(window, showFn, hideFn)
     end
     replacedWindows[window] = {showFn = showFn, hideFn = hideFn, visible = false}
     hiddenWindows[window] = nil
+end
+
+local function registerHudElement(element, showFn, hideFn)
+    if not HUD_ELEMENT[element] then
+        error('At the moment it is only possible to override existing HUD elements. Element "'..
+              tostring(element)..'" not found.')
+    end
+    ui._setHudElementDisabled(element, true)
+    if replacedHudElements[element] then
+        replacedHudElements[element].hideFn()
+    end
+    replacedHudElements[element] = {showFn = showFn, hideFn = hideFn, visible = false}
+    -- Show the replacement if HUD is visible and element is not hidden
+    if ui._isHudVisible() and hudElementVisibility[element] then
+        showFn()
+        replacedHudElements[element].visible = true
+    end
+end
+
+local function showHudElement(element, visible)
+    if not HUD_ELEMENT[element] then
+        error('Invalid HUD element: "'..tostring(element)..'"')
+    end
+    hudElementVisibility[element] = visible
+    local state = replacedHudElements[element]
+    if state then
+        -- Element is replaced by Lua
+        if visible and ui._isHudVisible() and not state.visible then
+            state.showFn()
+            state.visible = true
+        elseif (not visible or not ui._isHudVisible()) and state.visible then
+            state.hideFn()
+            state.visible = false
+        end
+    else
+        -- Element is handled by the engine
+        ui._setHudElementDisabled(element, not visible)
+    end
+end
+
+local function isHudElementVisible(element)
+    if replacedHudElements[element] then
+        return replacedHudElements[element].visible
+    end
+    return ui._isHudElementVisible(element)
+end
+
+local function updateReplacedHudElements(hudVisible)
+    for element, state in pairs(replacedHudElements) do
+        if hudVisible and hudElementVisibility[element] and not state.visible then
+            state.showFn()
+            state.visible = true
+        elseif (not hudVisible or not hudElementVisibility[element]) and state.visible then
+            state.hideFn()
+            state.visible = false
+        end
+    end
+end
+
+local function onHudVisibilityChanged(visible)
+    updateReplacedHudElements(visible)
+end
+
+local function onDrowningUpdate(timeLeft, maxTime)
+    for _, listener in ipairs(drowningListeners) do
+        listener(timeLeft, maxTime)
+    end
+end
+
+local function registerDrowningListener(listener)
+    table.insert(drowningListeners, listener)
 end
 
 local function updateHidden(mode, options)
@@ -171,7 +251,7 @@ return {
     interface = {
         --- Interface version
         -- @field [parent=#UI] #number version
-        version = 3,
+        version = 4,
 
         --- All available UI modes.
         -- Use `view(I.UI.MODE)` in `luap` console mode to see the list.
@@ -182,6 +262,11 @@ return {
         -- Use `view(I.UI.WINDOW)` in `luap` console mode to see the list.
         -- @field [parent=#UI] #table WINDOW
         WINDOW = util.makeStrictReadOnly(WINDOW),
+
+        --- All HUD elements.
+        -- Use `view(I.UI.HUD_ELEMENT)` in `luap` console mode to see the list.
+        -- @field [parent=#UI] #table HUD_ELEMENT
+        HUD_ELEMENT = util.makeStrictReadOnly(HUD_ELEMENT),
 
         --- Register new implementation for the window with given name; overrides previous implementation.
         -- Adding new windows is not supported yet. At the moment it is only possible to override built-in windows.
@@ -259,15 +344,44 @@ return {
         -- @function [parent=#UI] showInteractiveMessage
         -- @param #string message Message to display
         -- @param #table options Options (none yet)
-        showInteractiveMessage = ui._showInteractiveMessage
+        showInteractiveMessage = ui._showInteractiveMessage,
 
-        -- TODO
-        -- registerHudElement = function(name, showFn, hideFn) end,
-        -- showHudElement = function(name, bool) end,
-        -- hudElements,  -- map from element name to its visibility
+        --- Register new implementation for the HUD element with given name; overrides previous implementation.
+        -- Adding new HUD elements is not supported yet. At the moment it is only possible to override built-in elements.
+        -- @function [parent=#UI] registerHudElement
+        -- @param #string elementName
+        -- @param #function showFn Callback that will be called when the element should become visible
+        -- @param #function hideFn Callback that will be called when the element should be hidden
+        registerHudElement = registerHudElement,
+
+        --- Set visibility of a HUD element.
+        -- @function [parent=#UI] showHudElement
+        -- @param #string elementName
+        -- @param #boolean visible
+        showHudElement = showHudElement,
+
+        --- Returns if the given HUD element is visible or not.
+        -- @function [parent=#UI] isHudElementVisible
+        -- @param #string elementName
+        -- @return #boolean
+        isHudElementVisible = isHudElementVisible,
+
+        --- Map of HUD element names to their visibility state.
+        -- @field [parent=#UI] #table hudElements
+        hudElements = util.makeReadOnly(hudElementVisibility),
+
+        --- Register a listener for drowning state updates.
+        -- The listener will be called with (timeLeft, maxTime) whenever the drowning state changes.
+        -- timeLeft is the time remaining before drowning starts (0 to maxTime), or -1.0 during initialization.
+        -- When timeLeft >= maxTime, the player is not underwater or has enough breath.
+        -- @function [parent=#UI] registerDrowningListener
+        -- @param #function listener Callback function(timeLeft, maxTime)
+        registerDrowningListener = registerDrowningListener,
     },
     engineHandlers = {
         _onUiModeChanged = onUiModeChanged,
+        _onHudVisibilityChanged = onHudVisibilityChanged,
+        _onDrowningUpdate = onDrowningUpdate,
     },
     eventHandlers = {
         UiModeChanged = onUiModeChangedEvent,

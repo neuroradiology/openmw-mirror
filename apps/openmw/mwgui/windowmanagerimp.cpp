@@ -1150,16 +1150,22 @@ namespace MWGui
 
     void WindowManager::setDrowningBarVisibility(bool visible)
     {
+        if (mHudElementsDisabledByLua.contains("Drowning"))
+            visible = false;
         mHud->setDrowningBarVisible(visible);
     }
 
     void WindowManager::setHMSVisibility(bool visible)
     {
+        if (mHudElementsDisabledByLua.contains("Stats"))
+            visible = false;
         mHud->setHmsVisible(visible);
     }
 
     void WindowManager::setMinimapVisibility(bool visible)
     {
+        if (mHudElementsDisabledByLua.contains("Minimap"))
+            visible = false;
         mHud->setMinimapVisible(visible);
     }
 
@@ -1198,17 +1204,27 @@ namespace MWGui
 
     void WindowManager::setWeaponVisibility(bool visible)
     {
+        if (mHudElementsDisabledByLua.contains("Weapon"))
+            visible = false;
         mHud->setWeapVisible(visible);
     }
 
     void WindowManager::setSpellVisibility(bool visible)
     {
-        mHud->setSpellVisible(visible);
-        mHud->setEffectVisible(visible);
+        bool spellVisible = visible;
+        bool effectsVisible = visible;
+        if (mHudElementsDisabledByLua.contains("Spell"))
+            spellVisible = false;
+        if (mHudElementsDisabledByLua.contains("Effects"))
+            effectsVisible = false;
+        mHud->setSpellVisible(spellVisible);
+        mHud->setEffectVisible(effectsVisible);
     }
 
     void WindowManager::setSneakVisibility(bool visible)
     {
+        if (mHudElementsDisabledByLua.contains("Sneak"))
+            visible = false;
         mHud->setSneakVisible(visible);
     }
 
@@ -1789,7 +1805,11 @@ namespace MWGui
     void WindowManager::showCrosshair(bool show)
     {
         if (mHud)
+        {
+            if (mHudElementsDisabledByLua.contains("Crosshair"))
+                show = false;
             mHud->setCrosshairVisible(show && Settings::hud().mCrosshair);
+        }
     }
 
     void WindowManager::updateActivatedQuickKey()
@@ -1807,6 +1827,7 @@ namespace MWGui
         mHudEnabled = show;
         updateVisible();
         mMessageBoxManager->setVisible(mHudEnabled);
+        MWBase::Environment::get().getLuaManager()->hudVisibilityChanged(mHudEnabled);
         return mHudEnabled;
     }
 
@@ -2660,6 +2681,49 @@ namespace MWGui
             }
         }
         return res;
+    }
+
+    namespace
+    {
+        constexpr std::string_view sHudElementIds[] = {
+            "Stats",
+            "Weapon",
+            "Spell",
+            "Sneak",
+            "Effects",
+            "Minimap",
+            "Crosshair",
+            "Drowning",
+        };
+
+        const std::set<std::string_view> sHudElementIdSet(std::begin(sHudElementIds), std::end(sHudElementIds));
+    }
+
+    std::vector<std::string_view> WindowManager::getAllHudElementIds() const
+    {
+        return std::vector<std::string_view>(std::begin(sHudElementIds), std::end(sHudElementIds));
+    }
+
+    void WindowManager::setHudElementDisabledByLua(std::string_view elementId, bool disabled)
+    {
+        if (sHudElementIdSet.find(elementId) == sHudElementIdSet.end())
+            throw std::logic_error("Invalid HUD element name: " + std::string(elementId));
+
+        std::string elementIdStr(elementId);
+        if (disabled)
+            mHudElementsDisabledByLua.insert(std::move(elementIdStr));
+        else
+            mHudElementsDisabledByLua.erase(elementIdStr);
+
+        updateVisible();
+    }
+
+    bool WindowManager::isHudElementVisible(std::string_view elementId) const
+    {
+        if (sHudElementIdSet.find(elementId) == sHudElementIdSet.end())
+            throw std::logic_error("Invalid HUD element name: " + std::string(elementId));
+
+        return mHudEnabled && mHudElementsDisabledByLua.find(elementId) == mHudElementsDisabledByLua.end();
     }
 
     int WindowManager::getControllerMenuHeight()

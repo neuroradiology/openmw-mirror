@@ -8,6 +8,7 @@
 **/
 
 #include <memory>
+#include <set>
 #include <vector>
 
 #include <osg/ref_ptr>
@@ -409,6 +410,11 @@ namespace MWGui
         std::vector<std::string_view> getAllWindowIds() const override;
         std::vector<std::string_view> getAllowedWindowIds(GuiMode mode) const override;
 
+        // HUD element Lua bindings
+        std::vector<std::string_view> getAllHudElementIds() const override;
+        void setHudElementDisabledByLua(std::string_view elementId, bool disabled) override;
+        bool isHudElementVisible(std::string_view elementId) const override;
+
     private:
         unsigned int mOldUpdateMask;
         unsigned int mOldCullMask;
@@ -478,6 +484,9 @@ namespace MWGui
 
         // Mapping windowId -> Window; used by Lua bindings.
         std::map<std::string_view, WindowBase*> mLuaIdToWindow;
+
+        // HUD elements disabled by Lua; used for element replacement.
+        std::set<std::string, std::less<>> mHudElementsDisabledByLua;
 
         Translation::Storage& mTranslationDataStorage;
 

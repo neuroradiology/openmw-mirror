@@ -20,7 +20,8 @@ namespace MWLua
             : LocalScripts(lua, obj)
             , mInputProcessor(this)
         {
-            registerEngineHandlers({ &mConsoleCommandHandlers, &mOnFrameHandlers, &mQuestUpdate, &mUiModeChanged });
+            registerEngineHandlers({ &mConsoleCommandHandlers, &mOnFrameHandlers, &mQuestUpdate, &mUiModeChanged,
+                &mHudVisibilityChanged, &mDrowningUpdate });
         }
 
         void processInputEvent(const MWBase::LuaManager::InputEvent& event)
@@ -47,6 +48,13 @@ namespace MWLua
                 callEngineHandlers(mUiModeChanged, byLuaAction, LObject(arg));
         }
 
+        void hudVisibilityChanged(bool visible) { callEngineHandlers(mHudVisibilityChanged, visible); }
+
+        void drowningUpdate(float timeLeft, float maxTime)
+        {
+            callEngineHandlers(mDrowningUpdate, timeLeft, maxTime);
+        }
+
     private:
         friend class MWLua::InputProcessor<PlayerScripts>;
         InputProcessor<PlayerScripts> mInputProcessor;
@@ -54,6 +62,8 @@ namespace MWLua
         EngineHandlerList mOnFrameHandlers{ "onFrame" };
         EngineHandlerList mQuestUpdate{ "onQuestUpdate" };
         EngineHandlerList mUiModeChanged{ "_onUiModeChanged" };
+        EngineHandlerList mHudVisibilityChanged{ "_onHudVisibilityChanged" };
+        EngineHandlerList mDrowningUpdate{ "_onDrowningUpdate" };
     };
 
 }
