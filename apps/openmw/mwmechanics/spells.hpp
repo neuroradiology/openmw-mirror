@@ -33,7 +33,7 @@ namespace MWMechanics
         // Note: this is the spell that's about to be cast, *not* the spell selected in the GUI (which may be different)
         ESM::RefId mSelectedSpell;
 
-        std::vector<std::pair<const ESM::Spell*, MWWorld::TimeStamp>> mUsedPowers;
+        std::set<const ESM::Spell*> mUsedPowers;
 
         bool hasSpellType(const ESM::Spell::SpellType type) const;
 
@@ -60,7 +60,7 @@ namespace MWMechanics
         static bool hasCorprusEffect(const ESM::Spell* spell);
 
         bool canUsePower(const ESM::Spell* spell) const;
-        void usePower(const ESM::Spell* spell);
+        void setCanUsePower(const ESM::Spell* spell, bool allowed);
 
         void purgeCommonDisease();
         void purgeBlightDisease();

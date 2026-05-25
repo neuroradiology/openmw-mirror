@@ -9,6 +9,7 @@ local common = require('scripts.omw.spellcasting.common')
 local Actor = types.Actor
 local Item = types.Item
 local isPlayer = types.Player.objectIsInstance(self)
+local actorSpells = Actor.spells(self)
 
 local godMode = function() return false end
 if isPlayer then
@@ -94,7 +95,6 @@ local function createAnimation(record)
     if not animation.getTextKeyTime(self, 'spellcast: '..releaseKey) then
         releaseKey = nil
     end
-    --return I.AnimationController.AnimationObject:create('spellcast', options)
     return {
         groupname = 'spellcast',
         releaseKey = releaseKey,
@@ -104,11 +104,11 @@ end
 
 local function applyPower(cast)
     if I.SpellCasting.utils.isPower(cast.id) then
-        if not I.SpellCasting.canUsePower(cast.id) then
+        if not actorSpells:canUsePower(cast.id) then
             self:sendEvent('SpellcastFailed', { message = l10n'PowerAlreadyUsed', spell = {id = cast.id}})
             return false
         else
-            I.SpellCasting.usePower(cast.id)
+            I.SpellCasting.markPowerUsed(cast.id)
         end
     end
     return true
@@ -325,13 +325,18 @@ local function updatePowerUsed()
     end
     for _, id in pairs(toRemove) do
         saveData.powerLastUsed[id] = nil
+        actorSpells:setCanUsePower(id, true)
     end
 end
 
 local function resetPowerUsed(id)
     if id then
         saveData.powerLastUsed[id] = nil
+        actorSpells:setCanUsePower(id, true)
     else
+        for id, _ in pairs(saveData.powerLastUsed) do
+            actorSpells:setCanUsePower(id, true)
+        end
         saveData.powerLastUsed = {}
     end
 end
@@ -391,6 +396,10 @@ local function onLoad(data)
         saveData = data
         if not saveData.powerLastUsed then
             saveData.powerLastUsed = {}
+        else
+            for id, _ in pairs(saveData.powerLastUsed) do
+                actorSpells:setCanUsePower(id, false)
+            end
         end
         if saveData.animationState then
             local groupname = saveData.spellcast.animation.groupname
@@ -408,6 +417,15 @@ local function onConsume(item)
     I.SpellCasting.castSpell{id = item.recordId, target = self.object, stackable = true}
 end
 
+local function markPowerUsed(id)
+    if common.isPower(id) then
+        saveData.powerLastUsed[id] = core.getGameTime()
+        actorSpells:setCanUsePower(id, false)
+    else
+        print('Warning: Tried to set non-power '..tostring(id)..' as used')
+    end
+end
+
 
 local interface = auxUtil.shallowCopy(I.SpellCasting)
 interface.formulas = auxUtil.shallowCopy(I.SpellCasting.formulas)
@@ -420,10 +438,9 @@ interface.breakInvisibility = breakInvisibility
 interface.castSpell = castSpell
 interface.castSelected = castSelected
 interface.cancelSpellcast = cancelSpellcast
-interface.canUsePower = function(id) return saveData.powerLastUsed[id] == nil end
 interface.setUsePowerInterval = function(interval) usePowerInterval = interval end
 interface.resetPowerUsed = resetPowerUsed
-interface.usePower = function(id) saveData.powerLastUsed[id] = core.getGameTime() end
+interface.markPowerUsed = markPowerUsed
 interface.overrideSpellcasting = function(v) spellcastingOverridden = v end
 interface.getCostCharge = function(itemOrId, actor)
     return common.getCostCharge(itemOrId, actor or self)

@@ -679,6 +679,19 @@ namespace MWLua
             return false;
         };
 
+        // types.Actor.spells(o):canUsePower()
+        spellsT["setCanUsePower"] = [](const ActorSpells& spells, const sol::object& spellOrId, bool enabled) {
+            if (spells.mActor.isLObject())
+                throw std::runtime_error("Local scripts can modify only spells of the actor they are attached to.");
+            auto* spell = toSpell(spellOrId);
+            if (!spell)
+                throw std::runtime_error("Not a spell: " + LuaUtil::toString(spellOrId));
+            if (spell->mData.mType != ESM::Spell::SpellType::ST_Power)
+                throw std::runtime_error("Not a power: " + LuaUtil::toString(spellOrId));
+            if (auto* store = spells.getStore())
+                store->setCanUsePower(spell, enabled);
+        };
+
         // pairs(types.Actor.activeSpells(o))
         activeSpellsT["__pairs"] = [](sol::this_state ts, ActorActiveSpells& self) {
             sol::state_view lua(ts);

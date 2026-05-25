@@ -62,11 +62,6 @@ return {
         -- @function [parent=#SpellCasting] cancelSpellcast
         cancelSpellcast = function() end,
 
-        --- Check if a power is available for casting
-        -- @function [parent=#SpellCasting] canUsePower
-        -- @param #string Spell ID.
-        canUsePower = function(id) return true end,
-
         --- Change the interval at which powers are usable. If set to nil, disables power limits.
         -- @function [parent=#SpellCasting] setUsePowerInterval
         -- @param #number In-game Seconds between each power use.
@@ -77,10 +72,10 @@ return {
         -- @param #string Spell ID
         resetPowerUsed = function(id) end,
 
-        --- Marks a power as used
-        -- @function [parent=#SpellCasting] usePower
+        --- Marks a power as used. By default this lasts for 24 in-game hours, after which the power the power will not longer be marked as used.
+        -- @function [parent=#SpellCasting] markPowerUsed
         -- @param #string Spell ID
-        usePower = function(id) end,
+        markPowerUsed = function(id) end,
 
         --- When set to true, spell casting controls will not be processed and are free to be handled by another script.
         -- If you want to override the controls themselves, consider using the [Controls](interface_controls.html) interface instead.

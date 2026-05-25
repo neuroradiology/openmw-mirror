@@ -191,21 +191,15 @@ namespace MWMechanics
 
     bool Spells::canUsePower(const ESM::Spell* spell) const
     {
-        const auto it = std::find_if(
-            std::begin(mUsedPowers), std::end(mUsedPowers), [&](auto& pair) { return pair.first == spell; });
-        return it == mUsedPowers.end() || it->second + 24 <= MWBase::Environment::get().getWorld()->getTimeStamp();
+        return !mUsedPowers.contains(spell);
     }
 
-    void Spells::usePower(const ESM::Spell* spell)
+    void Spells::setCanUsePower(const ESM::Spell* spell, bool allowed)
     {
-        // Updates or inserts a new entry with the current timestamp.
-        const auto it = std::find_if(
-            std::begin(mUsedPowers), std::end(mUsedPowers), [&](auto& pair) { return pair.first == spell; });
-        const auto timestamp = MWBase::Environment::get().getWorld()->getTimeStamp();
-        if (it == mUsedPowers.end())
-            mUsedPowers.emplace_back(spell, timestamp);
+        if (allowed)
+            mUsedPowers.erase(spell);
         else
-            it->second = timestamp;
+            mUsedPowers.insert(spell);
     }
 
     void Spells::readState(const ESM::SpellState& state, CreatureStats* creatureStats)
@@ -230,14 +224,6 @@ namespace MWMechanics
             const ESM::Spell* spell = MWBase::Environment::get().getESMStore()->get<ESM::Spell>().search(id);
             if (spell)
                 addSpell(spell);
-        }
-
-        for (auto it = state.mUsedPowers.begin(); it != state.mUsedPowers.end(); ++it)
-        {
-            const ESM::Spell* spell = MWBase::Environment::get().getESMStore()->get<ESM::Spell>().search(it->first);
-            if (!spell)
-                continue;
-            mUsedPowers.emplace_back(spell, MWWorld::TimeStamp(it->second));
         }
 
         // Permanent effects are used only to keep the custom magnitude of corprus spells effects (after cure too), and
@@ -291,9 +277,6 @@ namespace MWMechanics
         }
 
         state.mSelectedSpell = mSelectedSpell;
-
-        for (const auto& it : mUsedPowers)
-            state.mUsedPowers[it.first->mId] = it.second.toEsm();
     }
 
     bool Spells::setSpells(const ESM::RefId& actorId)
