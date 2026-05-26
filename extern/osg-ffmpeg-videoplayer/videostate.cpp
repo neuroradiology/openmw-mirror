@@ -50,6 +50,7 @@ namespace
 {
     const int MAX_AUDIOQ_SIZE = (5 * 16 * 1024);
     const int MAX_VIDEOQ_SIZE = (5 * 256 * 1024);
+    constexpr int RGBA_IMAGE_ALIGN = 1;
 
     struct AVPacketUnref
     {
@@ -214,10 +215,10 @@ int VideoPicture::set_dimensions(int w, int h) {
   frame->format = kPixFmt;
   frame->width = w;
   frame->height = h;
-  if (av_image_alloc(frame->data, frame->linesize, frame->width, frame->height,
-                     kPixFmt, 1) < 0) {
-    OSG_FATAL << "av_image_alloc failed" << std::endl;
-    return -1;
+  if (av_image_alloc(frame->data, frame->linesize, frame->width, frame->height, kPixFmt, RGBA_IMAGE_ALIGN) < 0)
+  {
+      OSG_FATAL << "av_image_alloc failed" << std::endl;
+      return -1;
   }
 
   this->rgbaFrame = std::move(frame);
@@ -296,7 +297,7 @@ void VideoState::video_display(VideoPicture* vp)
 
     const int w = vp->rgbaFrame->width;
     const int h = vp->rgbaFrame->height;
-    const std::size_t byteSize = static_cast<std::size_t>(w) * h * 4;
+    const int byteSize = av_image_get_buffer_size(AV_PIX_FMT_RGBA, w, h, RGBA_IMAGE_ALIGN);
 
     osg::ref_ptr<osg::Image> image = new osg::Image;
     unsigned char* frameData = new unsigned char[byteSize];
