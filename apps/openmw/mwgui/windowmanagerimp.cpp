@@ -1834,6 +1834,11 @@ namespace MWGui
         mMap->addVisitedLocation(name, x, y);
     }
 
+    MWGui::CustomMarkerCollection::RangeType WindowManager::getCustomMarkers() const
+    {
+        return std::make_pair(mCustomMarkers.begin(), mCustomMarkers.end());
+    }
+
     const Translation::Storage& WindowManager::getTranslationDataStorage() const
     {
         return mTranslationDataStorage;
