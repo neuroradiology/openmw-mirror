@@ -108,7 +108,6 @@
 #include "mainmenu.hpp"
 #include "merchantrepair.hpp"
 #include "postprocessorhud.hpp"
-#include "quickkeysmenu.hpp"
 #include "recharge.hpp"
 #include "repair.hpp"
 #include "resourceskin.hpp"
@@ -172,7 +171,6 @@ namespace MWGui
         , mSettingsWindow(nullptr)
         , mConfirmationDialog(nullptr)
         , mSpellWindow(nullptr)
-        , mQuickKeysMenu(nullptr)
         , mLoadingScreen(nullptr)
         , mWaitDialog(nullptr)
         , mVideoBackground(nullptr)
@@ -427,11 +425,6 @@ namespace MWGui
         trackWindow(alchemyWindow.get(), makeAlchemyWindowSettingValues());
         mGuiModeStates[GM_Alchemy] = GuiModeState(alchemyWindow.get());
         mWindows.push_back(std::move(alchemyWindow));
-
-        auto quickKeysMenu = std::make_unique<QuickKeysMenu>();
-        mQuickKeysMenu = quickKeysMenu.get();
-        mWindows.push_back(std::move(quickKeysMenu));
-        mGuiModeStates[GM_QuickKeysMenu] = GuiModeState(mQuickKeysMenu);
 
         auto levelupDialog = std::make_unique<LevelupDialog>();
         mGuiModeStates[GM_Levelup] = GuiModeState(levelupDialog.get());
@@ -1106,8 +1099,6 @@ namespace MWGui
         if (mCharGen)
             mCharGen->onFrame(frameDuration);
 
-        updateActivatedQuickKey();
-
         mStatsWatcher->update();
 
         cleanupGarbage();
@@ -1210,6 +1201,11 @@ namespace MWGui
     void WindowManager::setSneakVisibility(bool visible)
     {
         mHud->setSneakVisible(visible);
+    }
+
+    std::optional<WindowManager::QuickKeys> WindowManager::getQuickKeyData() const
+    {
+        return mQuickKeysCompat;
     }
 
     void WindowManager::setDragDrop(bool dragDrop)
@@ -1792,16 +1788,6 @@ namespace MWGui
             mHud->setCrosshairVisible(show && Settings::hud().mCrosshair);
     }
 
-    void WindowManager::updateActivatedQuickKey()
-    {
-        mQuickKeysMenu->updateActivatedQuickKey();
-    }
-
-    void WindowManager::activateQuickKey(int index)
-    {
-        mQuickKeysMenu->activateQuickKey(index);
-    }
-
     bool WindowManager::setHudVisibility(bool show)
     {
         mHudEnabled = show;
@@ -2018,8 +2004,6 @@ namespace MWGui
     {
         mMap->write(writer, progress);
 
-        mQuickKeysMenu->write(writer);
-
         if (!mSelectedSpell.empty())
         {
             writer.startRecord(ESM::REC_ASPL);
@@ -2040,7 +2024,11 @@ namespace MWGui
         if (type == ESM::REC_GMAP)
             mMap->readRecord(reader, type);
         else if (type == ESM::REC_KEYS)
-            mQuickKeysMenu->readRecord(reader, type);
+        {
+            ESM::Compatibility::QuickKeys quickKeysReader;
+            quickKeysReader.load(reader);
+            mQuickKeysCompat = quickKeysReader.mKeys;
+        }
         else if (type == ESM::REC_ASPL)
         {
             reader.getSubNameIs("ID__");
@@ -2059,7 +2047,6 @@ namespace MWGui
     size_t WindowManager::countSavedGameRecords() const
     {
         return 1 // Global map
-            + 1 // QuickKeysMenu
             + mCustomMarkers.size() + (!mSelectedSpell.empty() ? 1 : 0);
     }
 
@@ -2154,7 +2141,11 @@ namespace MWGui
 
     void WindowManager::exitCurrentModal()
     {
-        if (!mCurrentModals.empty())
+        if (mLuaModalCount > 0)
+        {
+            MWBase::Environment::get().getLuaManager()->uiCloseCurrentModal();
+        }
+        else if (!mCurrentModals.empty())
         {
             WindowModal* window = mCurrentModals.back();
             if (!window->exit())
@@ -2615,8 +2606,11 @@ namespace MWGui
 
     void WindowManager::setDisabledByLua(std::string_view windowId, bool disabled)
     {
-        mLuaIdToWindow.at(windowId)->setDisabledByLua(disabled);
-        updateVisible();
+        if (mLuaIdToWindow.contains(windowId))
+        {
+            mLuaIdToWindow.at(windowId)->setDisabledByLua(disabled);
+            updateVisible();
+        }
     }
 
     bool WindowManager::isWindowVisible(std::string_view windowId) const
@@ -2632,6 +2626,9 @@ namespace MWGui
         std::vector<std::string_view> res;
         for (const auto& [id, _] : mLuaIdToWindow)
             res.push_back(id);
+
+        // Dehardcoded
+        res.push_back("QuickKeys");
         return res;
     }
 
@@ -2649,6 +2646,10 @@ namespace MWGui
             if (mAllowed & GW_Stats)
                 res.push_back(mStatsWindow->getWindowIdForLua());
         }
+        else if (mode == GM_QuickKeysMenu)
+        {
+            res.push_back("QuickKeys");
+        }
         else
         {
             auto it = mGuiModeStates.find(mode);
@@ -2660,6 +2661,11 @@ namespace MWGui
             }
         }
         return res;
+    }
+
+    void WindowManager::setLuaModalCount(int modalCount)
+    {
+        mLuaModalCount = modalCount;
     }
 
     int WindowManager::getControllerMenuHeight()

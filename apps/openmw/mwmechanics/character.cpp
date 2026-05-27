@@ -1575,10 +1575,12 @@ namespace MWMechanics
                         // Enchanted items by default do not use casting animations
                         world->castSpell(mPtr);
                         // Spellcasting animation needs to "play" for at least one frame to reset the aiming factor
-                        animPlaying = true;
-                        mUpperBodyState = UpperBodyState::Casting;
+                        // animPlaying = true;
+                        // mUpperBodyState = UpperBodyState::Casting;
+                        mAnimation->setAccurateAiming(true);
                         // But idle should not be reset
                         mResetIdleOnAttackEnd = false;
+                        return forcestateupdate;
                     }
                     // Play the spellcasting animation/VFX if the spellcasting was successful or failed due to
                     // insufficient magicka. Used up powers are exempt from this from some reason.

@@ -143,6 +143,15 @@ require('scripts.omw.mwui.textEdit')(templates)
 -- @field [parent=#Templates] openmw.ui#Template disabled
 require('scripts.omw.mwui.filters')(templates)
 
+
+---
+-- @field [parent=#MWUI] #Modals modals
+-- Only available in PLAYER scripts
+
+---
+-- @field [parent=#MWUI] #Widgets widgets
+-- Only available in PLAYER scripts
+
 ---
 -- Interface version
 -- @field [parent=#MWUI] #number version

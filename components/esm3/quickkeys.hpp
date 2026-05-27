@@ -3,7 +3,6 @@
 
 #include "components/esm/refid.hpp"
 
-#include <string>
 #include <vector>
 
 namespace ESM
@@ -11,29 +10,32 @@ namespace ESM
     class ESMReader;
     class ESMWriter;
 
-    struct QuickKeys
+    namespace Compatibility
     {
-        enum class Type : std::uint32_t
-        {
-            Item = 0,
-            Magic = 1,
-            MagicItem = 2,
-            Unassigned = 3,
-            HandToHand = 4,
-        };
-
         struct QuickKey
         {
+            enum class Type : std::uint32_t
+            {
+                Item = 0,
+                Magic = 1,
+                MagicItem = 2,
+                Unassigned = 3,
+                HandToHand = 4,
+            };
+
+            int mIndex = -1;
             Type mType;
             RefId mId; // Spell or Item ID
         };
 
-        std::vector<QuickKey> mKeys;
+        struct QuickKeys
+        {
+            std::vector<QuickKey> mKeys;
 
-        void load(ESMReader& esm);
-        void save(ESMWriter& esm) const;
-    };
-
+            void load(ESMReader& esm);
+            void save(ESMWriter& esm) const;
+        };
+    }
 }
 
 #endif

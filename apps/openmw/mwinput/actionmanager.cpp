@@ -85,36 +85,6 @@ namespace MWInput
             case A_Rest:
                 rest();
                 break;
-            case A_QuickKey1:
-                quickKey(1);
-                break;
-            case A_QuickKey2:
-                quickKey(2);
-                break;
-            case A_QuickKey3:
-                quickKey(3);
-                break;
-            case A_QuickKey4:
-                quickKey(4);
-                break;
-            case A_QuickKey5:
-                quickKey(5);
-                break;
-            case A_QuickKey6:
-                quickKey(6);
-                break;
-            case A_QuickKey7:
-                quickKey(7);
-                break;
-            case A_QuickKey8:
-                quickKey(8);
-                break;
-            case A_QuickKey9:
-                quickKey(9);
-                break;
-            case A_QuickKey10:
-                quickKey(10);
-                break;
             case A_ToggleHUD:
                 windowManager->setHudVisibility(!windowManager->isHudVisible());
                 break;
@@ -148,6 +118,16 @@ namespace MWInput
                 break;
             case A_Inventory:
             case A_Journal:
+            case A_QuickKey1:
+            case A_QuickKey2:
+            case A_QuickKey3:
+            case A_QuickKey4:
+            case A_QuickKey5:
+            case A_QuickKey6:
+            case A_QuickKey7:
+            case A_QuickKey8:
+            case A_QuickKey9:
+            case A_QuickKey10:
             case A_QuickKeysMenu:
                 // Handled in Lua
                 break;
@@ -174,7 +154,8 @@ namespace MWInput
 
     void ActionManager::toggleMainMenu()
     {
-        if (MyGUI::InputManager::getInstance().isModalAny())
+        if (MyGUI::InputManager::getInstance().isModalAny()
+            || MWBase::Environment::get().getWindowManager()->luaModalCount() > 0)
         {
             MWBase::Environment::get().getWindowManager()->exitCurrentModal();
             return;
@@ -232,22 +213,6 @@ namespace MWInput
             return;
 
         MWBase::Environment::get().getWindowManager()->toggleConsole();
-    }
-
-    void ActionManager::quickKey(int index)
-    {
-        if (!MWBase::Environment::get().getInputManager()->getControlSwitch("playercontrols")
-            || !MWBase::Environment::get().getInputManager()->getControlSwitch("playerfighting")
-            || !MWBase::Environment::get().getInputManager()->getControlSwitch("playermagic"))
-            return;
-        if (!checkAllowedToUseItems())
-            return;
-
-        if (MWBase::Environment::get().getWorld()->getGlobalFloat(MWWorld::Globals::sCharGenState) != -1)
-            return;
-
-        if (!MWBase::Environment::get().getWindowManager()->isGuiMode())
-            MWBase::Environment::get().getWindowManager()->activateQuickKey(index);
     }
 
     void ActionManager::activate()

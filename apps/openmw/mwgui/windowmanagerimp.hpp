@@ -15,6 +15,7 @@
 #include "../mwbase/windowmanager.hpp"
 #include "../mwrender/localmap.hpp"
 
+#include <components/esm3/quickkeys.hpp>
 #include <components/misc/guarded.hpp>
 #include <components/myguiplatform/myguiplatform.hpp>
 #include <components/sdlutil/events.hpp>
@@ -99,7 +100,6 @@ namespace MWGui
     class InfoBoxDialog;
     class SettingsWindow;
     class AlchemyWindow;
-    class QuickKeysMenu;
     class LoadingScreen;
     class LevelupDialog;
     class WaitDialog;
@@ -232,10 +232,7 @@ namespace MWGui
         void setSpellVisibility(bool visible) override;
         void setSneakVisibility(bool visible) override;
 
-        /// activate selected quick key
-        void activateQuickKey(int index) override;
-        /// update activated quick key state (if action executing was delayed for some reason)
-        void updateActivatedQuickKey() override;
+        std::optional<QuickKeys> getQuickKeyData() const override;
 
         const ESM::RefId& getSelectedSpell() override { return mSelectedSpell; }
         void setSelectedSpell(const ESM::RefId& spellId, int successChancePercent) override;
@@ -408,6 +405,8 @@ namespace MWGui
         bool isWindowVisible(std::string_view windowId) const override;
         std::vector<std::string_view> getAllWindowIds() const override;
         std::vector<std::string_view> getAllowedWindowIds(GuiMode mode) const override;
+        void setLuaModalCount(int modalCount) override;
+        int luaModalCount() const override { return mLuaModalCount; }
 
     private:
         unsigned int mOldUpdateMask;
@@ -433,7 +432,10 @@ namespace MWGui
         MWWorld::Ptr mSelectedEnchantItem;
         MWWorld::Ptr mSelectedWeapon;
 
+        std::optional<QuickKeys> mQuickKeysCompat;
+
         std::vector<WindowModal*> mCurrentModals;
+        int mLuaModalCount{ 0 };
 
         // Markers placed manually by the player. Must be shared between both map views (the HUD map and the map
         // window).
@@ -457,7 +459,6 @@ namespace MWGui
         SettingsWindow* mSettingsWindow;
         ConfirmationDialog* mConfirmationDialog;
         SpellWindow* mSpellWindow;
-        QuickKeysMenu* mQuickKeysMenu;
         LoadingScreen* mLoadingScreen;
         WaitDialog* mWaitDialog;
         std::unique_ptr<SoulgemDialog> mSoulgemDialog;

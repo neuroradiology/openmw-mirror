@@ -136,6 +136,7 @@ set(BUILTIN_DATA_FILES
     scripts/omw/console/player.lua
     scripts/omw/console/menu.lua
     scripts/omw/combat/interface.lua
+    scripts/omw/debug.lua
     scripts/omw/mechanics/actorcontroller.lua
     scripts/omw/mechanics/animationcontroller.lua
     scripts/omw/mechanics/globalcontroller.lua
@@ -149,10 +150,25 @@ set(BUILTIN_DATA_FILES
     scripts/omw/mwui/constants.lua
     scripts/omw/mwui/borders.lua
     scripts/omw/mwui/filters.lua
+    scripts/omw/mwui/mousewheelui.lua
     scripts/omw/mwui/text.lua
     scripts/omw/mwui/textEdit.lua
     scripts/omw/mwui/space.lua
     scripts/omw/mwui/init.lua
+    scripts/omw/mwui/player.lua
+    scripts/omw/mwui/modals/buttonsvertical.lua
+    scripts/omw/mwui/modals/itemselect.lua
+    scripts/omw/mwui/modals/spellselect.lua
+    scripts/omw/mwui/tooltips/tooltips.lua
+    scripts/omw/mwui/tooltips/interface.lua
+    scripts/omw/mwui/util/utils.lua
+    scripts/omw/mwui/widgets/button.lua
+    scripts/omw/mwui/widgets/framedicon.lua
+    scripts/omw/mwui/widgets/grid.lua
+    scripts/omw/mwui/widgets/inventory.lua
+    scripts/omw/mwui/widgets/scroll.lua
+    scripts/omw/mwui/widgets/spellselect.lua
+    scripts/omw/mwui/windows/quickkeys.lua
     scripts/omw/skillhandlers.lua
     scripts/omw/crimes.lua
     scripts/omw/ui.lua
@@ -228,8 +244,6 @@ set(BUILTIN_DATA_FILES
     mygui/openmw_trade_window.layout
     mygui/openmw_spell_buying_window.layout
     mygui/openmw_windows.skin.xml
-    mygui/openmw_quickkeys_menu.layout
-    mygui/openmw_quickkeys_menu_assign.layout
     mygui/openmw_itemselection_dialog.layout
     mygui/openmw_magicselection_dialog.layout
     mygui/openmw_spell_buying_window.layout
