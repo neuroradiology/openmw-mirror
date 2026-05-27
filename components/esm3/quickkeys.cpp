@@ -5,26 +5,29 @@
 
 namespace ESM
 {
-
-    void QuickKeys::load(ESMReader& esm)
+    namespace Compatibility
     {
-        while (esm.isNextSub("TYPE"))
+        void QuickKeys::load(ESMReader& esm)
         {
-            QuickKey key;
-            esm.getHT(key.mType);
-            key.mId = esm.getHNRefId("ID__");
+            while (esm.isNextSub("TYPE"))
+            {
+                QuickKey key;
+                esm.getHT(key.mType);
+                key.mId = esm.getHNRefId("ID__");
+                // QuickKeys are 1-indexed
+                key.mIndex = mKeys.size() + 1;
 
-            mKeys.push_back(key);
+                mKeys.push_back(key);
+            }
+        }
+
+        void QuickKeys::save(ESMWriter& esm) const
+        {
+            for (const QuickKey& key : mKeys)
+            {
+                esm.writeHNT("TYPE", key.mType);
+                esm.writeHNRefId("ID__", key.mId);
+            }
         }
     }
-
-    void QuickKeys::save(ESMWriter& esm) const
-    {
-        for (const QuickKey& key : mKeys)
-        {
-            esm.writeHNT("TYPE", key.mType);
-            esm.writeHNRefId("ID__", key.mId);
-        }
-    }
-
 }

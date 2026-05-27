@@ -1,5 +1,6 @@
 #include "uibindings.hpp"
 
+#include <components/esm3/quickkeys.hpp>
 #include <components/lua/util.hpp>
 #include <components/lua_ui/alignment.hpp>
 #include <components/lua_ui/content.hpp>
@@ -294,6 +295,44 @@ namespace MWLua
             = [windowManager](std::string_view window) { return windowManager->isWindowVisible(window); };
 
         api["_setLuaModalCount"] = [windowManager](int count) { windowManager->setLuaModalCount(count); };
+
+        api["_compatibilityQuickKeysData"] = [windowManager](sol::this_state thisState) -> sol::optional<sol::table> {
+            auto compatData = windowManager->getQuickKeyData();
+            if (compatData)
+            {
+                sol::table res(thisState, sol::create);
+                for (const auto& quickKey : compatData.value())
+                {
+                    using enum ESM::Compatibility::QuickKey::Type;
+                    if (quickKey.mType == Unassigned)
+                        continue;
+                    sol::table luaQuickKey(thisState, sol::create);
+                    luaQuickKey["id"] = quickKey.mId.serializeText();
+                    luaQuickKey["index"] = quickKey.mIndex;
+                    switch (quickKey.mType)
+                    {
+
+                        case ESM::Compatibility::QuickKey::Type::Item:
+                            luaQuickKey["type"] = "Inventory";
+                            break;
+                        case ESM::Compatibility::QuickKey::Type::Magic:
+                            luaQuickKey["type"] = "Spell";
+                            break;
+                        case ESM::Compatibility::QuickKey::Type::MagicItem:
+                            luaQuickKey["type"] = "MagicItem";
+                            break;
+                        case ESM::Compatibility::QuickKey::Type::HandToHand:
+                            luaQuickKey["type"] = "HandToHand";
+                            break;
+                        default:
+                            break;
+                    }
+                    res.add(luaQuickKey);
+                }
+                return res;
+            }
+            return sol::nullopt;
+        };
 
         // TODO
         // api["_showMouseCursor"] = [](bool) {};

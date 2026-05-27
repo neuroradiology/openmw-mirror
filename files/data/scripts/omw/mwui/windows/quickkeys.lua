@@ -490,6 +490,25 @@ return {
                 -- TODO: Make a secret function to extract and then delete the engine
                 -- quick keys
             end
+        end,
+        onInit = function()
+            local compatData = ui._compatibilityQuickKeysData()
+            if compatData then
+                for _, compatQuickKey in ipairs(compatData) do
+                    local type = compatQuickKey.type
+                    local id = compatQuickKey.id
+                    local index = compatQuickKey.index
+                    if compatQuickKey.type == QuickKeys.TYPE.Inventory then
+                        QuickKeys:setItem(index, utils.findNextItemInInventory(me.object, id))
+                    elseif compatQuickKey.type == QuickKeys.TYPE.MagicItem then
+                        QuickKeys:setMagicItem(index, utils.findNextItemInInventory(me.object, id))
+                    elseif compatQuickKey.type == QuickKeys.TYPE.Spell then
+                        QuickKeys:setSpell(index, id)
+                    elseif compatQuickKey.type == QuickKeys.TYPE.HandToHand then
+                        QuickKeys:setHandToHand(index)
+                    end
+                end
+            end
         end
     },
     eventHandlers = {

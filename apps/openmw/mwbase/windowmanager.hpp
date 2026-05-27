@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <map>
 #include <memory>
+#include <optional>
 #include <set>
 #include <string>
 #include <vector>
@@ -41,6 +42,11 @@ namespace ESM
 {
     class ESMReader;
     class ESMWriter;
+
+    namespace Compatibility
+    {
+        struct QuickKey;
+    }
 }
 
 namespace MWMechanics
@@ -109,6 +115,7 @@ namespace MWBase
 
     public:
         typedef std::vector<int> SkillList;
+        using QuickKeys = std::vector<ESM::Compatibility::QuickKey>;
 
         WindowManager() {}
 
@@ -218,10 +225,7 @@ namespace MWBase
         virtual void setSpellVisibility(bool visible) = 0;
         virtual void setSneakVisibility(bool visible) = 0;
 
-        /// activate selected quick key
-        virtual void activateQuickKey(int index) = 0;
-        /// update activated quick key state (if action executing was delayed for some reason)
-        virtual void updateActivatedQuickKey() = 0;
+        virtual std::optional<QuickKeys> getQuickKeyData() const = 0;
 
         virtual const ESM::RefId& getSelectedSpell() = 0;
         virtual void setSelectedSpell(const ESM::RefId& spellId, int successChancePercent) = 0;
