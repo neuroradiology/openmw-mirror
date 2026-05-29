@@ -20,6 +20,7 @@ Interfaces
     Settings <interface_settings>
     SkillProgression <interface_skill_progression>
     UI <interface_ui>
+    QuickKeys <interface_quickkeys>
 
 **Interfaces of built-in scripts**
 

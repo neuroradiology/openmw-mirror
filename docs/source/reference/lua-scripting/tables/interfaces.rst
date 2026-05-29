@@ -44,3 +44,6 @@
   * - :doc:`UI </reference/lua-scripting/interface_ui>`
     - |bdg-ctx-player|
     - High-level UI modes interface. Allows to override parts of the interface.
+  * - :doc:`QuickKeys </reference/lua-scripting/interface_quickkeys>`
+    - |bdg-ctx-player|
+    - Access to reading/writing assigned quick keys

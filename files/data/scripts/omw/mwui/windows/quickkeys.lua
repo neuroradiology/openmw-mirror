@@ -25,6 +25,21 @@ local l10nContext = core.l10n('OMWEngine')
 local QuickKeys = {
 }
 
+---
+-- Table of quick key types
+-- @type QuickKeyType
+-- @field #string Inventory inventory item that will be used as if dragged onto the character paperdoll.
+-- @field #string MagicItem enchanted inventory item that will set as selected spell (and equipped if necessary).
+-- @field #string Spell spell that will be set as selected spell.
+-- @field #string HandToHand Unequip weapon and enter hand-to-hand combat stance.
+
+---
+-- Table describing a quick key assignment
+-- @type QuickKey
+-- @field #QuickKeyType type Enum
+-- @field openmw.core#GameObject item (Optional) The item instance that was assigned to quick keys. If not present, or that item is not in inventory anymore, the first suitable item with the same recordId in the inventory will be used instead.
+-- @field #string recordId (Required for Inventory, MagicItem, and Spell) The recordId of the item or spell.
+
 QuickKeys.TYPE = {
     -- Anything selected from the inventory screen, including potions.
     -- Stores recordId + gameObject, defaulting to next item with the same recordId if gameObject is not in inventory.
@@ -466,8 +481,6 @@ local register = function() I.UI.registerWindow(I.UI.WINDOW.QuickKeys,
 register()
 
 local function onInputAction(id)
-    -- TODO: Disable engine quick keys
-    -- These fire after the engine qui
     if id < input.ACTION.QuickKey1 or id > input.ACTION.QuickKey10 then
         return
     end
@@ -487,8 +500,7 @@ return {
                 QuickKeys:load(data)
                 QuickKeysMenu:update()
             else
-                -- TODO: Make a secret function to extract and then delete the engine
-                -- quick keys
+                print('Warning: onLoad did not receive any save data for quickkeys')
             end
         end,
         onInit = function()
@@ -513,18 +525,72 @@ return {
     },
     eventHandlers = {
     },
-        -- TODO: docs
+    ---
+    -- @module QuickKeys
+    -- @context player
+    --
+    -- This interface allows access to, and modding of, quick keys in openmw.
+    -- By default quick keys operate on indexes 1-10, and favorites assigned to these indexes will be reflected
+    -- in the build-in quick keys menu. Assigning to indexes outside of this range is valid but will not be reflected in the
+    -- built-in UI.
+    --
+    -- @usage require('openmw.interfaces').QuickKeys
+    --
     interfaceName = 'QuickKeys',
     interface = {
+        --- Interface version
+        -- @field [parent=#QuickKeys] #number version
         version = 1,
-        setHandToHand = function(index) QuickKeys:setHandToHand(index) end,
-        setMagicItem = function(index, itemOrId) QuickKeys:setMagicItem(index, itemOrId) end,
-        setSpell = function(index, spellId) QuickKeys:setSpell(index, spellId) end,
-        setItem = function(index, itemOrId) QuickKeys:setItem(index, itemOrId) end,
-        -- Note: Does NOT automatically reset index 10 to handToHand
-        unset = function(index) QuickKeys:clear(index) end,
-        get = function(index) return QuickKeys[index] end,
-        activate = function(index) return QuickKeys:activate(index) end,
+        --- All available QuickKeys types.
+        -- @field [parent=#UI] #table MODE
         QUICK_KEY_TYPE = QuickKeys.TYPE,
+
+        ---
+        -- Sets the quick key at index to HandToHand, deleting whatever quick key was previous assigned
+        -- @function [parent=#QuickKeys] setHandToHand
+        -- @param #number index
+        setHandToHand = function(index) QuickKeys:setHandToHand(index) end,
+
+        ---
+        -- Sets the quick key at index to the given enchanted item, deleting whatever quick key was previous assigned
+        -- @function [parent=#QuickKeys] setMagicItem
+        -- @param #number index
+        -- @param any itemOrId either an instance of an enchanted item or a #string record id of an enchanted item.
+        setMagicItem = function(index, itemOrId) QuickKeys:setMagicItem(index, itemOrId) end,
+
+        ---
+        -- Sets the quick key at index to the given spell, deleting whatever quick key was previous assigned
+        -- @function [parent=#QuickKeys] setSpell
+        -- @param #number index
+        -- @param #string recordId The record ID of the spell
+        setSpell = function(index, recordId) QuickKeys:setSpell(index, recordId) end,
+
+        ---
+        -- Sets the quick key at index to the given item, deleting whatever quick key was previous assigned.
+        -- Note that any inventory item can be assigned, but assigning an item that has no use (clutter) will make the quick key do nothing.
+        -- @function [parent=#QuickKeys] setItem
+        -- @param #number index
+        -- @param any itemOrId either an instance of an item or a #string record id of an item.
+        setItem = function(index, itemOrId) QuickKeys:setItem(index, itemOrId) end,
+
+        ---
+        -- Unsets the quick key at index 0, leaving it unassigned
+        -- Note: This does NOT automatically reset index 10 to handToHand
+        -- @function [parent=#QuickKeys] unset
+        -- @param #number index
+        unset = function(index) QuickKeys:clear(index) end,
+
+        ---
+        -- Fetches the quick key assignment at the index.
+        -- @function [parent=#QuickKeys] get
+        -- @param #number index
+        -- @return #QuickKey A table with quick key information, or nil if the quick key is unassigned or index was out of range.
+        get = function(index) return QuickKeys[index] end,
+
+        ---
+        -- Activates the quick key at the index. Does nothing if that index is unassigend.
+        -- @function [parent=#QuickKeys] activate
+        -- @param #number index
+        activate = function(index) return QuickKeys:activate(index) end,
     }
 }
