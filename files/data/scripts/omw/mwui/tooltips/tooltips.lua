@@ -4,6 +4,7 @@ local types = require('openmw.types')
 local ui = require('openmw.ui')
 local I = require('openmw.interfaces')
 local utils = require('scripts.omw.mwui.util.utils')
+local constants = require('scripts.omw.mwui.constants')
 
 -- Short-hands
 local Player = types.Player
@@ -22,6 +23,7 @@ local Lockpick = types.Lockpick
 local Repair = types.Repair
 local Probe = types.Probe
 local Item = types.Item
+local V2 = util.vector2
 
 local Tooltips = {}
 
@@ -34,6 +36,7 @@ local localizedStrings =
 {
     'Attack',
     'AttributeSpeed',
+    'Charge',
     'Chop',
     'Condition',
     'feet',
@@ -249,7 +252,7 @@ local function textHeader(text)
     }
 end
 
-local function textNormalCentered(text)
+local function textNormal(text)
     return {
         template = I.MWUI.templates.textNormal,
         props = {
@@ -313,7 +316,7 @@ Tooltips.effectDescription = function(content, effect)
         end
     end
 
-    local text = textNormalCentered(effectString)
+    local text = textNormal(effectString)
     local flex = {
         type = ui.TYPE.Flex,
         props = {
@@ -326,6 +329,8 @@ Tooltips.effectDescription = function(content, effect)
         }
     }
     content:add(flex)
+
+    -- TODO: Needs target description ('on self', etc.)
 end
 
 Tooltips.effectsDescription = function(content, effects)
@@ -346,15 +351,15 @@ Tooltips.commonItemDescription = function(content, description)
         minConditionString = tostring(Item.itemData(description.item).condition)
     end
     if conditionString then
-        content:add(textNormalCentered(conditionString..': '..minConditionString..'/'..maxConditionString))
+        content:add(textNormal(conditionString..': '..minConditionString..'/'..maxConditionString))
     end
 
-    content:add(textNormalCentered(localizedStrings.Weight..': '..Tooltips.formatOnceDecimal(description.record.weight)))
-    content:add(textNormalCentered(localizedStrings.Value..': '..tostring(description.record.value)))
+    content:add(textNormal(localizedStrings.Weight..': '..Tooltips.formatOneDecimal(description.record.weight)))
+    content:add(textNormal(localizedStrings.Value..': '..tostring(description.record.value)))
 
     if description.enchantment then
         local enchant = description.enchantment
-        content:add(textNormalCentered(enchantmentTypeStrings[enchant.type]))
+        content:add(textNormal(enchantmentTypeStrings[enchant.type]))
 
         local effectLines = ui.content{}
         Tooltips.effectsDescription(effectLines, description.enchantment.effects)
@@ -365,7 +370,64 @@ Tooltips.commonItemDescription = function(content, description)
             },
             content = effectLines,
         }
+
         -- TODO: Charge meter
+        local chargeCurrent = enchant.charge
+        local chargeMax = enchant.charge
+        if chargeMax > 0 then
+            if description.item then
+                local itemData = Item.itemData(description.item)
+                chargeCurrent = itemData.enchantmentCharge
+            end
+            local barWidth = 204
+            local chargeText = localizedStrings.Charge
+            local chargeBarText = Tooltips.formatNoDecimal(chargeCurrent)..'/'..Tooltips.formatNoDecimal(chargeMax)
+            local chargeWidth = math.max(0, math.min(1, chargeCurrent / chargeMax)) * barWidth
+            local chargeBar = {
+                template = I.MWUI.templates.box,
+                content = ui.content{{
+                    type = ui.TYPE.Widget,
+                    props = {
+                        size = V2(204, 14),
+                    },
+                    content = ui.content{
+                    {
+                        template = I.MWUI.templates.textNormal,
+                        props = {
+                            text = chargeBarText,
+                            textShadow = true,
+                            textAlignH = ui.ALIGNMENT.Center,
+                            textAlignV = ui.ALIGNMENT.Center,
+                            -- relativePosition + anchor would have been simpler, but text coming out of
+                            -- text widgets are slightly misaligned and need to be manually raised 2 pixels
+                            autoSize = false,
+                            relativeSize = V2(1, 1),
+                            position = V2(0, -2),
+                        }
+                    },
+                    {
+                        type = ui.TYPE.Image,
+                        props = {
+                            size = V2(chargeWidth, 14),
+                            resource = constants.menuBarGray,
+                            color = constants.healthColor,
+                        },
+                    },
+                    },
+                }}
+            }
+            content:add{
+                type = ui.TYPE.Flex,
+                props = {
+                    horizontal = true,
+                },
+                content = ui.content{
+                    textNormal(chargeText),
+                    I.MWUI.templates.interval,
+                    chargeBar,
+                }
+            }
+        end
     end
 
     local soul = nil
@@ -379,12 +441,12 @@ end
 
 Tooltips.weaponDescription = function(content, description)
     if not isAmmo[description.record.type] then
-        content:add(textNormalCentered(localizedStrings.Type..' '..weaponTypeToName[description.record.type]))
+        content:add(textNormal(localizedStrings.Type..' '..weaponTypeToName[description.record.type]))
     end
     if isMelee[description.record.type] then
-        content:add(textNormalCentered(damageRangeString(description.record, 'Chop')))
-        content:add(textNormalCentered(damageRangeString(description.record, 'Slash')))
-        content:add(textNormalCentered(damageRangeString(description.record, 'Thrust')))
+        content:add(textNormal(damageRangeString(description.record, 'Chop')))
+        content:add(textNormal(damageRangeString(description.record, 'Slash')))
+        content:add(textNormal(damageRangeString(description.record, 'Thrust')))
     end
 end
 
@@ -455,7 +517,7 @@ Tooltips.itemTooltip = function(itemOrId)
     return ui.create{
         template = I.MWUI.templates.boxSolid,
         content = ui.content{{
-            template = I.MWUI.templates.paddingThick,
+            template = I.MWUI.templates.paddingTooltip,
             content = ui.content{centerAligned},
         }},
         props = {},
@@ -474,7 +536,7 @@ Tooltips.spellTooltip = function(id)
     local skill = core.stats.Skill.record(school)
     content:add(textHeader(record.name))
     content:add(I.MWUI.templates.interval)
-    content:add(textNormalCentered(localizedStrings.School..': '..skill.name))
+    content:add(textNormal(localizedStrings.School..': '..skill.name))
 
     local centerAligned = {
         type = ui.TYPE.Flex,
@@ -538,9 +600,14 @@ Tooltips.autoTooltip = function(objOrId)
     print('Warning: tooltips not implemented for '..tostring(objOrId))
 end
 
-Tooltips.formatOnceDecimal = function(n)
+Tooltips.formatOneDecimal = function(n)
     -- Format with 1 decimal and then remove trailing .0
     return string.format("%.1f", n):gsub("%.0$", "")
+end
+
+Tooltips.formatNoDecimal = function(n)
+    -- Format with 1 decimal and then remove trailing .0
+    return string.format("%.0f", n)
 end
 
 return Tooltips

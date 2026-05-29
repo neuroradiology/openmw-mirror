@@ -20,8 +20,10 @@ return {
     backgroundColor = util.color.commaString(core.getGMST("FontColor_color_background")),
     border = 2,
     thickBorder = 4,
+    tooltipPadding = 8,
     windowInterval = 8,
     windowPadding = 10,
     padding = 2,
     whiteTexture = ui.texture { path = 'white' },
+    menuBarGray = ui.texture { path = 'textures/menu_bar_gray.dds' },
 }
