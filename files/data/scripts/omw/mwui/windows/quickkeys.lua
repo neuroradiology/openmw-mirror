@@ -57,23 +57,32 @@ QuickKeys.TYPE = {
     HandToHand = 'HandToHand',
 }
 
-function QuickKeys:setItem(index, item)
+local function asObjAndId(objOrId)
+    if type(objOrId) == 'string' then
+        return nil, objOrId
+    end
+    return objOrId, objOrId.recordId
+end
+
+function QuickKeys:setItem(index, itemOrId)
+    local item, id = asObjAndId(itemOrId)
     self[index] = {
         type = self.TYPE.Inventory,
         item = item,
         -- Save the recordId separately so we can fall back on the next stack
         -- if the current instance disappears from inventory
-        recordId = item.recordId,
+        recordId = id,
     }
 end
 
-function QuickKeys:setMagicItem(index, item)
+function QuickKeys:setMagicItem(index, itemOrId)
+    local item, id = asObjAndId(itemOrId)
     self[index] = {
         type = self.TYPE.MagicItem,
         item = item,
         -- Save the recordId separately so we can fall back on the next stack
         -- if the current instance disappears from inventory
-        recordId = item.recordId,
+        recordId = id,
     }
 end
 
@@ -511,9 +520,9 @@ return {
                     local id = compatQuickKey.id
                     local index = compatQuickKey.index
                     if compatQuickKey.type == QuickKeys.TYPE.Inventory then
-                        QuickKeys:setItem(index, utils.findNextItemInInventory(me.object, id))
+                        QuickKeys:setItem(index, id)
                     elseif compatQuickKey.type == QuickKeys.TYPE.MagicItem then
-                        QuickKeys:setMagicItem(index, utils.findNextItemInInventory(me.object, id))
+                        QuickKeys:setMagicItem(index, id)
                     elseif compatQuickKey.type == QuickKeys.TYPE.Spell then
                         QuickKeys:setSpell(index, id)
                     elseif compatQuickKey.type == QuickKeys.TYPE.HandToHand then
