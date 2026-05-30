@@ -1,5 +1,6 @@
 #include "uibindings.hpp"
 
+#include <MyGUI_InputManager.h>
 #include <components/lua/util.hpp>
 #include <components/lua_ui/alignment.hpp>
 #include <components/lua_ui/content.hpp>
@@ -233,6 +234,18 @@ namespace MWLua
         api["screenSize"] = []() {
             return osg::Vec2f(
                 static_cast<float>(Settings::video().mResolutionX), static_cast<float>(Settings::video().mResolutionY));
+        };
+
+        api["mousePosition"] = []() -> sol::optional<osg::Vec2f> {
+            MWBase::WindowManager* winMgr = MWBase::Environment::get().getWindowManager();
+            bool guiMode = winMgr->isGuiMode();
+
+            if (guiMode && winMgr->getCursorVisible())
+            {
+                auto pos = MyGUI::InputManager::getInstance().getMousePosition();
+                return osg::Vec2f(static_cast<float>(pos.left), static_cast<float>(pos.top));
+            }
+            return sol::nullopt;
         };
 
         api["_getAllUiModes"] = [](sol::this_state thisState) {

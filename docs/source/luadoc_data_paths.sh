@@ -8,6 +8,7 @@ paths=(
   scripts/omw/input/gamepadcontrols.lua
   scripts/omw/camera/camera.lua
   scripts/omw/mwui/init.lua
+  scripts/omw/mwui/tooltips/init.lua
   scripts/omw/settings/player.lua
   scripts/omw/ui.lua
   scripts/omw/usehandlers.lua

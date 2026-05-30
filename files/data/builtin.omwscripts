@@ -1,5 +1,6 @@
 # UI framework
 MENU,PLAYER: scripts/omw/mwui/init.lua
+PLAYER: scripts/omw/mwui/tooltips/init.lua
 
 # Settings framework
 MENU: scripts/omw/settings/menu.lua

@@ -17,6 +17,7 @@
 #include <components/widgets/box.hpp>
 
 #include "../mwbase/environment.hpp"
+#include "../mwbase/luamanager.hpp"
 #include "../mwbase/mechanicsmanager.hpp"
 #include "../mwbase/windowmanager.hpp"
 
@@ -69,9 +70,8 @@ namespace MWGui
         mFrameDuration = frameDuration;
     }
 
-    void ToolTips::update(float frameDuration)
+    std::optional<FocusObject> ToolTips::update(float frameDuration, const MWWorld::Ptr& worldFocus)
     {
-
         while (mDynamicToolTipBox->getChildCount())
         {
             MyGUI::Gui::getInstance().destroyWidget(mDynamicToolTipBox->getChildAt(0));
@@ -87,7 +87,7 @@ namespace MWGui
 
         if (!mEnabled)
         {
-            return;
+            return FocusObject();
         }
 
         MWBase::WindowManager* winMgr = MWBase::Environment::get().getWindowManager();
@@ -96,37 +96,16 @@ namespace MWGui
         if (guiMode)
         {
             if (!winMgr->getCursorVisible() && !winMgr->getControllerTooltipVisible())
-                return;
+                return FocusObject();
             const MyGUI::IntPoint& mousePos = MyGUI::InputManager::getInstance().getMousePosition();
 
             if (winMgr->getWorldMouseOver()
                 && (winMgr->isConsoleMode() || (winMgr->getMode() == GM_Container)
                     || (winMgr->getMode() == GM_Inventory)))
             {
-                if (mFocusObject.isEmpty())
-                    return;
-
-                const MWWorld::Class& objectclass = mFocusObject.getClass();
-
-                MyGUI::IntSize tooltipSize;
-                if (!objectclass.hasToolTip(mFocusObject) && winMgr->isConsoleMode())
-                {
-                    setCoord(0, 0, 300, 300);
-                    mDynamicToolTipBox->setVisible(true);
-                    ToolTipInfo info;
-                    info.caption = mFocusObject.getClass().getName(mFocusObject);
-                    if (info.caption.empty())
-                        info.caption = mFocusObject.getCellRef().getRefId().toDebugString();
-                    info.icon.clear();
-                    tooltipSize = createToolTip(info, checkOwned());
-                }
-                else
-                    tooltipSize = getToolTipViaPtr(mFocusObject.getCellRef().getCount(), true);
-
-                MyGUI::IntPoint tooltipPosition = MyGUI::InputManager::getInstance().getMousePosition();
-                position(tooltipPosition, tooltipSize, viewSize);
-
-                setCoord(tooltipPosition.left, tooltipPosition.top, tooltipSize.width, tooltipSize.height);
+                if (worldFocus.isEmpty())
+                    return std::nullopt;
+                return worldFocus;
             }
 
             else
@@ -144,11 +123,11 @@ namespace MWGui
                 mLastMouseY = mousePos.top;
 
                 if (mRemainingDelay > 0)
-                    return;
+                    return std::nullopt;
 
                 MyGUI::Widget* focus = MyGUI::InputManager::getInstance().getMouseFocusWidget();
                 if (focus == nullptr)
-                    return;
+                    return std::nullopt;
 
                 MyGUI::IntSize tooltipSize;
 
@@ -158,14 +137,16 @@ namespace MWGui
                 {
                     focus = focus->getParent();
                     if (!focus)
-                        return;
+                    {
+                        return std::nullopt;
+                    }
                 }
 
                 std::string_view type = focus->getUserString("ToolTipType");
 
                 if (type.empty())
                 {
-                    return;
+                    return std::nullopt;
                 }
 
                 // special handling for markers on the local map: the tooltip should only be visible
@@ -175,7 +156,7 @@ namespace MWGui
                     LocalMapBase::MarkerUserData data = *focus->getUserData<LocalMapBase::MarkerUserData>();
 
                     if (!data.isPositionExplored())
-                        return;
+                        return std::nullopt;
 
                     ToolTipInfo info;
                     info.text = data.caption;
@@ -184,20 +165,19 @@ namespace MWGui
                 }
                 else if (type == "ItemPtr")
                 {
-                    mFocusObject = *focus->getUserData<MWWorld::Ptr>();
-                    if (mFocusObject.isEmpty())
-                        return;
-
-                    tooltipSize = getToolTipViaPtr(mFocusObject.getCellRef().getCount(), false, checkOwned());
+                    auto focusObject = *focus->getUserData<MWWorld::Ptr>();
+                    if (focusObject.isEmpty())
+                        return std::nullopt;
+                    return focusObject;
                 }
                 else if (type == "ItemModelIndex")
                 {
                     std::pair<ItemModel::ModelIndex, ItemModel*> pair
                         = *focus->getUserData<std::pair<ItemModel::ModelIndex, ItemModel*>>();
-                    mFocusObject = pair.second->getItem(pair.first).mBase;
-                    bool isAllowedToUse = pair.second->allowedToUseItems();
-                    tooltipSize = getToolTipViaPtr(
-                        static_cast<int>(pair.second->getItem(pair.first).mCount), false, !isAllowedToUse);
+                    auto focusObject = pair.second->getItem(pair.first).mBase;
+                    if (focusObject.isEmpty())
+                        return std::nullopt;
+                    return focusObject;
                 }
                 else if (type == "ToolTipInfo")
                 {
@@ -208,52 +188,16 @@ namespace MWGui
                     MyGUI::IntCoord avatarPos = focus->getAbsoluteCoord();
                     MyGUI::IntPoint relMousePos = MyGUI::InputManager::getInstance().getMousePosition()
                         - MyGUI::IntPoint(avatarPos.left, avatarPos.top);
-                    MWWorld::Ptr item
+                    MWWorld::Ptr focusObject
                         = winMgr->getInventoryWindow()->getAvatarSelectedItem(relMousePos.left, relMousePos.top);
 
-                    mFocusObject = item;
-                    if (!mFocusObject.isEmpty())
-                        tooltipSize = getToolTipViaPtr(mFocusObject.getCellRef().getCount(), false);
+                    if (focusObject.isEmpty())
+                        return std::nullopt;
+                    return focusObject;
                 }
                 else if (type == "Spell")
                 {
-                    ToolTipInfo info;
-
-                    const auto& store = MWBase::Environment::get().getESMStore();
-                    const ESM::Spell* spell
-                        = store->get<ESM::Spell>().find(ESM::RefId::deserialize(focus->getUserString("Spell")));
-                    info.caption = spell->mName;
-                    Widgets::SpellEffectList effects;
-                    for (const ESM::IndexedENAMstruct& spellEffect : spell->mEffects.mList)
-                    {
-                        Widgets::SpellEffectParams params;
-                        params.mEffectID = spellEffect.mData.mEffectID;
-                        params.mSkill = spellEffect.mData.mSkill;
-                        params.mAttribute = spellEffect.mData.mAttribute;
-                        params.mDuration = spellEffect.mData.mDuration;
-                        params.mMagnMin = spellEffect.mData.mMagnMin;
-                        params.mMagnMax = spellEffect.mData.mMagnMax;
-                        params.mRange = spellEffect.mData.mRange;
-                        params.mArea = spellEffect.mData.mArea;
-                        params.mIsConstant = (spell->mData.mType == ESM::Spell::ST_Ability);
-                        params.mNoTarget = false;
-                        effects.push_back(params);
-                    }
-                    // display school of spells that contribute to skill progress
-                    if (MWMechanics::spellIncreasesSkill(spell))
-                    {
-                        ESM::RefId id = MWMechanics::getSpellSchool(spell, MWMechanics::getPlayer());
-                        if (!id.empty())
-                        {
-                            const auto& school = store->get<ESM::Skill>().find(id)->mSchool;
-                            info.text = "#{sSchool}: " + MyGUI::TextIterator::toTagsString(school->mName).asUTF8();
-                        }
-                    }
-                    if (focus->getUserString("SpellCost") == "true")
-                        info.text
-                            += MWGui::ToolTips::getValueString(MWMechanics::calcSpellCost(*spell), "#{sCastCost}");
-                    info.effects = std::move(effects);
-                    tooltipSize = createToolTip(info);
+                    return ESM::RefId::deserialize(focus->getUserString("Spell"));
                 }
                 else if (type == "Layout")
                 {
@@ -303,19 +247,9 @@ namespace MWGui
                 setCoord(tooltipPosition.left, tooltipPosition.top, tooltipSize.width, tooltipSize.height);
             }
         }
-        else
-        {
-            if (!mFocusObject.isEmpty())
-            {
-                MyGUI::IntSize tooltipSize = getToolTipViaPtr(mFocusObject.getCellRef().getCount(), true, checkOwned());
-
-                const int left = viewSize.width / 2 - tooltipSize.width / 2;
-                const int top = std::max(0, int(mFocusToolTipY * viewSize.height - tooltipSize.height - 20));
-                setCoord(left, top, tooltipSize.width, tooltipSize.height);
-
-                mDynamicToolTipBox->setVisible(true);
-            }
-        }
+        if (worldFocus.isEmpty())
+            return std::nullopt;
+        return worldFocus;
     }
 
     void ToolTips::position(MyGUI::IntPoint& position, MyGUI::IntSize size, MyGUI::IntSize viewportSize)
@@ -337,7 +271,9 @@ namespace MWGui
 
     void ToolTips::clear()
     {
-        mFocusObject = MWWorld::Ptr();
+        // This function is only called during state cleanup, so there's no need to send
+        // a lua engine handler for this assignment.
+        mLuaFocusObject = MWWorld::Ptr();
 
         while (mDynamicToolTipBox->getChildCount())
         {
@@ -350,53 +286,38 @@ namespace MWGui
         }
     }
 
-    void ToolTips::setFocusObject(const MWWorld::Ptr& focus)
+    void ToolTips::setFocusObject(const MWWorld::Ptr& worldFocus)
     {
-        mFocusObject = focus;
+        auto focus = update(mFrameDuration, worldFocus);
 
-        update(mFrameDuration);
-    }
-
-    MyGUI::IntSize ToolTips::getToolTipViaPtr(int count, bool image, bool isOwned)
-    {
-        // this the maximum width of the tooltip before it starts word-wrapping
-        setCoord(0, 0, 300, 300);
-
-        MyGUI::IntSize tooltipSize;
-
-        const MWWorld::Class& object = mFocusObject.getClass();
-        if (!object.hasToolTip(mFocusObject))
+        if (focus != mLuaFocusObject)
         {
-            mDynamicToolTipBox->setVisible(false);
+            mLuaFocusObject = focus;
+            MWBase::Environment::get().getLuaManager()->setTooltipObject(focus);
         }
-        else
-        {
-            mDynamicToolTipBox->setVisible(true);
-
-            ToolTipInfo info = object.getToolTipInfo(mFocusObject, count);
-            if (!image)
-                info.icon.clear();
-            tooltipSize = createToolTip(info, isOwned);
-        }
-
-        return tooltipSize;
     }
 
     bool ToolTips::checkOwned()
     {
-        if (mFocusObject.isEmpty())
+        if (!mLuaFocusObject)
+            return false;
+
+        MWWorld::Ptr focus;
+        if (std::holds_alternative<MWWorld::Ptr>(mLuaFocusObject.value()))
+            focus = std::get<MWWorld::Ptr>(mLuaFocusObject.value());
+        if (focus.isEmpty())
             return false;
 
         MWWorld::Ptr ptr = MWMechanics::getPlayer();
         MWWorld::Ptr victim;
 
         MWBase::MechanicsManager* mm = MWBase::Environment::get().getMechanicsManager();
-        return !mm->isAllowedToUse(ptr, mFocusObject, victim);
+        return !mm->isAllowedToUse(ptr, focus, victim);
     }
 
     MyGUI::IntSize ToolTips::createToolTip(const MWGui::ToolTipInfo& info, bool isOwned)
     {
-        mDynamicToolTipBox->setVisible(true);
+        // mDynamicToolTipBox->setVisible(true);
 
         const int showOwned = Settings::game().mShowOwned;
         if ((showOwned == 1 || showOwned == 3) && isOwned)

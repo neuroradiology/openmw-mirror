@@ -520,6 +520,32 @@ namespace MWLua
         });
     }
 
+    void LuaManager::setTooltipObject(const std::optional<MWGui::FocusObject>& focusOpt)
+    {
+        if (!focusOpt)
+            mEngineEvents.addToQueue(EngineEvents::OnTooltipObjectChanged{ ESM::RefNum() });
+        else
+        {
+            const auto& focus = focusOpt.value();
+            if (std::holds_alternative<MWWorld::Ptr>(focus))
+            {
+                auto ptr = std::get<MWWorld::Ptr>(focus);
+                if (ptr.isEmpty())
+                    mEngineEvents.addToQueue(EngineEvents::OnTooltipObjectChanged{ ESM::RefNum() });
+                else
+                {
+                    MWBase::Environment::get().getWorldModel()->registerPtr(ptr);
+                    mEngineEvents.addToQueue(EngineEvents::OnTooltipObjectChanged{ getId(ptr) });
+                }
+            }
+            else
+            {
+                auto id = std::get<ESM::RefId>(focus);
+                mEngineEvents.addToQueue(EngineEvents::OnTooltipObjectChanged{ id.serializeText() });
+            }
+        }
+    }
+
     void LuaManager::useItem(const MWWorld::Ptr& object, const MWWorld::Ptr& actor, bool force)
     {
         MWBase::Environment::get().getWorldModel()->registerPtr(object);

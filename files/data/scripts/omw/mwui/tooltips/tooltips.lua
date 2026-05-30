@@ -1,0 +1,864 @@
+local core = require('openmw.core')
+local util = require('openmw.util')
+local types = require('openmw.types')
+local ui = require('openmw.ui')
+local self = require('openmw.self')
+local I = require('openmw.interfaces')
+local constants = require('scripts.omw.mwui.constants')
+
+-- Short-hands
+local Player = types.Player
+local Actor = types.Actor
+local Apparatus = types.Apparatus
+local Container = types.Container
+local Door = types.Door
+local Potion = types.Potion
+local Armor = types.Armor
+local Book = types.Book
+local Weapon = types.Weapon
+local Clothing = types.Clothing
+local Ingredient = types.Ingredient
+local Lockable = types.Lockable
+local Light = types.Light
+local Miscellaneous = types.Miscellaneous
+local NPC = types.NPC
+local Lockpick = types.Lockpick
+local Repair = types.Repair
+local Probe = types.Probe
+local Item = types.Item
+local V2 = util.vector2
+
+local Tooltips = {}
+
+local gmsts =
+{
+    'fCombatDistance',
+    'fWortChanceValue',
+}
+local l10nContext = core.l10n('OMWEngine')
+local localizedStrings =
+{
+    'Light',
+    'Medium',
+    'Heavy',
+    'ArmorRating',
+    'Attack',
+    'AttributeSpeed',
+    'Charge',
+    'Chop',
+    'Condition',
+    'feet',
+    'Feet',
+    'for',
+    'ItemCastOnce',
+    'ItemCastWhenStrikes',
+    'ItemCastWhenUsed',
+    'ItemCastConstant',
+    'Level',
+    'Levels',
+    'LockLevel',
+    'On', --
+    'OneHanded',
+    'percent',
+    'point',
+    'points',
+    'Quality',
+    'Range',
+    'RangeSelf',
+    'RangeTarget',
+    'RangeTouch',
+    'second',
+    'seconds',
+    'Slash',
+    'School',
+    'Thrust',
+    'To',
+    'Trapped',
+    'TwoHanded',
+    'Type',
+    'Unlocked',
+    'Uses',
+    'Value',
+    'Weight',
+    'XTimesINT',
+}
+for _, s in ipairs(localizedStrings) do
+    localizedStrings[s] = l10nContext(s)
+end
+
+local enchantmentTypeStrings = {
+    [core.magic.ENCHANTMENT_TYPE.CastOnStrike] = localizedStrings.ItemCastWhenStrikes,
+    [core.magic.ENCHANTMENT_TYPE.CastOnUse] = localizedStrings.ItemCastWhenUsed,
+    [core.magic.ENCHANTMENT_TYPE.CastOnce] = localizedStrings.ItemCastOnce,
+    [core.magic.ENCHANTMENT_TYPE.ConstantEffect] = localizedStrings.ItemCastConstant,
+}
+
+local weaponTypeToSkill = {
+    [Weapon.TYPE.Arrow] = 'marksman',
+    [Weapon.TYPE.AxeOneHand] = 'axe',
+    [Weapon.TYPE.AxeTwoHand] = 'axe',
+    [Weapon.TYPE.BluntOneHand] = 'bluntweapon',
+    [Weapon.TYPE.BluntTwoClose] = 'bluntweapon',
+    [Weapon.TYPE.BluntTwoWide] = 'bluntweapon',
+    [Weapon.TYPE.Bolt] = 'marksman',
+    [Weapon.TYPE.LongBladeOneHand] = 'longblade',
+    [Weapon.TYPE.LongBladeTwoHand] = 'longblade',
+    [Weapon.TYPE.MarksmanBow] = 'marksman',
+    [Weapon.TYPE.MarksmanCrossbow] = 'marksman',
+    [Weapon.TYPE.MarksmanThrown] = 'marksman',
+    [Weapon.TYPE.ShortBladeOneHand] = 'shortblade',
+    [Weapon.TYPE.SpearTwoWide] = 'spear',
+}
+local skillToName = {}
+for _, record in pairs(core.stats.Skill.records) do
+    skillToName[record.id] = record.name
+end
+
+local twoHanded = {
+    [Weapon.TYPE.AxeTwoHand] = true,
+    [Weapon.TYPE.BluntTwoClose] = true,
+    [Weapon.TYPE.BluntTwoWide] = true,
+    [Weapon.TYPE.LongBladeTwoHand] = true,
+    [Weapon.TYPE.SpearTwoWide] = true,
+}
+
+local oneHanded = {
+    [Weapon.TYPE.AxeOneHand] = true,
+    [Weapon.TYPE.BluntOneHand] = true,
+    [Weapon.TYPE.LongBladeOneHand] = true,
+    [Weapon.TYPE.ShortBladeOneHand] = true,
+}
+
+local isMelee = {
+    [Weapon.TYPE.AxeOneHand] = true,
+    [Weapon.TYPE.AxeTwoHand] = true,
+    [Weapon.TYPE.BluntOneHand] = true,
+    [Weapon.TYPE.BluntTwoClose] = true,
+    [Weapon.TYPE.BluntTwoWide] = true,
+    [Weapon.TYPE.LongBladeTwoHand] = true,
+    [Weapon.TYPE.LongBladeOneHand] = true,
+    [Weapon.TYPE.ShortBladeOneHand] = true,
+    [Weapon.TYPE.SpearTwoWide] = true,
+}
+
+local isMarksman = {
+    [Weapon.TYPE.MarksmanBow] = true,
+    [Weapon.TYPE.MarksmanCrossbow] = true,
+    [Weapon.TYPE.MarksmanThrown] = true,
+}
+
+local isAmmo = {
+    [Weapon.TYPE.Arrow] = true,
+    [Weapon.TYPE.Bolt] = true,
+}
+
+local noHealth = {
+    [Weapon.TYPE.Arrow] = true,
+    [Weapon.TYPE.Bolt] = true,
+    [Weapon.TYPE.MarksmanThrown] = true,
+}
+
+local hasCondition = {
+    [Weapon] = true,
+    [Armor] = true,
+}
+
+local hasUses = {
+    [Lockpick] = true,
+    [Probe] = true,
+    [Repair] = true,
+}
+
+local magnitudeDisplayTypes =
+{
+    None = 'None',
+    TimesInt = 'TimesInt',
+    Feet = 'Feet',
+    Level = 'Level',
+    Percentage = 'Percentage',
+    Points = 'Points',
+}
+
+-- To keep from going mad filling out this table
+-- only fill out effects that DON'T return 'Points'
+-- Leaving None to be determined by .hasMagnitude
+local mgefMagnitudeDisplayType =
+{
+    -- Feet
+    [core.magic.EFFECT_TYPE.DetectAnimal] = magnitudeDisplayTypes.Feet,
+    [core.magic.EFFECT_TYPE.DetectEnchantment] = magnitudeDisplayTypes.Feet,
+    [core.magic.EFFECT_TYPE.DetectKey] = magnitudeDisplayTypes.Feet,
+    [core.magic.EFFECT_TYPE.Telekinesis] = magnitudeDisplayTypes.Feet,
+    -- Level
+    [core.magic.EFFECT_TYPE.CommandCreature] = magnitudeDisplayTypes.Level,
+    [core.magic.EFFECT_TYPE.CommandHumanoid] = magnitudeDisplayTypes.Level,
+    -- Times Int
+    [core.magic.EFFECT_TYPE.FortifyMaximumMagicka] = magnitudeDisplayTypes.TimesInt,
+    -- Percentage
+    [core.magic.EFFECT_TYPE.Blind] = magnitudeDisplayTypes.Percentage,
+    [core.magic.EFFECT_TYPE.Chameleon] = magnitudeDisplayTypes.Percentage,
+    [core.magic.EFFECT_TYPE.Dispel] = magnitudeDisplayTypes.Percentage,
+    [core.magic.EFFECT_TYPE.Reflect] = magnitudeDisplayTypes.Percentage,
+    [core.magic.EFFECT_TYPE.ResistBlightDisease] = magnitudeDisplayTypes.Percentage,
+    [core.magic.EFFECT_TYPE.ResistCommonDisease] = magnitudeDisplayTypes.Percentage,
+    [core.magic.EFFECT_TYPE.ResistCorprusDisease] = magnitudeDisplayTypes.Percentage,
+    [core.magic.EFFECT_TYPE.ResistFire] = magnitudeDisplayTypes.Percentage,
+    [core.magic.EFFECT_TYPE.ResistFrost] = magnitudeDisplayTypes.Percentage,
+    [core.magic.EFFECT_TYPE.ResistMagicka] = magnitudeDisplayTypes.Percentage,
+    [core.magic.EFFECT_TYPE.ResistNormalWeapons] = magnitudeDisplayTypes.Percentage,
+    [core.magic.EFFECT_TYPE.ResistParalysis] = magnitudeDisplayTypes.Percentage,
+    [core.magic.EFFECT_TYPE.ResistPoison] = magnitudeDisplayTypes.Percentage,
+    [core.magic.EFFECT_TYPE.ResistShock] = magnitudeDisplayTypes.Percentage,
+    [core.magic.EFFECT_TYPE.WeaknessToBlightDisease] = magnitudeDisplayTypes.Percentage,
+    [core.magic.EFFECT_TYPE.WeaknessToCommonDisease] = magnitudeDisplayTypes.Percentage,
+    [core.magic.EFFECT_TYPE.WeaknessToCorprusDisease] = magnitudeDisplayTypes.Percentage,
+    [core.magic.EFFECT_TYPE.WeaknessToFire] = magnitudeDisplayTypes.Percentage,
+    [core.magic.EFFECT_TYPE.WeaknessToFrost] = magnitudeDisplayTypes.Percentage,
+    [core.magic.EFFECT_TYPE.WeaknessToMagicka] = magnitudeDisplayTypes.Percentage,
+    [core.magic.EFFECT_TYPE.WeaknessToNormalWeapons] = magnitudeDisplayTypes.Percentage,
+    [core.magic.EFFECT_TYPE.WeaknessToPoison] = magnitudeDisplayTypes.Percentage,
+    [core.magic.EFFECT_TYPE.WeaknessToShock] = magnitudeDisplayTypes.Percentage,
+}
+
+local weaponTypeToName = {}
+for key,type in pairs(Weapon.TYPE) do
+    local skill = weaponTypeToSkill[type]
+    local s = skillToName[skill]
+    if twoHanded[type] then
+        s = s..', '..localizedStrings.TwoHanded
+    end
+    if oneHanded[type] then
+        s = s..', '..localizedStrings.OneHanded
+    end
+    weaponTypeToName[type] = s
+end
+
+
+for _, gmst in ipairs(gmsts) do
+    gmsts[gmst] = core.getGMST(gmst)
+end
+
+
+local function getAnyRecord(id)
+    -- We do not have a convenient way to translate a record ID to a record without knowing its type.
+    -- So iterate over all existing types until we find the right one
+    for _, t in pairs(types) do
+        if t.record then
+            local record = t.record(id)
+            if record then
+                if record.enchant then
+                    return record, t, core.magic.enchantments.records[record.enchant]
+                else
+                    return record, t, nil
+                end
+            end
+        end
+    end
+    for _, t in pairs({core.magic.spells, core.magic.enchantments}) do
+        local record = t.record(id)
+        if record then
+            return record, t, nil
+        end
+    end
+end
+
+-- Convenience function to generate a complete description of any record or gameObject
+local function describe(objOrId)
+    local obj = nil
+    local record = nil
+    local enchantment = nil
+    local id = nil
+    local t = nil
+    local soul = nil
+    local value = nil
+    if type(objOrId) == 'string' then
+        record, t, enchantment = getAnyRecord(objOrId)
+        id = objOrId
+    else
+        record = objOrId.type.record(objOrId)
+        t = objOrId.type
+        obj = objOrId
+        id = obj.recordId
+        if record.enchant then
+            enchantment = core.magic.enchantments.records[record.enchant]
+        end
+        if Item.objectIsInstance(obj) then
+            local itemData = Item.itemData(obj)
+            soul = itemData.soul
+            if soul then
+                soul = getAnyRecord(soul)
+                -- TODO: Respect the RebalanceSoulGemValues option
+                -- It's an engine setting so we can't read it from lua...
+                value = (record.value or 0) * soul.soulValue
+            end
+        end
+    end
+    return {
+        obj = obj,
+        record = record,
+        enchantment = enchantment,
+        id = id,
+        type = t,
+        soul = soul,
+        value = value or record.value
+    }
+end
+
+local function damageRangeString(record, type)
+    local lowerCase = string.lower(type)
+    local min = record[lowerCase..'MinDamage']
+    local max = record[lowerCase..'MaxDamage']
+    if min and max then
+        return localizedStrings[type]..': '..tostring(min)..' - '..tostring(max)
+    end
+    return nil
+end
+
+local function hasHealth(description)
+    if hasUses[description.type] then
+        return localizedStrings.Uses, tostring(description.record.maxCondition)
+    elseif description.type == Armor or (description.type == Weapon and not noHealth[description.record.type]) then
+        return localizedStrings.Condition, tostring(description.record.health)
+    end
+    return nil, nil
+end
+
+local function textHeader(text)
+    return {
+        template = I.MWUI.templates.textHeader,
+        props = {
+            text = text,
+            textAlignH = ui.ALIGNMENT.Center
+        }
+    }
+end
+
+local function textNormal(text)
+    return {
+        template = I.MWUI.templates.textNormal,
+        props = {
+            text = text,
+            textAlignH = ui.ALIGNMENT.Center
+        }
+    }
+end
+
+local nameWithArgument = {
+    [core.magic.EFFECT_TYPE.AbsorbAttribute] = 'AbsorbEffectName',
+    [core.magic.EFFECT_TYPE.AbsorbSkill] = 'AbsorbEffectName',
+    [core.magic.EFFECT_TYPE.DamageAttribute] = 'DamageEffectName',
+    [core.magic.EFFECT_TYPE.DamageSkill] = 'DamageEffectName',
+    [core.magic.EFFECT_TYPE.DrainAttribute] = 'DrainEffectName',
+    [core.magic.EFFECT_TYPE.DrainSkill] = 'DrainEffectName',
+    [core.magic.EFFECT_TYPE.FortifyAttribute] = 'FortifyEffectName',
+    [core.magic.EFFECT_TYPE.FortifySkill] = 'FortifyEffectName',
+    [core.magic.EFFECT_TYPE.RestoreAttribute] = 'RestoreEffectName',
+    [core.magic.EFFECT_TYPE.RestoreSkill] = 'RestoreEffectName',
+}
+
+Tooltips.magicEffectName = function(effect)
+    local mgef = effect.effect
+    local namePattern = nameWithArgument[mgef.id]
+    if not namePattern then
+        return mgef.name
+    end
+    local argument = "Unknown"
+    if mgef.hasAttribute then
+        local record = core.stats.Attribute.record(effect.affectedAttribute)
+        if record then
+            argument = record.name
+        end
+    elseif mgef.hasSkill then
+        local record = core.stats.Skill.record(effect.affectedSkill)
+        if record then
+            argument = record.name
+        end
+    end
+    return l10nContext(namePattern, {argument = argument})
+end
+
+Tooltips.effectDescription = function(content, effect, noTarget, noMagnitude, noDuration)
+    local mgef = effect.effect
+    local tex = ui.texture{path = mgef.icon}
+    local icon = {
+        template = I.MWUI.templates.paddingThick,
+        content = ui.content{{
+            type = ui.TYPE.Image,
+            props = {
+                resource = tex,
+                size = util.vector2(16, 16),
+            },
+        }},
+    }
+
+    local effectString = Tooltips.magicEffectName(effect)
+    if mgef.hasMagnitude and not noMagnitude then
+        effectString = effectString..' '
+        local min = effect.magnitudeMin
+        local max = effect.magnitudeMax
+        if min ~= max then
+            effectString = effectString..tostring(min)..' '..localizedStrings.To..' '
+        end
+        effectString = effectString..tostring(max)..' '
+        if not mgefMagnitudeDisplayType[mgef.id] then
+            -- Points
+            if max == 1 then
+                effectString = effectString..localizedStrings.point
+            else
+                effectString = effectString..localizedStrings.points
+            end
+        elseif mgefMagnitudeDisplayType[mgef.id] == magnitudeDisplayTypes.Feet then
+            effectString = effectString..localizedStrings.feet
+        elseif mgefMagnitudeDisplayType[mgef.id] == magnitudeDisplayTypes.Level then
+            if max == 1 then
+                effectString = effectString..localizedStrings.Level
+            else
+                effectString = effectString..localizedStrings.Levels
+            end
+        elseif mgefMagnitudeDisplayType[mgef.id] == magnitudeDisplayTypes.Percentage then
+            effectString = effectString..localizedStrings.percent
+        elseif mgefMagnitudeDisplayType[mgef.id] == magnitudeDisplayTypes.TimesInt then
+            effectString = effectString..localizedStrings.XTimesINT
+        end
+    end
+
+    if mgef.hasDuration and not noDuration then
+        effectString = effectString..' '..tostring(effect.duration)..' '
+        if effect.duration == 1 then
+            effectString = effectString..localizedStrings.second
+        else
+            effectString = effectString..localizedStrings.seconds
+        end
+    end
+
+    if not noTarget then
+        effectString = effectString..' '..localizedStrings.On..' '
+        if effect.range == core.magic.RANGE.Self then
+            effectString = effectString..localizedStrings.RangeSelf
+        elseif effect.range == core.magic.RANGE.Target then
+            effectString = effectString..localizedStrings.RangeTarget
+        elseif effect.range == core.magic.RANGE.Touch then
+            effectString = effectString..localizedStrings.RangeTouch
+        end
+    end
+
+    local text = textNormal(effectString)
+    local flex = {
+        type = ui.TYPE.Flex,
+        props = {
+            horizontal = true,
+            arrange = ui.ALIGNMENT.Center,
+        },
+        content = ui.content{
+            icon,
+            text,
+        }
+    }
+    content:add(flex)
+
+    -- TODO: Needs target description ('on self', etc.)
+end
+
+Tooltips.effectsDescription = function(content, effects, noTarget, noMagnitude, noDuration, maxIndex)
+    local effectLines = ui.content{}
+    if maxIndex == nil then
+        maxIndex = #effects
+    end
+    for i, effect in ipairs(effects) do
+        if i <= maxIndex then
+            Tooltips.effectDescription(effectLines, effect, noTarget, noMagnitude, noDuration)
+        else
+            effectLines:add(textNormal('?'))
+        end
+    end
+    content:add{
+        type = ui.TYPE.Flex,
+        props = {
+            arrange = ui.ALIGNMENT.Center,
+        },
+        content = effectLines,
+    }
+end
+
+Tooltips.chargeMeter = function(content, description)
+    local enchant = description.enchantment
+    local chargeCurrent = enchant.charge
+    local chargeMax = enchant.charge
+    if chargeMax > 0 then
+        if description.obj then
+            local itemData = Item.itemData(description.obj)
+            chargeCurrent = itemData.enchantmentCharge
+        end
+        local barWidth = 204
+        local chargeText = localizedStrings.Charge
+        local chargeBarText = Tooltips.formatNoDecimal(chargeCurrent)..'/'..Tooltips.formatNoDecimal(chargeMax)
+        local chargeWidth = math.max(0, math.min(1, chargeCurrent / chargeMax)) * barWidth
+        local chargeBar = {
+            template = I.MWUI.templates.box,
+            content = ui.content{{
+                type = ui.TYPE.Widget,
+                props = {
+                    size = V2(204, 14),
+                },
+                content = ui.content{
+                {
+                    template = I.MWUI.templates.textNormal,
+                    props = {
+                        text = chargeBarText,
+                        textShadow = true,
+                        textAlignH = ui.ALIGNMENT.Center,
+                        textAlignV = ui.ALIGNMENT.Center,
+                        -- relativePosition + anchor would have been simpler, but text coming out of
+                        -- text widgets are slightly misaligned and need to be manually raised 2 pixels
+                        autoSize = false,
+                        relativeSize = V2(1, 1),
+                        position = V2(0, -2),
+                    }
+                },
+                {
+                    type = ui.TYPE.Image,
+                    props = {
+                        size = V2(chargeWidth, 14),
+                        resource = constants.menuBarGray,
+                        color = constants.healthColor,
+                    },
+                },
+                },
+            }}
+        }
+        content:add{
+            type = ui.TYPE.Flex,
+            props = {
+                horizontal = true,
+            },
+            content = ui.content{
+                textNormal(chargeText),
+                I.MWUI.templates.interval,
+                chargeBar,
+            }
+        }
+    end
+end
+
+local function alchemySkill()
+    return NPC.stats.skills.alchemy(self.object).modified
+end
+
+local function maxPotionEffects()
+    local multiplier = math.floor(alchemySkill() / gmsts.fWortChanceValue)
+    return 2 * multiplier
+end
+
+local function maxIngredientEffects()
+    return math.floor(alchemySkill() / gmsts.fWortChanceValue)
+end
+
+Tooltips.header = function(content, description)
+    local text = description.record.name
+    if #text == 0 then return end
+    if description.obj and description.obj.count > 1 then
+        text = text..' ('..tostring(description.obj.count)..')'
+    end
+    if description.soul then
+        text = text..' ('..description.soul.name..')'
+    end
+    if description.obj
+        and Item.objectIsInstance(description.obj)
+        and not description.obj.parentContainer
+        and description.record.icon then
+        -- This item is not in a container. In this case specifically we should
+        -- add the object's icon to the tooltip header.
+        local icon = {
+            type = ui.TYPE.Image,
+            props = {
+                resource = ui.texture{path = description.record.icon},
+                size = V2(32, 32),
+            }
+        }
+        content:insert(1, {
+            type = ui.TYPE.Flex,
+            props = {
+                horizontal = true,
+                arrange = ui.ALIGNMENT.Center,
+            },
+            content = ui.content{
+                icon,
+                I.MWUI.templates.interval,
+                textHeader(text),
+            }
+        })
+    else
+        content:insert(1, textHeader(text))
+    end
+    content:insert(2, I.MWUI.templates.interval)
+end
+
+Tooltips.itemWeight = function(content, description)
+    local text = localizedStrings.Weight..': '..Tooltips.formatOneDecimal(description.record.weight)
+    if description.obj and Armor.objectIsInstance(description.obj) then
+        local armorSkill = I.Combat.getArmorSkill(description.obj)
+        local weightClass = core.stats.Skill.record(armorSkill).name
+        if armorSkill == 'lightarmor' then
+            weightClass = localizedStrings.Light
+        elseif armorSkill == 'mediumarmor' then
+            weightClass = localizedStrings.Medium
+        elseif armorSkill == 'heavyarmor' then
+            weightClass = localizedStrings.Heavy
+        end
+        text = text..' ('..weightClass..')'
+    end
+    content:add(textNormal(text))
+end
+
+Tooltips.itemValue = function(content, description)
+    content:add(textNormal(localizedStrings.Value..': '..tostring(description.value)))
+end
+
+Tooltips.itemCondition = function(content, description)
+    local conditionString, maxConditionString = hasHealth(description)
+    local minConditionString = maxConditionString
+    if description.obj then
+        minConditionString = tostring(Item.itemData(description.obj).condition)
+    end
+    if conditionString then
+        content:add(textNormal(conditionString..': '..minConditionString..'/'..maxConditionString))
+    end
+end
+
+Tooltips.enchantment = function(content, description, noCharge)
+    if description.enchantment then
+        local enchant = description.enchantment
+        content:add(textNormal(enchantmentTypeStrings[enchant.type]))
+
+        local noTarget = false
+        local noMagnitude = false
+        local noDuration = false
+
+        if enchant.type == core.magic.ENCHANTMENT_TYPE.ConstantEffect then
+            noTarget = true
+            noDuration = true
+        end
+
+        Tooltips.effectsDescription(content, description.enchantment.effects, noTarget, noMagnitude, noDuration)
+        if not noCharge then
+            Tooltips.chargeMeter(content, description)
+        end
+    end
+end
+
+Tooltips.school = function(content, description)
+    local school = description.record.effects[1].effect.school
+    local skill = core.stats.Skill.record(school)
+    content:add(textNormal(localizedStrings.School..': '..skill.name))
+end
+
+Tooltips.itemQuality = function(content, description)
+    content:add(textNormal(localizedStrings.Quality..': '..Tooltips.formatOneDecimal(description.record.quality)))
+end
+
+Tooltips.lock = function(content, description)
+    if description.obj
+        and Lockable.objectIsInstance(description.obj)
+        and Lockable.getLockLevel(description.obj) ~= 0 then
+        local text = localizedStrings.Unlocked
+        if Lockable.isLocked(description.obj) then
+            text = localizedStrings.LockLevel..': '..tostring(Lockable.getLockLevel(description.obj))
+        end
+        content:add(textNormal(text))
+    end
+end
+
+Tooltips.trap = function(content, description)
+    if description.obj
+        and Lockable.objectIsInstance(description.obj)
+        and Lockable.getTrapSpell(description.obj) then
+        content:add(textNormal(localizedStrings.Trapped))
+    end
+end
+
+Tooltips.teleport = function(content, description)
+    if description.obj
+        and Door.objectIsInstance(description.obj)
+        and Door.isTeleport(description.obj) then
+        local destCell = Door.destCell(description.obj)
+        if destCell then
+            content:add({
+                type = ui.TYPE.Flex,
+                props = {
+                    arrange = ui.ALIGNMENT.Center,
+                },
+                content = ui.content{
+                    textNormal(localizedStrings.To),
+                    textNormal(destCell.displayName),
+                }
+            })
+        end
+    end
+end
+
+Tooltips.activatorDescription = function(content, itemOrId)
+    local description = describe(itemOrId)
+    Tooltips.header(content, description)
+end
+
+Tooltips.apparatusDescription = function(content, itemOrId)
+    local description = describe(itemOrId)
+    Tooltips.header(content, description)
+    Tooltips.itemQuality(content, description)
+    Tooltips.itemWeight(content, description)
+    Tooltips.itemValue(content, description)
+end
+
+Tooltips.armorDescription = function(content, itemOrId)
+    local description = describe(itemOrId)
+    Tooltips.header(content, description)
+
+    local armorRating = description.obj and I.Combat.getSkillAdjustedArmorRating(description.obj) or 0
+    content:add(textNormal(localizedStrings.ArmorRating..': '..tostring(math.floor(armorRating))))
+
+    Tooltips.itemCondition(content, description)
+    Tooltips.itemWeight(content, description)
+    Tooltips.itemValue(content, description)
+    Tooltips.enchantment(content, description)
+end
+
+Tooltips.bookDescription = function(content, itemOrId)
+    local description = describe(itemOrId)
+    Tooltips.header(content, description)
+    Tooltips.itemWeight(content, description)
+    Tooltips.itemValue(content, description)
+    Tooltips.enchantment(content, description, true)
+end
+
+Tooltips.clothingDescription = function(content, itemOrId)
+    local description = describe(itemOrId)
+    Tooltips.header(content, description)
+    Tooltips.itemWeight(content, description)
+    Tooltips.itemValue(content, description)
+    Tooltips.enchantment(content, description)
+end
+
+Tooltips.containerDescription = function(content, itemOrId)
+    local description = describe(itemOrId)
+    Tooltips.header(content, description)
+    Tooltips.lock(content, description)
+    Tooltips.trap(content, description)
+end
+
+Tooltips.creatureDescription = function(content, itemOrId)
+    local description = describe(itemOrId)
+    Tooltips.header(content, description)
+end
+
+Tooltips.doorDescription = function(content, itemOrId)
+    local description = describe(itemOrId)
+    Tooltips.header(content, description)
+    Tooltips.teleport(content, description)
+    Tooltips.lock(content, description)
+    Tooltips.trap(content, description)
+end
+
+Tooltips.ingredientDescription = function(content, itemOrId)
+    local description = describe(itemOrId)
+    Tooltips.header(content, description)
+    Tooltips.itemWeight(content, description)
+    Tooltips.itemValue(content, description)
+    Tooltips.effectsDescription(content, description.record.effects, true, true, true, maxIngredientEffects())
+end
+
+Tooltips.miscellaneousDescription = function(content, itemOrId)
+    local description = describe(itemOrId)
+    Tooltips.header(content, description)
+    Tooltips.itemWeight(content, description)
+    Tooltips.itemValue(content, description)
+end
+
+Tooltips.npcDescription = function(content, itemOrId)
+    local description = describe(itemOrId)
+    Tooltips.header(content, description)
+end
+
+Tooltips.lightDescription = function(content, itemOrId)
+    local description = describe(itemOrId)
+    Tooltips.header(content, description)
+    Tooltips.itemWeight(content, description)
+    Tooltips.itemValue(content, description)
+end
+
+Tooltips.lockpickDescription = function(content, itemOrId)
+    local description = describe(itemOrId)
+    Tooltips.header(content, description)
+    Tooltips.itemCondition(content, description)
+    Tooltips.itemWeight(content, description)
+    Tooltips.itemValue(content, description)
+end
+
+Tooltips.playerDescription = function(content, itemOrId)
+    -- Default empty
+end
+
+Tooltips.potionDescription = function(content, itemOrId)
+    local description = describe(itemOrId)
+    Tooltips.header(content, description)
+    Tooltips.itemWeight(content, description)
+    Tooltips.itemValue(content, description)
+    Tooltips.effectsDescription(content, description.record.effects, true, false, false, maxPotionEffects())
+end
+
+Tooltips.probeDescription = function(content, itemOrId)
+    local description = describe(itemOrId)
+    Tooltips.header(content, description)
+    Tooltips.itemCondition(content, description)
+    Tooltips.itemWeight(content, description)
+    Tooltips.itemValue(content, description)
+end
+
+Tooltips.repairDescription = function(content, itemOrId)
+    local description = describe(itemOrId)
+    Tooltips.header(content, description)
+    Tooltips.itemCondition(content, description)
+    Tooltips.itemWeight(content, description)
+    Tooltips.itemValue(content, description)
+end
+
+Tooltips.staticDescription = function(content, itemOrId)
+    -- Default empty
+end
+
+Tooltips.weaponDescription = function(content, itemOrId)
+    local description = describe(itemOrId)
+    Tooltips.header(content, description)
+
+    if not isAmmo[description.record.type] then
+        content:add(textNormal(localizedStrings.Type..' '..weaponTypeToName[description.record.type]))
+    end
+    if isMelee[description.record.type] then
+        content:add(textNormal(damageRangeString(description.record, 'Chop')))
+        content:add(textNormal(damageRangeString(description.record, 'Slash')))
+        content:add(textNormal(damageRangeString(description.record, 'Thrust')))
+    end
+
+    Tooltips.itemCondition(content, description)
+    Tooltips.itemWeight(content, description)
+    Tooltips.itemValue(content, description)
+    Tooltips.enchantment(content, description)
+end
+
+Tooltips.spellDescription = function(content, itemOrId)
+    local description = describe(itemOrId)
+    Tooltips.header(content, description)
+    Tooltips.school(content, description)
+    Tooltips.effectsDescription(content, description.record.effects)
+end
+
+Tooltips.formatOneDecimal = function(n)
+    -- Format with 1 decimal and then remove trailing .0
+    return string.format("%.1f", n):gsub("%.0$", "")
+end
+
+Tooltips.formatNoDecimal = function(n)
+    -- Format with 1 decimal and then remove trailing .0
+    return string.format("%.0f", n)
+end
+
+return Tooltips

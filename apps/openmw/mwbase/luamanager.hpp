@@ -8,7 +8,7 @@
 
 #include <SDL_events.h>
 
-#include "../mwgui/mode.hpp"
+#include "../mwgui/tooltips.hpp"
 #include "../mwmechanics/attacktype.hpp"
 #include "../mwmechanics/damagesourcetype.hpp"
 #include "../mwrender/animationpriority.hpp"
@@ -99,6 +99,7 @@ namespace MWBase
         virtual void uiModeChanged(const MWWorld::Ptr& arg) = 0;
         virtual void viewportResized(int width, int height) = 0;
         virtual void savePermanentStorage(const std::filesystem::path& userConfigPath) = 0;
+        virtual void setTooltipObject(const std::optional<MWGui::FocusObject>& focus) = 0;
 
         // TODO: notify LuaManager about other events
         // virtual void objectOnHit(const MWWorld::Ptr &ptr, float damage, bool ishealth, const MWWorld::Ptr &object,

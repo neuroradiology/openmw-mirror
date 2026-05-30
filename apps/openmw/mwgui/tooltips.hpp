@@ -14,6 +14,8 @@ namespace ESM
 
 namespace MWGui
 {
+    using FocusObject = std::variant<MWWorld::Ptr, ESM::RefId>;
+
     // Info about tooltip that is supplied by the MWWorld::Class object
     struct ToolTipInfo
     {
@@ -54,7 +56,7 @@ namespace MWGui
         ToolTips();
 
         void onFrame(float frameDuration);
-        void update(float frameDuration);
+        std::optional<FocusObject> update(float frameDuration, const MWWorld::Ptr& worldFocus);
 
         void setEnabled(bool enabled);
 
@@ -106,10 +108,7 @@ namespace MWGui
     private:
         MyGUI::Widget* mDynamicToolTipBox;
 
-        MWWorld::Ptr mFocusObject;
-
-        MyGUI::IntSize getToolTipViaPtr(int count, bool image = true, bool isOwned = false);
-        ///< @return requested tooltip size
+        std::optional<FocusObject> mLuaFocusObject;
 
         MyGUI::IntSize createToolTip(const ToolTipInfo& info, bool isOwned = false);
         ///< @return requested tooltip size
