@@ -94,6 +94,7 @@ VideoState::VideoState()
     , pictq_size(0), pictq_rindex(0), pictq_windex(0)
     , mSeekRequested(false)
     , mSeekPos(0)
+    , mStagedFrame(new osg::Image)
     , mVideoEnded(false)
     , mPaused(false)
     , mQuit(false)
@@ -299,13 +300,10 @@ void VideoState::video_display(VideoPicture* vp)
     const int h = vp->rgbaFrame->height;
     const int byteSize = av_image_get_buffer_size(AV_PIX_FMT_RGBA, w, h, RGBA_IMAGE_ALIGN);
 
-    osg::ref_ptr<osg::Image> image = new osg::Image;
     unsigned char* frameData = new unsigned char[byteSize];
     std::memcpy(frameData, vp->rgbaFrame->data[0], byteSize);
-    image->setImage(w, h, 1, GL_RGBA, GL_RGBA, GL_UNSIGNED_BYTE, frameData, osg::Image::USE_NEW_DELETE);
-
     std::lock_guard<std::mutex> lock(mStagedMutex);
-    mStagedFrame = image;
+    mStagedFrame->setImage(w, h, 1, GL_RGBA, GL_RGBA, GL_UNSIGNED_BYTE, frameData, osg::Image::USE_NEW_DELETE);
 }
 
 void VideoState::commitFrame()
@@ -319,15 +317,8 @@ void VideoState::commitFrame()
         mTexture->setWrap(osg::Texture::WRAP_T, osg::Texture::REPEAT);
     }
 
-    osg::ref_ptr<osg::Image> stagedFrame;
-    {
-        std::lock_guard<std::mutex> lock(mStagedMutex);
-        if (!mStagedFrame)
-            return;
-        stagedFrame = mStagedFrame;
-        mStagedFrame = nullptr;
-    }
-    mTexture->setImage(stagedFrame);
+    std::lock_guard<std::mutex> lock(mStagedMutex);
+    mTexture->setImage(mStagedFrame);
 }
 
 void VideoState::video_refresh()

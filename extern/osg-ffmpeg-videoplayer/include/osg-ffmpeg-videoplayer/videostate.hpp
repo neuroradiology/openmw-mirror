@@ -150,7 +150,6 @@ struct VideoState {
     void video_refresh();
 
     // Called from the main/render thread, before OSG's rendering traversal.
-    // Uploads any pending staged frame by video_display() to the GPU texture.
     void commitFrame();
 
     int queue_picture(const AVFrame &pFrame, double pts);
