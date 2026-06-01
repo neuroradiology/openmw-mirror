@@ -34,6 +34,7 @@ set(BUILTIN_DATA_MW_FILES
     scripts/omw/music/music.lua
     scripts/omw/music/settings.lua
     scripts/omw/playerskillhandlers.lua
+    scripts/omw/mechanics/mechanics.lua
 )
 
 foreach (f ${BUILTIN_DATA_MW_FILES})

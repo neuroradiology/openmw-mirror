@@ -109,6 +109,10 @@ namespace MWLua
             callEngineHandlers(mOnSkillLevelUp, skillId, source);
         }
         void onJailTimeServed(int days) { callEngineHandlers(mOnJailTimeServed, days); }
+        void onStartCombat(const LObject& target, const LObjectList& allies)
+        {
+            callEngineHandlers(mOnStartCombat, target, allies);
+        }
 
         void applyStatsCache();
 
@@ -140,6 +144,7 @@ namespace MWLua
         EngineHandlerList mOnSkillUse{ "_onSkillUse" };
         EngineHandlerList mOnSkillLevelUp{ "_onSkillLevelUp" };
         EngineHandlerList mOnJailTimeServed{ "_onJailTimeServed" };
+        EngineHandlerList mOnStartCombat{ "_onStartCombat" };
     };
 
 }
