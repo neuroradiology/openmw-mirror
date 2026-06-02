@@ -11,6 +11,12 @@ local fSuffocationDamage = core.getGMST('fSuffocationDamage')
 local WaterBreathing = core.magic.EFFECT_TYPE.WaterBreathing
 local drownSound = 'drown'
 
+-- Actors we have already told to start the Breathe AI package, keyed by id.
+-- The package is non-cancellable and self-completes once breath recovers above
+-- fHoldBreathTime / 2, so we mirror that lifecycle here to avoid re-sending the
+-- StartAIPackage event every frame.
+local breathingActors = {}
+
 local function getBreathTimer(actor)
     local t = NPC._getBreathTimer(actor)
     return t == -1 and fHoldBreathTime or t
@@ -23,7 +29,10 @@ end
 
 local function processActor(actor, dt)
     if not NPC.objectIsInstance(actor) then return end
-    if Actor.isDead(actor) then return end
+    if Actor.isDead(actor) then
+        breathingActors[actor.id] = nil
+        return
+    end
     if not Actor.isInActorsProcessingRange(actor) then return end
 
     local submerged = Actor._isSubmerged(actor)
@@ -50,11 +59,21 @@ local function processActor(actor, dt)
             end
         end
 
-        if not Player.objectIsInstance(actor) and timeLeft < fHoldBreathTime / 2 then
-            actor:sendEvent('StartAIPackage', { type = 'Breathe', cancelOther = false })
+        if not Player.objectIsInstance(actor) then
+            if timeLeft < fHoldBreathTime / 2 then
+                if not breathingActors[actor.id] then
+                    actor:sendEvent('StartAIPackage', { type = 'Breathe', cancelOther = false })
+                    breathingActors[actor.id] = true
+                end
+            else
+                -- Breath has recovered above the threshold, so the Breathe
+                -- package has self-completed; allow it to be issued again.
+                breathingActors[actor.id] = nil
+            end
         end
     else
         NPC._setBreathTimer(actor, fHoldBreathTime)
+        breathingActors[actor.id] = nil
     end
 end
 

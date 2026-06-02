@@ -46,6 +46,8 @@ local function startPackage(args)
         if not args.destPosition then error("destPosition required") end
         self:_startAiTravel(args.destPosition, args.isRepeat or false, cancelOther)
     elseif args.type == 'Breathe' then
+        -- Engine-internal package used by the built-in drowning mechanic to make
+        -- an actor resurface; not documented as a public AI package type.
         self:_startAiBreathe()
     else
         error('Unsupported AI Package: ' .. args.type)
