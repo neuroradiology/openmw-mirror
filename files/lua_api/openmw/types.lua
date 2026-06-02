@@ -1,6 +1,6 @@
 ---
 -- Defines functions for specific types of game objects.
--- @context global|menu|local|player
+-- @context global|local|player
 -- @module types
 -- @usage local types = require('openmw.types')
 
@@ -895,6 +895,7 @@
 -- @field #string primaryFaction Faction ID of the NPCs default faction. Nil if no faction
 -- @field #number primaryFactionRank Faction rank of the NPCs default faction. Nil if no faction
 -- @field #boolean isEssential whether the creature is essential
+-- @field #boolean isPersistent If true, the creature will not despawn after death.
 -- @field #boolean isRespawning whether the creature respawns after death
 -- @field #number bloodType integer representing the blood type of the Creature. Used to generate the correct blood vfx.
 
@@ -1189,6 +1190,7 @@
 -- @field #list<#TravelDestination> travelDestinations A list of @{#TravelDestination}s for this NPC.
 -- @field #boolean isEssential whether the NPC is essential
 -- @field #boolean isRespawning whether the NPC respawns after death
+-- @field #boolean isPersistent If true, the NPC will not despawn after death.
 -- @field #boolean isAutocalc If true, the actor's stats will be automatically calculated based on level and class.
 -- @field #number bloodType integer representing the blood type of the NPC. Used to generate the correct blood vfx.
 
@@ -1511,6 +1513,36 @@
 -- local recordDraft = types.Armor.createRecordDraft(armorTable)--Need to convert the table into the record draft
 -- local newRecord = world.createRecord(recordDraft)--This creates the actual record
 -- world.createObject(newRecord.id):moveInto(playerActor)--Create an instance of this object, and move it into the player's inventory
+
+
+--- @{#BodyPart} functions
+-- @field [parent=#types] #BodyPart BodyPart
+
+---
+-- @type BodyPart
+
+---
+-- A read-only list of all @{#BodyPartRecord}s in the world database.
+-- Implements [iterables#List](iterables.html#List) of #BodyPartRecord.
+-- @field [parent=#BodyPart] #list<#BodyPartRecord> records
+-- @usage local record = types.BodyPart.records['example_recordid']
+-- @usage local record = types.BodyPart.records[1]
+
+---
+-- Whether the object is a BodyPart.
+-- @function [parent=#BodyPart] objectIsInstance
+-- @param openmw.core#GameObject object
+-- @return #boolean
+
+---
+-- @type BodyPartRecord
+-- @field #string id The record ID of the body part
+-- @field #string race The id of the race of the body part
+-- @field #string model VFS path to the model
+-- @field #boolean isFemale Whether the body part only applies to female characters
+-- @field #boolean isPlayable Whether the player can choose this part
+-- @field #boolean isVampire Whether this body part is meant for vampires
+-- @field #string type `armor`, `clothing`, or `skin`
 
 
 --- @{#Book} functions
