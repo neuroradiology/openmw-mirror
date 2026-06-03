@@ -144,6 +144,7 @@ local function updatePosition()
 end
 
 local function clear()
+    auxUtil.callEventHandlers(destroyTooltipHandlers, tooltip)
     if tooltipElement then
         tooltipElement:destroy()
         tooltipElement = nil
