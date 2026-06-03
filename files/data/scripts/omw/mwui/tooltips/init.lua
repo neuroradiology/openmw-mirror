@@ -14,7 +14,7 @@ local Tooltips = require('scripts.omw.mwui.tooltips.tooltips')
 -- @type Tooltip
 -- @field openmw.core#GameObject object (Optional) The game object.
 -- @field #string recordId The recordId of the tooltip
--- @field any type The type of this tooltip. Corresponds to one of the @{openmw.types} tables, @{openmw.core#stats.Skill}, @{openmw.core#stats.Attribute} or @{openmw.core#magic.spells}
+-- @field #any type The type of this tooltip. Corresponds to one of the @{openmw.types} tables, @{openmw.core#stats.Skill}, @{openmw.core#stats.Attribute} or @{openmw.core#magic.spells}
 -- @field #table layout (Optional) The layout of this tooltip. If not set, no tooltip will be rendered. This is the default for statics, and activators without names.
 
 local createTooltipHandlers = {}
