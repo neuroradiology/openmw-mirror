@@ -1,4 +1,4 @@
-#if defined(stderr) && (!defined(__ANDROID_API__) || __ANDROID_API__ < 23)
+#if defined(stderr) && (__ANDROID_API__ < 23)
 int stderr = 0; // Hack: fix linker error
 #endif
 
@@ -42,19 +42,6 @@ extern "C" int Java_org_libsdl_app_SDLActivity_getMouseY(JNIEnv* env, jclass cls
 extern "C" int Java_org_libsdl_app_SDLActivity_isMouseShown(JNIEnv* env, jclass cls, jobject obj)
 {
     return SDL_ShowCursor(SDL_QUERY);
-}
-
-extern SDL_Window* Android_Window;
-extern "C" int SDL_SendMouseMotion(SDL_Window* window, int mouseID, int relative, int x, int y);
-extern "C" void Java_org_libsdl_app_SDLActivity_sendRelativeMouseMotion(JNIEnv* env, jclass cls, int x, int y)
-{
-    SDL_SendMouseMotion(Android_Window, 0, 1, x, y);
-}
-
-extern "C" int SDL_SendMouseButton(SDL_Window* window, int mouseID, Uint8 state, Uint8 button);
-extern "C" void Java_org_libsdl_app_SDLActivity_sendMouseButton(JNIEnv* env, jclass cls, int state, int button)
-{
-    SDL_SendMouseButton(Android_Window, 0, state, button);
 }
 
 extern "C" int Java_org_libsdl_app_SDLActivity_nativeInit(JNIEnv* env, jclass cls, jobject obj)
