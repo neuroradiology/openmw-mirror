@@ -129,6 +129,16 @@ namespace MWWorld
                 { Globals::sPCHasTurnIn, ESM::Variant(0) },
             };
         }
+
+        static MWRender::RenderingManager::RayResult castActorFacingRay(MWRender::RenderingManager& rendering,
+            const MWWorld::ConstPtr& actor, const osg::Vec3f& origin, float distance, bool ignorePlayer,
+            bool ignoreActors)
+        {
+            const osg::Quat orient = osg::Quat(actor.getRefData().getPosition().rot[0], osg::Vec3f(-1, 0, 0))
+                * osg::Quat(actor.getRefData().getPosition().rot[2], osg::Vec3f(0, 0, -1));
+            const osg::Vec3f dest = origin + orient * osg::Vec3f(0, 1, 0) * distance;
+            return rendering.castRay(origin, dest, ignorePlayer, ignoreActors);
+        }
     }
 
     struct GameContentLoader : public ContentLoader
@@ -944,6 +954,15 @@ namespace MWWorld
         return osg::Matrixf::translate(actor.getRefData().getPosition().asVec3());
     }
 
+    osg::Vec3f World::getCameraTransform() const
+    {
+        const MWRender::Animation* anim = mRendering->getAnimation(mPlayer->getConstPlayer());
+        const osg::Node* node = anim->getNode("Camera");
+        osg::NodePathList nodepaths = node->getParentalNodePaths();
+        if (!nodepaths.empty())
+            return osg::computeLocalToWorld(nodepaths[0]).getTrans();
+    }
+
     void World::deleteObject(const Ptr& ptr)
     {
         if (!ptr.mRef->isDeleted() && ptr.getContainerStore() == nullptr)
@@ -1702,25 +1721,35 @@ namespace MWWorld
 
     MWWorld::Ptr World::getFocusObject(float maxDistance, bool ignorePlayer)
     {
-        const float camDist = mRendering->getCamera()->getCameraDistance();
-        maxDistance += camDist;
+        osg::Vec3f playerHeadPos;
         MWWorld::Ptr focusObject;
         MWRender::RenderingManager::RayResult rayToObject;
+        const bool inGui = MWBase::Environment::get().getWindowManager()->isGuiMode();
 
-        if (MWBase::Environment::get().getWindowManager()->isGuiMode())
+        if (inGui)
         {
+            const float camDist = mRendering->getCamera()->getCameraDistance();
             float x, y;
             MWBase::Environment::get().getWindowManager()->getMousePosition(x, y);
-            rayToObject = mRendering->castCameraToViewportRay(x, y, maxDistance, ignorePlayer);
+            rayToObject = mRendering->castCameraToViewportRay(x, y, maxDistance + camDist, ignorePlayer);
         }
         else
-            rayToObject = mRendering->castCameraToViewportRay(0.5f, 0.5f, maxDistance, ignorePlayer);
+        {
+            playerHeadPos = getCameraTransform();
+            rayToObject = castActorFacingRay(
+                *mRendering, mPlayer->getConstPlayer(), playerHeadPos, maxDistance, ignorePlayer, false);
+        }
 
         focusObject = rayToObject.mHitObject;
         if (focusObject.isEmpty() && rayToObject.mHitRefnum.isSet())
             focusObject = MWBase::Environment::get().getWorldModel()->getPtr(rayToObject.mHitRefnum);
         if (rayToObject.mHit)
-            mDistanceToFocusObject = (rayToObject.mRatio * maxDistance) - camDist;
+        {
+            if (inGui)
+                playerHeadPos = getCameraTransform();
+
+            mDistanceToFocusObject = (rayToObject.mHitPointWorld - playerHeadPos).length();
+        }
         else
             mDistanceToFocusObject = -1;
         return focusObject;
@@ -2914,13 +2943,10 @@ namespace MWWorld
 
                 if (target.isEmpty())
                 {
-                    // Get the target using the facing direction from Head node
+                    // Get the target using the facing direction from Head node, ignoring actors.
                     const osg::Vec3f origin = getActorHeadTransform(actor).getTrans();
-                    const osg::Quat orient = osg::Quat(actor.getRefData().getPosition().rot[0], osg::Vec3f(-1, 0, 0))
-                        * osg::Quat(actor.getRefData().getPosition().rot[2], osg::Vec3f(0, 0, -1));
-                    const osg::Vec3f direction = orient * osg::Vec3f(0, 1, 0);
-                    const osg::Vec3f dest = origin + direction * getMaxActivationDistance();
-                    const MWRender::RenderingManager::RayResult result = mRendering->castRay(origin, dest, true, true);
+                    const MWRender::RenderingManager::RayResult result
+                        = castActorFacingRay(*mRendering, actor, origin, getMaxActivationDistance(), true, true);
                     if (result.mHit)
                         target = result.mHitObject;
                 }

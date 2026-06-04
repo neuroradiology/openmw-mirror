@@ -363,6 +363,7 @@ namespace MWBase
         virtual bool isOnGround(const MWWorld::Ptr& ptr) const = 0;
 
         virtual osg::Matrixf getActorHeadTransform(const MWWorld::ConstPtr& actor) const = 0;
+        virtual osg::Vec3f getCameraTransform() const = 0;
 
         virtual MWRender::Camera* getCamera() = 0;
         virtual void togglePOV(bool force = false) = 0;
