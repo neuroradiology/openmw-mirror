@@ -222,5 +222,9 @@ return {
         addDestroyTooltipHandler = function(handler)
             destroyTooltipHandlers[#destroyTooltipHandlers+1] = handler
         end,
+
+        --- A list of all built-in tooltip contents. use view(I.Tooltips.CONTENT) in luap in the in-game console to see the full list.
+        -- @field [parent=#Tooltips] #table CONTENT
+        CONTENT = Tooltips.CONTENT,
     }
 }

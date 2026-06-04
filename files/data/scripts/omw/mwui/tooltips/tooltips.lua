@@ -30,6 +30,28 @@ local V2 = util.vector2
 
 local Tooltips = {}
 
+Tooltips.CONTENT =
+{
+    MagicEffects = 'MagicEffects',
+    ChargeMeter = 'ChargeMeter',
+    Header = 'Header',
+    Weight = 'Weight',
+    Value = 'Value',
+    Condition = 'Condition',
+    EnchantmentType = 'EnchantmentType',
+    School = 'School',
+    Quality = 'Quality',
+    Lock = 'Lock',
+    Trap = 'Trap',
+    Teleport = 'Teleport',
+    ArmorRating = 'ArmorRating',
+    WeaponType = 'WeaponType',
+    Damage = 'Damage',
+    ChopDamage = 'ChopDamage',
+    SlashDamage = 'SlashDamage',
+    ThrustDamage = 'ThrustDamage',
+}
+
 local gmsts =
 {
     'fCombatDistance',
@@ -304,12 +326,11 @@ local function describe(objOrId)
     }
 end
 
-local function damageRangeString(record, type)
-    local lowerCase = string.lower(type)
-    local min = record[lowerCase..'MinDamage']
-    local max = record[lowerCase..'MaxDamage']
+local function damageRangeString(record, type, name)
+    local min = record[type..'MinDamage']
+    local max = record[type..'MaxDamage']
     if min and max then
-        return localizedStrings[type]..': '..tostring(min)..' - '..tostring(max)
+        return name..': '..tostring(min)..' - '..tostring(max)
     end
     return nil
 end
@@ -333,9 +354,10 @@ local function textHeader(text)
     }
 end
 
-local function textNormal(text)
+local function textNormal(text, name)
     return {
         template = I.MWUI.templates.textNormal,
+        name = name,
         props = {
             text = text,
             textAlignH = ui.ALIGNMENT.Center
@@ -459,7 +481,7 @@ Tooltips.effectDescription = function(content, effect, noTarget, noMagnitude, no
     -- TODO: Needs target description ('on self', etc.)
 end
 
-Tooltips.effectsDescription = function(content, effects, noTarget, noMagnitude, noDuration, maxIndex)
+Tooltips.magicEffects = function(content, effects, noTarget, noMagnitude, noDuration, maxIndex)
     local effectLines = ui.content{}
     if maxIndex == nil then
         maxIndex = #effects
@@ -473,6 +495,7 @@ Tooltips.effectsDescription = function(content, effects, noTarget, noMagnitude, 
     end
     content:add{
         type = ui.TYPE.Flex,
+        name = Tooltips.CONTENT.MagicEffects,
         props = {
             arrange = ui.ALIGNMENT.Center,
         },
@@ -528,6 +551,7 @@ Tooltips.chargeMeter = function(content, description)
         }
         content:add{
             type = ui.TYPE.Flex,
+            name = Tooltips.CONTENT.ChargeMeter,
             props = {
                 horizontal = true,
             },
@@ -562,34 +586,33 @@ Tooltips.header = function(content, description)
     if description.soul then
         text = text..' ('..description.soul.name..')'
     end
+    local header = ui.content{}
     if description.obj
         and Item.objectIsInstance(description.obj)
         and not description.obj.parentContainer
         and description.record.icon then
         -- This item is not in a container. In this case specifically we should
         -- add the object's icon to the tooltip header.
-        local icon = {
+        header:add{
             type = ui.TYPE.Image,
             props = {
                 resource = ui.texture{path = description.record.icon},
                 size = V2(32, 32),
             }
         }
-        content:insert(1, {
-            type = ui.TYPE.Flex,
-            props = {
-                horizontal = true,
-                arrange = ui.ALIGNMENT.Center,
-            },
-            content = ui.content{
-                icon,
-                I.MWUI.templates.interval,
-                textHeader(text),
-            }
-        })
-    else
-        content:insert(1, textHeader(text))
+        header:add(I.MWUI.templates.interval)
     end
+    header:add(textHeader(text))
+
+    content:add{
+        type = ui.TYPE.Flex,
+        name = Tooltips.CONTENT.Header,
+        props = {
+            horizontal = true,
+            arrange = ui.ALIGNMENT.Center,
+        },
+        content = header
+    }
     content:insert(2, I.MWUI.templates.interval)
 end
 
@@ -607,11 +630,11 @@ Tooltips.itemWeight = function(content, description)
         end
         text = text..' ('..weightClass..')'
     end
-    content:add(textNormal(text))
+    content:add(textNormal(text, Tooltips.CONTENT.Weight))
 end
 
 Tooltips.itemValue = function(content, description)
-    content:add(textNormal(localizedStrings.Value..': '..tostring(description.value)))
+    content:add(textNormal(localizedStrings.Value..': '..tostring(description.value)), Tooltips.CONTENT.Value)
 end
 
 Tooltips.itemCondition = function(content, description)
@@ -621,14 +644,14 @@ Tooltips.itemCondition = function(content, description)
         minConditionString = tostring(Item.itemData(description.obj).condition)
     end
     if conditionString then
-        content:add(textNormal(conditionString..': '..minConditionString..'/'..maxConditionString))
+        content:add(textNormal(conditionString..': '..minConditionString..'/'..maxConditionString, Tooltips.CONTENT.Condition))
     end
 end
 
 Tooltips.enchantment = function(content, description, noCharge)
     if description.enchantment then
         local enchant = description.enchantment
-        content:add(textNormal(enchantmentTypeStrings[enchant.type]))
+        content:add(textNormal(enchantmentTypeStrings[enchant.type], Tooltips.CONTENT.EnchantmentType))
 
         local noTarget = false
         local noMagnitude = false
@@ -639,7 +662,7 @@ Tooltips.enchantment = function(content, description, noCharge)
             noDuration = true
         end
 
-        Tooltips.effectsDescription(content, description.enchantment.effects, noTarget, noMagnitude, noDuration)
+        Tooltips.magicEffects(content, description.enchantment.effects, noTarget, noMagnitude, noDuration)
         if not noCharge then
             Tooltips.chargeMeter(content, description)
         end
@@ -649,11 +672,11 @@ end
 Tooltips.school = function(content, description)
     local school = description.record.effects[1].effect.school
     local skill = core.stats.Skill.record(school)
-    content:add(textNormal(localizedStrings.School..': '..skill.name))
+    content:add(textNormal(localizedStrings.School..': '..skill.name, Tooltips.CONTENT.School))
 end
 
 Tooltips.itemQuality = function(content, description)
-    content:add(textNormal(localizedStrings.Quality..': '..Tooltips.formatOneDecimal(description.record.quality)))
+    content:add(textNormal(localizedStrings.Quality..': '..Tooltips.formatOneDecimal(description.record.quality), Tooltips.CONTENT.Quality))
 end
 
 Tooltips.lock = function(content, description)
@@ -664,7 +687,7 @@ Tooltips.lock = function(content, description)
         if Lockable.isLocked(description.obj) then
             text = localizedStrings.LockLevel..': '..tostring(Lockable.getLockLevel(description.obj))
         end
-        content:add(textNormal(text))
+        content:add(textNormal(text, Tooltips.CONTENT.Lock))
     end
 end
 
@@ -672,7 +695,7 @@ Tooltips.trap = function(content, description)
     if description.obj
         and Lockable.objectIsInstance(description.obj)
         and Lockable.getTrapSpell(description.obj) then
-        content:add(textNormal(localizedStrings.Trapped))
+        content:add(textNormal(localizedStrings.Trapped, Tooltips.CONTENT.Trap))
     end
 end
 
@@ -684,6 +707,7 @@ Tooltips.teleport = function(content, description)
         if destCell then
             content:add({
                 type = ui.TYPE.Flex,
+                name = Tooltips.CONTENT.Teleport,
                 props = {
                     arrange = ui.ALIGNMENT.Center,
                 },
@@ -714,7 +738,7 @@ Tooltips.armorDescription = function(content, itemOrId)
     Tooltips.header(content, description)
 
     local armorRating = description.obj and I.Combat.getSkillAdjustedArmorRating(description.obj) or 0
-    content:add(textNormal(localizedStrings.ArmorRating..': '..tostring(math.floor(armorRating))))
+    content:add(textNormal(localizedStrings.ArmorRating..': '..tostring(math.floor(armorRating)), Tooltips.CONTENT.ArmorRating))
 
     Tooltips.itemCondition(content, description)
     Tooltips.itemWeight(content, description)
@@ -763,7 +787,7 @@ Tooltips.ingredientDescription = function(content, itemOrId)
     Tooltips.header(content, description)
     Tooltips.itemWeight(content, description)
     Tooltips.itemValue(content, description)
-    Tooltips.effectsDescription(content, description.record.effects, true, true, true, maxIngredientEffects())
+    Tooltips.magicEffects(content, description.record.effects, true, true, true, maxIngredientEffects())
 end
 
 Tooltips.miscellaneousDescription = function(content, itemOrId)
@@ -802,7 +826,7 @@ Tooltips.potionDescription = function(content, itemOrId)
     Tooltips.header(content, description)
     Tooltips.itemWeight(content, description)
     Tooltips.itemValue(content, description)
-    Tooltips.effectsDescription(content, description.record.effects, true, false, false, maxPotionEffects())
+    Tooltips.magicEffects(content, description.record.effects, true, false, false, maxPotionEffects())
 end
 
 Tooltips.probeDescription = function(content, itemOrId)
@@ -830,12 +854,14 @@ Tooltips.weaponDescription = function(content, itemOrId)
     Tooltips.header(content, description)
 
     if not isAmmo[description.record.type] then
-        content:add(textNormal(localizedStrings.Type..' '..weaponTypeToName[description.record.type]))
+        content:add(textNormal(localizedStrings.Type..' '..weaponTypeToName[description.record.type], Tooltips.CONTENT.WeaponType))
     end
     if isMelee[description.record.type] then
-        content:add(textNormal(damageRangeString(description.record, 'Chop')))
-        content:add(textNormal(damageRangeString(description.record, 'Slash')))
-        content:add(textNormal(damageRangeString(description.record, 'Thrust')))
+        content:add(textNormal(damageRangeString(description.record, 'chop', localizedStrings.Chop), Tooltips.CONTENT.ChopDamage))
+        content:add(textNormal(damageRangeString(description.record, 'slash', localizedStrings.Slash), Tooltips.CONTENT.SlashDamage))
+        content:add(textNormal(damageRangeString(description.record, 'thrust', localizedStrings.Thrust), Tooltips.CONTENT.ThrustDamage))
+    elseif isMarksman[description.record.type] then
+        content:add(textNormal(damageRangeString(description.record, 'chop', localizedStrings.Attack), Tooltips.CONTENT.Damage))
     end
 
     Tooltips.itemCondition(content, description)
@@ -848,7 +874,7 @@ Tooltips.spellDescription = function(content, itemOrId)
     local description = describe(itemOrId)
     Tooltips.header(content, description)
     Tooltips.school(content, description)
-    Tooltips.effectsDescription(content, description.record.effects)
+    Tooltips.magicEffects(content, description.record.effects)
 end
 
 Tooltips.formatOneDecimal = function(n)
