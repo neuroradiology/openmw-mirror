@@ -7,6 +7,7 @@ local I = require('openmw.interfaces')
 local async = require('openmw.async')
 local types = require('openmw.types')
 local core = require('openmw.core')
+local self = require('openmw.self')
 local Tooltips = require('scripts.omw.mwui.tooltips.tooltips')
 
 ---
@@ -23,30 +24,82 @@ local tooltipElement = nil
 local tooltipObject = nil
 local tooltipRecordId = nil
 local tooltip = nil
-local types = {
-    [types.Activator] = Tooltips.activatorDescription,
-    [types.Apparatus] = Tooltips.apparatusDescription,
-    [types.Armor] = Tooltips.armorDescription,
-    [types.Book] = Tooltips.bookDescription,
-    [types.Clothing] = Tooltips.clothingDescription,
-    [types.Container] = Tooltips.containerDescription,
-    [types.Creature] = Tooltips.creatureDescription,
-    [types.Door] = Tooltips.doorDescription,
-    [types.Ingredient] = Tooltips.ingredientDescription,
-    [types.Light] = Tooltips.lightDescription,
-    [types.Lockpick] = Tooltips.lockpickDescription,
-    [types.Miscellaneous] = Tooltips.miscellaneousDescription,
-    [types.NPC] = Tooltips.npcDescription,
-    [types.Player] = Tooltips.playerDescription,
-    [types.Potion] = Tooltips.potionDescription,
-    [types.Probe] = Tooltips.probeDescription,
-    [types.Repair] = Tooltips.repairDescription,
-    [types.Static] = Tooltips.staticDescription,
-    [types.Weapon] = Tooltips.weaponDescription,
-    [core.magic.spells] = Tooltips.spellDescription,
-    [core.stats.Attribute] = Tooltips.attributeDescription,
-    [core.stats.Skill] = Tooltips.skillDescription,
-}
+
+local boxTemplateNormal = I.MWUI.templates.boxSolid
+local boxTemplateOwned =  auxUi.deepLayoutCopy(I.MWUI.templates.boxSolid)
+boxTemplateOwned.content[1].props.color = util.color.rgb(0.15, 0, 0)
+boxTemplateOwned.content[1].props.alpha = 1.0
+
+-- TODO: These two functions should probably be put somewhere more reusable.
+local function isOwned(obj)
+    if not obj then
+        return false
+    end
+
+    local owner = obj.owner
+    local isOwned = false
+    local isFactionOwned = false
+    if owner.recordId and owner.recordId ~= self.object.recordId then
+        isOwned = true
+    else
+    end
+
+    local faction = owner.factionId
+    if faction then
+        local rank = types.NPC.getFactionRank(self.object, owner.factionId)
+        if rank == 0 then
+            -- Not in faction.
+            isFactionOwned = true
+        else
+            isFactionOwned = rank < (owner.factionRank or 0)
+        end
+    end
+
+    return isFactionOwned or isOwned
+end
+
+local function isKnockedOut(obj)
+    local isParalyzed = types.Actor.activeEffects(obj):getEffect(core.magic.EFFECT_TYPE.Paralyze) ~= 0
+    local isDead = types.Actor.isDead(obj)
+    local canMove = types.Actor.canMove(obj)
+    -- If the actor can't move, but is neither paralyzed nor dead, then the actor must be knocked out
+    return not canMove and not isDead and not isParalyzed
+end
+
+local function isAllowedToUse(obj)
+    if not obj then
+        return true
+    end
+
+    if types.Door.objectIsInstance(obj) and not types.Lockable.isLocked(obj) then
+        return true
+    end
+
+    local record = obj.type.record(obj)
+
+    -- This is the current engine implementation for detecting a bed, the following comment is copied from the engine:
+    -- TODO: implement a better check to check if target is owned bed
+    if types.Activator.objectIsInstance(obj) and string.sub(tostring(record.mwscript),1,3) ~= 'bed' then
+        return true
+    end
+
+    if types.NPC.objectIsInstance(obj) then
+        if types.Actor.isDead(obj) then
+            return true
+        end
+
+        -- TODO: We should check whether the target is in combat here, but there's no API for it.
+        -- if isInCombat(obj) then return true end
+
+        return not (isKnockedOut(obj) or self.controls.sneak)
+    end
+
+    if isOwned(obj) then
+        return false
+    end
+
+    return obj.recordid ~= 'stolen_goods'
+end
 
 local function resolve(objOrId)
     if not objOrId then
@@ -68,11 +121,11 @@ local function createTooltip(objOrId)
 
     if object then
         tooltip.type = objOrId.type
-        if types[objOrId.type] then
-            types[objOrId.type](content, objOrId)
+        if Tooltips.types[objOrId.type] then
+            Tooltips.types[objOrId.type](content, objOrId)
         end
     else
-        for type, dispatch in pairs(types) do
+        for type, dispatch in pairs(Tooltips.types) do
             if type.records[objOrId] then
                 dispatch(content, objOrId)
                 tooltip.type = type
@@ -89,12 +142,15 @@ local function createTooltip(objOrId)
             },
             content = content,
         }
+        local isAllowed = isAllowedToUse(tooltipObject)
+
+        local template = isAllowed and boxTemplateNormal or boxTemplateOwned
 
         tooltip.layout = {
-            template = I.MWUI.templates.boxSolid,
+            template = template,
             content = ui.content{{
                 template = I.MWUI.templates.paddingTooltip,
-                content = ui.content{flex},
+                content = ui.content{flex}
             }},
             props = {},
             layer = 'Popup',

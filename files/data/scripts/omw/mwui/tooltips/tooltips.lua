@@ -30,6 +30,9 @@ local V2 = util.vector2
 
 local Tooltips = {}
 
+Tooltips.BackgroundColorNormal = constants.backgroundColor
+Tooltips.BackgroundColorOwned = constants.negativeColor
+
 Tooltips.CONTENT =
 {
     MagicEffects = 'MagicEffects',
@@ -886,5 +889,30 @@ Tooltips.formatNoDecimal = function(n)
     -- Format with 1 decimal and then remove trailing .0
     return string.format("%.0f", n)
 end
+
+Tooltips.types = {
+    [types.Activator] = Tooltips.activatorDescription,
+    [types.Apparatus] = Tooltips.apparatusDescription,
+    [types.Armor] = Tooltips.armorDescription,
+    [types.Book] = Tooltips.bookDescription,
+    [types.Clothing] = Tooltips.clothingDescription,
+    [types.Container] = Tooltips.containerDescription,
+    [types.Creature] = Tooltips.creatureDescription,
+    [types.Door] = Tooltips.doorDescription,
+    [types.Ingredient] = Tooltips.ingredientDescription,
+    [types.Light] = Tooltips.lightDescription,
+    [types.Lockpick] = Tooltips.lockpickDescription,
+    [types.Miscellaneous] = Tooltips.miscellaneousDescription,
+    [types.NPC] = Tooltips.npcDescription,
+    [types.Player] = Tooltips.playerDescription,
+    [types.Potion] = Tooltips.potionDescription,
+    [types.Probe] = Tooltips.probeDescription,
+    [types.Repair] = Tooltips.repairDescription,
+    [types.Static] = Tooltips.staticDescription,
+    [types.Weapon] = Tooltips.weaponDescription,
+    [core.magic.spells] = Tooltips.spellDescription,
+    [core.stats.Attribute] = Tooltips.attributeDescription,
+    [core.stats.Skill] = Tooltips.skillDescription,
+}
 
 return Tooltips
