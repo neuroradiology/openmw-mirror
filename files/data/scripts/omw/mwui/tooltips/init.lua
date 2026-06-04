@@ -20,6 +20,7 @@ local Tooltips = require('scripts.omw.mwui.tooltips.tooltips')
 
 local createTooltipHandlers = {}
 local destroyTooltipHandlers = {}
+local actorCombatTargets = {}
 local tooltipElement = nil
 local tooltipObject = nil
 local tooltipRecordId = nil
@@ -30,7 +31,14 @@ local boxTemplateOwned =  auxUi.deepLayoutCopy(I.MWUI.templates.boxSolid)
 boxTemplateOwned.content[1].props.color = util.color.rgb(0.15, 0, 0)
 boxTemplateOwned.content[1].props.alpha = 1.0
 
--- TODO: These two functions should probably be put somewhere more reusable.
+-- TODO: These functions should probably be put somewhere more reusable.
+local function isInCombat(obj)
+    if not obj then
+        return false
+    end
+    return actorCombatTargets[obj.id] and (#actorCombatTargets[obj.id] > 0)
+end
+
 local function isOwned(obj)
     if not obj then
         return false
@@ -208,7 +216,7 @@ local function clear()
 end
 
 local function create()
-    if tooltipObject or tooltipRecordId then
+    if (tooltipObject or tooltipRecordId) and not isInCombat(tooltipObject) then
         local tooltip = I.Tooltips.createTooltip(tooltipObject or tooltipRecordId)
         if tooltip.layout then
             tooltipElement = ui.create(tooltip.layout)
@@ -282,5 +290,11 @@ return {
         --- A list of all built-in tooltip contents. use view(I.Tooltips.CONTENT) in luap in the in-game console to see the full list.
         -- @field [parent=#Tooltips] #table CONTENT
         CONTENT = Tooltips.CONTENT,
+    },
+
+    eventHandlers = {
+        OMWMusicCombatTargetsChanged = function(data)
+            actorCombatTargets[data.actor.id] = data.targets
+        end
     }
 }
