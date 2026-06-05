@@ -149,9 +149,14 @@ namespace MWGui
                     return std::nullopt;
                 }
 
+                if (type == "RecordId")
+                {
+                    std::string_view recordId = focus->getUserString("ToolTipRecord");
+                    return ESM::RefId::deserializeText(recordId);
+                }
                 // special handling for markers on the local map: the tooltip should only be visible
                 // if the marker is not hidden due to the fog of war.
-                if (type == "MapMarker")
+                else if (type == "MapMarker")
                 {
                     LocalMapBase::MarkerUserData data = *focus->getUserData<LocalMapBase::MarkerUserData>();
 
@@ -162,6 +167,7 @@ namespace MWGui
                     info.text = data.caption;
                     info.notes = data.notes;
                     tooltipSize = createToolTip(info);
+                    mDynamicToolTipBox->setVisible(true);
                 }
                 else if (type == "ItemPtr")
                 {
@@ -245,6 +251,7 @@ namespace MWGui
                 position(tooltipPosition, tooltipSize, viewSize);
 
                 setCoord(tooltipPosition.left, tooltipPosition.top, tooltipSize.width, tooltipSize.height);
+                return std::nullopt;
             }
         }
         if (worldFocus.isEmpty())

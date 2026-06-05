@@ -53,11 +53,11 @@ namespace MWGui
         for (const ESM::Attribute& attribute : store.get<ESM::Attribute>())
         {
             auto* box = attributeView->createWidget<MyGUI::Button>({}, coord, alignment);
-            box->setUserString("ToolTipType", "Layout");
-            box->setUserString("ToolTipLayout", "AttributeToolTip");
-            box->setUserString("Caption_AttributeName", attribute.mName);
-            box->setUserString("Caption_AttributeDescription", attribute.mDescription);
-            box->setUserString("ImageTexture_AttributeImage", attribute.mIcon);
+            box->setUserString("ToolTipType", "RecordId");
+            box->setUserString("ToolTipRecord", attribute.mId.toString());
+            // box->setUserString("Caption_AttributeName", attribute.mName);
+            // box->setUserString("Caption_AttributeDescription", attribute.mDescription);
+            // box->setUserString("ImageTexture_AttributeImage", attribute.mIcon);
             coord.top += coord.height;
             auto* name = box->createWidget<MyGUI::TextBox>("SandText", { 0, 0, 160, 18 }, alignment);
             name->setNeedMouseFocus(false);
@@ -522,16 +522,18 @@ namespace MWGui
 
             for (int i = 0; i < 2; ++i)
             {
-                mSkillWidgets[mSkillWidgets.size() - 1 - i]->setUserString("ToolTipType", "Layout");
-                mSkillWidgets[mSkillWidgets.size() - 1 - i]->setUserString("ToolTipLayout", "SkillToolTip");
-                mSkillWidgets[mSkillWidgets.size() - 1 - i]->setUserString(
-                    "Caption_SkillName", MyGUI::TextIterator::toTagsString(skill->mName));
-                mSkillWidgets[mSkillWidgets.size() - 1 - i]->setUserString(
-                    "Caption_SkillDescription", skill->mDescription);
-                mSkillWidgets[mSkillWidgets.size() - 1 - i]->setUserString("Caption_SkillAttribute",
-                    "#{sGoverningAttribute}: " + MyGUI::TextIterator::toTagsString(attr->mName));
-                mSkillWidgets[mSkillWidgets.size() - 1 - i]->setUserString("ImageTexture_SkillImage", skill->mIcon);
-                mSkillWidgets[mSkillWidgets.size() - 1 - i]->setUserString("Range_SkillProgress", "100");
+                mSkillWidgets[mSkillWidgets.size() - 1 - i]->setUserString("ToolTipType", "RecordId");
+                mSkillWidgets[mSkillWidgets.size() - 1 - i]->setUserString("ToolTipRecord", skill->mId.toString());
+                // mSkillWidgets[mSkillWidgets.size() - 1 - i]->setUserString("ToolTipType", "Layout");
+                // mSkillWidgets[mSkillWidgets.size() - 1 - i]->setUserString("ToolTipLayout", "SkillToolTip");
+                // mSkillWidgets[mSkillWidgets.size() - 1 - i]->setUserString(
+                //     "Caption_SkillName", MyGUI::TextIterator::toTagsString(skill->mName));
+                // mSkillWidgets[mSkillWidgets.size() - 1 - i]->setUserString(
+                //     "Caption_SkillDescription", skill->mDescription);
+                // mSkillWidgets[mSkillWidgets.size() - 1 - i]->setUserString("Caption_SkillAttribute",
+                //     "#{sGoverningAttribute}: " + MyGUI::TextIterator::toTagsString(attr->mName));
+                // mSkillWidgets[mSkillWidgets.size() - 1 - i]->setUserString("ImageTexture_SkillImage", skill->mIcon);
+                // mSkillWidgets[mSkillWidgets.size() - 1 - i]->setUserString("Range_SkillProgress", "100");
             }
 
             setValue(skill->mId, skillValue->second);

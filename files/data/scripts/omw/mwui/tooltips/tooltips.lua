@@ -38,6 +38,7 @@ Tooltips.CONTENT =
     MagicEffects = 'MagicEffects',
     ChargeMeter = 'ChargeMeter',
     Header = 'Header',
+    Description = 'Description',
     Weight = 'Weight',
     Value = 'Value',
     Condition = 'Condition',
@@ -53,6 +54,7 @@ Tooltips.CONTENT =
     ChopDamage = 'ChopDamage',
     SlashDamage = 'SlashDamage',
     ThrustDamage = 'ThrustDamage',
+    SkillProgress = 'SkillProgress',
 }
 
 local gmsts =
@@ -75,10 +77,12 @@ local localizedStrings =
     'feet',
     'Feet',
     'for',
+    'GoverningAttribute',
     'ItemCastOnce',
     'ItemCastWhenStrikes',
     'ItemCastWhenUsed',
     'ItemCastConstant',
+    'LevelProgress',
     'Level',
     'Levels',
     'LockLevel',
@@ -94,6 +98,8 @@ local localizedStrings =
     'RangeTouch',
     'second',
     'seconds',
+    'SkillMaxed',
+    'SkillProgress',
     'Slash',
     'School',
     'Thrust',
@@ -279,7 +285,12 @@ local function getAnyRecord(id)
             end
         end
     end
-    for _, t in pairs({core.magic.spells, core.magic.enchantments}) do
+    for _, t in pairs({
+            core.magic.spells,
+            core.magic.enchantments,
+            core.stats.Attribute,
+            core.stats.Skill,
+            }) do
         local record = t.record(id)
         if record then
             return record, t, nil
@@ -347,9 +358,10 @@ local function hasHealth(description)
     return nil, nil
 end
 
-local function textHeader(text)
+local function textHeader(text, name)
     return {
         template = I.MWUI.templates.textHeader,
+        name = name,
         props = {
             text = text,
             textAlignH = ui.ALIGNMENT.Center
@@ -364,6 +376,17 @@ local function textNormal(text, name)
         props = {
             text = text,
             textAlignH = ui.ALIGNMENT.Center
+        }
+    }
+end
+
+local function textParagraph(text, name)
+    return {
+        template = I.MWUI.templates.textParagraph,
+        name = name,
+        props = {
+            text = text,
+            size = V2(400, 0),
         }
     }
 end
@@ -506,6 +529,48 @@ Tooltips.magicEffects = function(content, effects, noTarget, noMagnitude, noDura
     }
 end
 
+Tooltips.progressBar = function(color, current, max, barWidth)
+    if not barWidth then
+        barWidth = 204
+    end
+    local chargeText = localizedStrings.Charge
+    local chargeBarText = Tooltips.formatNoDecimal(current)..'/'..Tooltips.formatNoDecimal(max)
+    local chargeWidth = math.max(0, math.min(1, current / max)) * barWidth
+    return {
+        template = I.MWUI.templates.box,
+        content = ui.content{{
+            type = ui.TYPE.Widget,
+            props = {
+                size = V2(204, 14),
+            },
+            content = ui.content{
+            {
+                template = I.MWUI.templates.textNormal,
+                props = {
+                    text = chargeBarText,
+                    textShadow = true,
+                    textAlignH = ui.ALIGNMENT.Center,
+                    textAlignV = ui.ALIGNMENT.Center,
+                    -- relativePosition + anchor would have been simpler, but text coming out of
+                    -- text widgets are slightly misaligned and need to be manually raised 2 pixels
+                    autoSize = false,
+                    relativeSize = V2(1, 1),
+                    position = V2(0, -2),
+                }
+            },
+            {
+                type = ui.TYPE.Image,
+                props = {
+                    size = V2(chargeWidth, 14),
+                    resource = constants.menuBarGray,
+                    color = color,
+                },
+            },
+            },
+        }}
+    }
+end
+
 Tooltips.chargeMeter = function(content, description)
     local enchant = description.enchantment
     local chargeCurrent = enchant.charge
@@ -515,43 +580,7 @@ Tooltips.chargeMeter = function(content, description)
             local itemData = Item.itemData(description.obj)
             chargeCurrent = itemData.enchantmentCharge
         end
-        local barWidth = 204
         local chargeText = localizedStrings.Charge
-        local chargeBarText = Tooltips.formatNoDecimal(chargeCurrent)..'/'..Tooltips.formatNoDecimal(chargeMax)
-        local chargeWidth = math.max(0, math.min(1, chargeCurrent / chargeMax)) * barWidth
-        local chargeBar = {
-            template = I.MWUI.templates.box,
-            content = ui.content{{
-                type = ui.TYPE.Widget,
-                props = {
-                    size = V2(204, 14),
-                },
-                content = ui.content{
-                {
-                    template = I.MWUI.templates.textNormal,
-                    props = {
-                        text = chargeBarText,
-                        textShadow = true,
-                        textAlignH = ui.ALIGNMENT.Center,
-                        textAlignV = ui.ALIGNMENT.Center,
-                        -- relativePosition + anchor would have been simpler, but text coming out of
-                        -- text widgets are slightly misaligned and need to be manually raised 2 pixels
-                        autoSize = false,
-                        relativeSize = V2(1, 1),
-                        position = V2(0, -2),
-                    }
-                },
-                {
-                    type = ui.TYPE.Image,
-                    props = {
-                        size = V2(chargeWidth, 14),
-                        resource = constants.menuBarGray,
-                        color = constants.healthColor,
-                    },
-                },
-                },
-            }}
-        }
         content:add{
             type = ui.TYPE.Flex,
             name = Tooltips.CONTENT.ChargeMeter,
@@ -560,8 +589,8 @@ Tooltips.chargeMeter = function(content, description)
             },
             content = ui.content{
                 textNormal(chargeText),
-                I.MWUI.templates.interval,
-                chargeBar,
+                I.MWUI.templates.intervalWindow,
+                Tooltips.progressBar(constants.healthColor, chargeCurrent, chargeMax),
             }
         }
     end
@@ -598,6 +627,7 @@ Tooltips.header = function(content, description)
         -- add the object's icon to the tooltip header.
         header:add{
             type = ui.TYPE.Image,
+            name = 'Icon',
             props = {
                 resource = ui.texture{path = description.record.icon},
                 size = V2(32, 32),
@@ -605,9 +635,9 @@ Tooltips.header = function(content, description)
         }
         header:add(I.MWUI.templates.interval)
     end
-    header:add(textHeader(text))
+    header:add(textHeader(text, 'Title'))
 
-    content:add{
+    content:insert(1, {
         type = ui.TYPE.Flex,
         name = Tooltips.CONTENT.Header,
         props = {
@@ -615,8 +645,106 @@ Tooltips.header = function(content, description)
             arrange = ui.ALIGNMENT.Center,
         },
         content = header
-    }
+    })
     content:insert(2, I.MWUI.templates.interval)
+end
+
+Tooltips.fullHeader = function(content, icon, title, subtitle)
+    local header = ui.content{}
+    header:add{
+        type = ui.TYPE.Image,
+        name = 'Icon',
+        props = {
+            resource = ui.texture{path = icon},
+            size = V2(32, 32),
+        }
+    }
+    header:add(I.MWUI.templates.intervalWindow)
+    if subtitle then
+        header:add{
+            type = ui.TYPE.Flex,
+            props = {
+                arrange = ui.ALIGNMENT.Start,
+            },
+            content = ui.content{
+                textHeader(title, 'Title'),
+                textNormal(subtitle, 'Subtitle'),
+            }
+        }
+    else
+        header:add(textHeader(title, 'Title'))
+    end
+
+    content:insert(1, {
+        type = ui.TYPE.Flex,
+        name = Tooltips.CONTENT.Header,
+        props = {
+            horizontal = true,
+            arrange = ui.ALIGNMENT.Center,
+        },
+        content = header
+    })
+    content:insert(2, I.MWUI.templates.intervalWindow)
+end
+
+Tooltips.skillHeader = function(content, description)
+    local header = ui.content{}
+    header:add{
+        type = ui.TYPE.Image,
+        name = 'Icon',
+        props = {
+            resource = ui.texture{path = description.record.icon},
+            size = V2(32, 32),
+        }
+    }
+    header:add(I.MWUI.templates.intervalWindow)
+    local governingAttribute = core.stats.Attribute.record(description.record.attribute)
+    header:add{
+        type = ui.TYPE.Flex,
+        props = {
+            arrange = ui.ALIGNMENT.Start,
+        },
+        content = ui.content{
+            textHeader(description.record.name, 'Title'),
+            textNormal(localizedStrings.GoverningAttribute..': '..governingAttribute.name, 'GoverningAttribute'),
+        }
+    }
+
+    content:insert(1, {
+        type = ui.TYPE.Flex,
+        name = Tooltips.CONTENT.Header,
+        props = {
+            horizontal = true,
+            arrange = ui.ALIGNMENT.Center,
+        },
+        content = header
+    })
+    content:insert(2, I.MWUI.templates.intervalWindow)
+end
+
+Tooltips.description = function(content, description)
+    content:add(textParagraph(description.record.description, Tooltips.CONTENT.Description))
+end
+
+Tooltips.skillProgress = function(content, skillId)
+    local skill = NPC.stats.skills[skillId](self.object)
+    local current = skill.progress * 100
+    local bar = Tooltips.progressBar(constants.healthColor, current, 100)
+    content:add{
+        type = ui.TYPE.Flex,
+        name = Tooltips.CONTENT.SkillProgress,
+        props = {
+            arrange = ui.ALIGNMENT.Center,
+        },
+        external = {
+            stretch = 1,
+        },
+        content = ui.content{
+            textHeader(localizedStrings.SkillProgress),
+            I.MWUI.templates.intervalWindow,
+            bar,
+        },
+    }
 end
 
 Tooltips.itemWeight = function(content, description)
@@ -723,21 +851,46 @@ Tooltips.teleport = function(content, description)
     end
 end
 
-Tooltips.activatorDescription = function(content, itemOrId)
-    local description = describe(itemOrId)
-    Tooltips.header(content, description)
+Tooltips.defaultLayout = function(content)
+    return {
+        type = ui.TYPE.Flex,
+        props = {
+            arrange = ui.ALIGNMENT.Center,
+        },
+        content = content,
+    }
 end
 
-Tooltips.apparatusDescription = function(content, itemOrId)
+Tooltips.alignLeftLayout = function(content)
+    return {
+        type = ui.TYPE.Flex,
+        props = {
+            arrange = ui.ALIGNMENT.Start,
+        },
+        content = content,
+    }
+end
+
+Tooltips.activatorDescription = function(itemOrId)
     local description = describe(itemOrId)
+    local content = ui.content{}
+    Tooltips.header(content, description)
+    return Tooltips.defaultLayout(content)
+end
+
+Tooltips.apparatusDescription = function(itemOrId)
+    local description = describe(itemOrId)
+    local content = ui.content{}
     Tooltips.header(content, description)
     Tooltips.itemQuality(content, description)
     Tooltips.itemWeight(content, description)
     Tooltips.itemValue(content, description)
+    return Tooltips.defaultLayout(content)
 end
 
-Tooltips.armorDescription = function(content, itemOrId)
+Tooltips.armorDescription = function(itemOrId)
     local description = describe(itemOrId)
+    local content = ui.content{}
     Tooltips.header(content, description)
 
     local armorRating = description.obj and I.Combat.getSkillAdjustedArmorRating(description.obj) or 0
@@ -747,113 +900,161 @@ Tooltips.armorDescription = function(content, itemOrId)
     Tooltips.itemWeight(content, description)
     Tooltips.itemValue(content, description)
     Tooltips.enchantment(content, description)
+    return Tooltips.defaultLayout(content)
 end
 
-Tooltips.bookDescription = function(content, itemOrId)
+Tooltips.attributeDescription = function(itemOrId)
     local description = describe(itemOrId)
+    local content = ui.content{}
+    Tooltips.fullHeader(content, description.record.icon, description.record.name)
+    Tooltips.description(content, description)
+    return Tooltips.alignLeftLayout(content)
+end
+
+Tooltips.skillDescription = function(itemOrId)
+    local description = describe(itemOrId)
+    local content = ui.content{}
+
+    local governingAttribute = core.stats.Attribute.record(description.record.attribute)
+    local governingAttributeText = localizedStrings.GoverningAttribute..': '..governingAttribute.name
+    Tooltips.fullHeader(content, description.record.icon, description.record.name, governingAttributeText)
+    Tooltips.description(content, description)
+    Tooltips.skillProgress(content, description.id)
+    return Tooltips.alignLeftLayout(content)
+end
+
+Tooltips.bookDescription = function(itemOrId)
+    local description = describe(itemOrId)
+    local content = ui.content{}
     Tooltips.header(content, description)
     Tooltips.itemWeight(content, description)
     Tooltips.itemValue(content, description)
     Tooltips.enchantment(content, description, true)
+    return Tooltips.defaultLayout(content)
 end
 
-Tooltips.clothingDescription = function(content, itemOrId)
+Tooltips.clothingDescription = function(itemOrId)
     local description = describe(itemOrId)
+    local content = ui.content{}
     Tooltips.header(content, description)
     Tooltips.itemWeight(content, description)
     Tooltips.itemValue(content, description)
     Tooltips.enchantment(content, description)
+    return Tooltips.defaultLayout(content)
 end
 
-Tooltips.containerDescription = function(content, itemOrId)
+Tooltips.containerDescription = function(itemOrId)
     local description = describe(itemOrId)
+    local content = ui.content{}
     Tooltips.header(content, description)
     Tooltips.lock(content, description)
     Tooltips.trap(content, description)
+    return Tooltips.defaultLayout(content)
 end
 
-Tooltips.creatureDescription = function(content, itemOrId)
+Tooltips.creatureDescription = function(itemOrId)
     local description = describe(itemOrId)
+    local content = ui.content{}
     Tooltips.header(content, description)
+    return Tooltips.defaultLayout(content)
 end
 
-Tooltips.doorDescription = function(content, itemOrId)
+Tooltips.doorDescription = function(itemOrId)
     local description = describe(itemOrId)
+    local content = ui.content{}
     Tooltips.header(content, description)
     Tooltips.teleport(content, description)
     Tooltips.lock(content, description)
     Tooltips.trap(content, description)
+    return Tooltips.defaultLayout(content)
 end
 
-Tooltips.ingredientDescription = function(content, itemOrId)
+Tooltips.ingredientDescription = function(itemOrId)
     local description = describe(itemOrId)
+    local content = ui.content{}
     Tooltips.header(content, description)
     Tooltips.itemWeight(content, description)
     Tooltips.itemValue(content, description)
     Tooltips.magicEffects(content, description.record.effects, true, true, true, maxIngredientEffects())
+    return Tooltips.defaultLayout(content)
 end
 
-Tooltips.miscellaneousDescription = function(content, itemOrId)
+Tooltips.miscellaneousDescription = function(itemOrId)
     local description = describe(itemOrId)
+    local content = ui.content{}
     Tooltips.header(content, description)
     Tooltips.itemWeight(content, description)
     Tooltips.itemValue(content, description)
+    return Tooltips.defaultLayout(content)
 end
 
-Tooltips.npcDescription = function(content, itemOrId)
+Tooltips.npcDescription = function(itemOrId)
     local description = describe(itemOrId)
+    local content = ui.content{}
     Tooltips.header(content, description)
+    return Tooltips.defaultLayout(content)
 end
 
-Tooltips.lightDescription = function(content, itemOrId)
+Tooltips.lightDescription = function(itemOrId)
     local description = describe(itemOrId)
+    local content = ui.content{}
     Tooltips.header(content, description)
     Tooltips.itemWeight(content, description)
     Tooltips.itemValue(content, description)
+    return Tooltips.defaultLayout(content)
 end
 
-Tooltips.lockpickDescription = function(content, itemOrId)
+Tooltips.lockpickDescription = function(itemOrId)
     local description = describe(itemOrId)
+    local content = ui.content{}
     Tooltips.header(content, description)
     Tooltips.itemCondition(content, description)
     Tooltips.itemWeight(content, description)
     Tooltips.itemValue(content, description)
+    return Tooltips.defaultLayout(content)
 end
 
-Tooltips.playerDescription = function(content, itemOrId)
+Tooltips.playerDescription = function(itemOrId)
     -- Default empty
 end
 
-Tooltips.potionDescription = function(content, itemOrId)
+Tooltips.potionDescription = function(itemOrId)
     local description = describe(itemOrId)
+    local content = ui.content{}
     Tooltips.header(content, description)
     Tooltips.itemWeight(content, description)
     Tooltips.itemValue(content, description)
     Tooltips.magicEffects(content, description.record.effects, true, false, false, maxPotionEffects())
+    return Tooltips.defaultLayout(content)
 end
 
-Tooltips.probeDescription = function(content, itemOrId)
+Tooltips.probeDescription = function(itemOrId)
     local description = describe(itemOrId)
+    local content = ui.content{}
     Tooltips.header(content, description)
     Tooltips.itemCondition(content, description)
     Tooltips.itemWeight(content, description)
     Tooltips.itemValue(content, description)
+    return Tooltips.defaultLayout(content)
 end
 
-Tooltips.repairDescription = function(content, itemOrId)
+Tooltips.repairDescription = function(itemOrId)
     local description = describe(itemOrId)
+    local content = ui.content{}
     Tooltips.header(content, description)
     Tooltips.itemCondition(content, description)
     Tooltips.itemWeight(content, description)
     Tooltips.itemValue(content, description)
+    return Tooltips.defaultLayout(content)
 end
 
-Tooltips.staticDescription = function(content, itemOrId)
+Tooltips.staticDescription = function(itemOrId)
     -- Default empty
 end
 
-Tooltips.weaponDescription = function(content, itemOrId)
+Tooltips.weaponDescription = function(itemOrId)
     local description = describe(itemOrId)
+    local content = ui.content{}
     Tooltips.header(content, description)
 
     if not isAmmo[description.record.type] then
@@ -871,13 +1072,16 @@ Tooltips.weaponDescription = function(content, itemOrId)
     Tooltips.itemWeight(content, description)
     Tooltips.itemValue(content, description)
     Tooltips.enchantment(content, description)
+    return Tooltips.defaultLayout(content)
 end
 
-Tooltips.spellDescription = function(content, itemOrId)
+Tooltips.spellDescription = function(itemOrId)
     local description = describe(itemOrId)
+    local content = ui.content{}
     Tooltips.header(content, description)
     Tooltips.school(content, description)
     Tooltips.magicEffects(content, description.record.effects)
+    return Tooltips.defaultLayout(content)
 end
 
 Tooltips.formatOneDecimal = function(n)

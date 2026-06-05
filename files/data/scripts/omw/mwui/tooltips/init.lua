@@ -125,31 +125,23 @@ local function createTooltip(objOrId)
         object = object,
         recordId = recordId,
     }
-    local content = ui.content{}
+    local layout = nil
 
     if object then
         tooltip.type = objOrId.type
         if Tooltips.types[objOrId.type] then
-            Tooltips.types[objOrId.type](content, objOrId)
+            layout = Tooltips.types[objOrId.type](objOrId)
         end
     else
         for type, dispatch in pairs(Tooltips.types) do
             if type.records[objOrId] then
-                dispatch(content, objOrId)
+                layout = dispatch(objOrId)
                 tooltip.type = type
             end
         end
     end
 
-    if #content > 0 then
-        local flex = {
-            type = ui.TYPE.Flex,
-            props = {
-                relativeSize = util.vector2(1, 0),
-                arrange = ui.ALIGNMENT.Center,
-            },
-            content = content,
-        }
+    if layout then
         local isAllowed = isAllowedToUse(tooltipObject)
 
         local template = isAllowed and boxTemplateNormal or boxTemplateOwned
@@ -158,7 +150,7 @@ local function createTooltip(objOrId)
             template = template,
             content = ui.content{{
                 template = I.MWUI.templates.paddingTooltip,
-                content = ui.content{flex}
+                content = ui.content{layout}
             }},
             props = {},
             layer = 'Popup',
@@ -230,6 +222,7 @@ local function onUpdate()
 end
 
 local function setTooltipObject(objOrId)
+    print('setTooltipObject: '..tostring(objOrId))
     local obj, recordId = resolve(objOrId)
 
     if (obj ~= tooltipObject) or (recordId ~= tooltipRecordId) then
