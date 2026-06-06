@@ -113,7 +113,7 @@ namespace MWLua
         void actorDied(const MWWorld::Ptr& actor) override;
         void onDialogueResponse(
             const MWWorld::Ptr& actor, const ESM::DialInfo& info, const ESM::Dialogue& record) override;
-        void setTooltipObject(const std::optional<MWGui::FocusObject>& focus) override;
+        void setTooltipInfo(const MWGui::LuaTooltipInfo& info) override;
 
         MWBase::LuaManager::ActorControls* getActorControls(const MWWorld::Ptr&) const override;
 

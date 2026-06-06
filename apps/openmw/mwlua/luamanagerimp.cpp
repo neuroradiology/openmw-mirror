@@ -520,30 +520,34 @@ namespace MWLua
         });
     }
 
-    void LuaManager::setTooltipObject(const std::optional<MWGui::FocusObject>& focusOpt)
+    void LuaManager::setTooltipInfo(const MWGui::LuaTooltipInfo& info)
     {
-        if (!focusOpt)
-            mEngineEvents.addToQueue(EngineEvents::OnTooltipObjectChanged{ ESM::RefNum() });
-        else
-        {
-            const auto& focus = focusOpt.value();
-            if (std::holds_alternative<MWWorld::Ptr>(focus))
+        if (info.mObject && !info.mObject->isEmpty())
+            MWBase::Environment::get().getWorldModel()->registerPtr(info.mObject.value());
+
+        mLua.protectedCall([&](LuaUtil::LuaView& view) {
+            sol::table data = view.newTable();
+
+            data["type"] = MWGui::LuaTooltipInfo::toString(info.mType);
+            if (info.mObject && !info.mObject->isEmpty())
+                data["object"] = LObject(info.mObject.value());
+            if (info.mCaption)
+                data["caption"] = info.mCaption.value();
+            if (info.mKey)
+                data["key"] = info.mKey.value();
+            if (!info.mNotes.empty())
             {
-                auto ptr = std::get<MWWorld::Ptr>(focus);
-                if (ptr.isEmpty())
-                    mEngineEvents.addToQueue(EngineEvents::OnTooltipObjectChanged{ ESM::RefNum() });
-                else
-                {
-                    MWBase::Environment::get().getWorldModel()->registerPtr(ptr);
-                    mEngineEvents.addToQueue(EngineEvents::OnTooltipObjectChanged{ getId(ptr) });
-                }
+                sol::table notes = view.newTable();
+                int i = 1;
+                for (const auto& note : info.mNotes)
+                    notes[i++] = note;
+                data["notes"] = notes;
             }
-            else
-            {
-                auto id = std::get<ESM::RefId>(focus);
-                mEngineEvents.addToQueue(EngineEvents::OnTooltipObjectChanged{ id.serializeText() });
-            }
-        }
+
+            PlayerScripts* playerScripts = dynamic_cast<PlayerScripts*>(mPlayer.getRefData().getLuaScripts());
+            if (playerScripts)
+                playerScripts->tooltipInfoChanged(data);
+        });
     }
 
     void LuaManager::useItem(const MWWorld::Ptr& object, const MWWorld::Ptr& actor, bool force)

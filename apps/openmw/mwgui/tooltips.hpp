@@ -14,7 +14,49 @@ namespace ESM
 
 namespace MWGui
 {
-    using FocusObject = std::variant<MWWorld::Ptr, ESM::RefId>;
+    struct LuaTooltipInfo
+    {
+        enum class Type
+        {
+            Object,
+            Record,
+            RecordSimplified,
+            Stat,
+            Specialization,
+            ActiveSpellEffect,
+            MapMarker,
+            Generic,
+            None,
+        };
+        static std::string_view toString(Type type);
+
+        LuaTooltipInfo() = default;
+        LuaTooltipInfo(MWWorld::Ptr object)
+            : mType(Type::Object)
+            , mObject(object)
+        {
+        }
+
+        LuaTooltipInfo(ESM::RefId recordId, bool simplified = false)
+            : mType(simplified ? Type::Record : Type::RecordSimplified)
+            , mKey(recordId.serializeText())
+        {
+        }
+
+        LuaTooltipInfo(std::string str)
+            : mType(Type::Generic)
+            , mCaption(str)
+        {
+        }
+
+        Type mType = Type::None;
+        std::optional<MWWorld::Ptr> mObject;
+        std::optional<std::string> mCaption;
+        std::optional<std::string> mKey;
+        std::vector<std::string> mNotes;
+
+        bool operator==(const LuaTooltipInfo& rhs) const = default;
+    };
 
     // Info about tooltip that is supplied by the MWWorld::Class object
     struct ToolTipInfo
@@ -56,7 +98,7 @@ namespace MWGui
         ToolTips();
 
         void onFrame(float frameDuration);
-        std::optional<FocusObject> update(float frameDuration, const MWWorld::Ptr& worldFocus);
+        LuaTooltipInfo update(float frameDuration, const MWWorld::Ptr& worldFocus);
 
         void setEnabled(bool enabled);
 
@@ -108,7 +150,7 @@ namespace MWGui
     private:
         MyGUI::Widget* mDynamicToolTipBox;
 
-        std::optional<FocusObject> mLuaFocusObject;
+        LuaTooltipInfo mLuaTooltipInfo;
 
         MyGUI::IntSize createToolTip(const ToolTipInfo& info, bool isOwned = false);
         ///< @return requested tooltip size

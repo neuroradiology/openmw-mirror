@@ -57,6 +57,19 @@ Tooltips.CONTENT =
     SkillProgress = 'SkillProgress',
 }
 
+Tooltips.TYPE =
+{
+    Object = 'Object',
+    Record = 'Record',
+    RecordSimplified = 'RecordSimplified',
+    Stat = 'Stat',
+    Specialization = 'Specialization',
+    ActiveSpellEffect = 'ActiveSpellEffect',
+    MapMarker = 'MapMarker',
+    Generic = 'Generic',
+    None = 'None',
+}
+
 local gmsts =
 {
     'fCombatDistance',
@@ -298,22 +311,19 @@ local function getAnyRecord(id)
     end
 end
 
--- Convenience function to generate a complete description of any record or gameObject
-local function describe(objOrId)
-    local obj = nil
+-- Convenience function to generate a complete description of any record or gameObject from a tooltip table
+local function describe(tooltip)
+    local obj = tooltip.object
     local record = nil
     local enchantment = nil
     local id = nil
     local t = nil
     local soul = nil
     local value = nil
-    if type(objOrId) == 'string' then
-        record, t, enchantment = getAnyRecord(objOrId)
-        id = objOrId
-    else
-        record = objOrId.type.record(objOrId)
-        t = objOrId.type
-        obj = objOrId
+    local simplified = false
+    if tooltip.type == Tooltips.TYPE.Object then
+        t = obj.type
+        record = t.record(obj)
         id = obj.recordId
         if record.enchant then
             enchantment = core.magic.enchantments.records[record.enchant]
@@ -328,6 +338,13 @@ local function describe(objOrId)
                 value = (record.value or 0) * soul.soulValue
             end
         end
+    elseif tooltip.type == Tooltips.TYPE.Record then
+        record, t, enchantment = getAnyRecord(tooltip.key)
+        id = tooltip.key
+    elseif tooltip.type == Tooltips.TYPE.RecordSimplified then
+        record, t, enchantment = getAnyRecord(tooltip.key)
+        id = tooltip.key
+        simplified = true
     end
     return {
         obj = obj,
@@ -336,7 +353,8 @@ local function describe(objOrId)
         id = id,
         type = t,
         soul = soul,
-        value = value or record.value
+        value = value or record.value,
+        simplified = simplified,
     }
 end
 
@@ -871,15 +889,15 @@ Tooltips.alignLeftLayout = function(content)
     }
 end
 
-Tooltips.activatorDescription = function(itemOrId)
-    local description = describe(itemOrId)
+Tooltips.activatorDescription = function(tooltip)
+    local description = describe(tooltip)
     local content = ui.content{}
     Tooltips.header(content, description)
     return Tooltips.defaultLayout(content)
 end
 
-Tooltips.apparatusDescription = function(itemOrId)
-    local description = describe(itemOrId)
+Tooltips.apparatusDescription = function(tooltip)
+    local description = describe(tooltip)
     local content = ui.content{}
     Tooltips.header(content, description)
     Tooltips.itemQuality(content, description)
@@ -888,8 +906,8 @@ Tooltips.apparatusDescription = function(itemOrId)
     return Tooltips.defaultLayout(content)
 end
 
-Tooltips.armorDescription = function(itemOrId)
-    local description = describe(itemOrId)
+Tooltips.armorDescription = function(tooltip)
+    local description = describe(tooltip)
     local content = ui.content{}
     Tooltips.header(content, description)
 
@@ -903,28 +921,31 @@ Tooltips.armorDescription = function(itemOrId)
     return Tooltips.defaultLayout(content)
 end
 
-Tooltips.attributeDescription = function(itemOrId)
-    local description = describe(itemOrId)
+Tooltips.attributeDescription = function(tooltip)
+    local description = describe(tooltip)
     local content = ui.content{}
     Tooltips.fullHeader(content, description.record.icon, description.record.name)
     Tooltips.description(content, description)
     return Tooltips.alignLeftLayout(content)
 end
 
-Tooltips.skillDescription = function(itemOrId)
-    local description = describe(itemOrId)
+Tooltips.skillDescription = function(tooltip)
+    local description = describe(tooltip)
     local content = ui.content{}
 
     local governingAttribute = core.stats.Attribute.record(description.record.attribute)
     local governingAttributeText = localizedStrings.GoverningAttribute..': '..governingAttribute.name
     Tooltips.fullHeader(content, description.record.icon, description.record.name, governingAttributeText)
     Tooltips.description(content, description)
-    Tooltips.skillProgress(content, description.id)
+    if not description.simplified then
+        content:add(I.MWUI.templates.intervalWindow)
+        Tooltips.skillProgress(content, description.id)
+    end
     return Tooltips.alignLeftLayout(content)
 end
 
-Tooltips.bookDescription = function(itemOrId)
-    local description = describe(itemOrId)
+Tooltips.bookDescription = function(tooltip)
+    local description = describe(tooltip)
     local content = ui.content{}
     Tooltips.header(content, description)
     Tooltips.itemWeight(content, description)
@@ -933,8 +954,8 @@ Tooltips.bookDescription = function(itemOrId)
     return Tooltips.defaultLayout(content)
 end
 
-Tooltips.clothingDescription = function(itemOrId)
-    local description = describe(itemOrId)
+Tooltips.clothingDescription = function(tooltip)
+    local description = describe(tooltip)
     local content = ui.content{}
     Tooltips.header(content, description)
     Tooltips.itemWeight(content, description)
@@ -943,8 +964,8 @@ Tooltips.clothingDescription = function(itemOrId)
     return Tooltips.defaultLayout(content)
 end
 
-Tooltips.containerDescription = function(itemOrId)
-    local description = describe(itemOrId)
+Tooltips.containerDescription = function(tooltip)
+    local description = describe(tooltip)
     local content = ui.content{}
     Tooltips.header(content, description)
     Tooltips.lock(content, description)
@@ -952,15 +973,15 @@ Tooltips.containerDescription = function(itemOrId)
     return Tooltips.defaultLayout(content)
 end
 
-Tooltips.creatureDescription = function(itemOrId)
-    local description = describe(itemOrId)
+Tooltips.creatureDescription = function(tooltip)
+    local description = describe(tooltip)
     local content = ui.content{}
     Tooltips.header(content, description)
     return Tooltips.defaultLayout(content)
 end
 
-Tooltips.doorDescription = function(itemOrId)
-    local description = describe(itemOrId)
+Tooltips.doorDescription = function(tooltip)
+    local description = describe(tooltip)
     local content = ui.content{}
     Tooltips.header(content, description)
     Tooltips.teleport(content, description)
@@ -969,8 +990,8 @@ Tooltips.doorDescription = function(itemOrId)
     return Tooltips.defaultLayout(content)
 end
 
-Tooltips.ingredientDescription = function(itemOrId)
-    local description = describe(itemOrId)
+Tooltips.ingredientDescription = function(tooltip)
+    local description = describe(tooltip)
     local content = ui.content{}
     Tooltips.header(content, description)
     Tooltips.itemWeight(content, description)
@@ -979,8 +1000,8 @@ Tooltips.ingredientDescription = function(itemOrId)
     return Tooltips.defaultLayout(content)
 end
 
-Tooltips.miscellaneousDescription = function(itemOrId)
-    local description = describe(itemOrId)
+Tooltips.miscellaneousDescription = function(tooltip)
+    local description = describe(tooltip)
     local content = ui.content{}
     Tooltips.header(content, description)
     Tooltips.itemWeight(content, description)
@@ -988,15 +1009,15 @@ Tooltips.miscellaneousDescription = function(itemOrId)
     return Tooltips.defaultLayout(content)
 end
 
-Tooltips.npcDescription = function(itemOrId)
-    local description = describe(itemOrId)
+Tooltips.npcDescription = function(tooltip)
+    local description = describe(tooltip)
     local content = ui.content{}
     Tooltips.header(content, description)
     return Tooltips.defaultLayout(content)
 end
 
-Tooltips.lightDescription = function(itemOrId)
-    local description = describe(itemOrId)
+Tooltips.lightDescription = function(tooltip)
+    local description = describe(tooltip)
     local content = ui.content{}
     Tooltips.header(content, description)
     Tooltips.itemWeight(content, description)
@@ -1004,8 +1025,8 @@ Tooltips.lightDescription = function(itemOrId)
     return Tooltips.defaultLayout(content)
 end
 
-Tooltips.lockpickDescription = function(itemOrId)
-    local description = describe(itemOrId)
+Tooltips.lockpickDescription = function(tooltip)
+    local description = describe(tooltip)
     local content = ui.content{}
     Tooltips.header(content, description)
     Tooltips.itemCondition(content, description)
@@ -1014,12 +1035,12 @@ Tooltips.lockpickDescription = function(itemOrId)
     return Tooltips.defaultLayout(content)
 end
 
-Tooltips.playerDescription = function(itemOrId)
+Tooltips.playerDescription = function(tooltip)
     -- Default empty
 end
 
-Tooltips.potionDescription = function(itemOrId)
-    local description = describe(itemOrId)
+Tooltips.potionDescription = function(tooltip)
+    local description = describe(tooltip)
     local content = ui.content{}
     Tooltips.header(content, description)
     Tooltips.itemWeight(content, description)
@@ -1028,8 +1049,8 @@ Tooltips.potionDescription = function(itemOrId)
     return Tooltips.defaultLayout(content)
 end
 
-Tooltips.probeDescription = function(itemOrId)
-    local description = describe(itemOrId)
+Tooltips.probeDescription = function(tooltip)
+    local description = describe(tooltip)
     local content = ui.content{}
     Tooltips.header(content, description)
     Tooltips.itemCondition(content, description)
@@ -1038,8 +1059,8 @@ Tooltips.probeDescription = function(itemOrId)
     return Tooltips.defaultLayout(content)
 end
 
-Tooltips.repairDescription = function(itemOrId)
-    local description = describe(itemOrId)
+Tooltips.repairDescription = function(tooltip)
+    local description = describe(tooltip)
     local content = ui.content{}
     Tooltips.header(content, description)
     Tooltips.itemCondition(content, description)
@@ -1048,12 +1069,12 @@ Tooltips.repairDescription = function(itemOrId)
     return Tooltips.defaultLayout(content)
 end
 
-Tooltips.staticDescription = function(itemOrId)
+Tooltips.staticDescription = function(tooltip)
     -- Default empty
 end
 
-Tooltips.weaponDescription = function(itemOrId)
-    local description = describe(itemOrId)
+Tooltips.weaponDescription = function(tooltip)
+    local description = describe(tooltip)
     local content = ui.content{}
     Tooltips.header(content, description)
 
@@ -1075,8 +1096,8 @@ Tooltips.weaponDescription = function(itemOrId)
     return Tooltips.defaultLayout(content)
 end
 
-Tooltips.spellDescription = function(itemOrId)
-    local description = describe(itemOrId)
+Tooltips.spellDescription = function(tooltip)
+    local description = describe(tooltip)
     local content = ui.content{}
     Tooltips.header(content, description)
     Tooltips.school(content, description)
@@ -1094,7 +1115,7 @@ Tooltips.formatNoDecimal = function(n)
     return string.format("%.0f", n)
 end
 
-Tooltips.types = {
+Tooltips.dispatch = {
     [types.Activator] = Tooltips.activatorDescription,
     [types.Apparatus] = Tooltips.apparatusDescription,
     [types.Armor] = Tooltips.armorDescription,

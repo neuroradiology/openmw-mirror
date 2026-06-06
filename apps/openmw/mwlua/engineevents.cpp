@@ -133,18 +133,6 @@ namespace MWLua
                 scripts->onJailTimeServed(event.mDays);
         }
 
-        void operator()(const OnTooltipObjectChanged& event) const
-        {
-            MWWorld::Ptr player = MWMechanics::getPlayer();
-            if (auto* scripts = static_cast<PlayerScripts*>(getLocalScripts(player)))
-            {
-                if (std::holds_alternative<ESM::RefNum>(event.mTooltipObjectOrNil))
-                    scripts->tooltipObjectChanged(std::get<ESM::RefNum>(event.mTooltipObjectOrNil));
-                else
-                    scripts->tooltipObjectChanged(std::get<std::string>(event.mTooltipObjectOrNil));
-            }
-        }
-
     private:
         MWWorld::Ptr getPtr(ESM::RefNum id) const
         {

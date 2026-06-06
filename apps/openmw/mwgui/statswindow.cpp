@@ -55,9 +55,7 @@ namespace MWGui
             auto* box = attributeView->createWidget<MyGUI::Button>({}, coord, alignment);
             box->setUserString("ToolTipType", "RecordId");
             box->setUserString("ToolTipRecord", attribute.mId.toString());
-            // box->setUserString("Caption_AttributeName", attribute.mName);
-            // box->setUserString("Caption_AttributeDescription", attribute.mDescription);
-            // box->setUserString("ImageTexture_AttributeImage", attribute.mIcon);
+            box->setUserString("ToolTipSimplified", "true");
             coord.top += coord.height;
             auto* name = box->createWidget<MyGUI::TextBox>("SandText", { 0, 0, 160, 18 }, alignment);
             name->setNeedMouseFocus(false);

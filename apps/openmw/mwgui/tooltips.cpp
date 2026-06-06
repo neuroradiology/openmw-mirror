@@ -1,7 +1,6 @@
 #include "tooltips.hpp"
 
 #include <format>
-#include <iomanip>
 
 #include <MyGUI_Gui.h>
 #include <MyGUI_ImageBox.h>
@@ -70,7 +69,7 @@ namespace MWGui
         mFrameDuration = frameDuration;
     }
 
-    std::optional<FocusObject> ToolTips::update(float frameDuration, const MWWorld::Ptr& worldFocus)
+    LuaTooltipInfo ToolTips::update(float frameDuration, const MWWorld::Ptr& worldFocus)
     {
         while (mDynamicToolTipBox->getChildCount())
         {
@@ -87,7 +86,7 @@ namespace MWGui
 
         if (!mEnabled)
         {
-            return FocusObject();
+            return LuaTooltipInfo();
         }
 
         MWBase::WindowManager* winMgr = MWBase::Environment::get().getWindowManager();
@@ -96,7 +95,7 @@ namespace MWGui
         if (guiMode)
         {
             if (!winMgr->getCursorVisible() && !winMgr->getControllerTooltipVisible())
-                return FocusObject();
+                return LuaTooltipInfo();
             const MyGUI::IntPoint& mousePos = MyGUI::InputManager::getInstance().getMousePosition();
 
             if (winMgr->getWorldMouseOver()
@@ -104,7 +103,8 @@ namespace MWGui
                     || (winMgr->getMode() == GM_Inventory)))
             {
                 if (worldFocus.isEmpty())
-                    return std::nullopt;
+                    return LuaTooltipInfo();
+
                 return worldFocus;
             }
 
@@ -123,11 +123,11 @@ namespace MWGui
                 mLastMouseY = mousePos.top;
 
                 if (mRemainingDelay > 0)
-                    return std::nullopt;
+                    return LuaTooltipInfo();
 
                 MyGUI::Widget* focus = MyGUI::InputManager::getInstance().getMouseFocusWidget();
                 if (focus == nullptr)
-                    return std::nullopt;
+                    return LuaTooltipInfo();
 
                 MyGUI::IntSize tooltipSize;
 
@@ -138,7 +138,7 @@ namespace MWGui
                     focus = focus->getParent();
                     if (!focus)
                     {
-                        return std::nullopt;
+                        return LuaTooltipInfo();
                     }
                 }
 
@@ -146,13 +146,14 @@ namespace MWGui
 
                 if (type.empty())
                 {
-                    return std::nullopt;
+                    return LuaTooltipInfo();
                 }
 
                 if (type == "RecordId")
                 {
                     std::string_view recordId = focus->getUserString("ToolTipRecord");
-                    return ESM::RefId::deserializeText(recordId);
+                    bool simplified = focus->getUserString("ToolTipSimplified") == "true";
+                    return LuaTooltipInfo(ESM::RefId::deserializeText(recordId), simplified);
                 }
                 // special handling for markers on the local map: the tooltip should only be visible
                 // if the marker is not hidden due to the fog of war.
@@ -161,19 +162,24 @@ namespace MWGui
                     LocalMapBase::MarkerUserData data = *focus->getUserData<LocalMapBase::MarkerUserData>();
 
                     if (!data.isPositionExplored())
-                        return std::nullopt;
+                        return LuaTooltipInfo();
 
-                    ToolTipInfo info;
-                    info.text = data.caption;
-                    info.notes = data.notes;
-                    tooltipSize = createToolTip(info);
-                    mDynamicToolTipBox->setVisible(true);
+                    LuaTooltipInfo info;
+                    info.mCaption = std::move(data.caption);
+                    info.mNotes = std::move(data.notes);
+                    info.mType = LuaTooltipInfo::Type::MapMarker;
+
+                    // ToolTipInfo info;
+                    // info.text = data.caption;
+                    // info.notes = data.notes;
+                    // tooltipSize = createToolTip(info);
+                    // mDynamicToolTipBox->setVisible(true);
                 }
                 else if (type == "ItemPtr")
                 {
                     auto focusObject = *focus->getUserData<MWWorld::Ptr>();
                     if (focusObject.isEmpty())
-                        return std::nullopt;
+                        return LuaTooltipInfo();
                     return focusObject;
                 }
                 else if (type == "ItemModelIndex")
@@ -182,7 +188,7 @@ namespace MWGui
                         = *focus->getUserData<std::pair<ItemModel::ModelIndex, ItemModel*>>();
                     auto focusObject = pair.second->getItem(pair.first).mBase;
                     if (focusObject.isEmpty())
-                        return std::nullopt;
+                        return LuaTooltipInfo();
                     return focusObject;
                 }
                 else if (type == "ToolTipInfo")
@@ -198,7 +204,7 @@ namespace MWGui
                         = winMgr->getInventoryWindow()->getAvatarSelectedItem(relMousePos.left, relMousePos.top);
 
                     if (focusObject.isEmpty())
-                        return std::nullopt;
+                        return LuaTooltipInfo();
                     return focusObject;
                 }
                 else if (type == "Spell")
@@ -251,11 +257,11 @@ namespace MWGui
                 position(tooltipPosition, tooltipSize, viewSize);
 
                 setCoord(tooltipPosition.left, tooltipPosition.top, tooltipSize.width, tooltipSize.height);
-                return std::nullopt;
+                return LuaTooltipInfo();
             }
         }
         if (worldFocus.isEmpty())
-            return std::nullopt;
+            return LuaTooltipInfo();
         return worldFocus;
     }
 
@@ -280,7 +286,7 @@ namespace MWGui
     {
         // This function is only called during state cleanup, so there's no need to send
         // a lua engine handler for this assignment.
-        mLuaFocusObject = MWWorld::Ptr();
+        mLuaTooltipInfo = MWWorld::Ptr();
 
         while (mDynamicToolTipBox->getChildCount())
         {
@@ -295,31 +301,25 @@ namespace MWGui
 
     void ToolTips::setFocusObject(const MWWorld::Ptr& worldFocus)
     {
-        auto focus = update(mFrameDuration, worldFocus);
+        auto info = update(mFrameDuration, worldFocus);
 
-        if (focus != mLuaFocusObject)
+        if (info != mLuaTooltipInfo)
         {
-            mLuaFocusObject = focus;
-            MWBase::Environment::get().getLuaManager()->setTooltipObject(focus);
+            mLuaTooltipInfo = info;
+            MWBase::Environment::get().getLuaManager()->setTooltipInfo(info);
         }
     }
 
     bool ToolTips::checkOwned()
     {
-        if (!mLuaFocusObject)
-            return false;
-
-        MWWorld::Ptr focus;
-        if (std::holds_alternative<MWWorld::Ptr>(mLuaFocusObject.value()))
-            focus = std::get<MWWorld::Ptr>(mLuaFocusObject.value());
-        if (focus.isEmpty())
+        if (!mLuaTooltipInfo.mObject || mLuaTooltipInfo.mObject->isEmpty())
             return false;
 
         MWWorld::Ptr ptr = MWMechanics::getPlayer();
         MWWorld::Ptr victim;
 
         MWBase::MechanicsManager* mm = MWBase::Environment::get().getMechanicsManager();
-        return !mm->isAllowedToUse(ptr, focus, victim);
+        return !mm->isAllowedToUse(ptr, mLuaTooltipInfo.mObject.value(), victim);
     }
 
     MyGUI::IntSize ToolTips::createToolTip(const MWGui::ToolTipInfo& info, bool isOwned)
@@ -752,18 +752,21 @@ namespace MWGui
         if (skillId.empty())
             return;
 
-        const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
-        const ESM::Skill* skill = store.get<ESM::Skill>().find(skillId);
-        const ESM::Attribute* attr
-            = store.get<ESM::Attribute>().find(ESM::Attribute::indexToRefId(skill->mData.mAttribute));
+        widget->setUserString("ToolTipType", "RecordId");
+        widget->setUserString("ToolTipRecord", skillId.serializeText());
 
-        widget->setUserString("ToolTipType", "Layout");
-        widget->setUserString("ToolTipLayout", "SkillNoProgressToolTip");
-        widget->setUserString("Caption_SkillNoProgressName", MyGUI::TextIterator::toTagsString(skill->mName));
-        widget->setUserString("Caption_SkillNoProgressDescription", skill->mDescription);
-        widget->setUserString("Caption_SkillNoProgressAttribute",
-            "#{sGoverningAttribute}: " + MyGUI::TextIterator::toTagsString(attr->mName));
-        widget->setUserString("ImageTexture_SkillNoProgressImage", skill->mIcon);
+        // const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
+        // const ESM::Skill* skill = store.get<ESM::Skill>().find(skillId);
+        // const ESM::Attribute* attr
+        //     = store.get<ESM::Attribute>().find(ESM::Attribute::indexToRefId(skill->mData.mAttribute));
+
+        // widget->setUserString("ToolTipType", "Layout");
+        // widget->setUserString("ToolTipLayout", "SkillNoProgressToolTip");
+        // widget->setUserString("Caption_SkillNoProgressName", MyGUI::TextIterator::toTagsString(skill->mName));
+        // widget->setUserString("Caption_SkillNoProgressDescription", skill->mDescription);
+        // widget->setUserString("Caption_SkillNoProgressAttribute",
+        //     "#{sGoverningAttribute}: " + MyGUI::TextIterator::toTagsString(attr->mName));
+        // widget->setUserString("ImageTexture_SkillNoProgressImage", skill->mIcon);
     }
 
     void ToolTips::createAttributeToolTip(MyGUI::Widget* widget, ESM::RefId attributeId)
@@ -899,5 +902,31 @@ namespace MWGui
                 + MyGUI::TextIterator::toTagsString(
                     store->get<ESM::Skill>().find(effect->mData.mSchool)->mSchool->mName));
         widget->setUserString("ImageTexture_MagicEffectImage", iconPath);
+    }
+
+    std::string_view LuaTooltipInfo::toString(Type type)
+    {
+        switch (type)
+        {
+            case Type::Object:
+                return "Object";
+            case Type::Record:
+                return "Record";
+            case Type::RecordSimplified:
+                return "RecordSimplified";
+            case Type::Stat:
+                return "Stat";
+            case Type::Specialization:
+                return "Specialization";
+            case Type::ActiveSpellEffect:
+                return "ActiveSpellEffect";
+            case Type::MapMarker:
+                return "MapMarker";
+            case Type::Generic:
+                return "Generic";
+            default:
+                return "None";
+                break;
+        }
     }
 }

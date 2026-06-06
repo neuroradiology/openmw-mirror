@@ -84,13 +84,9 @@ namespace MWLua
             ESM::RefNum mActor;
             int mDays;
         };
-        struct OnTooltipObjectChanged
-        {
-            std::variant<std::string, ESM::RefNum> mTooltipObjectOrNil;
-        };
 
         using Event = std::variant<OnActive, OnInactive, OnConsume, OnActivate, OnUseItem, OnNewExterior, OnTeleported,
-            OnAnimationTextKey, OnAnimationEnded, OnSkillUse, OnSkillLevelUp, OnJailTimeServed, OnTooltipObjectChanged>;
+            OnAnimationTextKey, OnAnimationEnded, OnSkillUse, OnSkillLevelUp, OnJailTimeServed>;
 
         void clear() { mQueue.clear(); }
         void addToQueue(Event e) { mQueue.push_back(std::move(e)); }

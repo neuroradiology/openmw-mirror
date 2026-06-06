@@ -10,13 +10,46 @@ local core = require('openmw.core')
 local self = require('openmw.self')
 local Tooltips = require('scripts.omw.mwui.tooltips.tooltips')
 
+
+---
+-- Table of possible base stat tooltip keys
+-- @type StatKey
+-- @field #string Health Health
+-- @field #string Magicka Magicka
+-- @field #string Fatigue Fatigue
+-- @field #string Level Level
+-- @field #string Race Race
+-- @field #string Class Class
+
+---
+-- Table of possible base tooltip types
+-- @type TooltipType
+-- @field #string Object Object tooltip. A tooltip derived from a specific object instance
+-- @field #string Record Record tooltip. A tooltip derived from a record. Key must be a valid record id
+-- @field #string RecordSimplified Simplified Record tooltip. Same as Record but omits all player-information such as skill progress etc.
+-- @field #string Stat Stat tooltip. This is the tooltip that appears when hovering over player stats in the stats menu. Requires key = one of @{#StatKey}
+-- @field #string Specialization Specialization tooltip. This is the tooltip that appears detailing the specializations. Key must be a valid specialization.
+-- @field #string ActiveSpellEffect Active spell effect tooltip. Key must be the record ID of a magic effect.
+-- @field #string MapMarker Map marker tooltip. Caption is the marker text, and may optionally include a list of notes.
+-- @field #string Generic Generic tooltip. Displays the caption as plain text.
+-- @field #string None
+
 ---
 -- Table of information defining a tooltip
 -- @type Tooltip
--- @field openmw.core#GameObject object (Optional) The game object.
--- @field #string recordId The recordId of the tooltip
--- @field #any type The type of this tooltip. Corresponds to one of the @{openmw.types} tables, @{openmw.core#stats.Skill}, @{openmw.core#stats.Attribute} or @{openmw.core#magic.spells}
--- @field #table layout (Optional) The layout of this tooltip. If not set, no tooltip will be rendered. This is the default for statics, and activators without names.
+-- @field #TooltipType type Tooltip type.
+-- @field #string key (Optional) key defining specifics of the tooltip. See @{#TooltipType}
+-- @field #string object (Optional) object to construct a tooltip from, when type = @{#TooltipType.Object}.
+-- @field #string caption (Optional) caption, used by @{#TooltipType.MapMarker} and @{#TooltipType.Generic}
+-- @field #list<#string> notes (Optional) notes, used by @{#TooltipType.MapMarker}.
+-- @field #table layout (Optional) layout. If set, this layout is used directly.
+
+local function printTable(t)
+    if not t then return end
+    for k,v in pairs(t) do
+        print(tostring(k)..': '..tostring(v))
+    end
+end
 
 local createTooltipHandlers = {}
 local destroyTooltipHandlers = {}
@@ -109,38 +142,19 @@ local function isAllowedToUse(obj)
     return obj.recordid ~= 'stolen_goods'
 end
 
-local function resolve(objOrId)
-    if not objOrId then
-        return nil, nil
-    end
-    if type(objOrId) == 'string' then
-        return nil, objOrId
-    end
-    return objOrId, objOrId.recordId
-end
-
-local function createTooltip(objOrId)
-    local object, recordId = resolve(objOrId)
-    local tooltip = {
-        object = object,
-        recordId = recordId,
-    }
+local function createTooltip(tooltip)
     local layout = nil
-
-    if object then
-        tooltip.type = objOrId.type
-        if Tooltips.types[objOrId.type] then
-            layout = Tooltips.types[objOrId.type](objOrId)
+    if tooltip.object then
+        if Tooltips.dispatch[tooltip.object.type] then
+            layout = Tooltips.dispatch[tooltip.object.type](tooltip)
         end
-    else
-        for type, dispatch in pairs(Tooltips.types) do
-            if type.records[objOrId] then
-                layout = dispatch(objOrId)
-                tooltip.type = type
+    elseif (tooltip.type == Tooltips.TYPE.Record or tooltip.type == Tooltips.TYPE.RecordSimplified) and tooltip.key then
+        for type, func in pairs(Tooltips.dispatch) do
+            if type.records[tooltip.key] then
+                layout = func(tooltip)
             end
         end
     end
-
     if layout then
         local isAllowed = isAllowedToUse(tooltipObject)
 
@@ -199,45 +213,45 @@ local function updatePosition()
     end
 end
 
-local function clear()
-    auxUtil.callEventHandlers(destroyTooltipHandlers, tooltip)
-    if tooltipElement then
-        tooltipElement:destroy()
-        tooltipElement = nil
+local function destroyTooltip(tooltip)
+    if tooltip then
+        auxUtil.callEventHandlers(destroyTooltipHandlers, tooltip)
     end
 end
 
-local function create()
-    if (tooltipObject or tooltipRecordId) and not isInCombat(tooltipObject) then
-        local tooltip = I.Tooltips.createTooltip(tooltipObject or tooltipRecordId)
-        if tooltip.layout then
-            tooltipElement = ui.create(tooltip.layout)
+local function clear()
+    if tooltip then
+        I.Tooltips.destroyTooltip(tooltip)
+        if tooltipElement then
+            tooltipElement:destroy()
+            tooltipElement = nil
         end
-        updatePosition()
     end
+    tooltip = nil
+    tooltipElement = nil
 end
 
 local function onUpdate()
     updatePosition()
 end
 
-local function setTooltipObject(objOrId)
-    print('setTooltipObject: '..tostring(objOrId))
-    local obj, recordId = resolve(objOrId)
-
-    if (obj ~= tooltipObject) or (recordId ~= tooltipRecordId) then
-        clear()
-        tooltipObject = obj
-        tooltipRecordId = recordId
-        create()
+local function setTooltip(newTooltip)
+    printTable(newTooltip)
+    clear()
+    if newTooltip and newTooltip.type ~= I.Tooltips.TYPE.None then
+        tooltip = newTooltip
+        I.Tooltips.createTooltip(tooltip)
+        if newTooltip.layout then
+            tooltipElement = ui.create(tooltip.layout)
+        end
     end
 end
 
 return {
     engineHandlers = {
         onUpdate = onUpdate,
-        _tooltipObjectChanged = function(objOrId)
-            I.Tooltips.setTooltipObject(objOrId)
+        _tooltipInfoChanged = function(data)
+            I.Tooltips.setTooltip(data)
         end
     },
 
@@ -248,31 +262,39 @@ return {
     interfaceName = 'Tooltips',
     interface = {
         version = 1,
-        --- Create the appropriate tooltip for the given object or record id
+        --- Instantiates the tooltip. Fills in the layout member if not already present, then invokes create tooltip handlers.
+        -- Note that if you use this function to create a tooltip you should also call @{#Tooltips.destroyTooltip} when done with the tooltip, to let handlers know.
         -- @function [parent=#Tooltips] createTooltip
-        -- @param #any objOrId Either a @{openmw.core#GameObject} or a string record ID
+        -- @param #Tooltip The tooltip.
+        createTooltip = createTooltip,
+
+        --- invokes destroy tooltip handlers to let handlers know the tooltip has been destroyed.
+        -- Note that this function does not free any resources, it is used only to signal to handlers that
+        -- this tooltip will be destroyed
+        -- @function [parent=#Tooltips] createTooltip
+        -- @param #Tooltip The tooltip.
+        destroyTooltip = destroyTooltip,
+
+        --- Get the current tooltip. May be nil if no tooltip is currently shown.
+        -- @function [parent=#Tooltips] tooltipInfo
         -- @return #Tooltip
-        createTooltip = function(objOrId) return createTooltip(objOrId) end,
+        currentTooltip = function() return tooltip end,
 
-        --- Get the object being used for the current tooltip
-        -- @function [parent=#Tooltips] tooltipObject
-        -- @return #any objOrId Either a @{openmw.core#GameObject}, a string record ID, or nil if no object is currently the tooltip object
-        tooltipObject = function() return tooltipObject or tooltipRecordId end,
-
-        --- Sets the current tooltip object
-        -- @function [parent=#Tooltips] setTooltipObject
-        -- @param #any objOrId Either a @{openmw.core#GameObject} or a string record ID
-        setTooltipObject = setTooltipObject,
+        --- Sets the current tooltip. If layout is not included, leads to a call to @{#Tooltips.createTooltip}.
+        -- Note that this is not permanent, and the tooltip will be replaced the next time tooltip would have naturally changed.
+        -- @function [parent=#Tooltips] setTooltip
+        -- @param #Tooltip tooltip
+        setTooltip = setTooltip,
 
         --- Adds a handler for creating tooltips. Receives a @{#Tooltip} as its only parameter
         -- Note that this handler is called whenever createTooltip() is invoked. You can check if the call corresponds
-        -- to the regular mouse/world focus tooltip by checking if the tooltips object or recordId equals @{#Tooltips.tooltipObject}
+        -- to the regular tooltip by checking if it is equal to @{#Tooltips.currentTooltip}
         -- @function [parent=#Tooltips] addCreateTooltipHandler
         -- @param #function handler The handler.
         addCreateTooltipHandler = function(handler)
             createTooltipHandlers[#createTooltipHandlers+1] = handler
         end,
-        --- Adds a handler for when a tooltip is destroyed. Does not receive any parameters
+        --- Adds a handler for when a tooltip is destroyed. Receives a @{#Tooltip} as its only parameter
         -- Note that this handler is only called when the built-in tooltip is destroyed.
         -- @function [parent=#Tooltips] addDestroyTooltipHandler
         -- @param #function handler The handler.
@@ -283,6 +305,7 @@ return {
         --- A list of all built-in tooltip contents. use view(I.Tooltips.CONTENT) in luap in the in-game console to see the full list.
         -- @field [parent=#Tooltips] #table CONTENT
         CONTENT = Tooltips.CONTENT,
+        TYPE = Tooltips.TYPE,
     },
 
     eventHandlers = {
