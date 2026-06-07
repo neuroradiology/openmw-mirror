@@ -36,6 +36,8 @@ Tooltips.BackgroundColorOwned = constants.negativeColor
 Tooltips.CONTENT =
 {
     MagicEffects = 'MagicEffects',
+    ActiveEffects = 'ActiveEffects',
+    CastCost = 'CastCost',
     ChargeMeter = 'ChargeMeter',
     Header = 'Header',
     Description = 'Description',
@@ -61,7 +63,10 @@ Tooltips.TYPE =
 {
     Object = 'Object',
     Record = 'Record',
-    RecordSimplified = 'RecordSimplified',
+    Spell = 'Spell',
+    MagicEffect = 'MagicEffect',
+    Attribute = 'Attribute',
+    Skill = 'Skill',
     Stat = 'Stat',
     Specialization = 'Specialization',
     ActiveSpellEffect = 'ActiveSpellEffect',
@@ -84,6 +89,7 @@ local localizedStrings =
     'ArmorRating',
     'Attack',
     'AttributeSpeed',
+    'CastCost',
     'Charge',
     'Chop',
     'Condition',
@@ -102,8 +108,11 @@ local localizedStrings =
     'On', --
     'OneHanded',
     'percent',
+    'Percent',
     'point',
     'points',
+    'Point',
+    'Points',
     'Quality',
     'Range',
     'RangeSelf',
@@ -264,6 +273,10 @@ local mgefMagnitudeDisplayType =
     [core.magic.EFFECT_TYPE.WeaknessToShock] = magnitudeDisplayTypes.Percentage,
 }
 
+Tooltips.getMagnitudeDisplayType = function(mgef)
+    return mgefMagnitudeDisplayType[mgef.id] or magnitudeDisplayTypes.Points
+end
+
 local weaponTypeToName = {}
 for key,type in pairs(Weapon.TYPE) do
     local skill = weaponTypeToSkill[type]
@@ -298,17 +311,6 @@ local function getAnyRecord(id)
             end
         end
     end
-    for _, t in pairs({
-            core.magic.spells,
-            core.magic.enchantments,
-            core.stats.Attribute,
-            core.stats.Skill,
-            }) do
-        local record = t.record(id)
-        if record then
-            return record, t, nil
-        end
-    end
 end
 
 -- Convenience function to generate a complete description of any record or gameObject from a tooltip table
@@ -320,7 +322,6 @@ local function describe(tooltip)
     local t = nil
     local soul = nil
     local value = nil
-    local simplified = false
     if tooltip.type == Tooltips.TYPE.Object then
         t = obj.type
         record = t.record(obj)
@@ -341,10 +342,19 @@ local function describe(tooltip)
     elseif tooltip.type == Tooltips.TYPE.Record then
         record, t, enchantment = getAnyRecord(tooltip.key)
         id = tooltip.key
-    elseif tooltip.type == Tooltips.TYPE.RecordSimplified then
-        record, t, enchantment = getAnyRecord(tooltip.key)
+    elseif tooltip.type == Tooltips.TYPE.Skill then
+        record = core.stats.Skill.record(tooltip.key)
         id = tooltip.key
-        simplified = true
+    elseif tooltip.type == Tooltips.TYPE.Attribute then
+        record = core.stats.Attribute.record(tooltip.key)
+        id = tooltip.key
+    elseif tooltip.type == Tooltips.TYPE.Spell then
+        print('Looking for record '..tostring(tooltip.key))
+        record = core.magic.spells.record(tooltip.key)
+        id = tooltip.key
+    elseif tooltip.type == Tooltips.TYPE.MagicEffect then
+        record = core.magic.effects.record(tooltip.key)
+        id = tooltip.key
     end
     return {
         obj = obj,
@@ -354,7 +364,6 @@ local function describe(tooltip)
         type = t,
         soul = soul,
         value = value or record.value,
-        simplified = simplified,
     }
 end
 
@@ -441,6 +450,32 @@ Tooltips.magicEffectName = function(effect)
         end
     end
     return l10nContext(namePattern, {argument = argument})
+end
+
+Tooltips.effectHeader = function(content, mgef)
+    local tex = ui.texture{path = mgef.icon}
+    local icon = {
+        template = I.MWUI.templates.paddingThick,
+        content = ui.content{{
+            type = ui.TYPE.Image,
+            props = {
+                resource = tex,
+                size = util.vector2(16, 16),
+            },
+        }},
+    }
+    local flex = {
+        type = ui.TYPE.Flex,
+        props = {
+            horizontal = true,
+            arrange = ui.ALIGNMENT.Center,
+        },
+        content = ui.content{
+            icon,
+            textHeader(mgef.name),
+        }
+    }
+    content:add(flex)
 end
 
 Tooltips.effectDescription = function(content, effect, noTarget, noMagnitude, noDuration)
@@ -745,7 +780,7 @@ Tooltips.description = function(content, description)
 end
 
 Tooltips.skillProgress = function(content, skillId)
-    local skill = NPC.stats.skills[skillId](self.object)
+    local skill = NPC.stats.skills[string.lower(skillId)](self.object)
     local current = skill.progress * 100
     local bar = Tooltips.progressBar(constants.healthColor, current, 100)
     content:add{
@@ -848,6 +883,12 @@ Tooltips.trap = function(content, description)
     end
 end
 
+Tooltips.castCost = function(content, description)
+    -- TODO: Compute cast cost for spells with the autocalc flag.
+    local cost = description.record.cost
+    content:add(textNormal(localizedStrings.CastCost..': '..tostring(cost)), Tooltips.CONTENT.CastCost)
+end
+
 Tooltips.teleport = function(content, description)
     if description.obj
         and Door.objectIsInstance(description.obj)
@@ -867,6 +908,72 @@ Tooltips.teleport = function(content, description)
             })
         end
     end
+end
+
+Tooltips.formatMagnitude = function(mgef, aef)
+    local displayType = Tooltips.getMagnitudeDisplayType(mgef)
+    if displayType == magnitudeDisplayTypes.None then
+        return ''
+    end
+
+    local text = ''
+    local magnitude = math.floor(aef.magnitudeThisFrame)
+
+    if displayType == magnitudeDisplayTypes.TimesInt then
+        text = Tooltips.formatOneDecimal(magnitude / 10)
+    else
+        text = Tooltips.formatNoDecimal(magnitude)
+        if displayType ~= magnitudeDisplayTypes.Percentage then
+            text = text..' '
+        end
+    end
+
+    local unit = ''
+    if displayType == magnitudeDisplayTypes.TimesInt then
+        unit = localizedStrings.XTimesINT
+    elseif displayType == magnitudeDisplayTypes.Percentage then
+        unit = localizedStrings.Percent
+    elseif displayType == magnitudeDisplayTypes.Feet then
+        unit = localizedStrings.Feet
+    elseif displayType == magnitudeDisplayTypes.Level then
+        unit = (magnitude > 1) and localizedStrings.Levels or localizedStrings.Level
+    elseif displayType == magnitudeDisplayTypes.Points then
+        unit = (magnitude > 1) and localizedStrings.Points or localizedStrings.Point
+    end
+    return text..unit
+end
+
+Tooltips.activeEffectToString = function(name, mgef, aef)
+    local text = name
+    if mgef.hasAttribute then
+        local attribute = core.stats.Attribute.record(aef.affectedAttribute)
+        text = text..' ('..attribute.name..')'
+    elseif mgef.hasSkill then
+        local skill = core.stats.Skill.record(aef.affectedSkill)
+        text = text..' ('..skill.name..')'
+    end
+    -- TODO: Duration setting
+    return text..': '..Tooltips.formatMagnitude(mgef, aef)
+end
+
+Tooltips.activeEffects = function(content, mgef)
+    local activeEffects = ui.content{}
+    for _, activeSpell in pairs(Actor.activeSpells(self.object)) do
+        for _, activeEffect in pairs(activeSpell.effects) do
+            if activeEffect.id == mgef.id then
+                local text = Tooltips.activeEffectToString(activeSpell.name, mgef, activeEffect)
+                activeEffects:add(textNormal(text))
+            end
+        end
+    end
+    content:add{
+        type = ui.TYPE.Flex,
+        name = Tooltips.CONTENT.ActiveEffects,
+        props = {
+            arrange = ui.ALIGNMENT.Start,
+        },
+        content = activeEffects,
+    }
 end
 
 Tooltips.defaultLayout = function(content)
@@ -937,10 +1044,21 @@ Tooltips.skillDescription = function(tooltip)
     local governingAttributeText = localizedStrings.GoverningAttribute..': '..governingAttribute.name
     Tooltips.fullHeader(content, description.record.icon, description.record.name, governingAttributeText)
     Tooltips.description(content, description)
-    if not description.simplified then
+    if not tooltip.simplified then
         content:add(I.MWUI.templates.intervalWindow)
         Tooltips.skillProgress(content, description.id)
     end
+    return Tooltips.alignLeftLayout(content)
+end
+
+Tooltips.magicEffectDescription = function(tooltip)
+    local description = describe(tooltip)
+    local content = ui.content{}
+
+    local school =  core.stats.Skill.record(description.record.school or 'alteration')
+    local schoolText = localizedStrings.School..': '..school.name
+    Tooltips.fullHeader(content, description.record.icon, description.record.name, schoolText)
+    Tooltips.description(content, description)
     return Tooltips.alignLeftLayout(content)
 end
 
@@ -1096,11 +1214,22 @@ Tooltips.weaponDescription = function(tooltip)
     return Tooltips.defaultLayout(content)
 end
 
+Tooltips.activeEffectDescription = function(tooltip)
+    local mgef = core.magic.effects.record(tooltip.key)
+    local content = ui.content{}
+    Tooltips.effectHeader(content, mgef)
+    Tooltips.activeEffects(content, mgef)
+    return Tooltips.defaultLayout(content)
+end
+
 Tooltips.spellDescription = function(tooltip)
     local description = describe(tooltip)
     local content = ui.content{}
     Tooltips.header(content, description)
     Tooltips.school(content, description)
+    if not tooltip.simplified then
+        Tooltips.castCost(content, description)
+    end
     Tooltips.magicEffects(content, description.record.effects)
     return Tooltips.defaultLayout(content)
 end
@@ -1115,7 +1244,7 @@ Tooltips.formatNoDecimal = function(n)
     return string.format("%.0f", n)
 end
 
-Tooltips.dispatch = {
+Tooltips.recordDispatch = {
     [types.Activator] = Tooltips.activatorDescription,
     [types.Apparatus] = Tooltips.apparatusDescription,
     [types.Armor] = Tooltips.armorDescription,
@@ -1135,9 +1264,33 @@ Tooltips.dispatch = {
     [types.Repair] = Tooltips.repairDescription,
     [types.Static] = Tooltips.staticDescription,
     [types.Weapon] = Tooltips.weaponDescription,
-    [core.magic.spells] = Tooltips.spellDescription,
-    [core.stats.Attribute] = Tooltips.attributeDescription,
-    [core.stats.Skill] = Tooltips.skillDescription,
+}
+
+Tooltips.recordDescription = function(tooltip)
+    if not tooltip.key then return end
+    for t, func in pairs(Tooltips.recordDispatch) do
+        if t.record(tooltip.key) then
+            return func(tooltip)
+        end
+    end
+end
+
+Tooltips.objectDescription = function(tooltip)
+    if not tooltip.object then return end
+    local func = Tooltips.recordDispatch[tooltip.object.type]
+    if func then
+        return func(tooltip)
+    end
+end
+
+Tooltips.dispatch = {
+    [Tooltips.TYPE.Object] = Tooltips.objectDescription,
+    [Tooltips.TYPE.Record] = Tooltips.recordDescription,
+    [Tooltips.TYPE.ActiveSpellEffect] = Tooltips.activeEffectDescription,
+    [Tooltips.TYPE.Spell] = Tooltips.spellDescription,
+    [Tooltips.TYPE.MagicEffect] = Tooltips.magicEffectDescription,
+    [Tooltips.TYPE.Attribute] = Tooltips.attributeDescription,
+    [Tooltips.TYPE.Skill] = Tooltips.skillDescription,
 }
 
 return Tooltips

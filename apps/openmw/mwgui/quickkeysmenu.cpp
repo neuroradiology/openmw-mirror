@@ -256,7 +256,7 @@ namespace MWGui
         mSelected->name = item.getClass().getName(item);
 
         mSelected->button->setItem(item, ItemWidget::Barter);
-        mSelected->button->setUserString("ToolTipType", "ItemPtr");
+        mSelected->button->setUserString("ToolTipType", "Object");
         mSelected->button->setUserData(item);
 
         if (mItemSelectionDialog)
@@ -295,7 +295,7 @@ namespace MWGui
             MyGUI::IntCoord(0, 0, static_cast<int>(44 * scale), static_cast<int>(44 * scale)));
         mSelected->button->setIcon(item);
 
-        mSelected->button->setUserString("ToolTipType", "ItemPtr");
+        mSelected->button->setUserString("ToolTipType", "Object");
         mSelected->button->setUserData(MWWorld::Ptr(item));
 
         if (mMagicSelectionDialog)
@@ -317,7 +317,8 @@ namespace MWGui
 
         mSelected->button->setItem(MWWorld::Ptr());
         mSelected->button->setUserString("ToolTipType", "Spell");
-        mSelected->button->setUserString("Spell", spellId.serialize());
+        mSelected->button->setUserString("ToolTipKey", spellId.serializeText());
+        mSelected->button->setUserString("ToolTipSimplified", "true");
 
         // use the icon of the first effect
         const ESM::MagicEffect* effect

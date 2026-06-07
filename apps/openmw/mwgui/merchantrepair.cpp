@@ -107,7 +107,7 @@ namespace MWGui
             button->setCaptionWithReplacing(name);
             button->setSize(mList->getWidth(), lineHeight);
             button->eventMouseWheel += MyGUI::newDelegate(this, &MerchantRepair::onMouseWheel);
-            button->setUserString("ToolTipType", "ItemPtr");
+            button->setUserString("ToolTipType", "Object");
             button->eventMouseButtonClick += MyGUI::newDelegate(this, &MerchantRepair::onRepairButtonClick);
             if (price <= playerGold)
                 mButtons.emplace_back(std::make_pair(button, mButtons.size()));

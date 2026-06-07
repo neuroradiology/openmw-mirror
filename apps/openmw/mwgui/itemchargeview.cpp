@@ -103,7 +103,7 @@ namespace MWGui
                 line.mIcon = mScrollView->createWidget<ItemWidget>(
                     "MW_ItemIconSmall", MyGUI::IntCoord(), MyGUI::Align::Default);
                 line.mIcon->setItem(line.mItemPtr);
-                line.mIcon->setUserString("ToolTipType", "ItemPtr");
+                line.mIcon->setUserString("ToolTipType", "Object");
                 line.mIcon->setUserData(MWWorld::Ptr(line.mItemPtr));
                 line.mIcon->eventMouseButtonClick += MyGUI::newDelegate(this, &ItemChargeView::onIconClicked);
                 line.mIcon->eventMouseWheel += MyGUI::newDelegate(this, &ItemChargeView::onMouseWheelMoved);

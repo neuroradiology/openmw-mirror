@@ -529,6 +529,7 @@ namespace MWLua
             sol::table data = view.newTable();
 
             data["type"] = MWGui::LuaTooltipInfo::toString(info.mType);
+            data["simplified"] = info.mSimplified;
             if (info.mObject && !info.mObject->isEmpty())
                 data["object"] = LObject(info.mObject.value());
             if (info.mCaption)

@@ -24,9 +24,12 @@ local Tooltips = require('scripts.omw.mwui.tooltips.tooltips')
 ---
 -- Table of possible base tooltip types
 -- @type TooltipType
--- @field #string Object Object tooltip. A tooltip derived from a specific object instance
--- @field #string Record Record tooltip. A tooltip derived from a record. Key must be a valid record id
--- @field #string RecordSimplified Simplified Record tooltip. Same as Record but omits all player-information such as skill progress etc.
+-- @field #string Object Object tooltip. A tooltip derived from a specific object instance. object must be set.
+-- @field #string Record Record tooltip. A tooltip derived from a record. Key must be a valid record id of one of the types in @{openmw.types}
+-- @field #string Spell Spell tooltip. Key must be a valid spell record id. Omits casting cost if simplified = true
+-- @field #string MagicEffect MagicEffect tooltip. Key must be a valid magic effect record id
+-- @field #string Attribute Attribute tooltip. Attribute must be a valid attribute record id
+-- @field #string Skill Skill tooltip. Skill must be a valid skill record id. Omits skill progress if simplified = true
 -- @field #string Stat Stat tooltip. This is the tooltip that appears when hovering over player stats in the stats menu. Requires key = one of @{#StatKey}
 -- @field #string Specialization Specialization tooltip. This is the tooltip that appears detailing the specializations. Key must be a valid specialization.
 -- @field #string ActiveSpellEffect Active spell effect tooltip. Key must be the record ID of a magic effect.
@@ -43,6 +46,7 @@ local Tooltips = require('scripts.omw.mwui.tooltips.tooltips')
 -- @field #string caption (Optional) caption, used by @{#TooltipType.MapMarker} and @{#TooltipType.Generic}
 -- @field #list<#string> notes (Optional) notes, used by @{#TooltipType.MapMarker}.
 -- @field #table layout (Optional) layout. If set, this layout is used directly.
+-- @field #boolean simplified (Optional) If set, tooltip should omit object instance/player specific information such as skill progression. By default only affects skill tooltips which omit level progression, and spell tooltips which omit casting cost.
 
 local function printTable(t)
     if not t then return end
@@ -144,16 +148,9 @@ end
 
 local function createTooltip(tooltip)
     local layout = nil
-    if tooltip.object then
-        if Tooltips.dispatch[tooltip.object.type] then
-            layout = Tooltips.dispatch[tooltip.object.type](tooltip)
-        end
-    elseif (tooltip.type == Tooltips.TYPE.Record or tooltip.type == Tooltips.TYPE.RecordSimplified) and tooltip.key then
-        for type, func in pairs(Tooltips.dispatch) do
-            if type.records[tooltip.key] then
-                layout = func(tooltip)
-            end
-        end
+    local func = Tooltips.dispatch[tooltip.type]
+    if func then
+        layout = func(tooltip)
     end
     if layout then
         local isAllowed = isAllowedToUse(tooltipObject)

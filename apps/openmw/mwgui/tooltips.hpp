@@ -19,8 +19,10 @@ namespace MWGui
         enum class Type
         {
             Object,
-            Record,
-            RecordSimplified,
+            Spell,
+            MagicEffect,
+            Attribute,
+            Skill,
             Stat,
             Specialization,
             ActiveSpellEffect,
@@ -29,17 +31,12 @@ namespace MWGui
             None,
         };
         static std::string_view toString(Type type);
+        static Type fromString(std::string_view type);
 
         LuaTooltipInfo() = default;
         LuaTooltipInfo(MWWorld::Ptr object)
             : mType(Type::Object)
             , mObject(object)
-        {
-        }
-
-        LuaTooltipInfo(ESM::RefId recordId, bool simplified = false)
-            : mType(simplified ? Type::Record : Type::RecordSimplified)
-            , mKey(recordId.serializeText())
         {
         }
 
@@ -50,6 +47,7 @@ namespace MWGui
         }
 
         Type mType = Type::None;
+        bool mSimplified = false;
         std::optional<MWWorld::Ptr> mObject;
         std::optional<std::string> mCaption;
         std::optional<std::string> mKey;
