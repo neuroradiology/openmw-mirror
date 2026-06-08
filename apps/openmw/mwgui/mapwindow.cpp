@@ -306,6 +306,9 @@ namespace MWGui
         markerWidget->setNeedMouseFocus(true);
         // Used by tooltips to not show the tooltip if marker is hidden by fog of war
         markerWidget->setUserString("ToolTipType", "MapMarker");
+        // Strip #{sCell=} formatting from the name string, not used by lua tooltips.
+        std::string_view unformattedName = std::string_view(name.begin() + 8, name.end() - 1);
+        markerWidget->setUserString("ToolTipCaption", unformattedName);
 
         markerWidget->setUserData(data);
         return markerWidget;
@@ -1105,7 +1108,8 @@ namespace MWGui
         markerWidget->setUserString("Caption_TextOneLine", "#{sCell=" + name + "}");
         setGlobalMapMarkerTooltip(markerWidget, static_cast<int>(x), static_cast<int>(y));
 
-        markerWidget->setUserString("ToolTipLayout", "TextToolTipOneLine");
+        markerWidget->setUserString("ToolTipType", "MapMarker");
+        markerWidget->setUserString("ToolTipCaption", name);
 
         markerWidget->setNeedMouseFocus(true);
         markerWidget->setColour(
@@ -1179,18 +1183,10 @@ namespace MWGui
         for (CustomMarkerCollection::ContainerType::const_iterator it = markers.first; it != markers.second; ++it)
             destNotes.push_back(it->second.mNote);
 
-        if (!destNotes.empty())
-        {
-            MarkerUserData data(nullptr);
-            std::swap(data.notes, destNotes);
-            data.caption = markerWidget->getUserString("Caption_TextOneLine");
-            markerWidget->setUserData(data);
-            markerWidget->setUserString("ToolTipType", "MapMarker");
-        }
-        else
-        {
-            markerWidget->setUserString("ToolTipType", "Layout");
-        }
+        MarkerUserData data(nullptr);
+        std::swap(data.notes, destNotes);
+        data.caption = markerWidget->getUserString("Caption_TextOneLine");
+        markerWidget->setUserData(data);
     }
 
     float MapWindow::getMarkerSize(size_t agregatedWeight) const

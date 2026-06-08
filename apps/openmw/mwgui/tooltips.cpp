@@ -151,9 +151,14 @@ namespace MWGui
 
                 if (auto type = LuaTooltipInfo::fromString(typeStr); type != LuaTooltipInfo::Type::None)
                 {
+                    std::string_view key = focus->getUserString("ToolTipKey");
+                    std::string_view caption = focus->getUserString("ToolTipCaption");
                     LuaTooltipInfo info;
                     info.mType = type;
-                    info.mKey = focus->getUserString("ToolTipKey");
+                    if (!key.empty())
+                        info.mKey = key;
+                    if (!caption.empty())
+                        info.mCaption = caption;
                     info.mSimplified = focus->getUserString("ToolTipSimplified") == "true";
                     switch (type)
                     {
@@ -164,7 +169,6 @@ namespace MWGui
                             if (!data.isPositionExplored())
                                 return LuaTooltipInfo();
 
-                            info.mCaption = std::move(data.caption);
                             info.mNotes = std::move(data.notes);
                         }
                         break;

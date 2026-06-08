@@ -53,7 +53,7 @@ namespace MWGui
         for (const ESM::Attribute& attribute : store.get<ESM::Attribute>())
         {
             auto* box = attributeView->createWidget<MyGUI::Button>({}, coord, alignment);
-            box->setUserString("ToolTipType", "Skill");
+            box->setUserString("ToolTipType", "Attribute");
             box->setUserString("ToolTipKey", attribute.mId.toString());
             coord.top += coord.height;
             auto* name = box->createWidget<MyGUI::TextBox>("SandText", { 0, 0, 160, 18 }, alignment);

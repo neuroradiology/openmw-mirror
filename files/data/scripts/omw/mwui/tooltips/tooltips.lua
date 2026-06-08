@@ -1,4 +1,5 @@
 local core = require('openmw.core')
+local auxUi = require('openmw_aux.ui')
 local util = require('openmw.util')
 local types = require('openmw.types')
 local ui = require('openmw.ui')
@@ -57,6 +58,8 @@ Tooltips.CONTENT =
     SlashDamage = 'SlashDamage',
     ThrustDamage = 'ThrustDamage',
     SkillProgress = 'SkillProgress',
+    Caption = 'Caption',
+    MapNote = 'MapNote',
 }
 
 Tooltips.TYPE =
@@ -340,20 +343,19 @@ local function describe(tooltip)
             end
         end
     elseif tooltip.type == Tooltips.TYPE.Record then
-        record, t, enchantment = getAnyRecord(tooltip.key)
+        record, t, enchantment = getAnyRecord(string.lower(tooltip.key))
         id = tooltip.key
     elseif tooltip.type == Tooltips.TYPE.Skill then
-        record = core.stats.Skill.record(tooltip.key)
+        record = core.stats.Skill.record(string.lower(tooltip.key))
         id = tooltip.key
     elseif tooltip.type == Tooltips.TYPE.Attribute then
-        record = core.stats.Attribute.record(tooltip.key)
+        record = core.stats.Attribute.record(string.lower(tooltip.key))
         id = tooltip.key
     elseif tooltip.type == Tooltips.TYPE.Spell then
-        print('Looking for record '..tostring(tooltip.key))
-        record = core.magic.spells.record(tooltip.key)
+        record = core.magic.spells.record(string.lower(tooltip.key))
         id = tooltip.key
     elseif tooltip.type == Tooltips.TYPE.MagicEffect then
-        record = core.magic.effects.record(tooltip.key)
+        record = core.magic.effects.record(string.lower(tooltip.key))
         id = tooltip.key
     end
     return {
@@ -976,6 +978,47 @@ Tooltips.activeEffects = function(content, mgef)
     }
 end
 
+Tooltips.caption = function(content, caption)
+    content:add(textParagraph(caption, Tooltips.CONTENT.Caption))
+end
+
+Tooltips.captionOneLine = function(content, caption)
+    content:add(textNormal(caption, Tooltips.CONTENT.Caption))
+end
+
+Tooltips.mapMarkerNotes = function(content, notes)
+    if notes then
+        for _, note in ipairs(notes) do
+            Tooltips.mapMarkerNote(content, note)
+        end
+    end
+end
+
+Tooltips.mapMarkerNoteBox = {
+    type = ui.TYPE.Image,
+    props = {
+        resource = ui.texture{path = 'textures/door_icon.dds', size = V2(8,8)},
+        size = V2(8,8),
+        color = util.color.rgb(1, 0.3, 0.3)
+    },
+}
+
+Tooltips.mapMarkerNote = function(content, note)
+    content:add{
+        type = ui.TYPE.Flex,
+        name = Tooltips.CONTENT.MapNote,
+        props = {
+            horizontal = true,
+            arrange = ui.ALIGNMENT.Center,
+            gap = constants.tooltipHorizontalGap,
+        },
+        content = ui.content{
+            Tooltips.mapMarkerNoteBox,
+            textNormal(note),
+        }
+    }
+end
+
 Tooltips.defaultLayout = function(content)
     return {
         type = ui.TYPE.Flex,
@@ -1116,6 +1159,13 @@ Tooltips.ingredientDescription = function(tooltip)
     Tooltips.itemValue(content, description)
     Tooltips.magicEffects(content, description.record.effects, true, true, true, maxIngredientEffects())
     return Tooltips.defaultLayout(content)
+end
+
+Tooltips.mapMarkerDescription = function(tooltip)
+    local content = ui.content{}
+    Tooltips.captionOneLine(content, tooltip.caption)
+    Tooltips.mapMarkerNotes(content, tooltip.notes)
+    return Tooltips.alignLeftLayout(content)
 end
 
 Tooltips.miscellaneousDescription = function(tooltip)
@@ -1291,6 +1341,7 @@ Tooltips.dispatch = {
     [Tooltips.TYPE.MagicEffect] = Tooltips.magicEffectDescription,
     [Tooltips.TYPE.Attribute] = Tooltips.attributeDescription,
     [Tooltips.TYPE.Skill] = Tooltips.skillDescription,
+    [Tooltips.TYPE.MapMarker] = Tooltips.mapMarkerDescription,
 }
 
 return Tooltips
