@@ -803,61 +803,14 @@ namespace MWGui
 
     void ToolTips::createBirthsignToolTip(MyGUI::Widget* widget, const ESM::RefId& birthsignId)
     {
-        const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
-
-        const ESM::BirthSign* sign = store.get<ESM::BirthSign>().find(birthsignId);
-        const VFS::Manager* const vfs = MWBase::Environment::get().getResourceSystem()->getVFS();
-
-        widget->setUserString("ToolTipType", "Layout");
-        widget->setUserString("ToolTipLayout", "BirthSignToolTip");
-        widget->setUserString("ImageTexture_BirthSignImage",
-            Misc::ResourceHelpers::correctTexturePath(VFS::Path::toNormalized(sign->mTexture), *vfs));
-        widget->setUserString("Caption_BirthSignName", sign->mName);
-        widget->setUserString("Caption_BirthSignDescription", sign->mDescription);
-
-        std::vector<const ESM::Spell*> abilities, powers, spells;
-
-        for (const ESM::RefId& spellId : sign->mPowers.mList)
-        {
-            const ESM::Spell* spell = store.get<ESM::Spell>().search(spellId);
-            if (!spell)
-                continue; // Skip spells which cannot be found
-            ESM::Spell::SpellType type = static_cast<ESM::Spell::SpellType>(spell->mData.mType);
-            if (type != ESM::Spell::ST_Spell && type != ESM::Spell::ST_Ability && type != ESM::Spell::ST_Power)
-                continue; // We only want spell, ability and powers.
-
-            if (type == ESM::Spell::ST_Ability)
-                abilities.push_back(spell);
-            else if (type == ESM::Spell::ST_Power)
-                powers.push_back(spell);
-            else if (type == ESM::Spell::ST_Spell)
-                spells.push_back(spell);
-        }
-
-        using Category = std::tuple<const std::vector<const ESM::Spell*>&, std::string_view, std::string_view>;
-        std::initializer_list<Category> categories{ { abilities, "#{sBirthsignmenu1}", "Abilities" },
-            { powers, "#{sPowers}", "Powers" }, { spells, "#{sBirthsignmenu2}", "Spells" } };
-
-        for (const auto& [category, label, widgetName] : categories)
-        {
-            std::string text;
-            if (!category.empty())
-            {
-                text = std::string(label) + "\n#{fontcolourhtml=normal}";
-                for (const ESM::Spell* spell : category)
-                    text += spell->mName + ' ';
-                text.pop_back();
-            }
-            widget->setUserString("Caption_BirthSign" + std::string(widgetName), text);
-        }
+        widget->setUserString("ToolTipType", "BirthSign");
+        widget->setUserString("ToolTipKey", birthsignId.serializeText());
     }
 
     void ToolTips::createRaceToolTip(MyGUI::Widget* widget, const ESM::Race* playerRace)
     {
-        widget->setUserString("Caption_CenteredCaption", playerRace->mName);
-        widget->setUserString("Caption_CenteredCaptionText", playerRace->mDescription);
-        widget->setUserString("ToolTipType", "Layout");
-        widget->setUserString("ToolTipLayout", "RaceToolTip");
+        widget->setUserString("ToolTipType", "Race");
+        widget->setUserString("ToolTipKey", playerRace->mId.serializeText());
     }
 
     void ToolTips::createClassToolTip(MyGUI::Widget* widget, const ESM::Class& playerClass)
@@ -865,38 +818,14 @@ namespace MWGui
         if (playerClass.mName.empty())
             return;
 
-        int spec = playerClass.mData.mSpecialization;
-        std::string specStr = "#{";
-        specStr += ESM::Class::sGmstSpecializationIds[spec];
-        specStr += '}';
-
-        widget->setUserString("Caption_ClassName", playerClass.mName);
-        widget->setUserString("Caption_ClassDescription", playerClass.mDescription);
-        widget->setUserString("Caption_ClassSpecialisation", "#{sSpecialization}: " + specStr);
-        widget->setUserString("ToolTipType", "Layout");
-        widget->setUserString("ToolTipLayout", "ClassToolTip");
+        widget->setUserString("ToolTipType", "Class");
+        widget->setUserString("ToolTipKey", playerClass.mId.serializeText());
     }
 
     void ToolTips::createMagicEffectToolTip(MyGUI::Widget* widget, ESM::RefId effectId)
     {
         widget->setUserString("ToolTipType", "MagicEffect");
         widget->setUserString("ToolTipKey", effectId.serializeText());
-
-        // const auto& store = MWBase::Environment::get().getESMStore();
-        // const ESM::MagicEffect* effect = store->get<ESM::MagicEffect>().find(effectId);
-
-        // const VFS::Path::Normalized iconPath = Misc::ResourceHelpers::correctBigIconPath(
-        //     VFS::Path::toNormalized(effect->mIcon), *MWBase::Environment::get().getResourceSystem()->getVFS());
-
-        // widget->setUserString("ToolTipType", "Layout");
-        // widget->setUserString("ToolTipLayout", "MagicEffectToolTip");
-        // widget->setUserString("Caption_MagicEffectName", effect->mName);
-        // widget->setUserString("Caption_MagicEffectDescription", effect->mDescription);
-        // widget->setUserString("Caption_MagicEffectSchool",
-        //     "#{sSchool}: "
-        //         + MyGUI::TextIterator::toTagsString(
-        //             store->get<ESM::Skill>().find(effect->mData.mSchool)->mSchool->mName));
-        // widget->setUserString("ImageTexture_MagicEffectImage", iconPath);
     }
 
     std::string_view LuaTooltipInfo::toString(Type type)
@@ -921,8 +850,14 @@ namespace MWGui
                 return "ActiveSpellEffect";
             case Type::MapMarker:
                 return "MapMarker";
-            case Type::Generic:
-                return "Generic";
+            case Type::Race:
+                return "Race";
+            case Type::Class:
+                return "Class";
+            case Type::BirthSign:
+                return "BirthSign";
+            case Type::Caption:
+                return "Caption";
             default:
                 return "None";
                 break;
@@ -949,8 +884,14 @@ namespace MWGui
             return Type::ActiveSpellEffect;
         else if (type == "MapMarker")
             return Type::MapMarker;
-        else if (type == "Generic")
-            return Type::Generic;
+        else if (type == "BirthSign")
+            return Type::BirthSign;
+        else if (type == "Class")
+            return Type::Class;
+        else if (type == "Race")
+            return Type::Race;
+        else if (type == "Caption")
+            return Type::Caption;
         return Type::None;
     }
 }

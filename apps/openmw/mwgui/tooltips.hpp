@@ -27,7 +27,10 @@ namespace MWGui
             Specialization,
             ActiveSpellEffect,
             MapMarker,
-            Generic,
+            Race,
+            Class,
+            BirthSign,
+            Caption,
             None,
         };
         static std::string_view toString(Type type);
@@ -41,7 +44,7 @@ namespace MWGui
         }
 
         LuaTooltipInfo(std::string str)
-            : mType(Type::Generic)
+            : mType(Type::Caption)
             , mCaption(str)
         {
         }

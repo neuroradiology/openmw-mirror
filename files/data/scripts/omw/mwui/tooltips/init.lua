@@ -18,8 +18,6 @@ local Tooltips = require('scripts.omw.mwui.tooltips.tooltips')
 -- @field #string Magicka Magicka
 -- @field #string Fatigue Fatigue
 -- @field #string Level Level
--- @field #string Race Race
--- @field #string Class Class
 
 ---
 -- Table of possible base tooltip types
@@ -31,10 +29,13 @@ local Tooltips = require('scripts.omw.mwui.tooltips.tooltips')
 -- @field #string Attribute Attribute tooltip. Attribute must be a valid attribute record id
 -- @field #string Skill Skill tooltip. Skill must be a valid skill record id. Omits skill progress if simplified = true
 -- @field #string Stat Stat tooltip. This is the tooltip that appears when hovering over player stats in the stats menu. Requires key = one of @{#StatKey}
+-- @field #string BirthSign BirthSign tooltip. Key must be a valid types.Player.birthSigns record id
 -- @field #string Specialization Specialization tooltip. This is the tooltip that appears detailing the specializations. Key must be a valid specialization.
+-- @field #string Race Race tooltip. Key must be a valid types.NPC.races record id
+-- @field #string Class Class tooltip. Key must be a valid types.NPC.classes record id
 -- @field #string ActiveSpellEffect Active spell effect tooltip. Key must be the record ID of a magic effect.
 -- @field #string MapMarker Map marker tooltip. Caption is the marker text, and may optionally include a list of notes.
--- @field #string Generic Generic tooltip. Displays the caption as plain text.
+-- @field #string Caption Caption tooltip. Displays the caption as plain text.
 -- @field #string None
 
 ---
@@ -43,7 +44,7 @@ local Tooltips = require('scripts.omw.mwui.tooltips.tooltips')
 -- @field #TooltipType type Tooltip type.
 -- @field #string key (Optional) key defining specifics of the tooltip. See @{#TooltipType}
 -- @field #string object (Optional) object to construct a tooltip from, when type = @{#TooltipType.Object}.
--- @field #string caption (Optional) caption, used by @{#TooltipType.MapMarker} and @{#TooltipType.Generic}
+-- @field #string caption (Optional) caption, used by @{#TooltipType.MapMarker} and @{#TooltipType.Caption}
 -- @field #list<#string> notes (Optional) notes, used by @{#TooltipType.MapMarker}.
 -- @field #table layout (Optional) layout. If set, this layout is used directly.
 -- @field #boolean simplified (Optional) If set, tooltip should omit object instance/player specific information such as skill progression. By default only affects skill tooltips which omit level progression, and spell tooltips which omit casting cost.

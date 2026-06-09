@@ -12,6 +12,7 @@ AskLoadLastSave:
   pattern: "{gmst:sLoadLastSaveMsg}"
   variables:
     - ["save"]
+Abilities: "sBirthsignmenu1"
 ArmorRating: "sArmorRating"
 Attack: "sAttack"
 AttributeSpeed: "sAttributeSpeed"
@@ -89,6 +90,7 @@ point: "spoint"
 points: "spoints"
 Point: "sPoint"
 Points: "sPoints"
+Powers: "sPowers"
 Quality: "sQuality"
 QualityHigh: "sHigh"
 QualityLow: "sLow"
@@ -121,6 +123,8 @@ SettingsWindow: "sOptions"
 skillMaxed: 'sSkillMax'
 skillProgress: 'sSkillProgress'
 Slash: "sSlash"
+Specialization: "sSpecialization"
+Spells: "sBirthsignmenu2"
 Subtitles: "sSubtitles"
 Thrust: "sThrust"
 Trapped: "sTrapped"

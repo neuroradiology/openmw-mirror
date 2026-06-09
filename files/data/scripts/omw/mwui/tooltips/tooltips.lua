@@ -36,46 +36,53 @@ Tooltips.BackgroundColorOwned = constants.negativeColor
 
 Tooltips.CONTENT =
 {
-    MagicEffects = 'MagicEffects',
     ActiveEffects = 'ActiveEffects',
+    ArmorRating = 'ArmorRating',
+    Banner = 'Banner',
+    Caption = 'Caption',
     CastCost = 'CastCost',
     ChargeMeter = 'ChargeMeter',
-    Header = 'Header',
-    Description = 'Description',
-    Weight = 'Weight',
-    Value = 'Value',
-    Condition = 'Condition',
-    EnchantmentType = 'EnchantmentType',
-    School = 'School',
-    Quality = 'Quality',
-    Lock = 'Lock',
-    Trap = 'Trap',
-    Teleport = 'Teleport',
-    ArmorRating = 'ArmorRating',
-    WeaponType = 'WeaponType',
-    Damage = 'Damage',
     ChopDamage = 'ChopDamage',
-    SlashDamage = 'SlashDamage',
-    ThrustDamage = 'ThrustDamage',
-    SkillProgress = 'SkillProgress',
-    Caption = 'Caption',
+    Condition = 'Condition',
+    Damage = 'Damage',
+    Description = 'Description',
+    EnchantmentType = 'EnchantmentType',
+    Header = 'Header',
+    Lock = 'Lock',
+    MagicEffects = 'MagicEffects',
     MapNote = 'MapNote',
+    Quality = 'Quality',
+    School = 'School',
+    SkillProgress = 'SkillProgress',
+    Specialization = 'Specialization',
+    SpellList = 'SpellList',
+    SlashDamage = 'SlashDamage',
+    Teleport = 'Teleport',
+    ThrustDamage = 'ThrustDamage',
+    Trap = 'Trap',
+    Value = 'Value',
+    WeaponType = 'WeaponType',
+    Weight = 'Weight',
 }
 
 Tooltips.TYPE =
 {
-    Object = 'Object',
-    Record = 'Record',
-    Spell = 'Spell',
-    MagicEffect = 'MagicEffect',
-    Attribute = 'Attribute',
-    Skill = 'Skill',
-    Stat = 'Stat',
-    Specialization = 'Specialization',
     ActiveSpellEffect = 'ActiveSpellEffect',
+    Attribute = 'Attribute',
+    BirthSign = 'BirthSign',
+    Caption = 'Caption',
+    CaptionOneLine = 'CaptionOneLine',
+    Class = 'Class',
+    MagicEffect = 'MagicEffect',
     MapMarker = 'MapMarker',
-    Generic = 'Generic',
     None = 'None',
+    Object = 'Object',
+    Race = 'Race',
+    Record = 'Record',
+    Skill = 'Skill',
+    Specialization = 'Specialization',
+    Spell = 'Spell',
+    Stat = 'Stat',
 }
 
 local gmsts =
@@ -86,9 +93,7 @@ local gmsts =
 local l10nContext = core.l10n('OMWEngine')
 local localizedStrings =
 {
-    'Light',
-    'Medium',
-    'Heavy',
+    'Abilities',
     'ArmorRating',
     'Attack',
     'AttributeSpeed',
@@ -96,37 +101,36 @@ local localizedStrings =
     'Charge',
     'Chop',
     'Condition',
-    'feet',
     'Feet',
-    'for',
     'GoverningAttribute',
+    'Heavy',
+    'ItemCastConstant',
     'ItemCastOnce',
     'ItemCastWhenStrikes',
     'ItemCastWhenUsed',
-    'ItemCastConstant',
-    'LevelProgress',
     'Level',
+    'LevelProgress',
     'Levels',
+    'Light',
     'LockLevel',
+    'Medium',
     'On', --
     'OneHanded',
-    'percent',
     'Percent',
-    'point',
-    'points',
     'Point',
     'Points',
+    'Powers',
     'Quality',
     'Range',
     'RangeSelf',
     'RangeTarget',
     'RangeTouch',
-    'second',
-    'seconds',
+    'School',
     'SkillMaxed',
     'SkillProgress',
     'Slash',
-    'School',
+    'Specialization',
+    'Spells',
     'Thrust',
     'To',
     'Trapped',
@@ -137,6 +141,13 @@ local localizedStrings =
     'Value',
     'Weight',
     'XTimesINT',
+    'feet',
+    'for',
+    'percent',
+    'point',
+    'points',
+    'second',
+    'seconds',
 }
 for _, s in ipairs(localizedStrings) do
     localizedStrings[s] = l10nContext(s)
@@ -994,8 +1005,19 @@ Tooltips.mapMarkerNotes = function(content, notes)
     end
 end
 
+Tooltips.mapMarkerNoteText = function(text)
+    local maxLength = 60
+    local newlineIndex = string.find(text, '\n')
+    maxLength = math.min(newlineIndex or maxLength, maxLength)
+    if maxLength < #text then
+        text = string.sub(text, 0, maxLength)..' ...'
+    end
+    return textNormal(text, 'map marker note text')
+end
+
 Tooltips.mapMarkerNoteBox = {
     type = ui.TYPE.Image,
+    name = 'map marker note icon',
     props = {
         resource = ui.texture{path = 'textures/door_icon.dds', size = V2(8,8)},
         size = V2(8,8),
@@ -1014,39 +1036,100 @@ Tooltips.mapMarkerNote = function(content, note)
         },
         content = ui.content{
             Tooltips.mapMarkerNoteBox,
-            textNormal(note),
+            Tooltips.mapMarkerNoteText(note),
         }
     }
 end
 
-Tooltips.defaultLayout = function(content)
+Tooltips.banner = function(content, imagePath)
+    content:add{
+        template = I.MWUI.templates.box,
+        name = Tooltips.CONTENT.Banner,
+        content = ui.content{{
+            type = ui.TYPE.Image,
+            props = {
+                resource = ui.texture{path = imagePath},
+                size = V2(259, 133),
+            },
+        }},
+    }
+end
+
+local spellTypeToString = {
+    [core.magic.SPELL_TYPE.Ability] = localizedStrings.Abilities,
+    [core.magic.SPELL_TYPE.Power] = localizedStrings.Powers,
+    [core.magic.SPELL_TYPE.Spell] = localizedStrings.Spells,
+}
+
+Tooltips.simpleSpellList = function(content, list, header)
+    if list and #list > 0 then
+        local listContent = ui.content{}
+        if header then
+            listContent:add(textHeader(header))
+        end
+        for _, spell in ipairs(list) do
+            listContent:add(textNormal(spell.name))
+        end
+        content:add(I.MWUI.templates.interval)
+        content:add{
+            type = ui.TYPE.Flex,
+            name = Tooltips.CONTENT.SpellList,
+            content = listContent,
+            props = {
+                arrange = ui.ALIGNMENT.Center,
+            },
+            external = {
+                stretch = 1,
+            },
+        }
+    end
+end
+
+Tooltips.birthSignSpellList = function(content, sign)
+    local spellsByType = {}
+    for K, V in pairs(sign.spells) do
+        local spell = core.magic.spells.record(V)
+        if spell then
+            local list = spellsByType[spell.type] or {}
+            list[#list + 1] = spell
+            spellsByType[spell.type] = list
+        end
+    end
+    for K, V in pairs(spellTypeToString) do
+        Tooltips.simpleSpellList(content, spellsByType[K], V)
+    end
+end
+
+Tooltips.defaultLayout = function(content, gap)
     return {
         type = ui.TYPE.Flex,
         props = {
             arrange = ui.ALIGNMENT.Center,
+            gap = gap,
         },
         content = content,
     }
 end
 
-Tooltips.alignLeftLayout = function(content)
+Tooltips.alignLeftLayout = function(content, gap)
     return {
         type = ui.TYPE.Flex,
         props = {
             arrange = ui.ALIGNMENT.Start,
+            gap = gap,
         },
         content = content,
     }
 end
 
-Tooltips.activatorDescription = function(tooltip)
+Tooltips.activatorTooltip = function(tooltip)
     local description = describe(tooltip)
     local content = ui.content{}
     Tooltips.header(content, description)
     return Tooltips.defaultLayout(content)
 end
 
-Tooltips.apparatusDescription = function(tooltip)
+Tooltips.appartusTooltip = function(tooltip)
     local description = describe(tooltip)
     local content = ui.content{}
     Tooltips.header(content, description)
@@ -1056,7 +1139,7 @@ Tooltips.apparatusDescription = function(tooltip)
     return Tooltips.defaultLayout(content)
 end
 
-Tooltips.armorDescription = function(tooltip)
+Tooltips.armorTooltip = function(tooltip)
     local description = describe(tooltip)
     local content = ui.content{}
     Tooltips.header(content, description)
@@ -1071,7 +1154,7 @@ Tooltips.armorDescription = function(tooltip)
     return Tooltips.defaultLayout(content)
 end
 
-Tooltips.attributeDescription = function(tooltip)
+Tooltips.attributeTooltip = function(tooltip)
     local description = describe(tooltip)
     local content = ui.content{}
     Tooltips.fullHeader(content, description.record.icon, description.record.name)
@@ -1079,7 +1162,7 @@ Tooltips.attributeDescription = function(tooltip)
     return Tooltips.alignLeftLayout(content)
 end
 
-Tooltips.skillDescription = function(tooltip)
+Tooltips.skillTooltip = function(tooltip)
     local description = describe(tooltip)
     local content = ui.content{}
 
@@ -1094,7 +1177,7 @@ Tooltips.skillDescription = function(tooltip)
     return Tooltips.alignLeftLayout(content)
 end
 
-Tooltips.magicEffectDescription = function(tooltip)
+Tooltips.magicEffectTooltip = function(tooltip)
     local description = describe(tooltip)
     local content = ui.content{}
 
@@ -1105,7 +1188,7 @@ Tooltips.magicEffectDescription = function(tooltip)
     return Tooltips.alignLeftLayout(content)
 end
 
-Tooltips.bookDescription = function(tooltip)
+Tooltips.bookTooltip = function(tooltip)
     local description = describe(tooltip)
     local content = ui.content{}
     Tooltips.header(content, description)
@@ -1115,7 +1198,34 @@ Tooltips.bookDescription = function(tooltip)
     return Tooltips.defaultLayout(content)
 end
 
-Tooltips.clothingDescription = function(tooltip)
+Tooltips.raceTooltip = function(tooltip)
+    local race = types.NPC.races.record(tooltip.key)
+    if race then
+        local content = ui.content{}
+        content:add(textHeader(race.name, Tooltips.CONTENT.Header))
+        if race.description and #race.description > 0 then
+            content:add(textParagraph(race.description, Tooltips.CONTENT.Description))
+        end
+        return Tooltips.defaultLayout(content)
+    end
+end
+
+Tooltips.classTooltip = function(tooltip)
+    local class = types.NPC.classes.record(tooltip.key)
+    if class then
+        local content = ui.content{}
+        content:add(textHeader(class.name, Tooltips.CONTENT.Header))
+        if class.description and #class.description > 0 then
+            content:add(textParagraph(class.description, Tooltips.CONTENT.Description))
+        end
+        if class.specialization then
+            content:add(textNormal(localizedStrings.Specialization..': '..class.specialization, Tooltips.CONTENT.Specialization))
+        end
+        return Tooltips.defaultLayout(content, constants.tooltipHorizontalGap)
+    end
+end
+
+Tooltips.clothingTooltip = function(tooltip)
     local description = describe(tooltip)
     local content = ui.content{}
     Tooltips.header(content, description)
@@ -1125,7 +1235,7 @@ Tooltips.clothingDescription = function(tooltip)
     return Tooltips.defaultLayout(content)
 end
 
-Tooltips.containerDescription = function(tooltip)
+Tooltips.containerTooltip = function(tooltip)
     local description = describe(tooltip)
     local content = ui.content{}
     Tooltips.header(content, description)
@@ -1134,14 +1244,14 @@ Tooltips.containerDescription = function(tooltip)
     return Tooltips.defaultLayout(content)
 end
 
-Tooltips.creatureDescription = function(tooltip)
+Tooltips.creatureTooltip = function(tooltip)
     local description = describe(tooltip)
     local content = ui.content{}
     Tooltips.header(content, description)
     return Tooltips.defaultLayout(content)
 end
 
-Tooltips.doorDescription = function(tooltip)
+Tooltips.doorTooltip = function(tooltip)
     local description = describe(tooltip)
     local content = ui.content{}
     Tooltips.header(content, description)
@@ -1151,7 +1261,7 @@ Tooltips.doorDescription = function(tooltip)
     return Tooltips.defaultLayout(content)
 end
 
-Tooltips.ingredientDescription = function(tooltip)
+Tooltips.ingredientTooltip = function(tooltip)
     local description = describe(tooltip)
     local content = ui.content{}
     Tooltips.header(content, description)
@@ -1161,14 +1271,14 @@ Tooltips.ingredientDescription = function(tooltip)
     return Tooltips.defaultLayout(content)
 end
 
-Tooltips.mapMarkerDescription = function(tooltip)
+Tooltips.mapMarkerTooltip = function(tooltip)
     local content = ui.content{}
     Tooltips.captionOneLine(content, tooltip.caption)
     Tooltips.mapMarkerNotes(content, tooltip.notes)
     return Tooltips.alignLeftLayout(content)
 end
 
-Tooltips.miscellaneousDescription = function(tooltip)
+Tooltips.miscellaneousTooltip = function(tooltip)
     local description = describe(tooltip)
     local content = ui.content{}
     Tooltips.header(content, description)
@@ -1177,14 +1287,14 @@ Tooltips.miscellaneousDescription = function(tooltip)
     return Tooltips.defaultLayout(content)
 end
 
-Tooltips.npcDescription = function(tooltip)
+Tooltips.npcTooltip = function(tooltip)
     local description = describe(tooltip)
     local content = ui.content{}
     Tooltips.header(content, description)
     return Tooltips.defaultLayout(content)
 end
 
-Tooltips.lightDescription = function(tooltip)
+Tooltips.lightTooltip = function(tooltip)
     local description = describe(tooltip)
     local content = ui.content{}
     Tooltips.header(content, description)
@@ -1193,7 +1303,7 @@ Tooltips.lightDescription = function(tooltip)
     return Tooltips.defaultLayout(content)
 end
 
-Tooltips.lockpickDescription = function(tooltip)
+Tooltips.lockpickTooltip = function(tooltip)
     local description = describe(tooltip)
     local content = ui.content{}
     Tooltips.header(content, description)
@@ -1203,11 +1313,11 @@ Tooltips.lockpickDescription = function(tooltip)
     return Tooltips.defaultLayout(content)
 end
 
-Tooltips.playerDescription = function(tooltip)
+Tooltips.playerTooltip = function(tooltip)
     -- Default empty
 end
 
-Tooltips.potionDescription = function(tooltip)
+Tooltips.potionTooltip = function(tooltip)
     local description = describe(tooltip)
     local content = ui.content{}
     Tooltips.header(content, description)
@@ -1217,7 +1327,7 @@ Tooltips.potionDescription = function(tooltip)
     return Tooltips.defaultLayout(content)
 end
 
-Tooltips.probeDescription = function(tooltip)
+Tooltips.probeTooltip = function(tooltip)
     local description = describe(tooltip)
     local content = ui.content{}
     Tooltips.header(content, description)
@@ -1227,7 +1337,7 @@ Tooltips.probeDescription = function(tooltip)
     return Tooltips.defaultLayout(content)
 end
 
-Tooltips.repairDescription = function(tooltip)
+Tooltips.repairTooltip = function(tooltip)
     local description = describe(tooltip)
     local content = ui.content{}
     Tooltips.header(content, description)
@@ -1237,11 +1347,11 @@ Tooltips.repairDescription = function(tooltip)
     return Tooltips.defaultLayout(content)
 end
 
-Tooltips.staticDescription = function(tooltip)
+Tooltips.staticTooltip = function(tooltip)
     -- Default empty
 end
 
-Tooltips.weaponDescription = function(tooltip)
+Tooltips.weaponTooltip = function(tooltip)
     local description = describe(tooltip)
     local content = ui.content{}
     Tooltips.header(content, description)
@@ -1264,7 +1374,7 @@ Tooltips.weaponDescription = function(tooltip)
     return Tooltips.defaultLayout(content)
 end
 
-Tooltips.activeEffectDescription = function(tooltip)
+Tooltips.activeEffectTooltip = function(tooltip)
     local mgef = core.magic.effects.record(tooltip.key)
     local content = ui.content{}
     Tooltips.effectHeader(content, mgef)
@@ -1272,7 +1382,7 @@ Tooltips.activeEffectDescription = function(tooltip)
     return Tooltips.defaultLayout(content)
 end
 
-Tooltips.spellDescription = function(tooltip)
+Tooltips.spellTooltip = function(tooltip)
     local description = describe(tooltip)
     local content = ui.content{}
     Tooltips.header(content, description)
@@ -1281,6 +1391,37 @@ Tooltips.spellDescription = function(tooltip)
         Tooltips.castCost(content, description)
     end
     Tooltips.magicEffects(content, description.record.effects)
+    return Tooltips.defaultLayout(content)
+end
+
+Tooltips.captionTooltip = function(tooltip)
+    if tooltip.caption then
+        local content = ui.content{}
+        content:add(textParagraph(tooltip.caption, Tooltips.CONTENT.Caption))
+        return Tooltips.defaultLayout(content)
+    end
+end
+
+Tooltips.captionOneLineTooltip = function(tooltip)
+    if tooltip.caption then
+        local content = ui.content{}
+        content:add(textNormal(tooltip.caption, Tooltips.CONTENT.Caption))
+        return Tooltips.defaultLayout(content)
+    end
+end
+
+Tooltips.birthSignTooltip = function(tooltip)
+    local sign = types.Player.birthSigns.record(tooltip.key)
+    if not sign then return end
+
+    local content = ui.content{}
+    Tooltips.banner(content, sign.texture)
+    content:add(I.MWUI.templates.interval)
+    content:add(textHeader(sign.name, Tooltips.CONTENT.Header))
+    content:add(textParagraph(sign.description, Tooltips.CONTENT.Description))
+
+    Tooltips.birthSignSpellList(content, sign)
+
     return Tooltips.defaultLayout(content)
 end
 
@@ -1295,28 +1436,28 @@ Tooltips.formatNoDecimal = function(n)
 end
 
 Tooltips.recordDispatch = {
-    [types.Activator] = Tooltips.activatorDescription,
-    [types.Apparatus] = Tooltips.apparatusDescription,
-    [types.Armor] = Tooltips.armorDescription,
-    [types.Book] = Tooltips.bookDescription,
-    [types.Clothing] = Tooltips.clothingDescription,
-    [types.Container] = Tooltips.containerDescription,
-    [types.Creature] = Tooltips.creatureDescription,
-    [types.Door] = Tooltips.doorDescription,
-    [types.Ingredient] = Tooltips.ingredientDescription,
-    [types.Light] = Tooltips.lightDescription,
-    [types.Lockpick] = Tooltips.lockpickDescription,
-    [types.Miscellaneous] = Tooltips.miscellaneousDescription,
-    [types.NPC] = Tooltips.npcDescription,
-    [types.Player] = Tooltips.playerDescription,
-    [types.Potion] = Tooltips.potionDescription,
-    [types.Probe] = Tooltips.probeDescription,
-    [types.Repair] = Tooltips.repairDescription,
-    [types.Static] = Tooltips.staticDescription,
-    [types.Weapon] = Tooltips.weaponDescription,
+    [types.Activator] = Tooltips.activatorTooltip,
+    [types.Apparatus] = Tooltips.appartusTooltip,
+    [types.Armor] = Tooltips.armorTooltip,
+    [types.Book] = Tooltips.bookTooltip,
+    [types.Clothing] = Tooltips.clothingTooltip,
+    [types.Container] = Tooltips.containerTooltip,
+    [types.Creature] = Tooltips.creatureTooltip,
+    [types.Door] = Tooltips.doorTooltip,
+    [types.Ingredient] = Tooltips.ingredientTooltip,
+    [types.Light] = Tooltips.lightTooltip,
+    [types.Lockpick] = Tooltips.lockpickTooltip,
+    [types.Miscellaneous] = Tooltips.miscellaneousTooltip,
+    [types.NPC] = Tooltips.npcTooltip,
+    [types.Player] = Tooltips.playerTooltip,
+    [types.Potion] = Tooltips.potionTooltip,
+    [types.Probe] = Tooltips.probeTooltip,
+    [types.Repair] = Tooltips.repairTooltip,
+    [types.Static] = Tooltips.staticTooltip,
+    [types.Weapon] = Tooltips.weaponTooltip,
 }
 
-Tooltips.recordDescription = function(tooltip)
+Tooltips.recordTooltip = function(tooltip)
     if not tooltip.key then return end
     for t, func in pairs(Tooltips.recordDispatch) do
         if t.record(tooltip.key) then
@@ -1325,7 +1466,7 @@ Tooltips.recordDescription = function(tooltip)
     end
 end
 
-Tooltips.objectDescription = function(tooltip)
+Tooltips.objectTooltip = function(tooltip)
     if not tooltip.object then return end
     local func = Tooltips.recordDispatch[tooltip.object.type]
     if func then
@@ -1334,14 +1475,20 @@ Tooltips.objectDescription = function(tooltip)
 end
 
 Tooltips.dispatch = {
-    [Tooltips.TYPE.Object] = Tooltips.objectDescription,
-    [Tooltips.TYPE.Record] = Tooltips.recordDescription,
-    [Tooltips.TYPE.ActiveSpellEffect] = Tooltips.activeEffectDescription,
-    [Tooltips.TYPE.Spell] = Tooltips.spellDescription,
-    [Tooltips.TYPE.MagicEffect] = Tooltips.magicEffectDescription,
-    [Tooltips.TYPE.Attribute] = Tooltips.attributeDescription,
-    [Tooltips.TYPE.Skill] = Tooltips.skillDescription,
-    [Tooltips.TYPE.MapMarker] = Tooltips.mapMarkerDescription,
+    [Tooltips.TYPE.Object] = Tooltips.objectTooltip,
+    [Tooltips.TYPE.Record] = Tooltips.recordTooltip,
+    [Tooltips.TYPE.ActiveSpellEffect] = Tooltips.activeEffectTooltip,
+    [Tooltips.TYPE.Spell] = Tooltips.spellTooltip,
+    [Tooltips.TYPE.MagicEffect] = Tooltips.magicEffectTooltip,
+    [Tooltips.TYPE.Attribute] = Tooltips.attributeTooltip,
+    [Tooltips.TYPE.Skill] = Tooltips.skillTooltip,
+    [Tooltips.TYPE.MapMarker] = Tooltips.mapMarkerTooltip,
+    [Tooltips.TYPE.Race] = Tooltips.raceTooltip,
+    [Tooltips.TYPE.Class] = Tooltips.classTooltip,
+    [Tooltips.TYPE.BirthSign] = Tooltips.birthSignTooltip,
+    [Tooltips.TYPE.Specialization] = Tooltips.specializationTooltip,
+    [Tooltips.TYPE.Caption] = Tooltips.captionTooltip,
+    [Tooltips.TYPE.CaptionOneLine] = Tooltips.captionOneLineTooltip,
 }
 
 return Tooltips
