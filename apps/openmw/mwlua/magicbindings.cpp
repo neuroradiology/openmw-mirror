@@ -635,24 +635,40 @@ namespace MWLua
         spellsT[sol::meta_function::ipairs] = state["ipairsForArray"].template get<sol::function>();
 
         // types.Actor.spells(o):add(id)
-        spellsT["add"] = [context](const ActorSpells& spells, const sol::object& spellOrId) {
+        spellsT["add"] = [context](
+                             const ActorSpells& spells, const sol::object& spellOrId, sol::optional<bool> addToBase) {
             if (spells.mActor.isLObject())
                 throw std::runtime_error("Local scripts can modify only spells of the actor they are attached to.");
-            context.mLuaManager->addAction([obj = spells.mActor.object(), spell = toSpell(spellOrId)]() {
+
+            bool modifyBase = false;
+            const auto& object = spells.mActor.object();
+
+            if (spells.mActor.isGObject())
+                modifyBase = addToBase.value_or(object.ptr() == MWMechanics::getPlayer());
+
+            context.mLuaManager->addAction([obj = object, spell = toSpell(spellOrId), modifyBase = modifyBase]() {
                 const MWWorld::Ptr& ptr = obj.ptr();
                 if (ptr.getClass().isActor())
-                    ptr.getClass().getCreatureStats(ptr).getSpells().add(spell, false);
+                    ptr.getClass().getCreatureStats(ptr).getSpells().add(spell, modifyBase);
             });
         };
 
         // types.Actor.spells(o):remove(id)
-        spellsT["remove"] = [context](const ActorSpells& spells, const sol::object& spellOrId) {
+        spellsT["remove"] = [context](const ActorSpells& spells, const sol::object& spellOrId,
+                                sol::optional<bool> removeFromBase) {
             if (spells.mActor.isLObject())
                 throw std::runtime_error("Local scripts can modify only spells of the actor they are attached to.");
-            context.mLuaManager->addAction([obj = spells.mActor.object(), spell = toSpell(spellOrId)]() {
+
+            bool modifyBase = false;
+            const auto& object = spells.mActor.object();
+
+            if (spells.mActor.isGObject())
+                modifyBase = removeFromBase.value_or(object.ptr() == MWMechanics::getPlayer());
+
+            context.mLuaManager->addAction([obj = object, spell = toSpell(spellOrId), modifyBase = modifyBase]() {
                 const MWWorld::Ptr& ptr = obj.ptr();
                 if (ptr.getClass().isActor())
-                    ptr.getClass().getCreatureStats(ptr).getSpells().remove(spell, false);
+                    ptr.getClass().getCreatureStats(ptr).getSpells().remove(spell, modifyBase);
             });
         };
 
