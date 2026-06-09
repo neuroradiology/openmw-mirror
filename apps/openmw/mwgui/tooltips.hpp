@@ -31,6 +31,7 @@ namespace MWGui
             Class,
             BirthSign,
             Caption,
+            CaptionOneLine,
             None,
         };
         static std::string_view toString(Type type);

@@ -212,41 +212,71 @@ namespace MWGui
                 }
                 else if (typeStr == "Layout")
                 {
-                    // tooltip defined in the layout
-                    MyGUI::Widget* tooltip;
-                    getWidget(tooltip, focus->getUserString("ToolTipLayout"));
-
-                    tooltip->setVisible(true);
-
-                    const auto& userStrings = focus->getUserStrings();
-                    for (auto& userStringPair : userStrings)
+                    LuaTooltipInfo info;
+                    auto layout = focus->getUserString("ToolTipLayout");
+                    if (layout == "TextToolTip")
+                        info.mType = LuaTooltipInfo::Type::Caption;
+                    if (layout == "TextToolTipOneLine")
+                        info.mType = LuaTooltipInfo::Type::Caption;
+                    std::string_view caption = focus->getUserString("Caption_Text");
+                    if (caption.size() > 3)
                     {
-                        size_t underscorePos = userStringPair.first.find('_');
-                        if (underscorePos == std::string::npos)
-                            continue;
-                        std::string key = userStringPair.first.substr(0, underscorePos);
-                        std::string_view first = userStringPair.first;
-                        std::string_view widgetName = first.substr(underscorePos + 1);
-
-                        typeStr = "Property";
-                        size_t caretPos = key.find('^');
-                        if (caretPos != std::string::npos)
+                        // Remove #{} wrappers
+                        caption.remove_prefix(2);
+                        caption.remove_suffix(1);
+                        if (auto pos = caption.find(":"); pos != std::string::npos)
                         {
-                            typeStr = first.substr(0, caretPos);
-                            key.erase(key.begin(), key.begin() + caretPos + 1);
+                            std::string_view context = caption.substr(0, pos);
+                            std::string_view key = caption.substr(pos + 1);
+                            info.mCaption = MWBase::Environment::get().getL10nManager()->getMessage(context, key);
                         }
-
-                        MyGUI::Widget* w;
-                        getWidget(w, widgetName);
-                        if (typeStr == "Property")
-                            w->setProperty(key, userStringPair.second);
-                        else if (typeStr == "UserData")
-                            w->setUserString(key, userStringPair.second);
+                        else
+                        {
+                            auto result
+                                = MWBase::Environment::get().getESMStore()->get<ESM::GameSetting>().search(caption);
+                            if (result && result->mValue.getType() == ESM::VT_String)
+                                info.mCaption = result->mValue.getString();
+                        }
                     }
 
-                    tooltipSize = tooltip->getSize();
+                    return info;
 
-                    tooltip->setCoord(0, 0, tooltipSize.width, tooltipSize.height);
+                    // tooltip defined in the layout
+
+                    // MyGUI::Widget* tooltip;
+                    // getWidget(tooltip, focus->getUserString("ToolTipLayout"));
+
+                    // tooltip->setVisible(true);
+
+                    // const auto& userStrings = focus->getUserStrings();
+                    // for (auto& userStringPair : userStrings)
+                    // {
+                    //     size_t underscorePos = userStringPair.first.find('_');
+                    //     if (underscorePos == std::string::npos)
+                    //         continue;
+                    //     std::string key = userStringPair.first.substr(0, underscorePos);
+                    //     std::string_view first = userStringPair.first;
+                    //     std::string_view widgetName = first.substr(underscorePos + 1);
+
+                    //     typeStr = "Property";
+                    //     size_t caretPos = key.find('^');
+                    //     if (caretPos != std::string::npos)
+                    //     {
+                    //         typeStr = first.substr(0, caretPos);
+                    //         key.erase(key.begin(), key.begin() + caretPos + 1);
+                    //     }
+
+                    //     MyGUI::Widget* w;
+                    //     getWidget(w, widgetName);
+                    //     if (typeStr == "Property")
+                    //         w->setProperty(key, userStringPair.second);
+                    //     else if (typeStr == "UserData")
+                    //         w->setUserString(key, userStringPair.second);
+                    // }
+
+                    // tooltipSize = tooltip->getSize();
+
+                    // tooltip->setCoord(0, 0, tooltipSize.width, tooltipSize.height);
                 }
                 else
                     throw std::runtime_error("unknown tooltip type");
@@ -858,6 +888,8 @@ namespace MWGui
                 return "BirthSign";
             case Type::Caption:
                 return "Caption";
+            case Type::CaptionOneLine:
+                return "CaptionOneLine";
             default:
                 return "None";
                 break;
@@ -892,6 +924,8 @@ namespace MWGui
             return Type::Race;
         else if (type == "Caption")
             return Type::Caption;
+        else if (type == "CaptionOneLine")
+            return Type::CaptionOneLine;
         return Type::None;
     }
 }
