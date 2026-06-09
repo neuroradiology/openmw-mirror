@@ -122,6 +122,7 @@ namespace MWSound
         , mListenerVel(0, 0, 0)
         , mUnderwaterSound(nullptr)
         , mNearWaterSound(nullptr)
+        , mNextMusicTimeOffset(0.f)
         , mPlaybackPaused(false)
         , mTimePassed(0.f)
         , mLastCell(nullptr)
@@ -253,7 +254,7 @@ namespace MWSound
         }
     }
 
-    void SoundManager::streamMusicFull(VFS::Path::NormalizedView filename)
+    void SoundManager::streamMusicFull(VFS::Path::NormalizedView filename, float timeOffset)
     {
         if (!mOutput->isInitialized())
             return;
@@ -268,6 +269,8 @@ namespace MWSound
         try
         {
             decoder->open(filename);
+            if (timeOffset > 0.f)
+                decoder->seekToTime(timeOffset);
         }
         catch (const std::exception& e)
         {
@@ -285,15 +288,16 @@ namespace MWSound
         mOutput->streamSound(std::move(decoder), mMusic.get());
     }
 
-    void SoundManager::advanceMusic(VFS::Path::NormalizedView filename, float fadeOut)
+    void SoundManager::advanceMusic(VFS::Path::NormalizedView filename, float fadeOut, float timeOffset)
     {
         if (!isMusicPlaying())
         {
-            streamMusicFull(filename);
+            streamMusicFull(filename, timeOffset);
             return;
         }
 
         mNextMusic = filename;
+        mNextMusicTimeOffset = timeOffset;
 
         mMusic->setFadeout(fadeOut);
     }
@@ -303,14 +307,14 @@ namespace MWSound
         return mMusic && mOutput->isStreamPlaying(mMusic.get());
     }
 
-    void SoundManager::streamMusic(VFS::Path::NormalizedView filename, MusicType type, float fade)
+    void SoundManager::streamMusic(VFS::Path::NormalizedView filename, MusicType type, float fade, float timeOffset)
     {
         // Can not interrupt scripted music by built-in playlists
         if (mMusicType == MusicType::MWScript && type != MusicType::MWScript)
             return;
 
         mMusicType = type;
-        advanceMusic(filename, fade);
+        advanceMusic(filename, fade, timeOffset);
     }
 
     void SoundManager::say(const MWWorld::ConstPtr& ptr, VFS::Path::NormalizedView filename)
@@ -1072,8 +1076,9 @@ namespace MWSound
             stopMusic();
             if (!mNextMusic.value().empty())
             {
-                streamMusicFull(mNextMusic);
+                streamMusicFull(mNextMusic, mNextMusicTimeOffset);
                 mNextMusic = VFS::Path::Normalized();
+                mNextMusicTimeOffset = 0.f;
             }
             else
                 mMusicType = MusicType::Normal;

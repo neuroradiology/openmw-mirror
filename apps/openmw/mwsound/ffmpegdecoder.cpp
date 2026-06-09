@@ -501,6 +501,25 @@ namespace MWSound
         return static_cast<std::size_t>(mNextPts * mCodecCtx->sample_rate) - delay;
     }
 
+    void FFmpegDecoder::seekToTime(float seconds)
+    {
+        if (!mFormatCtx || !mStream)
+            return;
+
+        int streamIndex = (*mStream)->index;
+        int64_t timestamp = static_cast<int64_t>(seconds * (*mStream)->time_base.den / (*mStream)->time_base.num);
+
+        if (av_seek_frame(mFormatCtx.get(), streamIndex, timestamp, AVSEEK_FLAG_ANY) < 0)
+        {
+            Log(Debug::Warning) << "Failed to seek audio stream to " << seconds << " seconds";
+            return;
+        }
+
+        avcodec_flush_buffers(mCodecCtx.get());
+        mFramePos = mFrameSize = 0;
+        mNextPts = seconds;
+    }
+
     FFmpegDecoder::FFmpegDecoder(const VFS::Manager* vfs)
         : SoundDecoder(vfs)
         , mStream(nullptr)

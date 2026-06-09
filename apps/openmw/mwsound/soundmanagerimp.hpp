@@ -100,6 +100,7 @@ namespace MWSound
         Sound* mNearWaterSound;
 
         VFS::Path::Normalized mNextMusic;
+        float mNextMusicTimeOffset;
         bool mPlaybackPaused;
 
         RegionSoundSelector mRegionSoundSelector;
@@ -120,8 +121,8 @@ namespace MWSound
 
         StreamPtr playVoice(DecoderPtr decoder, const osg::Vec3f& pos, bool playlocal);
 
-        void streamMusicFull(VFS::Path::NormalizedView filename);
-        void advanceMusic(VFS::Path::NormalizedView filename, float fadeOut = 1.f);
+        void streamMusicFull(VFS::Path::NormalizedView filename, float timeOffset = 0.f);
+        void advanceMusic(VFS::Path::NormalizedView filename, float fadeOut = 1.f, float timeOffset = 0.f);
 
         void cull3DSound(SoundBase* sound);
 
@@ -172,11 +173,13 @@ namespace MWSound
 
         MWSound::MusicType getMusicType() const override { return mMusicType; }
 
-        void streamMusic(VFS::Path::NormalizedView filename, MWSound::MusicType type, float fade = 1.f) override;
+        void streamMusic(VFS::Path::NormalizedView filename, MWSound::MusicType type, float fade = 1.f,
+            float timeOffset = 0.f) override;
         ///< Play a soundifle
         /// \param filename name of a sound file in the data directory.
         /// \param type music type.
         /// \param fade time in seconds to fade out current track before start this one.
+        /// \param timeOffset time in seconds to skip from the beginning of the track.
 
         bool isMusicPlaying() override;
         ///< Returns true if music is playing

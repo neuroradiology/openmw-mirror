@@ -47,6 +47,7 @@ namespace MWSound
         virtual size_t read(char* buffer, size_t bytes) = 0;
         virtual void readAll(std::vector<char>& output);
         virtual size_t getSampleOffset() = 0;
+        virtual void seekToTime(float seconds) = 0;
 
         SoundDecoder(const VFS::Manager* resourceMgr)
             : mResourceMgr(resourceMgr)
