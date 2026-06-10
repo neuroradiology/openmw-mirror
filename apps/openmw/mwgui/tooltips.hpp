@@ -18,21 +18,23 @@ namespace MWGui
     {
         enum class Type
         {
-            Object,
-            Spell,
-            MagicEffect,
-            Attribute,
-            Skill,
-            Stat,
-            Specialization,
             ActiveSpellEffect,
-            MapMarker,
-            Race,
-            Class,
+            Attribute,
             BirthSign,
             Caption,
             CaptionOneLine,
+            Class,
+            HandToHand,
+            Level,
+            MagicEffect,
+            MapMarker,
             None,
+            Object,
+            Race,
+            Skill,
+            Specialization,
+            Spell,
+            Stat,
         };
         static std::string_view toString(Type type);
         static Type fromString(std::string_view type);

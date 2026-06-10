@@ -445,9 +445,7 @@ namespace MWGui
         mWeapImage->setIcon(icon);
 
         mWeapBox->clearUserStrings();
-        mWeapBox->setUserString("ToolTipType", "Layout");
-        mWeapBox->setUserString("ToolTipLayout", "HandToHandToolTip");
-        mWeapBox->setUserString("Caption_HandToHandText", itemName);
+        mWeapBox->setUserString("ToolTipType", "HandToHand");
         mWeapBox->setUserString("ImageTexture_HandToHandImage", icon);
         mWeapBox->setUserData(MyGUI::Any::Null);
     }

@@ -60,6 +60,9 @@ GammaDark: "sDark_Gamma"
 GammaLight: "sLight_Gamma"
 GoverningAttribute: "sGoverningAttribute"
 Health: "sHealth"
+healthDescription: "sHealthDesc"
+magickaDescription: "sMagDesc"
+fatigueDescription: "sFatDesc"
 Heavy: "sHeavy"
 InitializingData: "sLoadingMessage4"
 InvertYAxis: "sMouseFlip"
@@ -122,8 +125,9 @@ seconds: "sseconds"
 SensitivityHigh: "sHigh"
 SensitivityLow: "sLow"
 SettingsWindow: "sOptions"
-skillMaxed: 'sSkillMax'
-skillProgress: 'sSkillProgress'
+SkillHandToHand: 'sSkillHandtohand'
+SkillMaxed: 'sSkillMaxReached'
+SkillProgress: 'sSkillProgress'
 Slash: "sSlash"
 Specialization: "sSpecialization"
 Spells: "sBirthsignmenu2"

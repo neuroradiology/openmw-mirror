@@ -22,21 +22,23 @@ local Tooltips = require('scripts.omw.mwui.tooltips.tooltips')
 ---
 -- Table of possible base tooltip types
 -- @type TooltipType
--- @field #string Object Object tooltip. A tooltip derived from a specific object instance. object must be set.
--- @field #string Record Record tooltip. A tooltip derived from a record. Key must be a valid record id of one of the types in @{openmw.types}
--- @field #string Spell Spell tooltip. Key must be a valid spell record id. Omits casting cost if simplified = true
--- @field #string MagicEffect MagicEffect tooltip. Key must be a valid magic effect record id
--- @field #string Attribute Attribute tooltip. Attribute must be a valid attribute record id
--- @field #string Skill Skill tooltip. Skill must be a valid skill record id. Omits skill progress if simplified = true
--- @field #string Stat Stat tooltip. This is the tooltip that appears when hovering over player stats in the stats menu. Requires key = one of @{#StatKey}
--- @field #string BirthSign BirthSign tooltip. Key must be a valid types.Player.birthSigns record id
--- @field #string Specialization Specialization tooltip. This is the tooltip that appears detailing the specializations. Key must be a valid specialization.
--- @field #string Race Race tooltip. Key must be a valid types.NPC.races record id
--- @field #string Class Class tooltip. Key must be a valid types.NPC.classes record id
 -- @field #string ActiveSpellEffect Active spell effect tooltip. Key must be the record ID of a magic effect.
--- @field #string MapMarker Map marker tooltip. Caption is the marker text, and may optionally include a list of notes.
+-- @field #string Attribute Attribute tooltip. Attribute must be a valid attribute record id
+-- @field #string BirthSign BirthSign tooltip. Key must be a valid types.Player.birthSigns record id
 -- @field #string Caption Caption tooltip. Displays the caption as plain text.
+-- @field #string CaptionOneLine Caption one-line tooltip. Displays the caption as plain text, never breaking the text across lines.
+-- @field #string Class Class tooltip. Key must be a valid types.NPC.classes record id
+-- @field #string HandToHand HandToHand tooltip. By default replaces the icon when the player is a werewolf.
+-- @field #string MagicEffect MagicEffect tooltip. Key must be a valid magic effect record id
+-- @field #string MapMarker Map marker tooltip. Caption is the marker text, and may optionally include a list of notes.
 -- @field #string None
+-- @field #string Object Object tooltip. A tooltip derived from a specific object instance. object must be set.
+-- @field #string Race Race tooltip. Key must be a valid types.NPC.races record id
+-- @field #string Record Record tooltip. A tooltip derived from a record. Key must be a valid record id of one of the types in @{openmw.types}
+-- @field #string Skill Skill tooltip. Skill must be a valid skill record id. Omits skill progress if simplified = true
+-- @field #string Specialization Specialization tooltip. This is the tooltip that appears detailing the specializations. Key must be a valid specialization.
+-- @field #string Spell Spell tooltip. Key must be a valid spell record id. Omits casting cost if simplified = true
+-- @field #string Stat Stat tooltip. This is the tooltip that appears when hovering over player stats in the stats menu. Requires key = one of @{#StatKey}
 
 ---
 -- Table of information defining a tooltip

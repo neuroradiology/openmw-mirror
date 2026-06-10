@@ -38,6 +38,7 @@ Tooltips.CONTENT =
 {
     ActiveEffects = 'ActiveEffects',
     ArmorRating = 'ArmorRating',
+    LevelAttributeIncreases = 'LevelAttributeIncreases',
     Banner = 'Banner',
     Caption = 'Caption',
     CastCost = 'CastCost',
@@ -48,14 +49,16 @@ Tooltips.CONTENT =
     Description = 'Description',
     EnchantmentType = 'EnchantmentType',
     Header = 'Header',
+    Icon = 'Icon',
+    ProgressBar = 'ProgressBar',
     Lock = 'Lock',
     MagicEffects = 'MagicEffects',
     MapNote = 'MapNote',
     Quality = 'Quality',
     School = 'School',
-    SkillProgress = 'SkillProgress',
     Specialization = 'Specialization',
     SkillList = 'SkillList',
+    SkillMaxed = 'SkillMaxed',
     SpellList = 'SpellList',
     SlashDamage = 'SlashDamage',
     Teleport = 'Teleport',
@@ -74,6 +77,8 @@ Tooltips.TYPE =
     Caption = 'Caption',
     CaptionOneLine = 'CaptionOneLine',
     Class = 'Class',
+    HandToHand = 'HandToHand',
+    Level = 'Level',
     MagicEffect = 'MagicEffect',
     MapMarker = 'MapMarker',
     None = 'None',
@@ -84,6 +89,16 @@ Tooltips.TYPE =
     Specialization = 'Specialization',
     Spell = 'Spell',
     Stat = 'Stat',
+}
+
+local resources =
+{
+    handToHandNormal = ui.texture{path = 'icons/k/stealth_handtohand.dds'},
+    handToHandWerewolf = ui.texture{path = 'icons/k/tx_werewolf_hand.dds'},
+    healthIcon = ui.texture{path = 'icons/k/health.dds'},
+    magickaIcon = ui.texture{path = 'icons/k/magicka.dds'},
+    fatigueIcon = ui.texture{path = 'icons/k/fatigue.dds'},
+    doorIcon = ui.texture{path = 'textures/door_icon.dds', size = V2(8,8)}
 }
 
 local gmsts =
@@ -352,6 +367,22 @@ local function textHeader(text, name)
     }
 end
 
+local function textNormalStretchCenter(text, name)
+    return {
+        template = I.MWUI.templates.textNormal,
+        name = name,
+        props = {
+            text = text,
+            textAlignH = ui.ALIGNMENT.Center,
+            autoSize = false,
+            size = V2(0, 16),
+        },
+        external = {
+            stretch = 1,
+        }
+    }
+end
+
 local function textNormal(text, name)
     return {
         template = I.MWUI.templates.textNormal,
@@ -561,7 +592,7 @@ Tooltips.progressBar = function(color, current, max, barWidth)
         content = ui.content{{
             type = ui.TYPE.Widget,
             props = {
-                size = V2(204, 14),
+                size = V2(204, 16),
             },
             content = ui.content{
             {
@@ -581,7 +612,7 @@ Tooltips.progressBar = function(color, current, max, barWidth)
             {
                 type = ui.TYPE.Image,
                 props = {
-                    size = V2(chargeWidth, 14),
+                    size = V2(chargeWidth, 16),
                     resource = constants.menuBarGray,
                     color = color,
                 },
@@ -647,7 +678,7 @@ Tooltips.header = function(content, description)
         -- add the object's icon to the tooltip header.
         header:add{
             type = ui.TYPE.Image,
-            name = 'Icon',
+            name = Tooltips.CONTENT.Icon,
             props = {
                 resource = ui.texture{path = description.record.icon},
                 size = V2(32, 32),
@@ -673,7 +704,7 @@ Tooltips.fullHeader = function(content, icon, title, subtitle)
     local header = ui.content{}
     header:add{
         type = ui.TYPE.Image,
-        name = 'Icon',
+        name = Tooltips.CONTENT.Icon,
         props = {
             resource = ui.texture{path = icon},
             size = V2(32, 32),
@@ -748,23 +779,27 @@ end
 
 Tooltips.skillProgress = function(content, skillId)
     local skill = NPC.stats.skills[string.lower(skillId)](self.object)
-    local current = skill.progress * 100
-    local bar = Tooltips.progressBar(constants.healthColor, current, 100)
-    content:add{
-        type = ui.TYPE.Flex,
-        name = Tooltips.CONTENT.SkillProgress,
-        props = {
-            arrange = ui.ALIGNMENT.Center,
-        },
-        external = {
-            stretch = 1,
-        },
-        content = ui.content{
-            textHeader(getLocalizedString('SkillProgress')),
-            I.MWUI.templates.intervalWindow,
-            bar,
-        },
-    }
+    if skill.base < 100 then
+        local current = skill.progress * 100
+        local bar = Tooltips.progressBar(constants.healthColor, current, 100)
+        content:add{
+            type = ui.TYPE.Flex,
+            name = Tooltips.CONTENT.ProgressBar,
+            props = {
+                arrange = ui.ALIGNMENT.Center,
+            },
+            external = {
+                stretch = 1,
+            },
+            content = ui.content{
+                textHeader(getLocalizedString('SkillProgress')),
+                I.MWUI.templates.intervalWindow,
+                bar,
+            },
+        }
+    else
+        content:add(textNormalStretchCenter(getLocalizedString('SkillMaxed'), Tooltips.CONTENT.SkillMaxed))
+    end
 end
 
 Tooltips.itemWeight = function(content, description)
@@ -973,7 +1008,7 @@ Tooltips.mapMarkerNoteBox = {
     type = ui.TYPE.Image,
     name = 'map marker note icon',
     props = {
-        resource = ui.texture{path = 'textures/door_icon.dds', size = V2(8,8)},
+        resource = resources.doorIcon,
         size = V2(8,8),
         color = util.color.rgb(1, 0.3, 0.3)
     },
@@ -1432,6 +1467,116 @@ Tooltips.specializationTooltip = function(tooltip)
     end
 end
 
+local validStatKeys = {
+    ['health'] = true,
+    ['magicka'] = true,
+    ['fatigue'] = true,
+}
+
+Tooltips.statTooltip = function(tooltip)
+    if validStatKeys[tooltip.key] then
+        local icon = {
+            type = ui.TYPE.Image,
+            name = 'Icon',
+            props = {
+                resource = resources[tooltip.key..'Icon'],
+                size = V2(32, 32),
+            }
+        }
+        local stat = types.Actor.stats.dynamic[tooltip.key](self.object)
+        local statString = stat.base..' / '..stat.current
+        local description = getLocalizedString(tooltip.key..'Description')
+        local caption = textParagraph(description..'\n'..statString, Tooltips.CONTENT.Description)
+        local content = ui.content{{
+            type = ui.TYPE.Flex,
+            name = Tooltips.CONTENT.Header,
+            props = {
+                horizontal = true,
+                gap = constants.tooltipGap * 2,
+            },
+            content = ui.content{
+                icon,
+                caption,
+            },
+        }}
+        return Tooltips.defaultLayout(content)
+    end
+end
+
+Tooltips.attributeMultipliers = function(content)
+    local multipliers = ui.content{}
+    local increases = types.Actor.stats.level(self.object).skillIncreasesForAttribute
+    local attributes = types.Actor.stats.attributes
+    for _, v in pairs(core.stats.Attribute.records) do
+        if attributes[v.id](self.object).base < 100 then
+            local increase = increases[v.id]
+            local multiplier = 1
+            if increase >= 10 then
+                multiplier = 5
+            elseif increase >= 7 then
+                multiplier = 4
+            elseif increase >= 5 then
+                multiplier = 3
+            elseif increase >= 1 then
+                multiplier = 2
+            end
+            if multiplier > 1 then
+                multipliers:add(textNormal(v.name..' x'..tostring(multiplier)))
+            end
+        end
+    end
+    content:add{
+        type = ui.TYPE.Flex,
+        name = Tooltips.CONTENT.LevelAttributeIncreases,
+        props = {
+            arrange = ui.ALIGNMENT.Center,
+        },
+        content = multipliers,
+    }
+end
+
+Tooltips.levelTooltip = function(tooltip)
+    local content = ui.content{}
+    content:add(textHeader(getLocalizedString('LevelProgress'), Tooltips.CONTENT.Header))
+    local level = types.Actor.stats.level(self.object)
+    local bar = Tooltips.progressBar(constants.healthColor, level.progress, 10)
+    bar.name = Tooltips.CONTENT.ProgressBar
+    content:add(bar)
+    Tooltips.attributeMultipliers(content)
+
+    return Tooltips.defaultLayout(content, constants.tooltipGap)
+end
+
+Tooltips.handToHandTooltip = function(tooltip)
+    local resource = resources.handToHandNormal
+    if types.NPC.isWerewolf(self.object) then
+        resource = resources.handToHandWerewolf
+    end
+    local icon = {
+        type = ui.TYPE.Image,
+        name = 'Icon',
+        props = {
+            resource = resource,
+            size = V2(32, 32),
+        }
+    }
+    local content = ui.content{{
+        type = ui.TYPE.Flex,
+        name = Tooltips.CONTENT.Header,
+        props = {
+            horizontal = true,
+            gap = constants.tooltipGap * 2,
+            arrange = ui.ALIGNMENT.Center,
+        },
+        content = ui.content{
+            icon,
+            textNormal(getLocalizedString('SkillHandToHand')),
+        },
+    }}
+
+    return Tooltips.defaultLayout(content)
+end
+
 Tooltips.formatOneDecimal = function(n)
     -- Format with 1 decimal and then remove trailing .0
     return string.format("%.1f", n):gsub("%.0$", "")
@@ -1482,20 +1627,23 @@ Tooltips.objectTooltip = function(tooltip)
 end
 
 Tooltips.dispatch = {
-    [Tooltips.TYPE.Object] = Tooltips.objectTooltip,
-    [Tooltips.TYPE.Record] = Tooltips.recordTooltip,
     [Tooltips.TYPE.ActiveSpellEffect] = Tooltips.activeEffectTooltip,
-    [Tooltips.TYPE.Spell] = Tooltips.spellTooltip,
-    [Tooltips.TYPE.MagicEffect] = Tooltips.magicEffectTooltip,
     [Tooltips.TYPE.Attribute] = Tooltips.attributeTooltip,
-    [Tooltips.TYPE.Skill] = Tooltips.skillTooltip,
-    [Tooltips.TYPE.MapMarker] = Tooltips.mapMarkerTooltip,
-    [Tooltips.TYPE.Race] = Tooltips.raceTooltip,
-    [Tooltips.TYPE.Class] = Tooltips.classTooltip,
     [Tooltips.TYPE.BirthSign] = Tooltips.birthSignTooltip,
-    [Tooltips.TYPE.Specialization] = Tooltips.specializationTooltip,
-    [Tooltips.TYPE.Caption] = Tooltips.captionTooltip,
     [Tooltips.TYPE.CaptionOneLine] = Tooltips.captionOneLineTooltip,
+    [Tooltips.TYPE.Caption] = Tooltips.captionTooltip,
+    [Tooltips.TYPE.Class] = Tooltips.classTooltip,
+    [Tooltips.TYPE.HandToHand] = Tooltips.handToHandTooltip,
+    [Tooltips.TYPE.Level] = Tooltips.levelTooltip,
+    [Tooltips.TYPE.MagicEffect] = Tooltips.magicEffectTooltip,
+    [Tooltips.TYPE.MapMarker] = Tooltips.mapMarkerTooltip,
+    [Tooltips.TYPE.Object] = Tooltips.objectTooltip,
+    [Tooltips.TYPE.Race] = Tooltips.raceTooltip,
+    [Tooltips.TYPE.Record] = Tooltips.recordTooltip,
+    [Tooltips.TYPE.Skill] = Tooltips.skillTooltip,
+    [Tooltips.TYPE.Specialization] = Tooltips.specializationTooltip,
+    [Tooltips.TYPE.Spell] = Tooltips.spellTooltip,
+    [Tooltips.TYPE.Stat] = Tooltips.statTooltip,
 }
 
 return Tooltips

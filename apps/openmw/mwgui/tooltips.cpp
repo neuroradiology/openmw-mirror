@@ -212,6 +212,13 @@ namespace MWGui
                 }
                 else if (typeStr == "Layout")
                 {
+
+                    const auto& userStrings = focus->getUserStrings();
+                    for (auto& userStringPair : userStrings)
+                    {
+                        Log(Debug::Verbose)
+                            << "userStringPair[" << userStringPair.first << "]: " << userStringPair.second;
+                    }
                     LuaTooltipInfo info;
                     auto layout = focus->getUserString("ToolTipLayout");
                     if (layout == "TextToolTip")
@@ -872,6 +879,10 @@ namespace MWGui
                 return "Attribute";
             case Type::Skill:
                 return "Skill";
+            case Type::HandToHand:
+                return "HandToHand";
+            case Type::Level:
+                return "Level";
             case Type::Stat:
                 return "Stat";
             case Type::Specialization:
@@ -908,6 +919,10 @@ namespace MWGui
             return Type::Attribute;
         else if (type == "Skill")
             return Type::Skill;
+        else if (type == "Level")
+            return Type::Level;
+        else if (type == "HandToHand")
+            return Type::HandToHand;
         else if (type == "Stat")
             return Type::Stat;
         else if (type == "Specialization")
