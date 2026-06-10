@@ -92,83 +92,15 @@ local gmsts =
     'fWortChanceValue',
 }
 local l10nContext = core.l10n('OMWEngine')
-local localizedStrings =
-{
-    'Abilities',
-    'ArmorRating',
-    'Attack',
-    'AttributeSpeed',
-    'CastCost',
-    'Charge',
-    'Chop',
-    'combat',
-    'Condition',
-    'Feet',
-    'GoverningAttribute',
-    'Heavy',
-    'ItemCastConstant',
-    'ItemCastOnce',
-    'ItemCastWhenStrikes',
-    'ItemCastWhenUsed',
-    'Level',
-    'LevelProgress',
-    'Levels',
-    'Light',
-    'LockLevel',
-    'magic',
-    'Medium',
-    'On', --
-    'OneHanded',
-    'Percent',
-    'Point',
-    'Points',
-    'Powers',
-    'Quality',
-    'Range',
-    'RangeSelf',
-    'RangeTarget',
-    'RangeTouch',
-    'School',
-    'SkillMaxed',
-    'SkillProgress',
-    'Slash',
-    'Specialization',
-    'Spells',
-    'stealth',
-    'Thrust',
-    'To',
-    'Trapped',
-    'TwoHanded',
-    'Type',
-    'Unlocked',
-    'Uses',
-    'Value',
-    'Weight',
-    'XTimesINT',
-    'feet',
-    'for',
-    'percent',
-    'point',
-    'points',
-    'second',
-    'seconds',
-}
-for _, s in ipairs(localizedStrings) do
-    localizedStrings[s] = l10nContext(s)
-end
-
 local function getLocalizedString(s)
-    if localizedStrings[s] then
-        return localizedStrings[s]
-    end
     return l10nContext(s)
 end
 
 local enchantmentTypeStrings = {
-    [core.magic.ENCHANTMENT_TYPE.CastOnStrike] = localizedStrings.ItemCastWhenStrikes,
-    [core.magic.ENCHANTMENT_TYPE.CastOnUse] = localizedStrings.ItemCastWhenUsed,
-    [core.magic.ENCHANTMENT_TYPE.CastOnce] = localizedStrings.ItemCastOnce,
-    [core.magic.ENCHANTMENT_TYPE.ConstantEffect] = localizedStrings.ItemCastConstant,
+    [core.magic.ENCHANTMENT_TYPE.CastOnStrike] = getLocalizedString('ItemCastWhenStrikes'),
+    [core.magic.ENCHANTMENT_TYPE.CastOnUse] = getLocalizedString('ItemCastWhenUsed'),
+    [core.magic.ENCHANTMENT_TYPE.CastOnce] = getLocalizedString('ItemCastOnce'),
+    [core.magic.ENCHANTMENT_TYPE.ConstantEffect] = getLocalizedString('ItemCastConstant'),
 }
 
 local weaponTypeToSkill = {
@@ -307,10 +239,10 @@ for key,type in pairs(Weapon.TYPE) do
     local skill = weaponTypeToSkill[type]
     local s = skillToName[skill]
     if twoHanded[type] then
-        s = s..', '..localizedStrings.TwoHanded
+        s = s..', '..getLocalizedString('TwoHanded')
     end
     if oneHanded[type] then
-        s = s..', '..localizedStrings.OneHanded
+        s = s..', '..getLocalizedString('OneHanded')
     end
     weaponTypeToName[type] = s
 end
@@ -402,9 +334,9 @@ end
 
 local function hasHealth(description)
     if hasUses[description.type] then
-        return localizedStrings.Uses, tostring(description.record.maxCondition)
+        return getLocalizedString('Uses'), tostring(description.record.maxCondition)
     elseif description.type == Armor or (description.type == Weapon and not noHealth[description.record.type]) then
-        return localizedStrings.Condition, tostring(description.record.health)
+        return getLocalizedString('Condition'), tostring(description.record.health)
     end
     return nil, nil
 end
@@ -533,48 +465,48 @@ Tooltips.effectDescription = function(content, effect, noTarget, noMagnitude, no
         local min = effect.magnitudeMin
         local max = effect.magnitudeMax
         if min ~= max then
-            effectString = effectString..tostring(min)..' '..localizedStrings.To..' '
+            effectString = effectString..tostring(min)..' '..getLocalizedString('To')..' '
         end
         effectString = effectString..tostring(max)..' '
         if not mgefMagnitudeDisplayType[mgef.id] then
             -- Points
             if max == 1 then
-                effectString = effectString..localizedStrings.point
+                effectString = effectString..getLocalizedString('point')
             else
-                effectString = effectString..localizedStrings.points
+                effectString = effectString..getLocalizedString('points')
             end
         elseif mgefMagnitudeDisplayType[mgef.id] == magnitudeDisplayTypes.Feet then
-            effectString = effectString..localizedStrings.feet
+            effectString = effectString..getLocalizedString('feet')
         elseif mgefMagnitudeDisplayType[mgef.id] == magnitudeDisplayTypes.Level then
             if max == 1 then
-                effectString = effectString..localizedStrings.Level
+                effectString = effectString..getLocalizedString('Level')
             else
-                effectString = effectString..localizedStrings.Levels
+                effectString = effectString..getLocalizedString('Levels')
             end
         elseif mgefMagnitudeDisplayType[mgef.id] == magnitudeDisplayTypes.Percentage then
-            effectString = effectString..localizedStrings.percent
+            effectString = effectString..getLocalizedString('percent')
         elseif mgefMagnitudeDisplayType[mgef.id] == magnitudeDisplayTypes.TimesInt then
-            effectString = effectString..localizedStrings.XTimesINT
+            effectString = effectString..getLocalizedString('XTimesINT')
         end
     end
 
     if mgef.hasDuration and not noDuration then
         effectString = effectString..' '..tostring(effect.duration)..' '
         if effect.duration == 1 then
-            effectString = effectString..localizedStrings.second
+            effectString = effectString..getLocalizedString('second')
         else
-            effectString = effectString..localizedStrings.seconds
+            effectString = effectString..getLocalizedString('seconds')
         end
     end
 
     if not noTarget then
-        effectString = effectString..' '..localizedStrings.On..' '
+        effectString = effectString..' '..getLocalizedString('On')..' '
         if effect.range == core.magic.RANGE.Self then
-            effectString = effectString..localizedStrings.RangeSelf
+            effectString = effectString..getLocalizedString('RangeSelf')
         elseif effect.range == core.magic.RANGE.Target then
-            effectString = effectString..localizedStrings.RangeTarget
+            effectString = effectString..getLocalizedString('RangeTarget')
         elseif effect.range == core.magic.RANGE.Touch then
-            effectString = effectString..localizedStrings.RangeTouch
+            effectString = effectString..getLocalizedString('RangeTouch')
         end
     end
 
@@ -621,7 +553,7 @@ Tooltips.progressBar = function(color, current, max, barWidth)
     if not barWidth then
         barWidth = 204
     end
-    local chargeText = localizedStrings.Charge
+    local chargeText = getLocalizedString('Charge')
     local chargeBarText = Tooltips.formatNoDecimal(current)..'/'..Tooltips.formatNoDecimal(max)
     local chargeWidth = math.max(0, math.min(1, current / max)) * barWidth
     return {
@@ -668,7 +600,7 @@ Tooltips.chargeMeter = function(content, description)
             local itemData = Item.itemData(description.obj)
             chargeCurrent = itemData.enchantmentCharge
         end
-        local chargeText = localizedStrings.Charge
+        local chargeText = getLocalizedString('Charge')
         content:add{
             type = ui.TYPE.Flex,
             name = Tooltips.CONTENT.ChargeMeter,
@@ -794,7 +726,7 @@ Tooltips.skillHeader = function(content, description)
         },
         content = ui.content{
             textHeader(description.record.name, 'Title'),
-            textNormal(localizedStrings.GoverningAttribute..': '..governingAttribute.name, 'GoverningAttribute'),
+            textNormal(getLocalizedString('GoverningAttribute')..': '..governingAttribute.name, 'GoverningAttribute'),
         }
     }
 
@@ -828,7 +760,7 @@ Tooltips.skillProgress = function(content, skillId)
             stretch = 1,
         },
         content = ui.content{
-            textHeader(localizedStrings.SkillProgress),
+            textHeader(getLocalizedString('SkillProgress')),
             I.MWUI.templates.intervalWindow,
             bar,
         },
@@ -836,16 +768,16 @@ Tooltips.skillProgress = function(content, skillId)
 end
 
 Tooltips.itemWeight = function(content, description)
-    local text = localizedStrings.Weight..': '..Tooltips.formatOneDecimal(description.record.weight)
+    local text = getLocalizedString('Weight')..': '..Tooltips.formatOneDecimal(description.record.weight)
     if description.obj and Armor.objectIsInstance(description.obj) then
         local armorSkill = I.Combat.getArmorSkill(description.obj)
         local weightClass = core.stats.Skill.record(armorSkill).name
         if armorSkill == 'lightarmor' then
-            weightClass = localizedStrings.Light
+            weightClass = getLocalizedString('Light')
         elseif armorSkill == 'mediumarmor' then
-            weightClass = localizedStrings.Medium
+            weightClass = getLocalizedString('Medium')
         elseif armorSkill == 'heavyarmor' then
-            weightClass = localizedStrings.Heavy
+            weightClass = getLocalizedString('Heavy')
         end
         text = text..' ('..weightClass..')'
     end
@@ -853,7 +785,7 @@ Tooltips.itemWeight = function(content, description)
 end
 
 Tooltips.itemValue = function(content, description)
-    content:add(textNormal(localizedStrings.Value..': '..tostring(description.value)), Tooltips.CONTENT.Value)
+    content:add(textNormal(getLocalizedString('Value')..': '..tostring(description.value)), Tooltips.CONTENT.Value)
 end
 
 Tooltips.itemCondition = function(content, description)
@@ -891,20 +823,20 @@ end
 Tooltips.school = function(content, description)
     local school = description.record.effects[1].effect.school
     local skill = core.stats.Skill.record(school)
-    content:add(textNormal(localizedStrings.School..': '..skill.name, Tooltips.CONTENT.School))
+    content:add(textNormal(getLocalizedString('School')..': '..skill.name, Tooltips.CONTENT.School))
 end
 
 Tooltips.itemQuality = function(content, description)
-    content:add(textNormal(localizedStrings.Quality..': '..Tooltips.formatOneDecimal(description.record.quality), Tooltips.CONTENT.Quality))
+    content:add(textNormal(getLocalizedString('Quality')..': '..Tooltips.formatOneDecimal(description.record.quality), Tooltips.CONTENT.Quality))
 end
 
 Tooltips.lock = function(content, description)
     if description.obj
         and Lockable.objectIsInstance(description.obj)
         and Lockable.getLockLevel(description.obj) ~= 0 then
-        local text = localizedStrings.Unlocked
+        local text = getLocalizedString('Unlocked')
         if Lockable.isLocked(description.obj) then
-            text = localizedStrings.LockLevel..': '..tostring(Lockable.getLockLevel(description.obj))
+            text = getLocalizedString('LockLevel')..': '..tostring(Lockable.getLockLevel(description.obj))
         end
         content:add(textNormal(text, Tooltips.CONTENT.Lock))
     end
@@ -914,14 +846,14 @@ Tooltips.trap = function(content, description)
     if description.obj
         and Lockable.objectIsInstance(description.obj)
         and Lockable.getTrapSpell(description.obj) then
-        content:add(textNormal(localizedStrings.Trapped, Tooltips.CONTENT.Trap))
+        content:add(textNormal(getLocalizedString('Trapped'), Tooltips.CONTENT.Trap))
     end
 end
 
 Tooltips.castCost = function(content, description)
     -- TODO: Compute cast cost for spells with the autocalc flag.
     local cost = description.record.cost
-    content:add(textNormal(localizedStrings.CastCost..': '..tostring(cost)), Tooltips.CONTENT.CastCost)
+    content:add(textNormal(getLocalizedString('CastCost')..': '..tostring(cost)), Tooltips.CONTENT.CastCost)
 end
 
 Tooltips.teleport = function(content, description)
@@ -937,7 +869,7 @@ Tooltips.teleport = function(content, description)
                     arrange = ui.ALIGNMENT.Center,
                 },
                 content = ui.content{
-                    textNormal(localizedStrings.To),
+                    textNormal(getLocalizedString('To')),
                     textNormal(destCell.displayName),
                 }
             })
@@ -965,15 +897,15 @@ Tooltips.formatMagnitude = function(mgef, aef)
 
     local unit = ''
     if displayType == magnitudeDisplayTypes.TimesInt then
-        unit = localizedStrings.XTimesINT
+        unit = getLocalizedString('XTimesINT')
     elseif displayType == magnitudeDisplayTypes.Percentage then
-        unit = localizedStrings.Percent
+        unit = getLocalizedString('Percent')
     elseif displayType == magnitudeDisplayTypes.Feet then
-        unit = localizedStrings.Feet
+        unit = getLocalizedString('Feet')
     elseif displayType == magnitudeDisplayTypes.Level then
-        unit = (magnitude > 1) and localizedStrings.Levels or localizedStrings.Level
+        unit = (magnitude > 1) and getLocalizedString('Levels') or getLocalizedString('Level')
     elseif displayType == magnitudeDisplayTypes.Points then
-        unit = (magnitude > 1) and localizedStrings.Points or localizedStrings.Point
+        unit = (magnitude > 1) and getLocalizedString('Points') or getLocalizedString('Point')
     end
     return text..unit
 end
@@ -1078,9 +1010,9 @@ Tooltips.banner = function(content, imagePath)
 end
 
 local spellTypeToString = {
-    [core.magic.SPELL_TYPE.Ability] = localizedStrings.Abilities,
-    [core.magic.SPELL_TYPE.Power] = localizedStrings.Powers,
-    [core.magic.SPELL_TYPE.Spell] = localizedStrings.Spells,
+    [core.magic.SPELL_TYPE.Ability] = getLocalizedString('Abilities'),
+    [core.magic.SPELL_TYPE.Power] = getLocalizedString('Powers'),
+    [core.magic.SPELL_TYPE.Spell] = getLocalizedString('Spells'),
 }
 
 Tooltips.simpleSpellList = function(content, list, header)
@@ -1167,7 +1099,7 @@ Tooltips.armorTooltip = function(tooltip)
     Tooltips.header(content, description)
 
     local armorRating = description.obj and I.Combat.getSkillAdjustedArmorRating(description.obj) or 0
-    content:add(textNormal(localizedStrings.ArmorRating..': '..tostring(math.floor(armorRating)), Tooltips.CONTENT.ArmorRating))
+    content:add(textNormal(getLocalizedString('ArmorRating')..': '..tostring(math.floor(armorRating)), Tooltips.CONTENT.ArmorRating))
 
     Tooltips.itemCondition(content, description)
     Tooltips.itemWeight(content, description)
@@ -1189,7 +1121,7 @@ Tooltips.skillTooltip = function(tooltip)
     local content = ui.content{}
 
     local governingAttribute = core.stats.Attribute.record(description.record.attribute)
-    local governingAttributeText = localizedStrings.GoverningAttribute..': '..governingAttribute.name
+    local governingAttributeText = getLocalizedString('GoverningAttribute')..': '..governingAttribute.name
     Tooltips.fullHeader(content, description.record.icon, description.record.name, governingAttributeText)
     Tooltips.description(content, description)
     if not tooltip.simplified then
@@ -1204,7 +1136,7 @@ Tooltips.magicEffectTooltip = function(tooltip)
     local content = ui.content{}
 
     local school =  core.stats.Skill.record(description.record.school or 'alteration')
-    local schoolText = localizedStrings.School..': '..school.name
+    local schoolText = getLocalizedString('School')..': '..school.name
     Tooltips.fullHeader(content, description.record.icon, description.record.name, schoolText)
     Tooltips.description(content, description)
     return Tooltips.alignLeftLayout(content)
@@ -1241,7 +1173,7 @@ Tooltips.classTooltip = function(tooltip)
             content:add(textParagraph(class.description, Tooltips.CONTENT.Description))
         end
         if class.specialization then
-            content:add(textNormal(localizedStrings.Specialization..': '..class.specialization, Tooltips.CONTENT.Specialization))
+            content:add(textNormal(getLocalizedString('Specialization')..': '..class.specialization, Tooltips.CONTENT.Specialization))
         end
         return Tooltips.defaultLayout(content, constants.tooltipGap)
     end
@@ -1379,14 +1311,14 @@ Tooltips.weaponTooltip = function(tooltip)
     Tooltips.header(content, description)
 
     if not isAmmo[description.record.type] then
-        content:add(textNormal(localizedStrings.Type..' '..weaponTypeToName[description.record.type], Tooltips.CONTENT.WeaponType))
+        content:add(textNormal(getLocalizedString('Type')..' '..weaponTypeToName[description.record.type], Tooltips.CONTENT.WeaponType))
     end
     if isMelee[description.record.type] then
-        content:add(textNormal(damageRangeString(description.record, 'chop', localizedStrings.Chop), Tooltips.CONTENT.ChopDamage))
-        content:add(textNormal(damageRangeString(description.record, 'slash', localizedStrings.Slash), Tooltips.CONTENT.SlashDamage))
-        content:add(textNormal(damageRangeString(description.record, 'thrust', localizedStrings.Thrust), Tooltips.CONTENT.ThrustDamage))
+        content:add(textNormal(damageRangeString(description.record, 'chop', getLocalizedString('Chop')), Tooltips.CONTENT.ChopDamage))
+        content:add(textNormal(damageRangeString(description.record, 'slash', getLocalizedString('Slash')), Tooltips.CONTENT.SlashDamage))
+        content:add(textNormal(damageRangeString(description.record, 'thrust', getLocalizedString('Thrust')), Tooltips.CONTENT.ThrustDamage))
     elseif isMarksman[description.record.type] then
-        content:add(textNormal(damageRangeString(description.record, 'chop', localizedStrings.Attack), Tooltips.CONTENT.Damage))
+        content:add(textNormal(damageRangeString(description.record, 'chop', getLocalizedString('Attack')), Tooltips.CONTENT.Damage))
     end
 
     Tooltips.itemCondition(content, description)
