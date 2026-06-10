@@ -217,7 +217,7 @@ namespace MWGui
                     if (layout == "TextToolTip")
                         info.mType = LuaTooltipInfo::Type::Caption;
                     if (layout == "TextToolTipOneLine")
-                        info.mType = LuaTooltipInfo::Type::Caption;
+                        info.mType = LuaTooltipInfo::Type::CaptionOneLine;
                     std::string_view caption = focus->getUserString("Caption_Text");
                     if (caption.size() > 3)
                     {

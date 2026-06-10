@@ -55,6 +55,7 @@ Tooltips.CONTENT =
     School = 'School',
     SkillProgress = 'SkillProgress',
     Specialization = 'Specialization',
+    SkillList = 'SkillList',
     SpellList = 'SpellList',
     SlashDamage = 'SlashDamage',
     Teleport = 'Teleport',
@@ -100,6 +101,7 @@ local localizedStrings =
     'CastCost',
     'Charge',
     'Chop',
+    'combat',
     'Condition',
     'Feet',
     'GoverningAttribute',
@@ -113,6 +115,7 @@ local localizedStrings =
     'Levels',
     'Light',
     'LockLevel',
+    'magic',
     'Medium',
     'On', --
     'OneHanded',
@@ -131,6 +134,7 @@ local localizedStrings =
     'Slash',
     'Specialization',
     'Spells',
+    'stealth',
     'Thrust',
     'To',
     'Trapped',
@@ -151,6 +155,13 @@ local localizedStrings =
 }
 for _, s in ipairs(localizedStrings) do
     localizedStrings[s] = l10nContext(s)
+end
+
+local function getLocalizedString(s)
+    if localizedStrings[s] then
+        return localizedStrings[s]
+    end
+    return l10nContext(s)
 end
 
 local enchantmentTypeStrings = {
@@ -430,6 +441,17 @@ local function textParagraph(text, name)
         }
     }
 end
+
+
+local centerFlex = {
+    type = ui.TYPE.Flex,
+    props = {
+        arrange = ui.ALIGNMENT.Center,
+    },
+    external = {
+        slot = true,
+    },
+}
 
 local nameWithArgument = {
     [core.magic.EFFECT_TYPE.AbsorbAttribute] = 'AbsorbEffectName',
@@ -1032,7 +1054,7 @@ Tooltips.mapMarkerNote = function(content, note)
         props = {
             horizontal = true,
             arrange = ui.ALIGNMENT.Center,
-            gap = constants.tooltipHorizontalGap,
+            gap = constants.tooltipGap,
         },
         content = ui.content{
             Tooltips.mapMarkerNoteBox,
@@ -1221,7 +1243,7 @@ Tooltips.classTooltip = function(tooltip)
         if class.specialization then
             content:add(textNormal(localizedStrings.Specialization..': '..class.specialization, Tooltips.CONTENT.Specialization))
         end
-        return Tooltips.defaultLayout(content, constants.tooltipHorizontalGap)
+        return Tooltips.defaultLayout(content, constants.tooltipGap)
     end
 end
 
@@ -1423,6 +1445,59 @@ Tooltips.birthSignTooltip = function(tooltip)
     Tooltips.birthSignSpellList(content, sign)
 
     return Tooltips.defaultLayout(content)
+end
+
+Tooltips.specializationTooltip = function(tooltip)
+    if tooltip.key then
+        local content = ui.content{}
+        content:add(textHeader(getLocalizedString(tooltip.key), Tooltips.CONTENT.Header))
+        local skillList1 = ui.content{}
+        local skillList2 = ui.content{}
+        for _, skill in pairs(core.stats.Skill.records) do
+            if skill.specialization == tooltip.key then
+                if #skillList1 > #skillList2 then
+                    skillList2:add(textNormal(skill.name))
+                else
+                    skillList1:add(textNormal(skill.name))
+                end
+            end
+        end
+
+        -- In vanilla, the specialization tooltip appears as two equally wide columns
+        -- with skills appearing in no particular order.
+        local width = 340
+        content:add{
+            type = ui.TYPE.Container,
+            name = Tooltips.CONTENT.SkillList,
+            content = ui.content{
+                {
+                    template = centerFlex,
+                    props = {
+                        position = V2(width / 4, 0),
+                        anchor = V2(0.5, 0),
+                    },
+                    content = skillList1,
+                },
+                {
+                    template = centerFlex,
+                    props = {
+                        position = V2((width / 4) * 3, 0),
+                        anchor = V2(0.5, 0),
+                    },
+                    content = skillList2,
+                },
+                {
+                    -- Use a dummy widget to force the full width
+                    type = ui.TYPE.Widget,
+                    props = {
+                        size = V2(width, 0),
+                    },
+                },
+            },
+        }
+
+        return Tooltips.defaultLayout(content, constants.tooltipGap)
+    end
 end
 
 Tooltips.formatOneDecimal = function(n)

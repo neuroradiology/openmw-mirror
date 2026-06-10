@@ -21,7 +21,7 @@ return {
     border = 2,
     thickBorder = 4,
     tooltipPadding = 8,
-    tooltipHorizontalGap = 4,
+    tooltipGap = 4,
     windowInterval = 8,
     windowPadding = 10,
     padding = 2,
