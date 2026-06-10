@@ -649,8 +649,8 @@ namespace MWGui
                     }
                 }
 
-                w->setUserString("ToolTipType", "Layout");
-                w->setUserString("ToolTipLayout", "FactionToolTip");
+                w->setUserString("ToolTipType", "Faction");
+                w->setUserString("ToolTipKey", factionId.serializeText());
                 w->setUserString("Caption_FactionText", text);
             }
         }

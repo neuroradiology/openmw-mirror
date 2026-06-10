@@ -77,6 +77,7 @@ Tooltips.TYPE =
     Caption = 'Caption',
     CaptionOneLine = 'CaptionOneLine',
     Class = 'Class',
+    Faction = 'Faction',
     HandToHand = 'HandToHand',
     Level = 'Level',
     MagicEffect = 'MagicEffect',

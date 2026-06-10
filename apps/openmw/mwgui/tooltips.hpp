@@ -24,6 +24,7 @@ namespace MWGui
             Caption,
             CaptionOneLine,
             Class,
+            Faction,
             HandToHand,
             Level,
             MagicEffect,

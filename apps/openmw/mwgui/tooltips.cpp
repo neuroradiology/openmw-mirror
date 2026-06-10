@@ -247,43 +247,6 @@ namespace MWGui
                     }
 
                     return info;
-
-                    // tooltip defined in the layout
-
-                    // MyGUI::Widget* tooltip;
-                    // getWidget(tooltip, focus->getUserString("ToolTipLayout"));
-
-                    // tooltip->setVisible(true);
-
-                    // const auto& userStrings = focus->getUserStrings();
-                    // for (auto& userStringPair : userStrings)
-                    // {
-                    //     size_t underscorePos = userStringPair.first.find('_');
-                    //     if (underscorePos == std::string::npos)
-                    //         continue;
-                    //     std::string key = userStringPair.first.substr(0, underscorePos);
-                    //     std::string_view first = userStringPair.first;
-                    //     std::string_view widgetName = first.substr(underscorePos + 1);
-
-                    //     typeStr = "Property";
-                    //     size_t caretPos = key.find('^');
-                    //     if (caretPos != std::string::npos)
-                    //     {
-                    //         typeStr = first.substr(0, caretPos);
-                    //         key.erase(key.begin(), key.begin() + caretPos + 1);
-                    //     }
-
-                    //     MyGUI::Widget* w;
-                    //     getWidget(w, widgetName);
-                    //     if (typeStr == "Property")
-                    //         w->setProperty(key, userStringPair.second);
-                    //     else if (typeStr == "UserData")
-                    //         w->setUserString(key, userStringPair.second);
-                    // }
-
-                    // tooltipSize = tooltip->getSize();
-
-                    // tooltip->setCoord(0, 0, tooltipSize.width, tooltipSize.height);
                 }
                 else
                     throw std::runtime_error("unknown tooltip type");
@@ -879,6 +842,8 @@ namespace MWGui
                 return "Attribute";
             case Type::Skill:
                 return "Skill";
+            case Type::Faction:
+                return "Faction";
             case Type::HandToHand:
                 return "HandToHand";
             case Type::Level:
@@ -919,6 +884,8 @@ namespace MWGui
             return Type::Attribute;
         else if (type == "Skill")
             return Type::Skill;
+        else if (type == "Faction")
+            return Type::Faction;
         else if (type == "Level")
             return Type::Level;
         else if (type == "HandToHand")
