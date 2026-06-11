@@ -34,7 +34,7 @@ local Tooltips = {}
 Tooltips.BackgroundColorNormal = constants.backgroundColor
 Tooltips.BackgroundColorOwned = constants.negativeColor
 
-Tooltips.CONTENT =
+local CONTENT =
 {
     ActiveEffects = 'ActiveEffects',
     ArmorRating = 'ArmorRating',
@@ -47,7 +47,15 @@ Tooltips.CONTENT =
     Condition = 'Condition',
     Damage = 'Damage',
     Description = 'Description',
+    EmptyLine = 'EmptyLine',
     EnchantmentType = 'EnchantmentType',
+    EXPELLED = 'EXPELLED',
+    FactionFavoriteSkills = 'FactionFavoriteSkills',
+    FactionFavoriteSkillsList = 'FactionFavoriteSkillsList',
+    FactionNextRank = 'FactionNextRank',
+    FactionNextRankAttributes = 'FactionNextRankAttributes',
+    FactionNextRankSkills = 'FactionNextRankSkills',
+    FactionRank = 'FactionRank',
     Header = 'Header',
     Icon = 'Icon',
     ProgressBar = 'ProgressBar',
@@ -68,7 +76,7 @@ Tooltips.CONTENT =
     WeaponType = 'WeaponType',
     Weight = 'Weight',
 }
-
+Tooltips.CONTENT = CONTENT
 Tooltips.TYPE =
 {
     ActiveSpellEffect = 'ActiveSpellEffect',
@@ -573,7 +581,7 @@ Tooltips.magicEffects = function(content, effects, noTarget, noMagnitude, noDura
     end
     content:add{
         type = ui.TYPE.Flex,
-        name = Tooltips.CONTENT.MagicEffects,
+        name = CONTENT.MagicEffects,
         props = {
             arrange = ui.ALIGNMENT.Center,
         },
@@ -635,7 +643,7 @@ Tooltips.chargeMeter = function(content, description)
         local chargeText = getLocalizedString('Charge')
         content:add{
             type = ui.TYPE.Flex,
-            name = Tooltips.CONTENT.ChargeMeter,
+            name = CONTENT.ChargeMeter,
             props = {
                 horizontal = true,
             },
@@ -679,7 +687,7 @@ Tooltips.header = function(content, description)
         -- add the object's icon to the tooltip header.
         header:add{
             type = ui.TYPE.Image,
-            name = Tooltips.CONTENT.Icon,
+            name = CONTENT.Icon,
             props = {
                 resource = ui.texture{path = description.record.icon},
                 size = V2(32, 32),
@@ -691,7 +699,7 @@ Tooltips.header = function(content, description)
 
     content:insert(1, {
         type = ui.TYPE.Flex,
-        name = Tooltips.CONTENT.Header,
+        name = CONTENT.Header,
         props = {
             horizontal = true,
             arrange = ui.ALIGNMENT.Center,
@@ -705,7 +713,7 @@ Tooltips.fullHeader = function(content, icon, title, subtitle)
     local header = ui.content{}
     header:add{
         type = ui.TYPE.Image,
-        name = Tooltips.CONTENT.Icon,
+        name = CONTENT.Icon,
         props = {
             resource = ui.texture{path = icon},
             size = V2(32, 32),
@@ -729,7 +737,7 @@ Tooltips.fullHeader = function(content, icon, title, subtitle)
 
     content:insert(1, {
         type = ui.TYPE.Flex,
-        name = Tooltips.CONTENT.Header,
+        name = CONTENT.Header,
         props = {
             horizontal = true,
             arrange = ui.ALIGNMENT.Center,
@@ -764,7 +772,7 @@ Tooltips.skillHeader = function(content, description)
 
     content:insert(1, {
         type = ui.TYPE.Flex,
-        name = Tooltips.CONTENT.Header,
+        name = CONTENT.Header,
         props = {
             horizontal = true,
             arrange = ui.ALIGNMENT.Center,
@@ -775,7 +783,7 @@ Tooltips.skillHeader = function(content, description)
 end
 
 Tooltips.description = function(content, description)
-    content:add(textParagraph(description.record.description, Tooltips.CONTENT.Description))
+    content:add(textParagraph(description.record.description, CONTENT.Description))
 end
 
 Tooltips.skillProgress = function(content, skillId)
@@ -785,7 +793,7 @@ Tooltips.skillProgress = function(content, skillId)
         local bar = Tooltips.progressBar(constants.healthColor, current, 100)
         content:add{
             type = ui.TYPE.Flex,
-            name = Tooltips.CONTENT.ProgressBar,
+            name = CONTENT.ProgressBar,
             props = {
                 arrange = ui.ALIGNMENT.Center,
             },
@@ -799,7 +807,7 @@ Tooltips.skillProgress = function(content, skillId)
             },
         }
     else
-        content:add(textNormalStretchCenter(getLocalizedString('SkillMaxed'), Tooltips.CONTENT.SkillMaxed))
+        content:add(textNormalStretchCenter(getLocalizedString('SkillMaxed'), CONTENT.SkillMaxed))
     end
 end
 
@@ -817,11 +825,11 @@ Tooltips.itemWeight = function(content, description)
         end
         text = text..' ('..weightClass..')'
     end
-    content:add(textNormal(text, Tooltips.CONTENT.Weight))
+    content:add(textNormal(text, CONTENT.Weight))
 end
 
 Tooltips.itemValue = function(content, description)
-    content:add(textNormal(getLocalizedString('Value')..': '..tostring(description.value)), Tooltips.CONTENT.Value)
+    content:add(textNormal(getLocalizedString('Value')..': '..tostring(description.value)), CONTENT.Value)
 end
 
 Tooltips.itemCondition = function(content, description)
@@ -831,14 +839,14 @@ Tooltips.itemCondition = function(content, description)
         minConditionString = tostring(Item.itemData(description.obj).condition)
     end
     if conditionString then
-        content:add(textNormal(conditionString..': '..minConditionString..'/'..maxConditionString, Tooltips.CONTENT.Condition))
+        content:add(textNormal(conditionString..': '..minConditionString..'/'..maxConditionString, CONTENT.Condition))
     end
 end
 
 Tooltips.enchantment = function(content, description, noCharge)
     if description.enchantment then
         local enchant = description.enchantment
-        content:add(textNormal(enchantmentTypeStrings[enchant.type], Tooltips.CONTENT.EnchantmentType))
+        content:add(textNormal(enchantmentTypeStrings[enchant.type], CONTENT.EnchantmentType))
 
         local noTarget = false
         local noMagnitude = false
@@ -859,11 +867,11 @@ end
 Tooltips.school = function(content, description)
     local school = description.record.effects[1].effect.school
     local skill = core.stats.Skill.record(school)
-    content:add(textNormal(getLocalizedString('School')..': '..skill.name, Tooltips.CONTENT.School))
+    content:add(textNormal(getLocalizedString('School')..': '..skill.name, CONTENT.School))
 end
 
 Tooltips.itemQuality = function(content, description)
-    content:add(textNormal(getLocalizedString('Quality')..': '..Tooltips.formatOneDecimal(description.record.quality), Tooltips.CONTENT.Quality))
+    content:add(textNormal(getLocalizedString('Quality')..': '..Tooltips.formatOneDecimal(description.record.quality), CONTENT.Quality))
 end
 
 Tooltips.lock = function(content, description)
@@ -874,7 +882,7 @@ Tooltips.lock = function(content, description)
         if Lockable.isLocked(description.obj) then
             text = getLocalizedString('LockLevel')..': '..tostring(Lockable.getLockLevel(description.obj))
         end
-        content:add(textNormal(text, Tooltips.CONTENT.Lock))
+        content:add(textNormal(text, CONTENT.Lock))
     end
 end
 
@@ -882,14 +890,14 @@ Tooltips.trap = function(content, description)
     if description.obj
         and Lockable.objectIsInstance(description.obj)
         and Lockable.getTrapSpell(description.obj) then
-        content:add(textNormal(getLocalizedString('Trapped'), Tooltips.CONTENT.Trap))
+        content:add(textNormal(getLocalizedString('Trapped'), CONTENT.Trap))
     end
 end
 
 Tooltips.castCost = function(content, description)
     -- TODO: Compute cast cost for spells with the autocalc flag.
     local cost = description.record.cost
-    content:add(textNormal(getLocalizedString('CastCost')..': '..tostring(cost)), Tooltips.CONTENT.CastCost)
+    content:add(textNormal(getLocalizedString('CastCost')..': '..tostring(cost)), CONTENT.CastCost)
 end
 
 Tooltips.teleport = function(content, description)
@@ -900,7 +908,7 @@ Tooltips.teleport = function(content, description)
         if destCell then
             content:add({
                 type = ui.TYPE.Flex,
-                name = Tooltips.CONTENT.Teleport,
+                name = CONTENT.Teleport,
                 props = {
                     arrange = ui.ALIGNMENT.Center,
                 },
@@ -971,7 +979,7 @@ Tooltips.activeEffects = function(content, mgef)
     end
     content:add{
         type = ui.TYPE.Flex,
-        name = Tooltips.CONTENT.ActiveEffects,
+        name = CONTENT.ActiveEffects,
         props = {
             arrange = ui.ALIGNMENT.Start,
         },
@@ -980,11 +988,11 @@ Tooltips.activeEffects = function(content, mgef)
 end
 
 Tooltips.caption = function(content, caption)
-    content:add(textParagraph(caption, Tooltips.CONTENT.Caption))
+    content:add(textParagraph(caption, CONTENT.Caption))
 end
 
 Tooltips.captionOneLine = function(content, caption)
-    content:add(textNormal(caption, Tooltips.CONTENT.Caption))
+    content:add(textNormal(caption, CONTENT.Caption))
 end
 
 Tooltips.mapMarkerNotes = function(content, notes)
@@ -1018,7 +1026,7 @@ Tooltips.mapMarkerNoteBox = {
 Tooltips.mapMarkerNote = function(content, note)
     content:add{
         type = ui.TYPE.Flex,
-        name = Tooltips.CONTENT.MapNote,
+        name = CONTENT.MapNote,
         props = {
             horizontal = true,
             arrange = ui.ALIGNMENT.Center,
@@ -1034,7 +1042,7 @@ end
 Tooltips.banner = function(content, imagePath)
     content:add{
         template = I.MWUI.templates.box,
-        name = Tooltips.CONTENT.Banner,
+        name = CONTENT.Banner,
         content = ui.content{{
             type = ui.TYPE.Image,
             props = {
@@ -1063,7 +1071,7 @@ Tooltips.simpleSpellList = function(content, list, header)
         content:add(I.MWUI.templates.interval)
         content:add{
             type = ui.TYPE.Flex,
-            name = Tooltips.CONTENT.SpellList,
+            name = CONTENT.SpellList,
             content = listContent,
             props = {
                 arrange = ui.ALIGNMENT.Center,
@@ -1135,7 +1143,7 @@ Tooltips.armorTooltip = function(tooltip)
     Tooltips.header(content, description)
 
     local armorRating = description.obj and I.Combat.getSkillAdjustedArmorRating(description.obj) or 0
-    content:add(textNormal(getLocalizedString('ArmorRating')..': '..tostring(math.floor(armorRating)), Tooltips.CONTENT.ArmorRating))
+    content:add(textNormal(getLocalizedString('ArmorRating')..': '..tostring(math.floor(armorRating)), CONTENT.ArmorRating))
 
     Tooltips.itemCondition(content, description)
     Tooltips.itemWeight(content, description)
@@ -1192,9 +1200,9 @@ Tooltips.raceTooltip = function(tooltip)
     local race = types.NPC.races.record(tooltip.key)
     if race then
         local content = ui.content{}
-        content:add(textHeader(race.name, Tooltips.CONTENT.Header))
+        content:add(textHeader(race.name, CONTENT.Header))
         if race.description and #race.description > 0 then
-            content:add(textParagraph(race.description, Tooltips.CONTENT.Description))
+            content:add(textParagraph(race.description, CONTENT.Description))
         end
         return Tooltips.defaultLayout(content)
     end
@@ -1204,12 +1212,12 @@ Tooltips.classTooltip = function(tooltip)
     local class = types.NPC.classes.record(tooltip.key)
     if class then
         local content = ui.content{}
-        content:add(textHeader(class.name, Tooltips.CONTENT.Header))
+        content:add(textHeader(class.name, CONTENT.Header))
         if class.description and #class.description > 0 then
-            content:add(textParagraph(class.description, Tooltips.CONTENT.Description))
+            content:add(textParagraph(class.description, CONTENT.Description))
         end
         if class.specialization then
-            content:add(textNormal(getLocalizedString('Specialization')..': '..class.specialization, Tooltips.CONTENT.Specialization))
+            content:add(textNormal(getLocalizedString('Specialization')..': '..class.specialization, CONTENT.Specialization))
         end
         return Tooltips.defaultLayout(content, constants.tooltipGap)
     end
@@ -1347,14 +1355,14 @@ Tooltips.weaponTooltip = function(tooltip)
     Tooltips.header(content, description)
 
     if not isAmmo[description.record.type] then
-        content:add(textNormal(getLocalizedString('Type')..' '..weaponTypeToName[description.record.type], Tooltips.CONTENT.WeaponType))
+        content:add(textNormal(getLocalizedString('Type')..' '..weaponTypeToName[description.record.type], CONTENT.WeaponType))
     end
     if isMelee[description.record.type] then
-        content:add(textNormal(damageRangeString(description.record, 'chop', getLocalizedString('Chop')), Tooltips.CONTENT.ChopDamage))
-        content:add(textNormal(damageRangeString(description.record, 'slash', getLocalizedString('Slash')), Tooltips.CONTENT.SlashDamage))
-        content:add(textNormal(damageRangeString(description.record, 'thrust', getLocalizedString('Thrust')), Tooltips.CONTENT.ThrustDamage))
+        content:add(textNormal(damageRangeString(description.record, 'chop', getLocalizedString('Chop')), CONTENT.ChopDamage))
+        content:add(textNormal(damageRangeString(description.record, 'slash', getLocalizedString('Slash')), CONTENT.SlashDamage))
+        content:add(textNormal(damageRangeString(description.record, 'thrust', getLocalizedString('Thrust')), CONTENT.ThrustDamage))
     elseif isMarksman[description.record.type] then
-        content:add(textNormal(damageRangeString(description.record, 'chop', getLocalizedString('Attack')), Tooltips.CONTENT.Damage))
+        content:add(textNormal(damageRangeString(description.record, 'chop', getLocalizedString('Attack')), CONTENT.Damage))
     end
 
     Tooltips.itemCondition(content, description)
@@ -1387,7 +1395,7 @@ end
 Tooltips.captionTooltip = function(tooltip)
     if tooltip.caption then
         local content = ui.content{}
-        content:add(textParagraph(tooltip.caption, Tooltips.CONTENT.Caption))
+        content:add(textParagraph(tooltip.caption, CONTENT.Caption))
         return Tooltips.defaultLayout(content)
     end
 end
@@ -1395,7 +1403,7 @@ end
 Tooltips.captionOneLineTooltip = function(tooltip)
     if tooltip.caption then
         local content = ui.content{}
-        content:add(textNormal(tooltip.caption, Tooltips.CONTENT.Caption))
+        content:add(textNormal(tooltip.caption, CONTENT.Caption))
         return Tooltips.defaultLayout(content)
     end
 end
@@ -1407,8 +1415,8 @@ Tooltips.birthSignTooltip = function(tooltip)
     local content = ui.content{}
     Tooltips.banner(content, sign.texture)
     content:add(I.MWUI.templates.interval)
-    content:add(textHeader(sign.name, Tooltips.CONTENT.Header))
-    content:add(textParagraph(sign.description, Tooltips.CONTENT.Description))
+    content:add(textHeader(sign.name, CONTENT.Header))
+    content:add(textParagraph(sign.description, CONTENT.Description))
 
     Tooltips.birthSignSpellList(content, sign)
 
@@ -1418,7 +1426,7 @@ end
 Tooltips.specializationTooltip = function(tooltip)
     if tooltip.key then
         local content = ui.content{}
-        content:add(textHeader(getLocalizedString(tooltip.key), Tooltips.CONTENT.Header))
+        content:add(textHeader(getLocalizedString(tooltip.key), CONTENT.Header))
         local skillList1 = ui.content{}
         local skillList2 = ui.content{}
         for _, skill in pairs(core.stats.Skill.records) do
@@ -1436,7 +1444,7 @@ Tooltips.specializationTooltip = function(tooltip)
         local width = 340
         content:add{
             type = ui.TYPE.Container,
-            name = Tooltips.CONTENT.SkillList,
+            name = CONTENT.SkillList,
             content = ui.content{
                 {
                     template = centerFlex,
@@ -1487,10 +1495,10 @@ Tooltips.statTooltip = function(tooltip)
         local stat = types.Actor.stats.dynamic[tooltip.key](self.object)
         local statString = stat.base..' / '..stat.current
         local description = getLocalizedString(tooltip.key..'Description')
-        local caption = textParagraph(description..'\n'..statString, Tooltips.CONTENT.Description)
+        local caption = textParagraph(description..'\n'..statString, CONTENT.Description)
         local content = ui.content{{
             type = ui.TYPE.Flex,
-            name = Tooltips.CONTENT.Header,
+            name = CONTENT.Header,
             props = {
                 horizontal = true,
                 gap = constants.tooltipGap * 2,
@@ -1528,7 +1536,7 @@ Tooltips.attributeMultipliers = function(content)
     end
     content:add{
         type = ui.TYPE.Flex,
-        name = Tooltips.CONTENT.LevelAttributeIncreases,
+        name = CONTENT.LevelAttributeIncreases,
         props = {
             arrange = ui.ALIGNMENT.Center,
         },
@@ -1538,10 +1546,10 @@ end
 
 Tooltips.levelTooltip = function(tooltip)
     local content = ui.content{}
-    content:add(textHeader(getLocalizedString('LevelProgress'), Tooltips.CONTENT.Header))
+    content:add(textHeader(getLocalizedString('LevelProgress'), CONTENT.Header))
     local level = types.Actor.stats.level(self.object)
     local bar = Tooltips.progressBar(constants.healthColor, level.progress, 10)
-    bar.name = Tooltips.CONTENT.ProgressBar
+    bar.name = CONTENT.ProgressBar
     content:add(bar)
     Tooltips.attributeMultipliers(content)
 
@@ -1563,7 +1571,7 @@ Tooltips.handToHandTooltip = function(tooltip)
     }
     local content = ui.content{{
         type = ui.TYPE.Flex,
-        name = Tooltips.CONTENT.Header,
+        name = CONTENT.Header,
         props = {
             horizontal = true,
             gap = constants.tooltipGap * 2,
@@ -1576,6 +1584,69 @@ Tooltips.handToHandTooltip = function(tooltip)
     }}
 
     return Tooltips.defaultLayout(content)
+end
+
+Tooltips.factionTooltip = function(tooltip)
+    if tooltip.key then
+        local faction = core.factions.record(tooltip.key)
+        local rankNumber = types.NPC.getFactionRank(self.object, tooltip.key)
+        local isExpelled = types.NPC.isExpelled(self.object, tooltip.key)
+        local rank = faction.ranks[rankNumber]
+        local nextRank = faction.ranks[rankNumber + 1]
+        local content = ui.content{}
+        content:add(textHeader(faction.name, CONTENT.Header))
+
+        if isExpelled then
+            content:add(textNormal(getLocalizedString('EXPELLED'), CONTENT.EXPELLED))
+            return Tooltips.alignLeftLayout(content)
+        end
+
+        if rank then
+            content:add(textNormal(rank.name, CONTENT.FactionRank))
+        end
+
+        -- The rest of the tooltip is only included if not max rank
+        if nextRank then
+            -- Each section of the faction tooltip is separatet by an empty line
+
+            -- Next rank
+            content:add(textNormal('', CONTENT.EmptyLine))
+            content:add(textHeader(getLocalizedString('NextRank')..': '..nextRank.name, CONTENT.FactionNextRank))
+            local attributesText = ''
+            for i, attributeId in ipairs(faction.attributes) do
+                local attribute = core.stats.Attribute.record(attributeId)
+                local requirement = nextRank.attributeValues[i]
+                if i > 1 then
+                    attributesText = attributesText..', '
+                end
+                attributesText = attributesText..attribute.name..': '..tostring(requirement)
+            end
+            content:add(textNormal(attributesText, CONTENT.FactionNextRankAttributes))
+
+            -- Favorite skills
+            content:add(textNormal('', CONTENT.EmptyLine))
+            content:add(textHeader('FavoriteSkills', CONTENT.FactionFavoriteSkills))
+            local skillsText = ''
+            for i, skillId in ipairs(faction.skills) do
+                local skill = core.stats.Skill.record(skillId)
+                if i > 1 then
+                    skillsText = skillsText..', '
+                end
+                skillsText = skillsText..skill.name
+            end
+            content:add(textParagraph(skillsText, CONTENT.FactionFavoriteSkillsList))
+
+            -- Skill requirement
+            content:add(textNormal('', CONTENT.EmptyLine))
+            local textKey = (nextRank.favouredSkillValue > 0) and 'NextRankTwoSkills' or 'NextRankOneSkill'
+            content:add(textNormal(l10nContext(textKey, {
+                    primary = nextRank.primarySkillValue,
+                    secondary = nextRank.favouredSkillValue,
+                }), CONTENT.FactionNextRankSkills))
+        end
+
+        return Tooltips.alignLeftLayout(content)
+    end
 end
 
 Tooltips.formatOneDecimal = function(n)
@@ -1634,6 +1705,7 @@ Tooltips.dispatch = {
     [Tooltips.TYPE.CaptionOneLine] = Tooltips.captionOneLineTooltip,
     [Tooltips.TYPE.Caption] = Tooltips.captionTooltip,
     [Tooltips.TYPE.Class] = Tooltips.classTooltip,
+    [Tooltips.TYPE.Faction] = Tooltips.factionTooltip,
     [Tooltips.TYPE.HandToHand] = Tooltips.handToHandTooltip,
     [Tooltips.TYPE.Level] = Tooltips.levelTooltip,
     [Tooltips.TYPE.MagicEffect] = Tooltips.magicEffectTooltip,

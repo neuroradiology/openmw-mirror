@@ -51,13 +51,6 @@ local Tooltips = require('scripts.omw.mwui.tooltips.tooltips')
 -- @field #table layout (Optional) layout. If set, this layout is used directly.
 -- @field #boolean simplified (Optional) If set, tooltip should omit object instance/player specific information such as skill progression. By default only affects skill tooltips which omit level progression, and spell tooltips which omit casting cost.
 
-local function printTable(t)
-    if not t then return end
-    for k,v in pairs(t) do
-        print(tostring(k)..': '..tostring(v))
-    end
-end
-
 local createTooltipHandlers = {}
 local destroyTooltipHandlers = {}
 local actorCombatTargets = {}
@@ -236,7 +229,6 @@ local function onUpdate()
 end
 
 local function setTooltip(newTooltip)
-    printTable(newTooltip)
     clear()
     if newTooltip and newTooltip.type ~= I.Tooltips.TYPE.None then
         tooltip = newTooltip

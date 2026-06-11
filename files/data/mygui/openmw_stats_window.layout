@@ -85,26 +85,22 @@
                 <Widget type="HBox" position="4 24 204 18" align="Top HStretch">
                     <Widget type="AutoSizedTextBox" skin="NormalText" position="0 0 95 18" name="Race_str" align="Left Top">
                         <Property key="Caption" value="#{sRace}"/>
-                        <UserString key="ToolTipType" value="Layout"/>
-                        <UserString key="ToolTipLayout" value="RaceToolTip"/>
+                        <UserString key="ToolTipType" value="Race"/>
                     </Widget>
                     <Widget type="TextBox" skin="SandTextRight" position="104 0 200 18" name="RaceText" align="Left Top">
                         <Property key="TextAlign" value="Right Top"/>
-                        <UserString key="ToolTipType" value="Layout"/>
-                        <UserString key="ToolTipLayout" value="RaceToolTip"/>
+                        <UserString key="ToolTipType" value="Race"/>
                         <UserString key="HStretch" value="true"/>
                     </Widget>
                 </Widget>
                 <Widget type="HBox" position="4 42 204 18" align="Top HStretch">
                     <Widget type="AutoSizedTextBox" skin="NormalText" position="0 0 95 18" name="Class_str" align="Left Top">
                         <Property key="Caption" value="#{sClass}"/>
-                        <UserString key="ToolTipType" value="Layout"/>
-                        <UserString key="ToolTipLayout" value="ClassToolTip"/>
+                        <UserString key="ToolTipType" value="Class"/>
                     </Widget>
                     <Widget type="TextBox" skin="SandTextRight" position="104 0 200 18" name="ClassText" align="Left Top">
                         <Property key="TextAlign" value="Right Top"/>
-                        <UserString key="ToolTipType" value="Layout"/>
-                        <UserString key="ToolTipLayout" value="ClassToolTip"/>
+                        <UserString key="ToolTipType" value="Class"/>
                         <UserString key="HStretch" value="true"/>
                     </Widget>
                 </Widget>

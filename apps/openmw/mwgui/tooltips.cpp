@@ -212,13 +212,6 @@ namespace MWGui
                 }
                 else if (typeStr == "Layout")
                 {
-
-                    const auto& userStrings = focus->getUserStrings();
-                    for (auto& userStringPair : userStrings)
-                    {
-                        Log(Debug::Verbose)
-                            << "userStringPair[" << userStringPair.first << "]: " << userStringPair.second;
-                    }
                     LuaTooltipInfo info;
                     auto layout = focus->getUserString("ToolTipLayout");
                     if (layout == "TextToolTip")
@@ -754,19 +747,6 @@ namespace MWGui
         widget->setUserString("ToolTipType", "Skill");
         widget->setUserString("ToolTipKey", skillId.serializeText());
         widget->setUserString("ToolTipSimplified", "true");
-
-        // const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
-        // const ESM::Skill* skill = store.get<ESM::Skill>().find(skillId);
-        // const ESM::Attribute* attr
-        //     = store.get<ESM::Attribute>().find(ESM::Attribute::indexToRefId(skill->mData.mAttribute));
-
-        // widget->setUserString("ToolTipType", "Layout");
-        // widget->setUserString("ToolTipLayout", "SkillNoProgressToolTip");
-        // widget->setUserString("Caption_SkillNoProgressName", MyGUI::TextIterator::toTagsString(skill->mName));
-        // widget->setUserString("Caption_SkillNoProgressDescription", skill->mDescription);
-        // widget->setUserString("Caption_SkillNoProgressAttribute",
-        //     "#{sGoverningAttribute}: " + MyGUI::TextIterator::toTagsString(attr->mName));
-        // widget->setUserString("ImageTexture_SkillNoProgressImage", skill->mIcon);
     }
 
     void ToolTips::createAttributeToolTip(MyGUI::Widget* widget, ESM::RefId attributeId)
