@@ -19,6 +19,7 @@
 #include "../mwworld/datetimemanager.hpp"
 #include "../mwworld/esmstore.hpp"
 
+#include "apps/openmw/mwbase/luamanager.hpp"
 #include "context.hpp"
 #include "coremwscriptbindings.hpp"
 #include "dialoguebindings.hpp"
@@ -169,6 +170,12 @@ namespace MWLua
             [lua]() { return LuaUtil::initL10nLoader(lua, MWBase::Environment::get().getL10nManager()); });
 
         api["getGameDifficulty"] = []() { return Settings::game().mDifficulty.get(); };
+
+        api["_setRebalanceSoulGemValue"]
+            = [](bool enabled) { MWBase::Environment::get().getLuaManager()->setRebalanceSoulGemValue(enabled); };
+
+        api["_setShowOwnedObjectCrosshair"]
+            = [](bool enabled) { MWBase::Environment::get().getLuaManager()->setShowOwnedObjectCrosshair(enabled); };
 
         sol::table readOnlyApi = LuaUtil::makeReadOnly(api);
         return context.setTypePackage(readOnlyApi, "openmw_core");

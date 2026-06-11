@@ -185,6 +185,12 @@ namespace MWLua
 
         bool isSynchronizedUpdateRunning() const { return mRunningSynchronizedUpdates; }
 
+        void setRebalanceSoulGemValue(bool enabled) override { mRebalanceSoulGemValue = enabled; }
+        bool rebalanceSoulGemValue() const override { return mRebalanceSoulGemValue; }
+
+        void setShowOwnedObjectCrosshair(bool enabled) override { mShowOwnedObjectCrosshair = enabled; }
+        bool showOwnedObjectCrosshair() const override { return mShowOwnedObjectCrosshair; }
+
     private:
         void initConfiguration(bool reload);
         LocalScripts* createLocalScripts(const MWWorld::Ptr& ptr,
@@ -258,6 +264,9 @@ namespace MWLua
         LuaUtil::InputTrigger::Registry mInputTriggers;
 
         LuaUtil::ScriptTracker mScriptTracker;
+
+        bool mRebalanceSoulGemValue = false;
+        bool mShowOwnedObjectCrosshair = false;
     };
 
 }

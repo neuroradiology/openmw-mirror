@@ -1,0 +1,7 @@
+Gameplay: "OpenMW Gameplay"
+gameplaySettingsPageDescription: "OpenMW Gameplay settings"
+
+gameplayRebalanceSettings: "Gameplay Rebalance"
+
+rebalanceSoulGemValue: "Soulgem Values Rebalance"
+rebalanceSoulGemValueDescription: "Makes the value of filled soul gems depend only on soul magnitude."

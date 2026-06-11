@@ -1,11 +1,14 @@
 # UI framework
 MENU,PLAYER: scripts/omw/mwui/init.lua
-PLAYER: scripts/omw/mwui/tooltips/init.lua
 
 # Settings framework
 MENU: scripts/omw/settings/menu.lua
 PLAYER: scripts/omw/settings/player.lua
 GLOBAL: scripts/omw/settings/global.lua
+
+# UI Implementations
+PLAYER: scripts/omw/mwui/tooltips/player.lua
+GLOBAL: scripts/omw/mwui/tooltips/global.lua
 
 # Mechanics
 GLOBAL: scripts/omw/activationhandlers.lua

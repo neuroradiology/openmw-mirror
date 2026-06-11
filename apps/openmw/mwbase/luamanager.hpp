@@ -175,6 +175,13 @@ namespace MWBase
             = 0;
 
         virtual std::string formatResourceUsageStats() const = 0;
+
+        // Settings that have been partially dehardcoded and are therefore managed from Lua
+        virtual void setRebalanceSoulGemValue(bool enabled) = 0;
+        virtual bool rebalanceSoulGemValue() const = 0;
+
+        virtual void setShowOwnedObjectCrosshair(bool enabled) = 0;
+        virtual bool showOwnedObjectCrosshair() const = 0;
     };
 
 }

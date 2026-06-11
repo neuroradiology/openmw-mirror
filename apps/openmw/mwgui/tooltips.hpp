@@ -157,10 +157,6 @@ namespace MWGui
 
         LuaTooltipInfo mLuaTooltipInfo;
 
-        MyGUI::IntSize createToolTip(const ToolTipInfo& info, bool isOwned = false);
-        ///< @return requested tooltip size
-        /// @param isFocusObject Is the object this tooltips originates from mFocusObject?
-
         float mFocusToolTipX;
         float mFocusToolTipY;
 

@@ -1,9 +1,11 @@
+local async = require('openmw.async')
 local core = require('openmw.core')
 local auxUi = require('openmw_aux.ui')
 local util = require('openmw.util')
 local types = require('openmw.types')
 local ui = require('openmw.ui')
 local self = require('openmw.self')
+local storage = require('openmw.storage')
 local I = require('openmw.interfaces')
 local constants = require('scripts.omw.mwui.constants')
 
@@ -33,6 +35,18 @@ local Tooltips = {}
 
 Tooltips.BackgroundColorNormal = constants.backgroundColor
 Tooltips.BackgroundColorOwned = constants.negativeColor
+
+local rebalanceSection = storage.globalSection('OMWGameplayRebalance')
+
+local rebalanceSoulGems = false
+
+local function updateSettings()
+    rebalanceSoulGems = rebalanceSection:get('rebalanceSoulGemValue')
+
+    core._setRebalanceSoulGemValue(rebalanceSoulGems)
+end
+
+rebalanceSection:subscribe(async:callback(updateSettings))
 
 local CONTENT =
 {
@@ -294,6 +308,15 @@ local function getAnyRecord(id)
     end
 end
 
+local function soulGemValue(soul, baseValue)
+    if rebalanceSoulGems then
+        -- use the 'soul gem value rebalance' formula from the Morrowind Code Patch
+        return 0.0001 * math.pow(soul.soulValue, 3) + 2 * soul.soulValue
+    else
+        return (baseValue or 0) * soul.soulValue
+    end
+end
+
 -- Convenience function to generate a complete description of any record or gameObject from a tooltip table
 local function describe(tooltip)
     local obj = tooltip.object
@@ -315,9 +338,7 @@ local function describe(tooltip)
             soul = itemData.soul
             if soul then
                 soul = getAnyRecord(soul)
-                -- TODO: Respect the RebalanceSoulGemValues option
-                -- It's an engine setting so we can't read it from lua...
-                value = (record.value or 0) * soul.soulValue
+                value = soulGemValue(soul, record.value)
             end
         end
     elseif tooltip.type == Tooltips.TYPE.Record then
@@ -1124,7 +1145,9 @@ Tooltips.activatorTooltip = function(tooltip)
     local description = describe(tooltip)
     local content = ui.content{}
     Tooltips.header(content, description)
-    return Tooltips.defaultLayout(content)
+    if #content > 0 then
+        return Tooltips.defaultLayout(content)
+    end
 end
 
 Tooltips.appartusTooltip = function(tooltip)

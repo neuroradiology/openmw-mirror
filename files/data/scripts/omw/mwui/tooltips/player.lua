@@ -8,8 +8,10 @@ local async = require('openmw.async')
 local types = require('openmw.types')
 local core = require('openmw.core')
 local self = require('openmw.self')
+local storage = require('openmw.storage')
 local Tooltips = require('scripts.omw.mwui.tooltips.tooltips')
-
+local settings = require('scripts.omw.mwui.tooltips.settings')
+settings.registerPage()
 
 ---
 -- Table of possible base stat tooltip keys
@@ -55,14 +57,28 @@ local createTooltipHandlers = {}
 local destroyTooltipHandlers = {}
 local actorCombatTargets = {}
 local tooltipElement = nil
-local tooltipObject = nil
-local tooltipRecordId = nil
 local tooltip = nil
 
 local boxTemplateNormal = I.MWUI.templates.boxSolid
 local boxTemplateOwned =  auxUi.deepLayoutCopy(I.MWUI.templates.boxSolid)
 boxTemplateOwned.content[1].props.color = util.color.rgb(0.15, 0, 0)
 boxTemplateOwned.content[1].props.alpha = 1.0
+
+
+local tooltipsSection = storage.globalSection('OMWUITooltips')
+
+local showOwnedObjects = false
+
+local function updateSettings()
+    local showOwned = tooltipsSection:get('showOwned')
+    local showOwnedTooltips = (showOwned == 'Tooltip') or (showOwned == 'TooltipAndCrosshair')
+    local showOwnedCrosshair = (showOwned == 'Crosshair') or (showOwned == 'TooltipAndCrosshair')
+    showOwnedObjects = showOwnedTooltips
+
+    core._setShowOwnedObjectCrosshair(showOwnedCrosshair)
+end
+updateSettings()
+tooltipsSection:subscribe(async:callback(updateSettings))
 
 -- TODO: These functions should probably be put somewhere more reusable.
 local function isInCombat(obj)
@@ -149,9 +165,10 @@ local function createTooltip(tooltip)
         layout = func(tooltip)
     end
     if layout then
-        local isAllowed = isAllowedToUse(tooltipObject)
-
-        local template = isAllowed and boxTemplateNormal or boxTemplateOwned
+        local template = boxTemplateNormal
+        if showOwnedObjects and not isAllowedToUse(tooltip.object) then
+            template = boxTemplateOwned
+        end
 
         tooltip.layout = {
             template = template,

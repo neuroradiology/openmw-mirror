@@ -1,0 +1,13 @@
+UI: "OpenMW User Interface"
+uiSettingsPageDescription: "OpenMW User Interface settings"
+
+tooltipSettings: "Tooltips"
+
+showOwned: "Show Owned Objects"
+showOwnedDescription: |
+    Show an indication if the target object is owned and using/taking the item would cause a crime.
+
+Off: "Off"
+Tooltip: "Tooltip"
+Crosshair: "Crosshair"
+Tooltip: "Tooltip and Crosshair"
