@@ -8,6 +8,7 @@
 #include "container.hpp"
 #include "flex.hpp"
 #include "image.hpp"
+#include "scrollview.hpp"
 #include "text.hpp"
 #include "textedit.hpp"
 #include "widget.hpp"
@@ -29,6 +30,7 @@ namespace LuaUi
         MyGUI::FactoryManager::getInstance().registerFactory<LuaTileRect>("BasisSkin");
         MyGUI::FactoryManager::getInstance().registerFactory<LuaContainer>("Widget");
         MyGUI::FactoryManager::getInstance().registerFactory<LuaFlex>("Widget");
+        MyGUI::FactoryManager::getInstance().registerFactory<LuaScrollView>("Widget");
     }
 
     const std::unordered_map<std::string, std::string>& widgetTypeToName()
@@ -41,6 +43,7 @@ namespace LuaUi
             { "LuaImage", "Image" },
             { "LuaFlex", "Flex" },
             { "LuaContainer", "Container" },
+            { "LuaScrollView", "ScrollView" },
         };
         return types;
     }
