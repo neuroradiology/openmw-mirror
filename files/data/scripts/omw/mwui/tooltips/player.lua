@@ -301,6 +301,7 @@ return {
         end,
 
         --- A list of all built-in tooltip contents. use view(I.Tooltips.CONTENT) in luap in the in-game console to see the full list.
+        -- These are the names of layouts within the tooltips, to be used to index into content by name
         -- @field [parent=#Tooltips] #table CONTENT
         CONTENT = Tooltips.CONTENT,
 
