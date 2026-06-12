@@ -223,7 +223,6 @@ bool Launcher::SettingsPage::loadSettings()
     {
         loadSettingBool(Settings::game().mCanLootDuringDeathAnimation, *canLootDuringDeathAnimationCheckBox);
         loadSettingBool(Settings::game().mFollowersAttackOnSight, *followersAttackOnSightCheckBox);
-        loadSettingBool(Settings::game().mRebalanceSoulGemValues, *rebalanceSoulGemValuesCheckBox);
         loadSettingBool(Settings::game().mEnchantedWeaponsAreMagical, *enchantedWeaponsMagicalCheckBox);
         loadSettingBool(
             Settings::game().mBarterDispositionChangeIsPermanent, *permanentBarterDispositionChangeCheckBox);
@@ -376,7 +375,6 @@ bool Launcher::SettingsPage::loadSettings()
         loadSettingBool(Settings::game().mShowMeleeInfo, *showMeleeInfoCheckBox);
         loadSettingBool(Settings::game().mShowProjectileDamage, *showProjectileDamageCheckBox);
         loadSettingBool(Settings::gui().mColorTopicEnable, *changeDialogTopicsCheckBox);
-        showOwnedComboBox->setCurrentIndex(Settings::game().mShowOwned);
         loadSettingBool(Settings::gui().mStretchMenuBackground, *stretchBackgroundCheckBox);
         connect(controllerMenusCheckBox, &QCheckBox::toggled, this, &SettingsPage::slotControllerMenusToggled);
         loadSettingBool(Settings::gui().mControllerMenus, *controllerMenusCheckBox);
@@ -523,7 +521,6 @@ void Launcher::SettingsPage::saveSettings()
     {
         saveSettingBool(*canLootDuringDeathAnimationCheckBox, Settings::game().mCanLootDuringDeathAnimation);
         saveSettingBool(*followersAttackOnSightCheckBox, Settings::game().mFollowersAttackOnSight);
-        saveSettingBool(*rebalanceSoulGemValuesCheckBox, Settings::game().mRebalanceSoulGemValues);
         saveSettingBool(*enchantedWeaponsMagicalCheckBox, Settings::game().mEnchantedWeaponsAreMagical);
         saveSettingBool(
             *permanentBarterDispositionChangeCheckBox, Settings::game().mBarterDispositionChangeIsPermanent);
@@ -662,7 +659,6 @@ void Launcher::SettingsPage::saveSettings()
         saveSettingBool(*showMeleeInfoCheckBox, Settings::game().mShowMeleeInfo);
         saveSettingBool(*showProjectileDamageCheckBox, Settings::game().mShowProjectileDamage);
         saveSettingBool(*changeDialogTopicsCheckBox, Settings::gui().mColorTopicEnable);
-        saveSettingInt(*showOwnedComboBox, Settings::game().mShowOwned);
         saveSettingBool(*stretchBackgroundCheckBox, Settings::gui().mStretchMenuBackground);
         saveSettingBool(*controllerMenusCheckBox, Settings::gui().mControllerMenus);
         saveSettingBool(*controllerMenuTooltipsCheckBox, Settings::gui().mControllerTooltips);

@@ -746,7 +746,7 @@ Logi i ustawienia zmienione za pomocą programu uruchamiającego i w grze zostan
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Make the value of filled soul gems dependent only on soul magnitude.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Spraw, aby wartość naładowanych kamieni duszy zależała wyłącznie od wielkości duszy.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Spraw, aby wartość naładowanych kamieni duszy zależała wyłącznie od wielkości duszy.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>Soulgem Values Rebalance</source>
@@ -1440,6 +1440,10 @@ Logi i ustawienia zmienione za pomocą programu uruchamiającego i w grze zostan
     <message>
         <source>Show Controller Tooltips By Default</source>
         <translation>Pokaż podpowiedzi kontrolera domyślnie</translation>
+    </message>
+    <message>
+        <source>Moved to the in-game scripts settings</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Show Owned Objects</source>

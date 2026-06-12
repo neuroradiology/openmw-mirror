@@ -711,7 +711,7 @@ Loggar och inställningar som ändras genom startaren och inne i spelet kommer s
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Make the value of filled soul gems dependent only on soul magnitude.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Gör värderingen av fyllda &quot;Soulgems&quot; endast baserad på själens magnitud.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Gör värderingen av fyllda &quot;Soulgems&quot; endast baserad på själens magnitud.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Makes player swim a bit upward from the line of sight. Applies only in third person mode. Intended to make simpler swimming without diving.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
@@ -1114,6 +1114,10 @@ Loggar och inställningar som ändras genom startaren och inne i spelet kommer s
     <message>
         <source>Crosshair</source>
         <translation>Hårkors</translation>
+    </message>
+    <message>
+        <source>Moved to the in-game scripts settings</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Screenshots</source>
