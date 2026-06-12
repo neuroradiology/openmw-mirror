@@ -306,7 +306,7 @@ return {
         CONTENT = Tooltips.CONTENT,
 
         --- A list of all built-in tooltip types.
-        -- @field [parent=#Tooltips] list<#TooltipType> TYPE
+        -- @field [parent=#Tooltips] #list<#TooltipType> TYPE
         TYPE = Tooltips.TYPE,
     },
 
