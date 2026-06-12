@@ -288,12 +288,13 @@ namespace MWGui
         if (spell.mType == Spell::Type_EnchantedItem)
         {
             widget->setUserData(MWWorld::Ptr(spell.mItem));
-            widget->setUserString("ToolTipType", "ItemPtr");
+            widget->setUserString("ToolTipType", "Object");
         }
         else
         {
             widget->setUserString("ToolTipType", "Spell");
-            widget->setUserString("Spell", spell.mId.serialize());
+            widget->setUserString("ToolTipKey", spell.mId.serializeText());
+            widget->setUserString("ToolTipSimplified", "true");
         }
 
         widget->setUserString("SpellModelIndex", MyGUI::utility::toString(index));

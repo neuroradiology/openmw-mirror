@@ -12,8 +12,8 @@
                 <!-- Health -->
                 <Widget type="Widget" skin="" position="4 4 204 18" name="Health" align="Left Top HStretch">
                     <Property key="NeedMouse" value="true"/>
-                    <UserString key="ToolTipType" value="Layout"/>
-                    <UserString key="ToolTipLayout" value="HealthToolTip"/>
+                    <UserString key="ToolTipType" value="Stat"/>
+                    <UserString key="ToolTipKey" value="health"/>
                     <UserString key="ImageTexture_HealthImage" value="icons\k\health.dds"/>
                     <Widget type="TextBox" skin="NormalText" position="0 0 70 18" name="Health_str" align="Left Top HStretch">
                         <Property key="NeedMouse" value="false"/>
@@ -30,8 +30,8 @@
                 <!-- Magicka -->
                 <Widget type="Widget" skin="" position="4 22 204 18" name="Magicka" align="Left Top HStretch">
                     <Property key="NeedMouse" value="true"/>
-                    <UserString key="ToolTipType" value="Layout"/>
-                    <UserString key="ToolTipLayout" value="HealthToolTip"/>
+                    <UserString key="ToolTipType" value="Stat"/>
+                    <UserString key="ToolTipKey" value="magicka"/>
                     <UserString key="ImageTexture_HealthImage" value="icons\k\magicka.dds"/>
 
                     <Widget type="TextBox" skin="NormalText" position="0 0 70 18" name="Magicka_str" align="Left Top HStretch">
@@ -50,8 +50,8 @@
                 <!-- Fatigue -->
                 <Widget type="Widget" skin="" position="4 40 204 18" name="Fatigue" align="Left Top HStretch">
                     <Property key="NeedMouse" value="true"/>
-                    <UserString key="ToolTipType" value="Layout"/>
-                    <UserString key="ToolTipLayout" value="HealthToolTip"/>
+                    <UserString key="ToolTipType" value="Stat"/>
+                    <UserString key="ToolTipKey" value="fatigue"/>
                     <UserString key="ImageTexture_HealthImage" value="icons\k\fatigue.dds"/>
 
                     <Widget type="TextBox" skin="NormalText" position="0 0 70 18" name="Fatigue_str" align="Left Top HStretch">
@@ -73,13 +73,11 @@
                 <Widget type="HBox" position="4 4 204 18" align="Top HStretch">
                     <Widget type="AutoSizedTextBox" skin="NormalText" position="0 0 200 18" name="Level_str" align="Left Top">
                         <Property key="Caption" value="#{sLevel}"/>
-                        <UserString key="ToolTipType" value="Layout"/>
-                        <UserString key="ToolTipLayout" value="LevelToolTip"/>
+                        <UserString key="ToolTipType" value="Level"/>
                     </Widget>
                     <Widget type="TextBox" skin="SandTextRight" position="200 0 40 18" name="LevelText" align="Right Top">
                         <Property key="TextAlign" value="Right Top"/>
-                        <UserString key="ToolTipType" value="Layout"/>
-                        <UserString key="ToolTipLayout" value="LevelToolTip"/>
+                        <UserString key="ToolTipType" value="Level"/>
                         <UserString key="HStretch" value="true"/>
                     </Widget>
 
@@ -87,26 +85,22 @@
                 <Widget type="HBox" position="4 24 204 18" align="Top HStretch">
                     <Widget type="AutoSizedTextBox" skin="NormalText" position="0 0 95 18" name="Race_str" align="Left Top">
                         <Property key="Caption" value="#{sRace}"/>
-                        <UserString key="ToolTipType" value="Layout"/>
-                        <UserString key="ToolTipLayout" value="RaceToolTip"/>
+                        <UserString key="ToolTipType" value="Race"/>
                     </Widget>
                     <Widget type="TextBox" skin="SandTextRight" position="104 0 200 18" name="RaceText" align="Left Top">
                         <Property key="TextAlign" value="Right Top"/>
-                        <UserString key="ToolTipType" value="Layout"/>
-                        <UserString key="ToolTipLayout" value="RaceToolTip"/>
+                        <UserString key="ToolTipType" value="Race"/>
                         <UserString key="HStretch" value="true"/>
                     </Widget>
                 </Widget>
                 <Widget type="HBox" position="4 42 204 18" align="Top HStretch">
                     <Widget type="AutoSizedTextBox" skin="NormalText" position="0 0 95 18" name="Class_str" align="Left Top">
                         <Property key="Caption" value="#{sClass}"/>
-                        <UserString key="ToolTipType" value="Layout"/>
-                        <UserString key="ToolTipLayout" value="ClassToolTip"/>
+                        <UserString key="ToolTipType" value="Class"/>
                     </Widget>
                     <Widget type="TextBox" skin="SandTextRight" position="104 0 200 18" name="ClassText" align="Left Top">
                         <Property key="TextAlign" value="Right Top"/>
-                        <UserString key="ToolTipType" value="Layout"/>
-                        <UserString key="ToolTipLayout" value="ClassToolTip"/>
+                        <UserString key="ToolTipType" value="Class"/>
                         <UserString key="HStretch" value="true"/>
                     </Widget>
                 </Widget>

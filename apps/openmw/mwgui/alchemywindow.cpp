@@ -297,7 +297,7 @@ namespace MWGui
             widget->clearUserStrings();
             if (!iter->isEmpty())
             {
-                widget->setUserString("ToolTipType", "ItemPtr");
+                widget->setUserString("ToolTipType", "Object");
                 widget->setUserData(MWWorld::Ptr(*iter));
             }
         }
@@ -335,7 +335,7 @@ namespace MWGui
 
         mAlchemy->addApparatus(item);
 
-        widget->setUserString("ToolTipType", "ItemPtr");
+        widget->setUserString("ToolTipType", "Object");
         widget->setUserData(MWWorld::Ptr(item));
 
         MWBase::Environment::get().getWindowManager()->playSound(item.getClass().getDownSoundId(item));
@@ -445,7 +445,7 @@ namespace MWGui
             if (item.isEmpty())
                 continue;
 
-            ingredient->setUserString("ToolTipType", "ItemPtr");
+            ingredient->setUserString("ToolTipType", "Object");
             ingredient->setUserData(MWWorld::Ptr(item));
 
             ingredient->setCount(item.getCellRef().getCount());

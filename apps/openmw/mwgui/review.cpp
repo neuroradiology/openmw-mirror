@@ -90,11 +90,8 @@ namespace MWGui
             auto* widget
                 = attributes->createWidget<Widgets::MWAttribute>("MW_StatNameValue", coord, MyGUI::Align::Default);
             mAttributeWidgets.emplace(attribute.mId, widget);
-            widget->setUserString("ToolTipType", "Layout");
-            widget->setUserString("ToolTipLayout", "AttributeToolTip");
-            widget->setUserString("Caption_AttributeName", attribute.mName);
-            widget->setUserString("Caption_AttributeDescription", attribute.mDescription);
-            widget->setUserString("ImageTexture_AttributeImage", attribute.mIcon);
+            widget->setUserString("ToolTipType", "Attribute");
+            widget->setUserString("ToolTipKey", attribute.mId.toString());
             widget->setAttributeId(attribute.mId);
             widget->setAttributeValue(Widgets::MWAttribute::AttributeValue());
             coord.top += coord.height;
@@ -344,7 +341,8 @@ namespace MWGui
             "MW_StatName", coord1 + MyGUI::IntSize(coord2.width, 0), MyGUI::Align::Default);
         widget->setSpellId(spell->mId);
         widget->setUserString("ToolTipType", "Spell");
-        widget->setUserString("Spell", spell->mId.serialize());
+        widget->setUserString("ToolTipKey", spell->mId.serializeText());
+        widget->setUserString("ToolTipSimplified", "true");
         widget->eventMouseWheel += MyGUI::newDelegate(this, &ReviewDialog::onMouseWheel);
 
         mSkillWidgets.push_back(widget);

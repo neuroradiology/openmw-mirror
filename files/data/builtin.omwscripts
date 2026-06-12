@@ -6,6 +6,10 @@ MENU: scripts/omw/settings/menu.lua
 PLAYER: scripts/omw/settings/player.lua
 GLOBAL: scripts/omw/settings/global.lua
 
+# UI Implementations
+PLAYER: scripts/omw/mwui/tooltips/player.lua
+GLOBAL: scripts/omw/mwui/tooltips/global.lua
+
 # Mechanics
 GLOBAL: scripts/omw/activationhandlers.lua
 GLOBAL: scripts/omw/usehandlers.lua

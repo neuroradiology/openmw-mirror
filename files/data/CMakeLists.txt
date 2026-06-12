@@ -91,6 +91,10 @@ set(BUILTIN_DATA_FILES
     l10n/OMWControls/sv.yaml
     l10n/OMWControls/pl.yaml
 
+    l10n/OMWGameplay/en.yaml
+
+    l10n/OMWUI/en.yaml
+
     # L10n for OpenMW menus and non-game-specific messages
     l10n/OMWEngine/de.yaml
     l10n/OMWEngine/en.yaml
@@ -153,6 +157,10 @@ set(BUILTIN_DATA_FILES
     scripts/omw/mwui/textEdit.lua
     scripts/omw/mwui/space.lua
     scripts/omw/mwui/init.lua
+    scripts/omw/mwui/tooltips/global.lua
+    scripts/omw/mwui/tooltips/player.lua
+    scripts/omw/mwui/tooltips/settings.lua
+    scripts/omw/mwui/tooltips/tooltips.lua
     scripts/omw/skillhandlers.lua
     scripts/omw/crimes.lua
     scripts/omw/ui.lua

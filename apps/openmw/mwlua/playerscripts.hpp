@@ -21,7 +21,7 @@ namespace MWLua
             , mInputProcessor(this)
         {
             registerEngineHandlers({ &mConsoleCommandHandlers, &mOnFrameHandlers, &mQuestUpdate,
-                &mViewportResizedHandlers, &mUiModeChanged });
+                &mViewportResizedHandlers, &mUiModeChanged, &mTooltipInfoChanged });
         }
 
         void processInputEvent(const MWBase::LuaManager::InputEvent& event)
@@ -50,6 +50,8 @@ namespace MWLua
                 callEngineHandlers(mUiModeChanged, byLuaAction, LObject(arg));
         }
 
+        void tooltipInfoChanged(const sol::table& options) { callEngineHandlers(mTooltipInfoChanged, options); }
+
     private:
         friend class MWLua::InputProcessor<PlayerScripts>;
         InputProcessor<PlayerScripts> mInputProcessor;
@@ -58,6 +60,7 @@ namespace MWLua
         EngineHandlerList mQuestUpdate{ "onQuestUpdate" };
         EngineHandlerList mViewportResizedHandlers{ "onViewportResized" };
         EngineHandlerList mUiModeChanged{ "_onUiModeChanged" };
+        EngineHandlerList mTooltipInfoChanged{ "_tooltipInfoChanged" };
     };
 
 }

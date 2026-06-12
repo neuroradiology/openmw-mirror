@@ -346,7 +346,8 @@ namespace MWGui
         mSpellStatus->setProgressPosition(successChancePercent);
 
         mSpellBox->setUserString("ToolTipType", "Spell");
-        mSpellBox->setUserString("Spell", spellId.serialize());
+        mSpellBox->setUserString("ToolTipKey", spellId.serializeText());
+        mSpellBox->setUserString("ToolTipSimplified", "true");
         mSpellBox->setUserData(MyGUI::Any::Null);
 
         if (!spell->mEffects.mList.empty())
@@ -376,7 +377,7 @@ namespace MWGui
         mSpellStatus->setProgressRange(100);
         mSpellStatus->setProgressPosition(chargePercent);
 
-        mSpellBox->setUserString("ToolTipType", "ItemPtr");
+        mSpellBox->setUserString("ToolTipType", "Object");
         mSpellBox->setUserData(MWWorld::Ptr(item));
 
         mSpellImage->setItem(item);
@@ -394,7 +395,7 @@ namespace MWGui
         }
 
         mWeapBox->clearUserStrings();
-        mWeapBox->setUserString("ToolTipType", "ItemPtr");
+        mWeapBox->setUserString("ToolTipType", "Object");
         mWeapBox->setUserData(MWWorld::Ptr(item));
 
         mWeapStatus->setProgressRange(100);
@@ -444,9 +445,7 @@ namespace MWGui
         mWeapImage->setIcon(icon);
 
         mWeapBox->clearUserStrings();
-        mWeapBox->setUserString("ToolTipType", "Layout");
-        mWeapBox->setUserString("ToolTipLayout", "HandToHandToolTip");
-        mWeapBox->setUserString("Caption_HandToHandText", itemName);
+        mWeapBox->setUserString("ToolTipType", "HandToHand");
         mWeapBox->setUserString("ImageTexture_HandToHandImage", icon);
         mWeapBox->setUserData(MyGUI::Any::Null);
     }

@@ -24,6 +24,7 @@
 #include "../mwrender/objects.hpp"
 #include "../mwrender/renderinginterface.hpp"
 
+#include "apps/openmw/mwbase/luamanager.hpp"
 #include "classmodel.hpp"
 #include "nameorid.hpp"
 
@@ -87,7 +88,7 @@ namespace MWClass
             if (creature)
             {
                 int soul = creature->mData.mSoul;
-                if (Settings::game().mRebalanceSoulGemValues)
+                if (MWBase::Environment::get().getLuaManager()->rebalanceSoulGemValue())
                 {
                     // use the 'soul gem value rebalance' formula from the Morrowind Code Patch
                     double soulValue = 0.0001 * std::pow(soul, 3) + 2 * soul;

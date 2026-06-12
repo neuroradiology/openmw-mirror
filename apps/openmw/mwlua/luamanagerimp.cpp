@@ -520,6 +520,37 @@ namespace MWLua
         });
     }
 
+    void LuaManager::setTooltipInfo(const MWGui::LuaTooltipInfo& info)
+    {
+        if (info.mObject && !info.mObject->isEmpty())
+            MWBase::Environment::get().getWorldModel()->registerPtr(info.mObject.value());
+
+        mLua.protectedCall([&](LuaUtil::LuaView& view) {
+            sol::table data = view.newTable();
+
+            data["type"] = MWGui::LuaTooltipInfo::toString(info.mType);
+            data["simplified"] = info.mSimplified;
+            if (info.mObject && !info.mObject->isEmpty())
+                data["object"] = LObject(info.mObject.value());
+            if (info.mCaption)
+                data["caption"] = info.mCaption.value();
+            if (info.mKey)
+                data["key"] = info.mKey.value();
+            if (!info.mNotes.empty())
+            {
+                sol::table notes = view.newTable();
+                int i = 1;
+                for (const auto& note : info.mNotes)
+                    notes[i++] = note;
+                data["notes"] = notes;
+            }
+
+            PlayerScripts* playerScripts = dynamic_cast<PlayerScripts*>(mPlayer.getRefData().getLuaScripts());
+            if (playerScripts)
+                playerScripts->tooltipInfoChanged(data);
+        });
+    }
+
     void LuaManager::useItem(const MWWorld::Ptr& object, const MWWorld::Ptr& actor, bool force)
     {
         MWBase::Environment::get().getWorldModel()->registerPtr(object);

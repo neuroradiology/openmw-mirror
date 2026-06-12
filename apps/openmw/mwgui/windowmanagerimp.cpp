@@ -1173,8 +1173,8 @@ namespace MWGui
     {
         mToolTips->setFocusObject(focus);
 
-        const int showOwned = Settings::game().mShowOwned;
-        if (mHud && (showOwned == 2 || showOwned == 3))
+        const auto showOwned = MWBase::Environment::get().getLuaManager()->showOwnedObjectCrosshair();
+        if (mHud && showOwned)
         {
             bool owned = mToolTips->checkOwned();
             mHud->setCrosshairOwned(owned);

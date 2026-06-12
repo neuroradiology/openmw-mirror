@@ -113,6 +113,7 @@ namespace MWLua
         void actorDied(const MWWorld::Ptr& actor) override;
         void onDialogueResponse(
             const MWWorld::Ptr& actor, const ESM::DialInfo& info, const ESM::Dialogue& record) override;
+        void setTooltipInfo(const MWGui::LuaTooltipInfo& info) override;
 
         MWBase::LuaManager::ActorControls* getActorControls(const MWWorld::Ptr&) const override;
 
@@ -183,6 +184,12 @@ namespace MWLua
             const MWWorld::Ptr& target, const std::string& name, const std::optional<sol::table>& data = std::nullopt);
 
         bool isSynchronizedUpdateRunning() const { return mRunningSynchronizedUpdates; }
+
+        void setRebalanceSoulGemValue(bool enabled) override { mRebalanceSoulGemValue = enabled; }
+        bool rebalanceSoulGemValue() const override { return mRebalanceSoulGemValue; }
+
+        void setShowOwnedObjectCrosshair(bool enabled) override { mShowOwnedObjectCrosshair = enabled; }
+        bool showOwnedObjectCrosshair() const override { return mShowOwnedObjectCrosshair; }
 
     private:
         void initConfiguration(bool reload);
@@ -257,6 +264,9 @@ namespace MWLua
         LuaUtil::InputTrigger::Registry mInputTriggers;
 
         LuaUtil::ScriptTracker mScriptTracker;
+
+        bool mRebalanceSoulGemValue = false;
+        bool mShowOwnedObjectCrosshair = false;
     };
 
 }

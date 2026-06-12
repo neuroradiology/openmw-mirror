@@ -1,0 +1,1 @@
+require('scripts.omw.mwui.tooltips.settings').registerGroups()

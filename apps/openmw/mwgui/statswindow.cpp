@@ -53,11 +53,8 @@ namespace MWGui
         for (const ESM::Attribute& attribute : store.get<ESM::Attribute>())
         {
             auto* box = attributeView->createWidget<MyGUI::Button>({}, coord, alignment);
-            box->setUserString("ToolTipType", "Layout");
-            box->setUserString("ToolTipLayout", "AttributeToolTip");
-            box->setUserString("Caption_AttributeName", attribute.mName);
-            box->setUserString("Caption_AttributeDescription", attribute.mDescription);
-            box->setUserString("ImageTexture_AttributeImage", attribute.mIcon);
+            box->setUserString("ToolTipType", "Attribute");
+            box->setUserString("ToolTipKey", attribute.mId.toString());
             coord.top += coord.height;
             auto* name = box->createWidget<MyGUI::TextBox>("SandText", { 0, 0, 160, 18 }, alignment);
             name->setNeedMouseFocus(false);
@@ -513,25 +510,14 @@ namespace MWGui
                 continue;
             }
 
-            const ESM::Attribute* attr
-                = esmStore.get<ESM::Attribute>().find(ESM::Attribute::indexToRefId(skill->mData.mAttribute));
-
             std::pair<MyGUI::TextBox*, MyGUI::TextBox*> widgets
                 = addValueItem(skill->mName, {}, "normal", coord1, coord2);
             mSkillWidgetMap[skill->mId] = std::move(widgets);
 
             for (int i = 0; i < 2; ++i)
             {
-                mSkillWidgets[mSkillWidgets.size() - 1 - i]->setUserString("ToolTipType", "Layout");
-                mSkillWidgets[mSkillWidgets.size() - 1 - i]->setUserString("ToolTipLayout", "SkillToolTip");
-                mSkillWidgets[mSkillWidgets.size() - 1 - i]->setUserString(
-                    "Caption_SkillName", MyGUI::TextIterator::toTagsString(skill->mName));
-                mSkillWidgets[mSkillWidgets.size() - 1 - i]->setUserString(
-                    "Caption_SkillDescription", skill->mDescription);
-                mSkillWidgets[mSkillWidgets.size() - 1 - i]->setUserString("Caption_SkillAttribute",
-                    "#{sGoverningAttribute}: " + MyGUI::TextIterator::toTagsString(attr->mName));
-                mSkillWidgets[mSkillWidgets.size() - 1 - i]->setUserString("ImageTexture_SkillImage", skill->mIcon);
-                mSkillWidgets[mSkillWidgets.size() - 1 - i]->setUserString("Range_SkillProgress", "100");
+                mSkillWidgets[mSkillWidgets.size() - 1 - i]->setUserString("ToolTipType", "Skill");
+                mSkillWidgets[mSkillWidgets.size() - 1 - i]->setUserString("ToolTipKey", skill->mId.toString());
             }
 
             setValue(skill->mId, skillValue->second);
@@ -663,8 +649,8 @@ namespace MWGui
                     }
                 }
 
-                w->setUserString("ToolTipType", "Layout");
-                w->setUserString("ToolTipLayout", "FactionToolTip");
+                w->setUserString("ToolTipType", "Faction");
+                w->setUserString("ToolTipKey", factionId.serializeText());
                 w->setUserString("Caption_FactionText", text);
             }
         }

@@ -84,7 +84,7 @@ namespace MWGui
         else
         {
             mSoulBox->setItem(gem);
-            mSoulBox->setUserString("ToolTipType", "ItemPtr");
+            mSoulBox->setUserString("ToolTipType", "Object");
             mSoulBox->setUserData(MWWorld::Ptr(gem));
             mEnchanting.setSoulGem(gem);
         }
@@ -103,7 +103,7 @@ namespace MWGui
             std::string_view name = item.getClass().getName(item);
             mName->setCaption(MyGUI::UString(name));
             mItemBox->setItem(item);
-            mItemBox->setUserString("ToolTipType", "ItemPtr");
+            mItemBox->setUserString("ToolTipType", "Object");
             mItemBox->setUserData(MWWorld::Ptr(item));
             mEnchanting.setOldItem(item);
         }

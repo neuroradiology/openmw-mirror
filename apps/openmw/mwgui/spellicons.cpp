@@ -1,8 +1,6 @@
 #include "spellicons.hpp"
 
-#include <iomanip>
 #include <set>
-#include <sstream>
 
 #include <MyGUI_ImageBox.h>
 
@@ -20,13 +18,11 @@
 #include "../mwmechanics/actorutil.hpp"
 #include "../mwmechanics/creaturestats.hpp"
 
-#include "tooltips.hpp"
-
 namespace MWGui
 {
     namespace
     {
-        MyGUI::ImageBox* createIcon(MyGUI::Widget& parent, std::string_view name, std::string_view icon, int size)
+        MyGUI::ImageBox* createIcon(MyGUI::Widget& parent, const ESM::RefId& id, std::string_view icon, int size)
         {
             const VFS::Manager& vfs = *MWBase::Environment::get().getResourceSystem()->getVFS();
 
@@ -34,54 +30,11 @@ namespace MWGui
             MyGUI::ImageBox* widget = parent.createWidget<MyGUI::ImageBox>("ImageBox", coord, MyGUI::Align::Default);
             widget->setImageTexture(Misc::ResourceHelpers::correctIconPath(VFS::Path::toNormalized(icon), vfs));
 
-            ToolTipInfo tooltipInfo;
-            tooltipInfo.caption = name;
-            tooltipInfo.icon = icon;
-            tooltipInfo.imageSize = size;
-            tooltipInfo.wordWrap = false;
-
-            widget->setUserData(tooltipInfo);
-            widget->setUserString("ToolTipType", "ToolTipInfo");
+            widget->setUserString("ToolTipType", "ActiveSpellEffect");
+            widget->setUserString("ToolTipKey", id.serializeText());
             widget->setVisible(false);
 
             return widget;
-        }
-
-        std::string printEffectMagnitude(float srcMagnitude, ESM::MagicEffect::MagnitudeDisplayType displayType)
-        {
-            std::string result;
-            if (displayType == ESM::MagicEffect::MDT_None)
-                return result;
-
-            const int magnitude = static_cast<int>(srcMagnitude);
-            if (displayType == ESM::MagicEffect::MDT_TimesInt)
-            {
-                std::stringstream formatter;
-                formatter << std::fixed << std::setprecision(1) << " " << (magnitude / 10.0f);
-                result += formatter.str();
-            }
-            else
-            {
-                result += ": " + MyGUI::utility::toString(magnitude);
-                if (displayType != ESM::MagicEffect::MDT_Percentage)
-                    result += ' ';
-            }
-
-            std::string_view unit;
-            if (displayType == ESM::MagicEffect::MDT_TimesInt)
-                unit = "sXTimesINT";
-            else if (displayType == ESM::MagicEffect::MDT_Percentage)
-                unit = "sPercent";
-            else if (displayType == ESM::MagicEffect::MDT_Feet)
-                unit = "sFeet";
-            else if (displayType == ESM::MagicEffect::MDT_Level)
-                unit = magnitude > 1 ? "sLevels" : "sLevel";
-            else if (displayType == ESM::MagicEffect::MDT_Points)
-                unit = magnitude > 1 ? "sPoints" : "sPoint";
-
-            result += MWBase::Environment::get().getWindowManager()->getGameSettingString(unit, {});
-
-            return result;
         }
     }
 
@@ -90,7 +43,6 @@ namespace MWGui
         for (auto& [effectId, widget] : mWidgetMap)
         {
             widget->setAlpha(1.f);
-            widget->getUserData<ToolTipInfo>()->text.clear();
         }
 
         int horizontalOffset = 2;
@@ -115,10 +67,9 @@ namespace MWGui
 
                 const ESM::RefId effectId = source.mEffectId;
                 const ESM::MagicEffect& effect = *store.get<ESM::MagicEffect>().find(effectId);
-                const ESM::RefId arg = source.getSkillOrAttribute();
 
                 if (mWidgetMap.find(effectId) == mWidgetMap.end())
-                    mWidgetMap[effectId] = createIcon(*parent, effect.mName, effect.mIcon, size);
+                    mWidgetMap[effectId] = createIcon(*parent, effect.mId, effect.mIcon, size);
 
                 MyGUI::ImageBox& widget = *mWidgetMap[effectId];
                 if (activeEffects.emplace(effectId).second)
@@ -129,26 +80,6 @@ namespace MWGui
                         widget.setAlpha(std::min(source.mTimeLeft / fadeTime, 1.f));
                     horizontalOffset += size;
                 }
-
-                std::string& desc = widget.getUserData<ToolTipInfo>()->text;
-                if (!desc.empty())
-                    desc += '\n';
-
-                desc += params.getDisplayName();
-
-                if (effect.mData.mFlags & ESM::MagicEffect::TargetSkill)
-                {
-                    const ESM::Skill& skill = *store.get<ESM::Skill>().find(arg);
-                    desc += " (" + skill.mName + ')';
-                }
-                if (effect.mData.mFlags & ESM::MagicEffect::TargetAttribute)
-                {
-                    const ESM::Attribute& attribute = *store.get<ESM::Attribute>().find(arg);
-                    desc += " (" + attribute.mName + ')';
-                }
-                desc += printEffectMagnitude(source.mMagnitude, effect.getMagnitudeDisplayType());
-                if (source.mTimeLeft > -1 && Settings::game().mShowEffectDuration)
-                    desc += MWGui::ToolTips::getDurationString(source.mTimeLeft, " #{sDuration}");
             }
         }
 

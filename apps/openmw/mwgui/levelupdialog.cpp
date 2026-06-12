@@ -64,11 +64,8 @@ namespace MWGui
                 widgets.mButton->setUserData(attribute.mId);
                 widgets.mButton->eventMouseButtonClick += MyGUI::newDelegate(this, &LevelupDialog::onAttributeClicked);
                 widgets.mButton->setUserString("TextPadding", "0 0");
-                widgets.mButton->setUserString("ToolTipType", "Layout");
-                widgets.mButton->setUserString("ToolTipLayout", "AttributeToolTip");
-                widgets.mButton->setUserString("Caption_AttributeName", attribute.mName);
-                widgets.mButton->setUserString("Caption_AttributeDescription", attribute.mDescription);
-                widgets.mButton->setUserString("ImageTexture_AttributeImage", attribute.mIcon);
+                widgets.mButton->setUserString("ToolTipType", "Attribute");
+                widgets.mButton->setUserString("ToolTipKey", attribute.mId.toString());
                 widgets.mButton->setCaption(attribute.mName);
                 widgets.mValue = hbox->createWidget<Gui::AutoSizedTextBox>("SandText", {}, MyGUI::Align::Default);
                 mAttributeWidgets.emplace(attribute.mId, widgets);

@@ -461,7 +461,8 @@ namespace MWGui
                 "MW_StatName", coord, MyGUI::Align::Default, std::string("SpellPower") + MyGUI::utility::toString(i));
             spellPowerWidget->setSpellId(spellpower);
             spellPowerWidget->setUserString("ToolTipType", "Spell");
-            spellPowerWidget->setUserString("Spell", spellpower.serialize());
+            spellPowerWidget->setUserString("ToolTipKey", spellpower.serializeText());
+            spellPowerWidget->setUserString("ToolTipSimplified", "true");
 
             mSpellPowerItems.push_back(spellPowerWidget);
 

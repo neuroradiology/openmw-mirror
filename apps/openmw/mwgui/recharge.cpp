@@ -64,7 +64,7 @@ namespace MWGui
             throw std::runtime_error("Invalid argument in Recharge::setPtr");
 
         mGemIcon->setItem(item);
-        mGemIcon->setUserString("ToolTipType", "ItemPtr");
+        mGemIcon->setUserString("ToolTipType", "Object");
         mGemIcon->setUserData(MWWorld::Ptr(item));
 
         updateView();
@@ -119,7 +119,7 @@ namespace MWGui
         mItemSelectionDialog->setVisible(false);
 
         mGemIcon->setItem(item);
-        mGemIcon->setUserString("ToolTipType", "ItemPtr");
+        mGemIcon->setUserString("ToolTipType", "Object");
         mGemIcon->setUserData(item);
 
         MWBase::Environment::get().getWindowManager()->playSound(item.getClass().getDownSoundId(item));

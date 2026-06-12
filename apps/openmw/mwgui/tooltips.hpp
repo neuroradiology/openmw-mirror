@@ -14,6 +14,55 @@ namespace ESM
 
 namespace MWGui
 {
+    struct LuaTooltipInfo
+    {
+        enum class Type
+        {
+            ActiveSpellEffect,
+            Attribute,
+            BirthSign,
+            Caption,
+            CaptionOneLine,
+            Class,
+            Faction,
+            HandToHand,
+            Level,
+            MagicEffect,
+            MapMarker,
+            None,
+            Object,
+            Race,
+            Skill,
+            Specialization,
+            Spell,
+            Stat,
+        };
+        static std::string_view toString(Type type);
+        static Type fromString(std::string_view type);
+
+        LuaTooltipInfo() = default;
+        LuaTooltipInfo(MWWorld::Ptr object)
+            : mType(Type::Object)
+            , mObject(object)
+        {
+        }
+
+        LuaTooltipInfo(std::string str)
+            : mType(Type::Caption)
+            , mCaption(str)
+        {
+        }
+
+        Type mType = Type::None;
+        bool mSimplified = false;
+        std::optional<MWWorld::Ptr> mObject;
+        std::optional<std::string> mCaption;
+        std::optional<std::string> mKey;
+        std::vector<std::string> mNotes;
+
+        bool operator==(const LuaTooltipInfo& rhs) const = default;
+    };
+
     // Info about tooltip that is supplied by the MWWorld::Class object
     struct ToolTipInfo
     {
@@ -54,7 +103,7 @@ namespace MWGui
         ToolTips();
 
         void onFrame(float frameDuration);
-        void update(float frameDuration);
+        LuaTooltipInfo update(float frameDuration, const MWWorld::Ptr& worldFocus);
 
         void setEnabled(bool enabled);
 
@@ -106,14 +155,7 @@ namespace MWGui
     private:
         MyGUI::Widget* mDynamicToolTipBox;
 
-        MWWorld::Ptr mFocusObject;
-
-        MyGUI::IntSize getToolTipViaPtr(int count, bool image = true, bool isOwned = false);
-        ///< @return requested tooltip size
-
-        MyGUI::IntSize createToolTip(const ToolTipInfo& info, bool isOwned = false);
-        ///< @return requested tooltip size
-        /// @param isFocusObject Is the object this tooltips originates from mFocusObject?
+        LuaTooltipInfo mLuaTooltipInfo;
 
         float mFocusToolTipX;
         float mFocusToolTipY;

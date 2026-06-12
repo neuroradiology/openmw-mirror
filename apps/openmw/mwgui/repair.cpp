@@ -68,7 +68,7 @@ namespace MWGui
         mRepair.setTool(item);
 
         mToolIcon->setItem(item);
-        mToolIcon->setUserString("ToolTipType", "ItemPtr");
+        mToolIcon->setUserString("ToolTipType", "Object");
         mToolIcon->setUserData(MWWorld::Ptr(item));
 
         updateRepairView();
@@ -125,7 +125,7 @@ namespace MWGui
         mItemSelectionDialog->setVisible(false);
 
         mToolIcon->setItem(item);
-        mToolIcon->setUserString("ToolTipType", "ItemPtr");
+        mToolIcon->setUserString("ToolTipType", "Object");
         mToolIcon->setUserData(item);
 
         mRepair.setTool(item);

@@ -1,7 +1,6 @@
 #include "tooltips.hpp"
 
 #include <format>
-#include <iomanip>
 
 #include <MyGUI_Gui.h>
 #include <MyGUI_ImageBox.h>
@@ -17,6 +16,7 @@
 #include <components/widgets/box.hpp>
 
 #include "../mwbase/environment.hpp"
+#include "../mwbase/luamanager.hpp"
 #include "../mwbase/mechanicsmanager.hpp"
 #include "../mwbase/windowmanager.hpp"
 
@@ -69,9 +69,8 @@ namespace MWGui
         mFrameDuration = frameDuration;
     }
 
-    void ToolTips::update(float frameDuration)
+    LuaTooltipInfo ToolTips::update(float frameDuration, const MWWorld::Ptr& worldFocus)
     {
-
         while (mDynamicToolTipBox->getChildCount())
         {
             MyGUI::Gui::getInstance().destroyWidget(mDynamicToolTipBox->getChildAt(0));
@@ -87,7 +86,7 @@ namespace MWGui
 
         if (!mEnabled)
         {
-            return;
+            return LuaTooltipInfo();
         }
 
         MWBase::WindowManager* winMgr = MWBase::Environment::get().getWindowManager();
@@ -96,37 +95,17 @@ namespace MWGui
         if (guiMode)
         {
             if (!winMgr->getCursorVisible() && !winMgr->getControllerTooltipVisible())
-                return;
+                return LuaTooltipInfo();
             const MyGUI::IntPoint& mousePos = MyGUI::InputManager::getInstance().getMousePosition();
 
             if (winMgr->getWorldMouseOver()
                 && (winMgr->isConsoleMode() || (winMgr->getMode() == GM_Container)
                     || (winMgr->getMode() == GM_Inventory)))
             {
-                if (mFocusObject.isEmpty())
-                    return;
+                if (worldFocus.isEmpty())
+                    return LuaTooltipInfo();
 
-                const MWWorld::Class& objectclass = mFocusObject.getClass();
-
-                MyGUI::IntSize tooltipSize;
-                if (!objectclass.hasToolTip(mFocusObject) && winMgr->isConsoleMode())
-                {
-                    setCoord(0, 0, 300, 300);
-                    mDynamicToolTipBox->setVisible(true);
-                    ToolTipInfo info;
-                    info.caption = mFocusObject.getClass().getName(mFocusObject);
-                    if (info.caption.empty())
-                        info.caption = mFocusObject.getCellRef().getRefId().toDebugString();
-                    info.icon.clear();
-                    tooltipSize = createToolTip(info, checkOwned());
-                }
-                else
-                    tooltipSize = getToolTipViaPtr(mFocusObject.getCellRef().getCount(), true);
-
-                MyGUI::IntPoint tooltipPosition = MyGUI::InputManager::getInstance().getMousePosition();
-                position(tooltipPosition, tooltipSize, viewSize);
-
-                setCoord(tooltipPosition.left, tooltipPosition.top, tooltipSize.width, tooltipSize.height);
+                return worldFocus;
             }
 
             else
@@ -144,11 +123,11 @@ namespace MWGui
                 mLastMouseY = mousePos.top;
 
                 if (mRemainingDelay > 0)
-                    return;
+                    return LuaTooltipInfo();
 
                 MyGUI::Widget* focus = MyGUI::InputManager::getInstance().getMouseFocusWidget();
                 if (focus == nullptr)
-                    return;
+                    return LuaTooltipInfo();
 
                 MyGUI::IntSize tooltipSize;
 
@@ -158,140 +137,105 @@ namespace MWGui
                 {
                     focus = focus->getParent();
                     if (!focus)
-                        return;
+                    {
+                        return LuaTooltipInfo();
+                    }
                 }
 
-                std::string_view type = focus->getUserString("ToolTipType");
+                std::string_view typeStr = focus->getUserString("ToolTipType");
 
-                if (type.empty())
+                if (typeStr.empty())
                 {
-                    return;
+                    return LuaTooltipInfo();
                 }
 
-                // special handling for markers on the local map: the tooltip should only be visible
-                // if the marker is not hidden due to the fog of war.
-                if (type == "MapMarker")
+                if (auto type = LuaTooltipInfo::fromString(typeStr); type != LuaTooltipInfo::Type::None)
                 {
-                    LocalMapBase::MarkerUserData data = *focus->getUserData<LocalMapBase::MarkerUserData>();
+                    std::string_view key = focus->getUserString("ToolTipKey");
+                    std::string_view caption = focus->getUserString("ToolTipCaption");
+                    LuaTooltipInfo info;
+                    info.mType = type;
+                    if (!key.empty())
+                        info.mKey = key;
+                    if (!caption.empty())
+                        info.mCaption = caption;
+                    info.mSimplified = focus->getUserString("ToolTipSimplified") == "true";
+                    switch (type)
+                    {
+                        case LuaTooltipInfo::Type::MapMarker:
+                        {
+                            LocalMapBase::MarkerUserData data = *focus->getUserData<LocalMapBase::MarkerUserData>();
 
-                    if (!data.isPositionExplored())
-                        return;
+                            if (!data.isPositionExplored())
+                                return LuaTooltipInfo();
 
-                    ToolTipInfo info;
-                    info.text = data.caption;
-                    info.notes = data.notes;
-                    tooltipSize = createToolTip(info);
+                            info.mNotes = std::move(data.notes);
+                        }
+                        break;
+                        case LuaTooltipInfo::Type::Object:
+                        {
+                            auto focusObject = *focus->getUserData<MWWorld::Ptr>();
+                            if (focusObject.isEmpty())
+                                return LuaTooltipInfo();
+                            info.mObject = focusObject;
+                        }
+                        break;
+                        default:
+                            break;
+                    }
+                    return info;
                 }
-                else if (type == "ItemPtr")
-                {
-                    mFocusObject = *focus->getUserData<MWWorld::Ptr>();
-                    if (mFocusObject.isEmpty())
-                        return;
-
-                    tooltipSize = getToolTipViaPtr(mFocusObject.getCellRef().getCount(), false, checkOwned());
-                }
-                else if (type == "ItemModelIndex")
+                else if (typeStr == "ItemModelIndex")
                 {
                     std::pair<ItemModel::ModelIndex, ItemModel*> pair
                         = *focus->getUserData<std::pair<ItemModel::ModelIndex, ItemModel*>>();
-                    mFocusObject = pair.second->getItem(pair.first).mBase;
-                    bool isAllowedToUse = pair.second->allowedToUseItems();
-                    tooltipSize = getToolTipViaPtr(
-                        static_cast<int>(pair.second->getItem(pair.first).mCount), false, !isAllowedToUse);
+                    auto focusObject = pair.second->getItem(pair.first).mBase;
+                    if (focusObject.isEmpty())
+                        return LuaTooltipInfo();
+                    return focusObject;
                 }
-                else if (type == "ToolTipInfo")
-                {
-                    tooltipSize = createToolTip(*focus->getUserData<MWGui::ToolTipInfo>());
-                }
-                else if (type == "AvatarItemSelection")
+                else if (typeStr == "AvatarItemSelection")
                 {
                     MyGUI::IntCoord avatarPos = focus->getAbsoluteCoord();
                     MyGUI::IntPoint relMousePos = MyGUI::InputManager::getInstance().getMousePosition()
                         - MyGUI::IntPoint(avatarPos.left, avatarPos.top);
-                    MWWorld::Ptr item
+                    MWWorld::Ptr focusObject
                         = winMgr->getInventoryWindow()->getAvatarSelectedItem(relMousePos.left, relMousePos.top);
 
-                    mFocusObject = item;
-                    if (!mFocusObject.isEmpty())
-                        tooltipSize = getToolTipViaPtr(mFocusObject.getCellRef().getCount(), false);
+                    if (focusObject.isEmpty())
+                        return LuaTooltipInfo();
+                    return focusObject;
                 }
-                else if (type == "Spell")
+                else if (typeStr == "Layout")
                 {
-                    ToolTipInfo info;
-
-                    const auto& store = MWBase::Environment::get().getESMStore();
-                    const ESM::Spell* spell
-                        = store->get<ESM::Spell>().find(ESM::RefId::deserialize(focus->getUserString("Spell")));
-                    info.caption = spell->mName;
-                    Widgets::SpellEffectList effects;
-                    for (const ESM::IndexedENAMstruct& spellEffect : spell->mEffects.mList)
+                    LuaTooltipInfo info;
+                    auto layout = focus->getUserString("ToolTipLayout");
+                    if (layout == "TextToolTip")
+                        info.mType = LuaTooltipInfo::Type::Caption;
+                    if (layout == "TextToolTipOneLine")
+                        info.mType = LuaTooltipInfo::Type::CaptionOneLine;
+                    std::string_view caption = focus->getUserString("Caption_Text");
+                    if (caption.size() > 3)
                     {
-                        Widgets::SpellEffectParams params;
-                        params.mEffectID = spellEffect.mData.mEffectID;
-                        params.mSkill = spellEffect.mData.mSkill;
-                        params.mAttribute = spellEffect.mData.mAttribute;
-                        params.mDuration = spellEffect.mData.mDuration;
-                        params.mMagnMin = spellEffect.mData.mMagnMin;
-                        params.mMagnMax = spellEffect.mData.mMagnMax;
-                        params.mRange = spellEffect.mData.mRange;
-                        params.mArea = spellEffect.mData.mArea;
-                        params.mIsConstant = (spell->mData.mType == ESM::Spell::ST_Ability);
-                        params.mNoTarget = false;
-                        effects.push_back(params);
-                    }
-                    // display school of spells that contribute to skill progress
-                    if (MWMechanics::spellIncreasesSkill(spell))
-                    {
-                        ESM::RefId id = MWMechanics::getSpellSchool(spell, MWMechanics::getPlayer());
-                        if (!id.empty())
+                        // Remove #{} wrappers
+                        caption.remove_prefix(2);
+                        caption.remove_suffix(1);
+                        if (auto pos = caption.find(":"); pos != std::string::npos)
                         {
-                            const auto& school = store->get<ESM::Skill>().find(id)->mSchool;
-                            info.text = "#{sSchool}: " + MyGUI::TextIterator::toTagsString(school->mName).asUTF8();
+                            std::string_view context = caption.substr(0, pos);
+                            std::string_view key = caption.substr(pos + 1);
+                            info.mCaption = MWBase::Environment::get().getL10nManager()->getMessage(context, key);
+                        }
+                        else
+                        {
+                            auto result
+                                = MWBase::Environment::get().getESMStore()->get<ESM::GameSetting>().search(caption);
+                            if (result && result->mValue.getType() == ESM::VT_String)
+                                info.mCaption = result->mValue.getString();
                         }
                     }
-                    if (focus->getUserString("SpellCost") == "true")
-                        info.text
-                            += MWGui::ToolTips::getValueString(MWMechanics::calcSpellCost(*spell), "#{sCastCost}");
-                    info.effects = std::move(effects);
-                    tooltipSize = createToolTip(info);
-                }
-                else if (type == "Layout")
-                {
-                    // tooltip defined in the layout
-                    MyGUI::Widget* tooltip;
-                    getWidget(tooltip, focus->getUserString("ToolTipLayout"));
 
-                    tooltip->setVisible(true);
-
-                    const auto& userStrings = focus->getUserStrings();
-                    for (auto& userStringPair : userStrings)
-                    {
-                        size_t underscorePos = userStringPair.first.find('_');
-                        if (underscorePos == std::string::npos)
-                            continue;
-                        std::string key = userStringPair.first.substr(0, underscorePos);
-                        std::string_view first = userStringPair.first;
-                        std::string_view widgetName = first.substr(underscorePos + 1);
-
-                        type = "Property";
-                        size_t caretPos = key.find('^');
-                        if (caretPos != std::string::npos)
-                        {
-                            type = first.substr(0, caretPos);
-                            key.erase(key.begin(), key.begin() + caretPos + 1);
-                        }
-
-                        MyGUI::Widget* w;
-                        getWidget(w, widgetName);
-                        if (type == "Property")
-                            w->setProperty(key, userStringPair.second);
-                        else if (type == "UserData")
-                            w->setUserString(key, userStringPair.second);
-                    }
-
-                    tooltipSize = tooltip->getSize();
-
-                    tooltip->setCoord(0, 0, tooltipSize.width, tooltipSize.height);
+                    return info;
                 }
                 else
                     throw std::runtime_error("unknown tooltip type");
@@ -301,21 +245,12 @@ namespace MWGui
                 position(tooltipPosition, tooltipSize, viewSize);
 
                 setCoord(tooltipPosition.left, tooltipPosition.top, tooltipSize.width, tooltipSize.height);
+                return LuaTooltipInfo();
             }
         }
-        else
-        {
-            if (!mFocusObject.isEmpty())
-            {
-                MyGUI::IntSize tooltipSize = getToolTipViaPtr(mFocusObject.getCellRef().getCount(), true, checkOwned());
-
-                const int left = viewSize.width / 2 - tooltipSize.width / 2;
-                const int top = std::max(0, int(mFocusToolTipY * viewSize.height - tooltipSize.height - 20));
-                setCoord(left, top, tooltipSize.width, tooltipSize.height);
-
-                mDynamicToolTipBox->setVisible(true);
-            }
-        }
+        if (worldFocus.isEmpty())
+            return LuaTooltipInfo();
+        return worldFocus;
     }
 
     void ToolTips::position(MyGUI::IntPoint& position, MyGUI::IntSize size, MyGUI::IntSize viewportSize)
@@ -337,7 +272,9 @@ namespace MWGui
 
     void ToolTips::clear()
     {
-        mFocusObject = MWWorld::Ptr();
+        // This function is only called during state cleanup, so there's no need to send
+        // a lua engine handler for this assignment.
+        mLuaTooltipInfo = MWWorld::Ptr();
 
         while (mDynamicToolTipBox->getChildCount())
         {
@@ -350,295 +287,27 @@ namespace MWGui
         }
     }
 
-    void ToolTips::setFocusObject(const MWWorld::Ptr& focus)
+    void ToolTips::setFocusObject(const MWWorld::Ptr& worldFocus)
     {
-        mFocusObject = focus;
+        auto info = update(mFrameDuration, worldFocus);
 
-        update(mFrameDuration);
-    }
-
-    MyGUI::IntSize ToolTips::getToolTipViaPtr(int count, bool image, bool isOwned)
-    {
-        // this the maximum width of the tooltip before it starts word-wrapping
-        setCoord(0, 0, 300, 300);
-
-        MyGUI::IntSize tooltipSize;
-
-        const MWWorld::Class& object = mFocusObject.getClass();
-        if (!object.hasToolTip(mFocusObject))
+        if (info != mLuaTooltipInfo)
         {
-            mDynamicToolTipBox->setVisible(false);
+            mLuaTooltipInfo = info;
+            MWBase::Environment::get().getLuaManager()->setTooltipInfo(info);
         }
-        else
-        {
-            mDynamicToolTipBox->setVisible(true);
-
-            ToolTipInfo info = object.getToolTipInfo(mFocusObject, count);
-            if (!image)
-                info.icon.clear();
-            tooltipSize = createToolTip(info, isOwned);
-        }
-
-        return tooltipSize;
     }
 
     bool ToolTips::checkOwned()
     {
-        if (mFocusObject.isEmpty())
+        if (!mLuaTooltipInfo.mObject || mLuaTooltipInfo.mObject->isEmpty())
             return false;
 
         MWWorld::Ptr ptr = MWMechanics::getPlayer();
         MWWorld::Ptr victim;
 
         MWBase::MechanicsManager* mm = MWBase::Environment::get().getMechanicsManager();
-        return !mm->isAllowedToUse(ptr, mFocusObject, victim);
-    }
-
-    MyGUI::IntSize ToolTips::createToolTip(const MWGui::ToolTipInfo& info, bool isOwned)
-    {
-        mDynamicToolTipBox->setVisible(true);
-
-        const int showOwned = Settings::game().mShowOwned;
-        if ((showOwned == 1 || showOwned == 3) && isOwned)
-            mDynamicToolTipBox->changeWidgetSkin(MWBase::Environment::get().getWindowManager()->isGuiMode()
-                    ? "HUD_Box_NoTransp_Owned"
-                    : "HUD_Box_Owned");
-        else
-            mDynamicToolTipBox->changeWidgetSkin(
-                MWBase::Environment::get().getWindowManager()->isGuiMode() ? "HUD_Box_NoTransp" : "HUD_Box");
-
-        const std::string& caption = info.caption;
-        const std::string& image = info.icon;
-        int imageSize = (!image.empty()) ? info.imageSize : 0;
-        std::string text = info.text;
-        std::string_view extra = info.extra;
-
-        // remove the first newline (easier this way)
-        if (!text.empty() && text[0] == '\n')
-            text.erase(0, 1);
-        if (!extra.empty() && extra[0] == '\n')
-            extra = extra.substr(1);
-
-        const ESM::Enchantment* enchant = nullptr;
-        const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
-        if (!info.enchant.empty())
-        {
-            enchant = store.get<ESM::Enchantment>().search(info.enchant);
-            if (enchant)
-            {
-                if (enchant->mData.mType == ESM::Enchantment::CastOnce)
-                    text += "\n#{sItemCastOnce}";
-                else if (enchant->mData.mType == ESM::Enchantment::WhenStrikes)
-                    text += "\n#{sItemCastWhenStrikes}";
-                else if (enchant->mData.mType == ESM::Enchantment::WhenUsed)
-                    text += "\n#{sItemCastWhenUsed}";
-                else if (enchant->mData.mType == ESM::Enchantment::ConstantEffect)
-                    text += "\n#{sItemCastConstant}";
-            }
-        }
-
-        // this the maximum width of the tooltip before it starts word-wrapping
-        setCoord(0, 0, 300, 300);
-
-        const MyGUI::IntPoint padding(8, 8);
-
-        const int imageCaptionHPadding = !caption.empty() ? 8 : 0;
-        const int imageCaptionVPadding = !caption.empty() ? 4 : 0;
-
-        const int maximumWidth = MyGUI::RenderManager::getInstance().getViewSize().width - imageCaptionHPadding * 2;
-
-        const VFS::Path::Normalized realImage = Misc::ResourceHelpers::correctIconPath(
-            VFS::Path::toNormalized(image), *MWBase::Environment::get().getResourceSystem()->getVFS());
-
-        Gui::EditBox* captionWidget = mDynamicToolTipBox->createWidget<Gui::EditBox>(
-            "NormalText", MyGUI::IntCoord(0, 0, 300, 300), MyGUI::Align::Left | MyGUI::Align::Top, "ToolTipCaption");
-        captionWidget->setEditStatic(true);
-        captionWidget->setNeedKeyFocus(false);
-        captionWidget->setCaptionWithReplacing(caption);
-        MyGUI::IntSize captionSize = captionWidget->getTextSize();
-
-        int captionHeight = std::max(!caption.empty() ? captionSize.height : 0, imageSize);
-
-        Gui::EditBox* textWidget = mDynamicToolTipBox->createWidget<Gui::EditBox>("SandText",
-            MyGUI::IntCoord(0, captionHeight + imageCaptionVPadding, 300, 300 - captionHeight - imageCaptionVPadding),
-            MyGUI::Align::Stretch, "ToolTipText");
-        textWidget->setEditStatic(true);
-        textWidget->setEditMultiLine(true);
-        textWidget->setEditWordWrap(info.wordWrap);
-        textWidget->setCaptionWithReplacing(text);
-        textWidget->setTextAlign(MyGUI::Align::HCenter | MyGUI::Align::Top);
-        textWidget->setNeedKeyFocus(false);
-        MyGUI::IntSize textSize = textWidget->getTextSize();
-
-        captionSize += MyGUI::IntSize(imageSize, 0); // adjust for image
-        MyGUI::IntSize totalSize = MyGUI::IntSize(
-            std::min(std::max(textSize.width, captionSize.width + ((!image.empty()) ? imageCaptionHPadding : 0)),
-                maximumWidth),
-            (!text.empty() ? textSize.height + imageCaptionVPadding : 0) + captionHeight);
-
-        for (const std::string& note : info.notes)
-        {
-            MyGUI::ImageBox* icon = mDynamicToolTipBox->createWidget<MyGUI::ImageBox>("MarkerButton",
-                MyGUI::IntCoord(padding.left, totalSize.height + padding.top, 8, 8), MyGUI::Align::Default);
-            icon->setColour(MyGUI::Colour(1.0f, 0.3f, 0.3f));
-            Gui::EditBox* edit = mDynamicToolTipBox->createWidget<Gui::EditBox>("SandText",
-                MyGUI::IntCoord(padding.left + 8 + 4, totalSize.height + padding.top, 300 - padding.left - 8 - 4,
-                    300 - totalSize.height),
-                MyGUI::Align::Default);
-            constexpr size_t maxLength = 60;
-            std::string shortenedNote = note.substr(0, std::min(maxLength, note.find('\n')));
-            if (shortenedNote.size() < note.size())
-                shortenedNote += " ...";
-            edit->setCaption(shortenedNote);
-            MyGUI::IntSize noteTextSize = edit->getTextSize();
-            edit->setSize(std::max(edit->getWidth(), noteTextSize.width), noteTextSize.height);
-            icon->setPosition(icon->getLeft(), (edit->getTop() + edit->getBottom()) / 2 - icon->getHeight() / 2);
-            totalSize.height += std::max(edit->getHeight(), icon->getHeight());
-            totalSize.width = std::max(totalSize.width, edit->getWidth() + 8 + 4);
-        }
-
-        if (!info.effects.empty())
-        {
-            MyGUI::Widget* effectArea = mDynamicToolTipBox->createWidget<MyGUI::Widget>({},
-                MyGUI::IntCoord(padding.left, totalSize.height, 300 - padding.left, 300 - totalSize.height),
-                MyGUI::Align::Stretch);
-
-            MyGUI::IntCoord coord(0, 6, totalSize.width, 24);
-
-            Widgets::MWEffectListPtr effectsWidget
-                = effectArea->createWidget<Widgets::MWEffectList>("MW_StatName", coord, MyGUI::Align::Default);
-            effectsWidget->setEffectList(info.effects);
-
-            std::vector<MyGUI::Widget*> effectItems;
-            int flag = info.isPotion ? Widgets::MWEffectList::EF_NoTarget : 0;
-            flag |= info.isIngredient ? Widgets::MWEffectList::EF_NoMagnitude : 0;
-            flag |= info.isIngredient ? Widgets::MWEffectList::EF_Constant : 0;
-            effectsWidget->createEffectWidgets(
-                effectItems, effectArea, coord, info.isPotion || info.isIngredient, flag);
-            totalSize.height += coord.top - 6;
-            totalSize.width = std::max(totalSize.width, coord.width);
-        }
-
-        if (enchant)
-        {
-            MyGUI::Widget* enchantArea = mDynamicToolTipBox->createWidget<MyGUI::Widget>({},
-                MyGUI::IntCoord(padding.left, totalSize.height, 300 - padding.left, 300 - totalSize.height),
-                MyGUI::Align::Stretch);
-
-            MyGUI::IntCoord coord(0, 6, totalSize.width, 24);
-
-            Widgets::MWEffectListPtr enchantWidget
-                = enchantArea->createWidget<Widgets::MWEffectList>("MW_StatName", coord, MyGUI::Align::Default);
-            enchantWidget->setEffectList(Widgets::MWEffectList::effectListFromESM(&enchant->mEffects));
-
-            std::vector<MyGUI::Widget*> enchantEffectItems;
-            int flag
-                = (enchant->mData.mType == ESM::Enchantment::ConstantEffect) ? Widgets::MWEffectList::EF_Constant : 0;
-            enchantWidget->createEffectWidgets(enchantEffectItems, enchantArea, coord, false, flag);
-            totalSize.height += coord.top - 6;
-            totalSize.width = std::max(totalSize.width, coord.width);
-
-            if (enchant->mData.mType == ESM::Enchantment::WhenStrikes
-                || enchant->mData.mType == ESM::Enchantment::WhenUsed)
-            {
-                const int maxCharge = MWMechanics::getEnchantmentCharge(*enchant);
-                int charge = (info.remainingEnchantCharge == -1) ? maxCharge : info.remainingEnchantCharge;
-
-                const int chargeWidth = 204;
-
-                MyGUI::TextBox* chargeText = enchantArea->createWidget<MyGUI::TextBox>(
-                    "SandText", MyGUI::IntCoord(0, 0, 10, 18), MyGUI::Align::Default, "ToolTipEnchantChargeText");
-                chargeText->setCaptionWithReplacing("#{sCharges}");
-
-                const int chargeTextWidth = chargeText->getTextSize().width + 5;
-
-                const int chargeAndTextWidth = chargeWidth + chargeTextWidth;
-
-                totalSize.width = std::max(totalSize.width, chargeAndTextWidth);
-
-                chargeText->setCoord((totalSize.width - chargeAndTextWidth) / 2, coord.top + 6, chargeTextWidth, 18);
-
-                MyGUI::IntCoord chargeCoord;
-                if (totalSize.width < chargeWidth)
-                {
-                    totalSize.width = chargeWidth;
-                    chargeCoord = MyGUI::IntCoord(0, coord.top + 6, chargeWidth, 18);
-                }
-                else
-                {
-                    chargeCoord = MyGUI::IntCoord(
-                        (totalSize.width - chargeAndTextWidth) / 2 + chargeTextWidth, coord.top + 6, chargeWidth, 18);
-                }
-                Widgets::MWDynamicStatPtr chargeWidget = enchantArea->createWidget<Widgets::MWDynamicStat>(
-                    "MW_ChargeBar", chargeCoord, MyGUI::Align::Default);
-                chargeWidget->setValue(charge, maxCharge);
-                totalSize.height += 24;
-            }
-        }
-
-        if (!extra.empty())
-        {
-            Gui::EditBox* extraWidget = mDynamicToolTipBox->createWidget<Gui::EditBox>("SandText",
-                MyGUI::IntCoord(padding.left, totalSize.height + 12, 300 - padding.left, 300 - totalSize.height),
-                MyGUI::Align::Stretch, "ToolTipExtraText");
-
-            extraWidget->setEditStatic(true);
-            extraWidget->setEditMultiLine(true);
-            extraWidget->setEditWordWrap(info.wordWrap);
-            extraWidget->setCaptionWithReplacing(extra);
-            extraWidget->setTextAlign(MyGUI::Align::HCenter | MyGUI::Align::Top);
-            extraWidget->setNeedKeyFocus(false);
-
-            MyGUI::IntSize extraTextSize = extraWidget->getTextSize();
-            totalSize.height += extraTextSize.height + 4;
-            totalSize.width = std::max(totalSize.width, extraTextSize.width);
-        }
-
-        captionWidget->setCoord((totalSize.width - captionSize.width) / 2 + imageSize,
-            (captionHeight - captionSize.height) / 2, captionSize.width - imageSize, captionSize.height);
-
-        // if its too long we do hscroll with the caption
-        if (captionSize.width > maximumWidth)
-        {
-            mHorizontalScrollIndex = mHorizontalScrollIndex + 2;
-            if (mHorizontalScrollIndex > captionSize.width)
-            {
-                mHorizontalScrollIndex = -totalSize.width;
-            }
-            int horizontalScroll = mHorizontalScrollIndex;
-            if (horizontalScroll < 40)
-            {
-                horizontalScroll = 40;
-            }
-            else
-            {
-                horizontalScroll = 80 - mHorizontalScrollIndex;
-            }
-            captionWidget->setPosition(
-                MyGUI::IntPoint(horizontalScroll, captionWidget->getPosition().top + padding.top));
-        }
-        else
-        {
-            captionWidget->setPosition(captionWidget->getPosition() + padding);
-        }
-
-        textWidget->setPosition(textWidget->getPosition()
-            + MyGUI::IntPoint(0,
-                padding.top)); // only apply vertical padding, the horizontal works automatically due to Align::HCenter
-
-        if (!image.empty())
-        {
-            MyGUI::ImageBox* imageWidget = mDynamicToolTipBox->createWidget<MyGUI::ImageBox>("ImageBox",
-                MyGUI::IntCoord(
-                    (totalSize.width - captionSize.width - imageCaptionHPadding) / 2, 0, imageSize, imageSize),
-                MyGUI::Align::Left | MyGUI::Align::Top);
-            imageWidget->setImageTexture(realImage);
-            imageWidget->setPosition(imageWidget->getPosition() + padding);
-        }
-
-        totalSize += MyGUI::IntSize(padding.left * 2, padding.top * 2);
-
-        return totalSize;
+        return !mm->isAllowedToUse(ptr, mLuaTooltipInfo.mObject.value(), victim);
     }
 
     std::string ToolTips::toString(const float value)
@@ -824,18 +493,9 @@ namespace MWGui
         if (skillId.empty())
             return;
 
-        const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
-        const ESM::Skill* skill = store.get<ESM::Skill>().find(skillId);
-        const ESM::Attribute* attr
-            = store.get<ESM::Attribute>().find(ESM::Attribute::indexToRefId(skill->mData.mAttribute));
-
-        widget->setUserString("ToolTipType", "Layout");
-        widget->setUserString("ToolTipLayout", "SkillNoProgressToolTip");
-        widget->setUserString("Caption_SkillNoProgressName", MyGUI::TextIterator::toTagsString(skill->mName));
-        widget->setUserString("Caption_SkillNoProgressDescription", skill->mDescription);
-        widget->setUserString("Caption_SkillNoProgressAttribute",
-            "#{sGoverningAttribute}: " + MyGUI::TextIterator::toTagsString(attr->mName));
-        widget->setUserString("ImageTexture_SkillNoProgressImage", skill->mIcon);
+        widget->setUserString("ToolTipType", "Skill");
+        widget->setUserString("ToolTipKey", skillId.serializeText());
+        widget->setUserString("ToolTipSimplified", "true");
     }
 
     void ToolTips::createAttributeToolTip(MyGUI::Widget* widget, ESM::RefId attributeId)
@@ -845,96 +505,41 @@ namespace MWGui
         if (!attribute)
             return;
 
-        widget->setUserString("ToolTipType", "Layout");
-        widget->setUserString("ToolTipLayout", "AttributeToolTip");
-        widget->setUserString("Caption_AttributeName", MyGUI::TextIterator::toTagsString(attribute->mName));
-        widget->setUserString(
-            "Caption_AttributeDescription", MyGUI::TextIterator::toTagsString(attribute->mDescription));
-        widget->setUserString("ImageTexture_AttributeImage", attribute->mIcon);
+        widget->setUserString("ToolTipType", "Attribute");
+        widget->setUserString("ToolTipKey", attribute->mId.toString());
     }
 
     void ToolTips::createSpecializationToolTip(MyGUI::Widget* widget, std::string_view name, int specId)
     {
-        widget->setUserString("Caption_Caption", name);
-        std::string specText;
-        // get all skills of this specialisation
-        const MWWorld::Store<ESM::Skill>& skills = MWBase::Environment::get().getESMStore()->get<ESM::Skill>();
-
-        bool isFirst = true;
-        for (const auto& skill : skills)
+        std::string key = "";
+        switch (static_cast<ESM::Class::Specialization>(specId))
         {
-            if (skill.mData.mSpecialization == specId)
-            {
-                if (isFirst)
-                    isFirst = false;
-                else
-                    specText += "\n";
 
-                specText += MyGUI::TextIterator::toTagsString(skill.mName);
-            }
+            case ESM::Class::Combat:
+                key = "combat";
+                break;
+            case ESM::Class::Magic:
+                key = "magic";
+                break;
+            case ESM::Class::Stealth:
+                key = "stealth";
+                break;
         }
-        widget->setUserString("Caption_ColumnText", specText);
-        widget->setUserString("ToolTipLayout", "SpecializationToolTip");
-        widget->setUserString("ToolTipType", "Layout");
+
+        widget->setUserString("ToolTipType", "Specialization");
+        widget->setUserString("ToolTipKey", key);
     }
 
     void ToolTips::createBirthsignToolTip(MyGUI::Widget* widget, const ESM::RefId& birthsignId)
     {
-        const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
-
-        const ESM::BirthSign* sign = store.get<ESM::BirthSign>().find(birthsignId);
-        const VFS::Manager* const vfs = MWBase::Environment::get().getResourceSystem()->getVFS();
-
-        widget->setUserString("ToolTipType", "Layout");
-        widget->setUserString("ToolTipLayout", "BirthSignToolTip");
-        widget->setUserString("ImageTexture_BirthSignImage",
-            Misc::ResourceHelpers::correctTexturePath(VFS::Path::toNormalized(sign->mTexture), *vfs));
-        widget->setUserString("Caption_BirthSignName", sign->mName);
-        widget->setUserString("Caption_BirthSignDescription", sign->mDescription);
-
-        std::vector<const ESM::Spell*> abilities, powers, spells;
-
-        for (const ESM::RefId& spellId : sign->mPowers.mList)
-        {
-            const ESM::Spell* spell = store.get<ESM::Spell>().search(spellId);
-            if (!spell)
-                continue; // Skip spells which cannot be found
-            ESM::Spell::SpellType type = static_cast<ESM::Spell::SpellType>(spell->mData.mType);
-            if (type != ESM::Spell::ST_Spell && type != ESM::Spell::ST_Ability && type != ESM::Spell::ST_Power)
-                continue; // We only want spell, ability and powers.
-
-            if (type == ESM::Spell::ST_Ability)
-                abilities.push_back(spell);
-            else if (type == ESM::Spell::ST_Power)
-                powers.push_back(spell);
-            else if (type == ESM::Spell::ST_Spell)
-                spells.push_back(spell);
-        }
-
-        using Category = std::tuple<const std::vector<const ESM::Spell*>&, std::string_view, std::string_view>;
-        std::initializer_list<Category> categories{ { abilities, "#{sBirthsignmenu1}", "Abilities" },
-            { powers, "#{sPowers}", "Powers" }, { spells, "#{sBirthsignmenu2}", "Spells" } };
-
-        for (const auto& [category, label, widgetName] : categories)
-        {
-            std::string text;
-            if (!category.empty())
-            {
-                text = std::string(label) + "\n#{fontcolourhtml=normal}";
-                for (const ESM::Spell* spell : category)
-                    text += spell->mName + ' ';
-                text.pop_back();
-            }
-            widget->setUserString("Caption_BirthSign" + std::string(widgetName), text);
-        }
+        widget->setUserString("ToolTipType", "BirthSign");
+        widget->setUserString("ToolTipKey", birthsignId.serializeText());
     }
 
     void ToolTips::createRaceToolTip(MyGUI::Widget* widget, const ESM::Race* playerRace)
     {
-        widget->setUserString("Caption_CenteredCaption", playerRace->mName);
-        widget->setUserString("Caption_CenteredCaptionText", playerRace->mDescription);
-        widget->setUserString("ToolTipType", "Layout");
-        widget->setUserString("ToolTipLayout", "RaceToolTip");
+        widget->setUserString("ToolTipType", "Race");
+        widget->setUserString("ToolTipKey", playerRace->mId.serializeText());
     }
 
     void ToolTips::createClassToolTip(MyGUI::Widget* widget, const ESM::Class& playerClass)
@@ -942,34 +547,96 @@ namespace MWGui
         if (playerClass.mName.empty())
             return;
 
-        int spec = playerClass.mData.mSpecialization;
-        std::string specStr = "#{";
-        specStr += ESM::Class::sGmstSpecializationIds[spec];
-        specStr += '}';
-
-        widget->setUserString("Caption_ClassName", playerClass.mName);
-        widget->setUserString("Caption_ClassDescription", playerClass.mDescription);
-        widget->setUserString("Caption_ClassSpecialisation", "#{sSpecialization}: " + specStr);
-        widget->setUserString("ToolTipType", "Layout");
-        widget->setUserString("ToolTipLayout", "ClassToolTip");
+        widget->setUserString("ToolTipType", "Class");
+        widget->setUserString("ToolTipKey", playerClass.mId.serializeText());
     }
 
     void ToolTips::createMagicEffectToolTip(MyGUI::Widget* widget, ESM::RefId effectId)
     {
-        const auto& store = MWBase::Environment::get().getESMStore();
-        const ESM::MagicEffect* effect = store->get<ESM::MagicEffect>().find(effectId);
+        widget->setUserString("ToolTipType", "MagicEffect");
+        widget->setUserString("ToolTipKey", effectId.serializeText());
+    }
 
-        const VFS::Path::Normalized iconPath = Misc::ResourceHelpers::correctBigIconPath(
-            VFS::Path::toNormalized(effect->mIcon), *MWBase::Environment::get().getResourceSystem()->getVFS());
+    std::string_view LuaTooltipInfo::toString(Type type)
+    {
+        switch (type)
+        {
+            case Type::Object:
+                return "Object";
+            case Type::Spell:
+                return "Spell";
+            case Type::MagicEffect:
+                return "MagicEffect";
+            case Type::Attribute:
+                return "Attribute";
+            case Type::Skill:
+                return "Skill";
+            case Type::Faction:
+                return "Faction";
+            case Type::HandToHand:
+                return "HandToHand";
+            case Type::Level:
+                return "Level";
+            case Type::Stat:
+                return "Stat";
+            case Type::Specialization:
+                return "Specialization";
+            case Type::ActiveSpellEffect:
+                return "ActiveSpellEffect";
+            case Type::MapMarker:
+                return "MapMarker";
+            case Type::Race:
+                return "Race";
+            case Type::Class:
+                return "Class";
+            case Type::BirthSign:
+                return "BirthSign";
+            case Type::Caption:
+                return "Caption";
+            case Type::CaptionOneLine:
+                return "CaptionOneLine";
+            default:
+                return "None";
+                break;
+        }
+    }
 
-        widget->setUserString("ToolTipType", "Layout");
-        widget->setUserString("ToolTipLayout", "MagicEffectToolTip");
-        widget->setUserString("Caption_MagicEffectName", effect->mName);
-        widget->setUserString("Caption_MagicEffectDescription", effect->mDescription);
-        widget->setUserString("Caption_MagicEffectSchool",
-            "#{sSchool}: "
-                + MyGUI::TextIterator::toTagsString(
-                    store->get<ESM::Skill>().find(effect->mData.mSchool)->mSchool->mName));
-        widget->setUserString("ImageTexture_MagicEffectImage", iconPath);
+    LuaTooltipInfo::Type LuaTooltipInfo::fromString(std::string_view type)
+    {
+        if (type == "Object")
+            return Type::Object;
+        else if (type == "Spell")
+            return Type::Spell;
+        else if (type == "MagicEffect")
+            return Type::MagicEffect;
+        else if (type == "Attribute")
+            return Type::Attribute;
+        else if (type == "Skill")
+            return Type::Skill;
+        else if (type == "Faction")
+            return Type::Faction;
+        else if (type == "Level")
+            return Type::Level;
+        else if (type == "HandToHand")
+            return Type::HandToHand;
+        else if (type == "Stat")
+            return Type::Stat;
+        else if (type == "Specialization")
+            return Type::Specialization;
+        else if (type == "ActiveSpellEffect")
+            return Type::ActiveSpellEffect;
+        else if (type == "MapMarker")
+            return Type::MapMarker;
+        else if (type == "BirthSign")
+            return Type::BirthSign;
+        else if (type == "Class")
+            return Type::Class;
+        else if (type == "Race")
+            return Type::Race;
+        else if (type == "Caption")
+            return Type::Caption;
+        else if (type == "CaptionOneLine")
+            return Type::CaptionOneLine;
+        return Type::None;
     }
 }
