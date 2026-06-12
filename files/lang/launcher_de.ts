@@ -972,6 +972,10 @@ Logs and settings changed through the launcher and in-game will be saved here.</
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>MOVED: Show Owned Objects</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Miscellaneous</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1013,6 +1017,10 @@ Logs and settings changed through the launcher and in-game will be saved here.</
     </message>
     <message>
         <source>Gameplay</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>MOVED: Soulgem Values Rebalance</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1143,10 +1151,6 @@ Logs and settings changed through the launcher and in-game will be saved here.</
     </message>
     <message>
         <source>NPCs Avoid Collisions</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Soulgem Values Rebalance</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1387,10 +1391,6 @@ Logs and settings changed through the launcher and in-game will be saved here.</
     </message>
     <message>
         <source>Stretch Menu Background</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Show Owned Objects</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

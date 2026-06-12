@@ -726,7 +726,7 @@ Logs and settings changed through the launcher and in-game will be saved here.</
     </message>
     <message>
         <source>Soulgem Values Rebalance</source>
-        <translation>Ребаланс стоимости камней душ</translation>
+        <translation type="vanished">Ребаланс стоимости камней душ</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Makes player swim a bit upward from the line of sight. Applies only in third person mode. Intended to make simpler swimming without diving.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
@@ -1172,7 +1172,7 @@ Logs and settings changed through the launcher and in-game will be saved here.</
     </message>
     <message>
         <source>Show Owned Objects</source>
-        <translation>Выделять объекты с владельцами</translation>
+        <translation type="vanished">Выделять объекты с владельцами</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Whether or not the chance of success will be displayed in the enchanting menu.&lt;/p&gt;&lt;p&gt;The default value is false.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
@@ -1196,6 +1196,10 @@ Logs and settings changed through the launcher and in-game will be saved here.</
     </message>
     <message>
         <source>Moved to the in-game scripts settings</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>MOVED: Show Owned Objects</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1313,6 +1317,10 @@ Logs and settings changed through the launcher and in-game will be saved here.</
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;This setting controls the behavior of factoring of Strength attribute into hand-to-hand damage: damage is multiplied by Strength value divided by 40.&lt;/p&gt;&lt;p&gt;Can apply to all actors or only to non-werewolf actors.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Настройка определяет поведение учета атрибута Сила в рукопашном уроне: урон умножается на его значение, разделенное на 40.&lt;/p&gt;&lt;p&gt;Может быть применено ко всем персонажам или же только персонажам, не являющимся оборотнями.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>MOVED: Soulgem Values Rebalance</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Background Physics Threads</source>

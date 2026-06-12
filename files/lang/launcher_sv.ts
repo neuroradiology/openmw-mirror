@@ -984,6 +984,10 @@ Loggar och inställningar som ändras genom startaren och inne i spelet kommer s
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Tränare väljer nu endast de färdigheter som kan tränas genom att använda deras basfärdighetsvärde, vilket tillåter förbättring av färdigheten ”mercantile” utan att göra den till en erbjuden färdighet.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
+        <source>MOVED: Show Owned Objects</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Miscellaneous</source>
         <translation>Diverse</translation>
     </message>
@@ -1026,6 +1030,10 @@ Loggar och inställningar som ändras genom startaren och inne i spelet kommer s
     <message>
         <source>Gameplay</source>
         <translation>Spelmekanik</translation>
+    </message>
+    <message>
+        <source>MOVED: Soulgem Values Rebalance</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If enabled, a magical ammunition is required to bypass normal weapon resistance or weakness. If disabled, a magical ranged weapon or a magical ammunition is required.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
@@ -1161,7 +1169,7 @@ Loggar och inställningar som ändras genom startaren och inne i spelet kommer s
     </message>
     <message>
         <source>Soulgem Values Rebalance</source>
-        <translation>Ombalansering av &quot;Soulgems&quot; värdering</translation>
+        <translation type="vanished">Ombalansering av &quot;Soulgems&quot; värdering</translation>
     </message>
     <message>
         <source>Day Night Switch Nodes</source>
@@ -1408,7 +1416,7 @@ Loggar och inställningar som ändras genom startaren och inne i spelet kommer s
     </message>
     <message>
         <source>Show Owned Objects</source>
-        <translation>Visa ägda objekt</translation>
+        <translation type="vanished">Visa ägda objekt</translation>
     </message>
     <message>
         <source>Show Enchant Chance</source>

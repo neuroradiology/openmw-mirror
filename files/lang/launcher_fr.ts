@@ -979,6 +979,10 @@ Les logs et préférences modifiées y seront sauvegardés.</translation>
         <translation>&lt;html&gt;&lt;body&gt;&lt;p&gt;Lorsque l&apos;option est activée, les entraîneurs choisissent les compétences à entraîner en utilisant uniquement les points de compétences de base. Ceci permet d&apos;améliorer les compétences de marchandages de l&apos;entraîneur, sans que le marchandage devienne une compétence proposée.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
+        <source>MOVED: Show Owned Objects</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Miscellaneous</source>
         <translation>Divers</translation>
     </message>
@@ -1021,6 +1025,10 @@ Les logs et préférences modifiées y seront sauvegardés.</translation>
     <message>
         <source>Gameplay</source>
         <translation>Jouabilité</translation>
+    </message>
+    <message>
+        <source>MOVED: Soulgem Values Rebalance</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If enabled, a magical ammunition is required to bypass normal weapon resistance or weakness. If disabled, a magical ranged weapon or a magical ammunition is required.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
@@ -1156,7 +1164,7 @@ Les logs et préférences modifiées y seront sauvegardés.</translation>
     </message>
     <message>
         <source>Soulgem Values Rebalance</source>
-        <translation>Rééquilibrage de la valeur des gemmes sprirituelles</translation>
+        <translation type="vanished">Rééquilibrage de la valeur des gemmes sprirituelles</translation>
     </message>
     <message>
         <source>Day Night Switch Nodes</source>
@@ -1400,7 +1408,7 @@ Les logs et préférences modifiées y seront sauvegardés.</translation>
     </message>
     <message>
         <source>Show Owned Objects</source>
-        <translation>Afficher la possession des objets</translation>
+        <translation type="vanished">Afficher la possession des objets</translation>
     </message>
     <message>
         <source>Show Enchant Chance</source>
