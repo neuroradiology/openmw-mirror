@@ -3,9 +3,11 @@
 
 #include <map>
 
+#include <components/esm/refid.hpp>
 #include <components/esm3/controlsstate.hpp>
 #include <components/esm3/dialoguestate.hpp>
 #include <components/esm3/globalmap.hpp>
+#include <components/esm3/journalentry.hpp>
 #include <components/esm3/loadcell.hpp>
 #include <components/esm3/loadcrea.hpp>
 #include <components/esm3/loadnpc.hpp>
@@ -28,7 +30,9 @@ namespace ESSImport
         ESM::NPC mPlayerBase;
         std::string mCustomPlayerClassName;
 
+        ESM::RefId mCurrentDialogueRefId;
         ESM::DialogueState mDialogueState;
+        std::map<std::string, ESM::JournalEntry> mJournalEntries;
 
         ESM::ControlsState mControlsState;
 

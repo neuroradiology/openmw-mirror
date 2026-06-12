@@ -20,6 +20,7 @@ Allowed options)");
         addOption("help,h", "produce help message");
         addOption("mwsave,m", bpo::value<Files::MaybeQuotedPath>(), "morrowind .ess save file");
         addOption("output,o", bpo::value<Files::MaybeQuotedPath>(), "output file (.omwsave)");
+        addOption("dataFilePath,d", bpo::value<Files::MaybeQuotedPath>(), "path to Morrowind data files directory");
         addOption("compare,c", "compare two .ess files");
         addOption("encoding", boost::program_options::value<std::string>()->default_value("win1252"),
             "encoding of the save file");
@@ -47,8 +48,9 @@ Allowed options)");
         const auto& essFile = variables["mwsave"].as<Files::MaybeQuotedPath>();
         const auto& outputFile = variables["output"].as<Files::MaybeQuotedPath>();
         std::string encoding = variables["encoding"].as<std::string>();
+        const auto& dataFilePath = variables["dataFilePath"].as<Files::MaybeQuotedPath>();
 
-        ESSImport::Importer importer(essFile, outputFile, encoding);
+        ESSImport::Importer importer(essFile, outputFile, encoding, dataFilePath);
 
         if (variables.count("compare"))
             importer.compare();

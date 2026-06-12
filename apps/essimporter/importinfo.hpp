@@ -15,7 +15,10 @@ namespace ESSImport
 
     struct INFO
     {
+        ESM::RefId mTopic;
         ESM::RefId mInfo;
+
+        // Treated as a string by ESM::JournalEntry
         std::string mActorRefId;
 
         void load(ESM::ESMReader& esm);
