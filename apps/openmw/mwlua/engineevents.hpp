@@ -84,7 +84,6 @@ namespace MWLua
             ESM::RefNum mActor;
             int mDays;
         };
-
         using Event = std::variant<OnActive, OnInactive, OnConsume, OnActivate, OnUseItem, OnNewExterior, OnTeleported,
             OnAnimationTextKey, OnAnimationEnded, OnSkillUse, OnSkillLevelUp, OnJailTimeServed>;
 

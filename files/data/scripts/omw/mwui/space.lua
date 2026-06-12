@@ -6,9 +6,7 @@ local constants = require('scripts.omw.mwui.constants')
 local paddingBorderThin = util.vector2(1, 1) * constants.border
 local paddingBorderThick = util.vector2(1, 1) * constants.thickBorder
 local paddingTooltip = util.vector2(1, 1) * constants.tooltipPadding
-local paddingWindow = util.vector2(1, 1) * constants.windowPadding
 local interval = util.vector2(1, 1) * constants.border
-local intervalWindow = util.vector2(1, 1) * constants.windowInterval
 local function makePadding(size)
     return {
         type = ui.TYPE.Container,
@@ -49,7 +47,5 @@ return function(templates)
     templates.padding = makePadding(paddingBorderThin)
     templates.paddingThick = makePadding(paddingBorderThick)
     templates.paddingTooltip = makePadding(paddingTooltip)
-    templates.paddingWindow = makePadding(paddingWindow)
     templates.interval = makeInterval(interval)
-    templates.intervalWindow = makeInterval(intervalWindow)
 end

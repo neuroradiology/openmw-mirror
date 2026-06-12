@@ -10,7 +10,6 @@
 #include "globalscripts.hpp"
 #include "localscripts.hpp"
 #include "object.hpp"
-#include "playerscripts.hpp"
 
 namespace MWLua
 {

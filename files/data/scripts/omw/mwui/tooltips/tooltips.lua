@@ -667,10 +667,10 @@ Tooltips.chargeMeter = function(content, description)
             name = CONTENT.ChargeMeter,
             props = {
                 horizontal = true,
+                gap = constants.standardGap,
             },
             content = ui.content{
                 textNormal(chargeText),
-                I.MWUI.templates.intervalWindow,
                 Tooltips.progressBar(constants.healthColor, chargeCurrent, chargeMax),
             }
         }
@@ -714,7 +714,6 @@ Tooltips.header = function(content, description)
                 size = V2(32, 32),
             }
         }
-        header:add(I.MWUI.templates.interval)
     end
     header:add(textHeader(text, 'Title'))
 
@@ -724,6 +723,7 @@ Tooltips.header = function(content, description)
         props = {
             horizontal = true,
             arrange = ui.ALIGNMENT.Center,
+            gap = 2,
         },
         content = header
     })
@@ -740,7 +740,6 @@ Tooltips.fullHeader = function(content, icon, title, subtitle)
             size = V2(32, 32),
         }
     }
-    header:add(I.MWUI.templates.intervalWindow)
     if subtitle then
         header:add{
             type = ui.TYPE.Flex,
@@ -762,45 +761,10 @@ Tooltips.fullHeader = function(content, icon, title, subtitle)
         props = {
             horizontal = true,
             arrange = ui.ALIGNMENT.Center,
+            gap = constants.standardGap
         },
         content = header
     })
-    content:insert(2, I.MWUI.templates.intervalWindow)
-end
-
-Tooltips.skillHeader = function(content, description)
-    local header = ui.content{}
-    header:add{
-        type = ui.TYPE.Image,
-        name = 'Icon',
-        props = {
-            resource = ui.texture{path = description.record.icon},
-            size = V2(32, 32),
-        }
-    }
-    header:add(I.MWUI.templates.intervalWindow)
-    local governingAttribute = core.stats.Attribute.record(description.record.attribute)
-    header:add{
-        type = ui.TYPE.Flex,
-        props = {
-            arrange = ui.ALIGNMENT.Start,
-        },
-        content = ui.content{
-            textHeader(description.record.name, 'Title'),
-            textNormal(getLocalizedString('GoverningAttribute')..': '..governingAttribute.name, 'GoverningAttribute'),
-        }
-    }
-
-    content:insert(1, {
-        type = ui.TYPE.Flex,
-        name = CONTENT.Header,
-        props = {
-            horizontal = true,
-            arrange = ui.ALIGNMENT.Center,
-        },
-        content = header
-    })
-    content:insert(2, I.MWUI.templates.intervalWindow)
 end
 
 Tooltips.description = function(content, description)
@@ -817,13 +781,13 @@ Tooltips.skillProgress = function(content, skillId)
             name = CONTENT.ProgressBar,
             props = {
                 arrange = ui.ALIGNMENT.Center,
+                gap = constants.standardGap,
             },
             external = {
                 stretch = 1,
             },
             content = ui.content{
                 textHeader(getLocalizedString('SkillProgress')),
-                I.MWUI.templates.intervalWindow,
                 bar,
             },
         }
@@ -1051,7 +1015,7 @@ Tooltips.mapMarkerNote = function(content, note)
         props = {
             horizontal = true,
             arrange = ui.ALIGNMENT.Center,
-            gap = constants.tooltipGap,
+            gap = constants.smallGap,
         },
         content = ui.content{
             Tooltips.mapMarkerNoteBox,
@@ -1089,7 +1053,6 @@ Tooltips.simpleSpellList = function(content, list, header)
         for _, spell in ipairs(list) do
             listContent:add(textNormal(spell.name))
         end
-        content:add(I.MWUI.templates.interval)
         content:add{
             type = ui.TYPE.Flex,
             name = CONTENT.SpellList,
@@ -1180,7 +1143,7 @@ Tooltips.attributeTooltip = function(tooltip)
     local content = ui.content{}
     Tooltips.fullHeader(content, description.record.icon, description.record.name)
     Tooltips.description(content, description)
-    return Tooltips.alignLeftLayout(content)
+    return Tooltips.alignLeftLayout(content, constants.standardGap)
 end
 
 Tooltips.skillTooltip = function(tooltip)
@@ -1192,10 +1155,9 @@ Tooltips.skillTooltip = function(tooltip)
     Tooltips.fullHeader(content, description.record.icon, description.record.name, governingAttributeText)
     Tooltips.description(content, description)
     if not tooltip.simplified then
-        content:add(I.MWUI.templates.intervalWindow)
         Tooltips.skillProgress(content, description.id)
     end
-    return Tooltips.alignLeftLayout(content)
+    return Tooltips.alignLeftLayout(content, constants.standardGap)
 end
 
 Tooltips.magicEffectTooltip = function(tooltip)
@@ -1206,7 +1168,7 @@ Tooltips.magicEffectTooltip = function(tooltip)
     local schoolText = getLocalizedString('School')..': '..school.name
     Tooltips.fullHeader(content, description.record.icon, description.record.name, schoolText)
     Tooltips.description(content, description)
-    return Tooltips.alignLeftLayout(content)
+    return Tooltips.alignLeftLayout(content, constants.standardGap)
 end
 
 Tooltips.bookTooltip = function(tooltip)
@@ -1242,7 +1204,7 @@ Tooltips.classTooltip = function(tooltip)
         if class.specialization then
             content:add(textNormal(getLocalizedString('Specialization')..': '..class.specialization, CONTENT.Specialization))
         end
-        return Tooltips.defaultLayout(content, constants.tooltipGap)
+        return Tooltips.defaultLayout(content, constants.smallGap)
     end
 end
 
@@ -1437,13 +1399,12 @@ Tooltips.birthSignTooltip = function(tooltip)
 
     local content = ui.content{}
     Tooltips.banner(content, sign.texture)
-    content:add(I.MWUI.templates.interval)
     content:add(textHeader(sign.name, CONTENT.Header))
     content:add(textParagraph(sign.description, CONTENT.Description))
 
     Tooltips.birthSignSpellList(content, sign)
 
-    return Tooltips.defaultLayout(content)
+    return Tooltips.defaultLayout(content, 2)
 end
 
 Tooltips.specializationTooltip = function(tooltip)
@@ -1495,7 +1456,7 @@ Tooltips.specializationTooltip = function(tooltip)
             },
         }
 
-        return Tooltips.defaultLayout(content, constants.tooltipGap)
+        return Tooltips.defaultLayout(content, constants.smallGap)
     end
 end
 
@@ -1524,7 +1485,7 @@ Tooltips.statTooltip = function(tooltip)
             name = CONTENT.Header,
             props = {
                 horizontal = true,
-                gap = constants.tooltipGap * 2,
+                gap = constants.standardGap,
             },
             content = ui.content{
                 icon,
@@ -1576,7 +1537,7 @@ Tooltips.levelTooltip = function(tooltip)
     content:add(bar)
     Tooltips.attributeMultipliers(content)
 
-    return Tooltips.defaultLayout(content, constants.tooltipGap)
+    return Tooltips.defaultLayout(content, constants.smallGap)
 end
 
 Tooltips.handToHandTooltip = function(tooltip)
@@ -1597,7 +1558,7 @@ Tooltips.handToHandTooltip = function(tooltip)
         name = CONTENT.Header,
         props = {
             horizontal = true,
-            gap = constants.tooltipGap * 2,
+            gap = constants.smallGap * 2,
             arrange = ui.ALIGNMENT.Center,
         },
         content = ui.content{

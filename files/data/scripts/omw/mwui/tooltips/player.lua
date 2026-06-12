@@ -14,14 +14,6 @@ local settings = require('scripts.omw.mwui.tooltips.settings')
 settings.registerPage()
 
 ---
--- Table of possible base stat tooltip keys
--- @type StatKey
--- @field #string Health Health
--- @field #string Magicka Magicka
--- @field #string Fatigue Fatigue
--- @field #string Level Level
-
----
 -- Table of possible base tooltip types
 -- @type TooltipType
 -- @field #string ActiveSpellEffect Active spell effect tooltip. Key must be the record ID of a magic effect.
@@ -30,7 +22,9 @@ settings.registerPage()
 -- @field #string Caption Caption tooltip. Displays the caption as plain text.
 -- @field #string CaptionOneLine Caption one-line tooltip. Displays the caption as plain text, never breaking the text across lines.
 -- @field #string Class Class tooltip. Key must be a valid types.NPC.classes record id
+-- @field #string Faction Faction tooltip. Key must be a valid core.factions record id
 -- @field #string HandToHand HandToHand tooltip. By default replaces the icon when the player is a werewolf.
+-- @field #string Level Level tooltip. Shows info about the player's current level progression
 -- @field #string MagicEffect MagicEffect tooltip. Key must be a valid magic effect record id
 -- @field #string MapMarker Map marker tooltip. Caption is the marker text, and may optionally include a list of notes.
 -- @field #string None
@@ -40,7 +34,7 @@ settings.registerPage()
 -- @field #string Skill Skill tooltip. Skill must be a valid skill record id. Omits skill progress if simplified = true
 -- @field #string Specialization Specialization tooltip. This is the tooltip that appears detailing the specializations. Key must be a valid specialization.
 -- @field #string Spell Spell tooltip. Key must be a valid spell record id. Omits casting cost if simplified = true
--- @field #string Stat Stat tooltip. This is the tooltip that appears when hovering over player stats in the stats menu. Requires key = one of @{#StatKey}
+-- @field #string Stat Stat tooltip. This is the tooltip that appears when hovering over player stats in the stats menu. Key must be a valid key into types.Actor.stats.dynamic
 
 ---
 -- Table of information defining a tooltip
@@ -80,7 +74,6 @@ end
 updateSettings()
 tooltipsSection:subscribe(async:callback(updateSettings))
 
--- TODO: These functions should probably be put somewhere more reusable.
 local function isInCombat(obj)
     if not obj then
         return false
@@ -145,9 +138,6 @@ local function isAllowedToUse(obj)
             return true
         end
 
-        -- TODO: We should check whether the target is in combat here, but there's no API for it.
-        -- if isInCombat(obj) then return true end
-
         return not (isKnockedOut(obj) or self.controls.sneak)
     end
 
@@ -205,7 +195,6 @@ local function updatePosition()
             -- This flip should depend on the tooltip size, but we don't have access to that information
             -- so we flip it about 3/4 of the way down the screen instead.
             if (mousePos.y / ss.y) > 0.75 then
-                -- We don't have the exact size, so just flip it when we're about 3/4 of the way down the screen.
                 offsetY = -30
                 anchorY = 1
             end
