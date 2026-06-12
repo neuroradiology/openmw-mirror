@@ -303,6 +303,9 @@ return {
         --- A list of all built-in tooltip contents. use view(I.Tooltips.CONTENT) in luap in the in-game console to see the full list.
         -- @field [parent=#Tooltips] #table CONTENT
         CONTENT = Tooltips.CONTENT,
+
+        --- A list of all built-in tooltip types.
+        -- @field [parent=#Tooltips] list<#TooltipType> TYPE
         TYPE = Tooltips.TYPE,
     },
 
