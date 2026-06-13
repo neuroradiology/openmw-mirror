@@ -263,7 +263,7 @@ return {
         --- Instantiates the tooltip. Fills in the layout member if not already present, then invokes create tooltip handlers.
         -- Note that if you use this function to create a tooltip you should also call @{#Tooltips.destroyTooltip} when done with the tooltip, to let handlers know.
         -- @function [parent=#Tooltips] createTooltip
-        -- @param #Tooltip The tooltip.
+        -- @param #Tooltip tooltip The tooltip.
         createTooltip = createTooltip,
 
         --- invokes destroy tooltip handlers to let handlers know the tooltip has been destroyed.
