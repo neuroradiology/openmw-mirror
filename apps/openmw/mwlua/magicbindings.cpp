@@ -770,6 +770,8 @@ namespace MWLua
                 MWWorld::Ptr casterPtr;
                 if (caster)
                     casterPtr = caster->ptrOrEmpty();
+                bool casterIsPlayer = casterPtr == MWMechanics::getPlayer();
+                bool targetIsPlayer = spells.mActor.ptr() == MWMechanics::getPlayer();
 
                 bool affectsHealth = false;
                 MWMechanics::ActiveSpells::ActiveSpellParams params(casterPtr, id, name, itemId);
@@ -806,7 +808,7 @@ namespace MWLua
                         || effect.mEffectId == ESM::MagicEffect::RestoreHealth;
                 }
                 store->addSpell(params);
-                if (affectsHealth && casterPtr == MWMechanics::getPlayer())
+                if (affectsHealth && casterIsPlayer && !targetIsPlayer)
                     // If player is attempting to cast a harmful spell on or is healing a living target, show the
                     // target's HP bar.
                     // TODO: This should be moved to Lua once the HUD has been dehardcoded
