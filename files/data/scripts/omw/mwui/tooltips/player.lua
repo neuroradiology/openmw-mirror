@@ -148,7 +148,7 @@ local function isAllowedToUse(obj)
     return obj.recordid ~= 'stolen_goods'
 end
 
-local function createTooltip(tooltip)
+local function createTooltipLayout(tooltip)
     local layout = nil
     local func = Tooltips.dispatch[tooltip.type]
     if func then
@@ -238,12 +238,78 @@ local function setTooltip(newTooltip)
     clear()
     if newTooltip and newTooltip.type ~= I.Tooltips.TYPE.None then
         tooltip = newTooltip
-        I.Tooltips.createTooltip(tooltip)
+        if not tooltip.layout then
+            I.Tooltips.createTooltipLayout(tooltip)
+        end
         if newTooltip.layout then
             tooltipElement = ui.create(tooltip.layout)
+            updatePosition()
         end
     end
 end
+
+---
+-- Allows to extend or override built-in tooltips
+-- @module Tooltips
+-- @context player
+-- @usage require('openmw.interfaces').Crimes
+--
+-- @usage
+-- -- An example handler that adds faction info to NPCs
+-- I.Tooltips.addCreateTooltipHandler(function(tooltip)
+-- if tooltip.type == I.Tooltips.TYPE.Object and types.NPC.objectIsInstance(tooltip.object) then
+--     local flex = tooltip.layout.content[1].content[1]
+--     local factions = types.NPC.getFactions(tooltip.object)
+--     for _, factionId in pairs(factions) do
+--         local faction = core.factions.record(factionId)
+--         local rank = faction.ranks[types.NPC.getFactionRank(tooltip.object, factionId)]
+--         flex.content:add{
+--             template = I.MWUI.templates.textNormal,
+--             props = {
+--                 text = rank.name..', '..faction.name
+--             },
+--         }
+--     end
+-- end
+-- end)
+--
+-- @usage
+-- -- An example of creating a layout that displays a tooltip when moused over
+-- local tooltipEvents = {
+--     focusGain = async:callback(function(_, layout)
+--         I.Tooltips.setTooltip{
+--             type = I.Tooltips.TYPE.Spell,
+--             key = layout.userData.spellId,
+--         }
+--     end),
+--     focusLoss = async:callback(function(layout)
+--         I.Tooltips.setTooltip(nil)
+--     end),
+-- }
+--
+-- local function spellNameWithTooltip(spellId)
+--     local spell = core.magic.spells.record(spellId)
+--     return {
+--         template = I.MWUI.templates.textNormal,
+--         props = {text = spell.name},
+--         events = tooltipEvents,
+--         userData = {spellId = spellId},
+--     }
+-- end
+--
+-- local element = ui.create{
+--     template = I.MWUI.templates.boxSolid,
+--     props = {visible = true},
+--     layer = 'MainMenu',
+--     content = ui.content{{
+--         type = ui.TYPE.Flex,
+--         content = ui.content{
+--             spellNameWithTooltip('fireball'),
+--             spellNameWithTooltip('feather'),
+--             spellNameWithTooltip('levitate'),
+--         },
+--     }}
+-- }
 
 return {
     engineHandlers = {
@@ -252,24 +318,19 @@ return {
             I.Tooltips.setTooltip(data)
         end
     },
-
-    ---
-    -- Allows to extend or override built-in tooltips
-    -- @module Tooltips
-    -- @context player
     interfaceName = 'Tooltips',
     interface = {
         version = 1,
-        --- Instantiates the tooltip. Fills in the layout member if not already present, then invokes create tooltip handlers.
+        --- Instantiates the tooltip by filling in the layout member. This invokes create tooltip handlers.
         -- Note that if you use this function to create a tooltip you should also call @{#Tooltips.destroyTooltip} when done with the tooltip, to let handlers know.
-        -- @function [parent=#Tooltips] createTooltip
+        -- @function [parent=#Tooltips] createTooltipLayout
         -- @param #Tooltip tooltip The tooltip.
-        createTooltip = createTooltip,
+        createTooltipLayout = createTooltipLayout,
 
         --- invokes destroy tooltip handlers to let handlers know the tooltip has been destroyed.
         -- Note that this function does not free any resources, it is used only to signal to handlers that
         -- this tooltip will be destroyed
-        -- @function [parent=#Tooltips] createTooltip
+        -- @function [parent=#Tooltips] destroyTooltip
         -- @param #Tooltip The tooltip.
         destroyTooltip = destroyTooltip,
 
@@ -278,15 +339,16 @@ return {
         -- @return #Tooltip
         currentTooltip = function() return tooltip end,
 
-        --- Sets the current tooltip. If layout is not included, leads to a call to @{#Tooltips.createTooltip}.
-        -- Note that this is not permanent, and the tooltip will be replaced the next time tooltip would have naturally changed.
+        --- Sets the current tooltip. If layout is not set, invokes @{#Tooltips.createTooltipLayout} to fill in the layout.
+        -- Note that the effect of this call is not permanent, the tooltip will be replaced the next time tooltip would have normally changed or the next time
+        -- setTooltip() is called.
         -- @function [parent=#Tooltips] setTooltip
         -- @param #Tooltip tooltip
         setTooltip = setTooltip,
 
         --- Adds a handler for creating tooltips. Receives a @{#Tooltip} as its only parameter
-        -- Note that this handler is called whenever createTooltip() is invoked. You can check if the call corresponds
-        -- to the regular tooltip by checking if it is equal to @{#Tooltips.currentTooltip}
+        -- Note that this handler is called whenever createTooltipLayout() is invoked. You can check if the call corresponds
+        -- to the current tooltip by checking if it is equal to @{#Tooltips.currentTooltip}
         -- @function [parent=#Tooltips] addCreateTooltipHandler
         -- @param #function handler The handler.
         addCreateTooltipHandler = function(handler)
