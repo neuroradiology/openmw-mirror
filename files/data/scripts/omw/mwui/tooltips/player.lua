@@ -331,7 +331,7 @@ return {
         -- Note that this function does not free any resources, it is used only to signal to handlers that
         -- this tooltip will be destroyed
         -- @function [parent=#Tooltips] destroyTooltip
-        -- @param #Tooltip The tooltip.
+        -- @param #Tooltip tooltip The tooltip.
         destroyTooltip = destroyTooltip,
 
         --- Get the current tooltip. May be nil if no tooltip is currently shown.
