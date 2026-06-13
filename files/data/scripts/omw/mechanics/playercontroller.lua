@@ -45,8 +45,7 @@ local function updateFacedObject()
 end
 
 local function getFacedObject()
-    updateFacedObject()
-    if(facedObject.hit) then
+    if facedObject and facedObject.hit then
         return facedObject.hitObject, facedObject.hitPos
     end
 end
