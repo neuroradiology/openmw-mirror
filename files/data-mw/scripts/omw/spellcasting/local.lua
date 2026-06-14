@@ -459,7 +459,7 @@ interface.getSchool = function(id, actor)
     return school
 end
 interface.startSpell = startSpell
-interface.releaseSpell = common.releaseSpell
+interface.releaseSpell = function(spellcast) common.releaseSpell(spellcast, spellcast.caster or self) end
 interface.completeSpell = completeSpell
 interface.inflict = common.inflict
 interface.SPELL_TYPE = common.SPELL_TYPE
@@ -496,7 +496,6 @@ end
 interface.utils.getProjectileParams = function(effects, actor)
     return common.getProjectileParams(effects, actor or self)
 end
-
 
 return {
     engineHandlers = {

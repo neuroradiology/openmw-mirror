@@ -206,7 +206,7 @@ interface.getSchool = function(id, actor)
     local _, school = I.SpellCasting.formulas.calculateSpellBaseChanceAndSchool(record, actor)
     return school
 end
-interface.releaseSpell = common.releaseSpell
+interface.releaseSpell = function(spellcast) common.releaseSpell(spellcast, spellcast.caster) end
 interface.inflict = common.inflict
 interface.SPELL_TYPE = common.SPELL_TYPE
 

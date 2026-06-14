@@ -596,14 +596,12 @@ local function getTarget(spellcast)
     return nil
 end
 
-local function releaseSpell(spellcast)
+local function releaseSpell(spellcast, caster)
     validateSpellcast(spellcast)
     spellcast.released = true
-    local caster = spellcast.caster
     local casterIsActor = caster and Actor.objectIsInstance(caster)
     local casterIsSwimming = casterIsActor and Actor.isSwimming(caster)
     local record, type = I.SpellCasting.utils.getMagicRecord(spellcast.id)
-
     if not spellcast.failed and not spellcast.godMode then
         if not rollChance(spellcast) then
             spellcast.failed = true
