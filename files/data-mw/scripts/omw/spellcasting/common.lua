@@ -438,7 +438,7 @@ local function isPower(id)
     return false
 end
 
-local function playMagicEffects(target, type, effects)
+local function playMagicEffects(target, type, effects, allowEffectLoop)
     local addedStatic = {}
     local addedSounds = {}
     for _, effect in pairs(effects) do
@@ -457,6 +457,7 @@ local function playMagicEffects(target, type, effects)
         end
 
         local static = mgef[type..'Static']
+        local loop = mgef.continuousVfx and allowEffectLoop
 
         if not static or static == '' then static = 'vfx_default'..type end
         if not addedStatic[static] then
@@ -466,7 +467,7 @@ local function playMagicEffects(target, type, effects)
                 options = {
                     vfxId = mgef.id,
                     particleTextureOverride = mgef.particle,
-                    loop = false,
+                    loop = loop,
                 }
             }
             if Actor.objectIsInstance(target) then

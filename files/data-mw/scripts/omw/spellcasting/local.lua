@@ -31,7 +31,7 @@ local function onApplyMagicEffects(options)
     if Actor.isDead(self) then return end
     Actor.activeSpells(self):add(options)
     local effects = I.SpellCasting.utils.filterByIndex(I.SpellCasting.utils.getMagicRecord(options.id).effects, options.effects)
-    I.SpellCasting.utils.playMagicEffects(self, 'hit', effects)
+    I.SpellCasting.utils.playMagicEffects(self, 'hit', effects, true)
 end
 
 local function onSpellcastComplete(data)
