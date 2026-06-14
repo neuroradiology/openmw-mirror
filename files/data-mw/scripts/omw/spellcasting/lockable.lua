@@ -84,7 +84,7 @@ local function onApplyMagicEffects(options)
             playEffects[#playEffects + 1] = effect
             unlockAttempt = true
             local magnitude = math.random(effect.magnitudeMin, effect.magnitudeMax)
-            if magnitude >= lockLevel then
+            if magnitude >= lockLevel and isLocked then
                 lockLevel = 0
                 isLocked = false
                 core.sendGlobalEvent('Unlock', {target = self})
@@ -92,10 +92,9 @@ local function onApplyMagicEffects(options)
                 if options.caster then
                     options.caster:sendEvent('ShowMessage', { message = l10n'MagicOpenSuccess' })
                 end
-            else
+            elseif isLocked then
                 core.sendGlobalEvent('PlaySound3d', {sound = 'Open Lock Fail', position = self.position})
             end
-            -- TODO: Crimes
         end
     end
 

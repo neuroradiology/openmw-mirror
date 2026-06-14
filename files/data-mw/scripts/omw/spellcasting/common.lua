@@ -491,6 +491,24 @@ local function targetIsValid(target)
     return target ~= nil and (Actor.objectIsInstance(target) or Lockable.objectIsInstance(target))
 end
 
+local lockableEffects = {
+    [core.magic.EFFECT_TYPE.Lock] = true,
+    [core.magic.EFFECT_TYPE.Open] = true,
+}
+
+local function filterApplicableEffects(indexes, effects, target)
+    local applicableIndexes = {}
+    local isLockable = types.Lockable.objectIsInstance(target)
+    for i = #indexes, 1, -1 do
+        local effect = effects[indexes[i] + 1]
+        local isLockableEffect = lockableEffects[effect.id] == true
+        if isLockableEffect == isLockable then
+            applicableIndexes[#applicableIndexes+1] = indexes[i]
+        end
+    end
+    return applicableIndexes
+end
+
 local function inflict(spellcast, target, range)
     if not targetIsValid(target) then
         return
@@ -524,6 +542,7 @@ local function inflict(spellcast, target, range)
         spellcast.caster:sendEvent('ShowMessage', { message = l10n'MagicCannotRecast' })
         return
     end
+    effects = filterApplicableEffects(effects, record.effects, target)
     if #effects == 0 then
         return
     end
@@ -661,6 +680,7 @@ return {
     calculateSpellBaseChanceAndSchool = calculateSpellBaseChanceAndSchool,
     calculateSpellSuccessChance = calculateSpellSuccessChance,
     calculateTotalEffectCost = calculateTotalEffectCost,
+    filterApplicableEffects = filterApplicableEffects,
     filterByIndex = filterByIndex,
     getChance = getChance,
     getEffectsByRange = getEffectsByRange,

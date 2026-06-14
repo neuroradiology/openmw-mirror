@@ -99,6 +99,7 @@ local function explodeSpell(spellcast, options)
                     effectIndexes[#effectIndexes + 1] = effect.index
                 end
             end
+            effectIndexes = common.filterApplicableEffects(effectIndexes, record.effects, object)
             if #effectIndexes > 0 then
                 eventOptions.effects = effectIndexes
                 object:sendEvent('ApplyMagicEffects', eventOptions)
