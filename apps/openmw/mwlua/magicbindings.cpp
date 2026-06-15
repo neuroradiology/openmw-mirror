@@ -732,82 +732,85 @@ namespace MWLua
         activeSpellsT["add"] = [context](const ActorActiveSpells& spells, const sol::table& options) {
             if (spells.isLObject())
                 throw std::runtime_error("Local scripts can modify effect only on the actor they are attached to.");
-
-            ESM::RefId id = ESM::RefId::deserializeText(options.get<std::string_view>("id"));
-            sol::optional<Object> item = options.get<sol::optional<Object>>("item");
-            ESM::RefNum itemId;
-            if (item)
-                itemId = item->id();
-            sol::optional<Object> caster = options.get<sol::optional<Object>>("caster");
-            bool stackable = options.get_or("stackable", false);
-            bool ignoreReflect = options.get_or("ignoreReflect", false);
-            bool ignoreSpellAbsorption = options.get_or("ignoreSpellAbsorption", false);
-            bool ignoreResistances = options.get_or("ignoreResistances", false);
-            sol::table effects = options.get<sol::table>("effects");
-            bool quiet = options.get_or("quiet", false);
-            if (effects.empty())
-                throw std::runtime_error("Error:  Parameter 'effects': cannot be an empty list/table");
-            const MWWorld::ESMStore& esmStore = *MWBase::Environment::get().getESMStore();
-            auto [name, enams] = getNameAndMagicEffects(spells.mActor.ptr(), id, effects, quiet);
-            name = options.get_or<std::string_view>("name", name);
-
-            MWWorld::Ptr casterPtr;
-            if (caster)
-                casterPtr = caster->ptrOrEmpty();
-            bool casterIsPlayer = casterPtr == MWMechanics::getPlayer();
-            bool targetIsPlayer = spells.mActor.ptr() == MWMechanics::getPlayer();
-
-            bool affectsHealth = false;
-            MWMechanics::ActiveSpells::ActiveSpellParams params(casterPtr, id, name, itemId);
-            params.setFlag(ESM::ActiveSpells::Flag_Lua);
-            params.setFlag(ESM::ActiveSpells::Flag_Temporary);
-            if (stackable)
-                params.setFlag(ESM::ActiveSpells::Flag_Stackable);
-
-            for (const ESM::IndexedENAMstruct& enam : enams)
+            if (auto* store = spells.getStore())
             {
-                const ESM::MagicEffect* mgef = esmStore.get<ESM::MagicEffect>().find(enam.mData.mEffectID);
-                MWMechanics::ActiveSpells::ActiveEffect effect;
-                effect.mEffectId = enam.mData.mEffectID;
-                effect.mArg = MWMechanics::EffectKey(enam.mData).mArg;
-                effect.mMagnitude = 0.f;
-                effect.mMinMagnitude = static_cast<float>(enam.mData.mMagnMin);
-                effect.mMaxMagnitude = static_cast<float>(enam.mData.mMagnMax);
-                effect.mEffectIndex = static_cast<int32_t>(enam.mIndex);
-                effect.mFlags = ESM::ActiveEffect::Flag_None;
-                if (ignoreReflect)
-                    effect.mFlags |= ESM::ActiveEffect::Flag_Ignore_Reflect;
-                if (ignoreSpellAbsorption)
-                    effect.mFlags |= ESM::ActiveEffect::Flag_Ignore_SpellAbsorption;
-                if (ignoreResistances)
-                    effect.mFlags |= ESM::ActiveEffect::Flag_Ignore_Resistances;
+                ESM::RefId id = ESM::RefId::deserializeText(options.get<std::string_view>("id"));
+                sol::optional<Object> item = options.get<sol::optional<Object>>("item");
+                ESM::RefNum itemId;
+                if (item)
+                    itemId = item->id();
+                sol::optional<Object> caster = options.get<sol::optional<Object>>("caster");
+                bool stackable = options.get_or("stackable", false);
+                bool ignoreReflect = options.get_or("ignoreReflect", false);
+                bool ignoreSpellAbsorption = options.get_or("ignoreSpellAbsorption", false);
+                bool ignoreResistances = options.get_or("ignoreResistances", false);
+                sol::table effects = options.get<sol::table>("effects");
+                bool quiet = options.get_or("quiet", false);
+                if (effects.empty())
+                    throw std::runtime_error("Error:  Parameter 'effects': cannot be an empty list/table");
+                const MWWorld::ESMStore& esmStore = *MWBase::Environment::get().getESMStore();
+                auto [name, enams] = getNameAndMagicEffects(spells.mActor.ptr(), id, effects, quiet);
+                name = options.get_or<std::string_view>("name", name);
 
-                bool hasDuration = !(mgef->mData.mFlags & ESM::MagicEffect::NoDuration);
-                effect.mDuration = hasDuration ? static_cast<float>(enam.mData.mDuration) : 1.f;
+                MWWorld::Ptr casterPtr;
+                if (caster)
+                    casterPtr = caster->ptrOrEmpty();
+                bool casterIsPlayer = casterPtr == MWMechanics::getPlayer();
+                bool targetIsPlayer = spells.mActor.ptr() == MWMechanics::getPlayer();
 
-                effect.mTimeLeft = effect.mDuration;
-                params.getEffects().emplace_back(effect);
+                bool affectsHealth = false;
+                MWMechanics::ActiveSpells::ActiveSpellParams params(casterPtr, id, name, itemId);
+                params.setFlag(ESM::ActiveSpells::Flag_Lua);
+                params.setFlag(ESM::ActiveSpells::Flag_Temporary);
+                if (stackable)
+                    params.setFlag(ESM::ActiveSpells::Flag_Stackable);
 
-                affectsHealth = affectsHealth || mgef->mData.mFlags & ESM::MagicEffect::Harmful
-                    || effect.mEffectId == ESM::MagicEffect::RestoreHealth;
-            }
-            context.mLuaManager->addAction(
-                [setEnemy = (affectsHealth && casterIsPlayer && !targetIsPlayer), spells = spells, params = params]() {
-                    if (auto* store = spells.getStore())
-                        store->addSpell(params);
-                    if (setEnemy)
+                for (const ESM::IndexedENAMstruct& enam : enams)
+                {
+                    const ESM::MagicEffect* mgef = esmStore.get<ESM::MagicEffect>().find(enam.mData.mEffectID);
+                    MWMechanics::ActiveSpells::ActiveEffect effect;
+                    effect.mEffectId = enam.mData.mEffectID;
+                    effect.mArg = MWMechanics::EffectKey(enam.mData).mArg;
+                    effect.mMagnitude = 0.f;
+                    effect.mMinMagnitude = static_cast<float>(enam.mData.mMagnMin);
+                    effect.mMaxMagnitude = static_cast<float>(enam.mData.mMagnMax);
+                    effect.mEffectIndex = static_cast<int32_t>(enam.mIndex);
+                    effect.mFlags = ESM::ActiveEffect::Flag_None;
+                    if (ignoreReflect)
+                        effect.mFlags |= ESM::ActiveEffect::Flag_Ignore_Reflect;
+                    if (ignoreSpellAbsorption)
+                        effect.mFlags |= ESM::ActiveEffect::Flag_Ignore_SpellAbsorption;
+                    if (ignoreResistances)
+                        effect.mFlags |= ESM::ActiveEffect::Flag_Ignore_Resistances;
+
+                    bool hasDuration = !(mgef->mData.mFlags & ESM::MagicEffect::NoDuration);
+                    effect.mDuration = hasDuration ? static_cast<float>(enam.mData.mDuration) : 1.f;
+
+                    effect.mTimeLeft = effect.mDuration;
+                    params.getEffects().emplace_back(effect);
+
+                    affectsHealth = affectsHealth || mgef->mData.mFlags & ESM::MagicEffect::Harmful
+                        || effect.mEffectId == ESM::MagicEffect::RestoreHealth;
+                }
+                store->addSpell(params);
+                if (affectsHealth && casterIsPlayer && !targetIsPlayer)
+                {
+                    context.mLuaManager->addAction([enemy = spells.mActor.ptr()]() {
                         // If player is attempting to cast a harmful spell on or is healing a living target, show
                         // the target's HP bar.
-                        // TODO: This should be moved to Lua once the HUD has been dehardcoded
-                        MWBase::Environment::get().getWindowManager()->setEnemy(spells.mActor.ptr());
+                        MWBase::Environment::get().getWindowManager()->setEnemy(enemy);
+                    });
+                }
 
-                    // Need to update UI explicitly in case game is currently paused
-                    if (MWBase::Environment::get().getWindowManager()->isGuiMode())
-                    {
-                        MWBase::Environment::get().getMechanicsManager()->updateMagicEffects(spells.mActor.ptr());
+                // Need to update UI explicitly in case game is currently paused
+                if (targetIsPlayer && MWBase::Environment::get().getWindowManager()->isGuiMode())
+                {
+                    context.mLuaManager->addAction([]() {
+                        MWBase::Environment::get().getMechanicsManager()->updateMagicEffects(MWMechanics::getPlayer());
                         MWBase::Environment::get().getWindowManager()->updateSpellWindow();
-                    }
-                });
+                    });
+                }
+            }
         };
 
         // pairs(types.Actor.activeEffects(o))
