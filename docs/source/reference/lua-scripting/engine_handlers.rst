@@ -64,6 +64,13 @@ Engine handler is a function defined by a script, that can be called by the engi
     - Object is activated by an actor.
   * - onNewExterior(cell)
     - A new exterior cell not defined by a content file has been generated.
+  * - onProjectileHit(id, result)
+    - | A Lua projectile made impact with obj/position described by result. result is a table containing the following values
+      |   * `hitObject` - A `Game object` if the projectile hit a `Game object`, nil otherwise.
+      |   * `hitPos` - A vec3 describing the hit position
+      |   * `hitNormal` - A vec3 describing the surface normal at the point of impact
+      |   * `hitVelocity` - A vec3 describing the velocity and direction at the time of impact
+      |   * `hitWater` - If true the projectile hit water instead of an object or terrain
 
 **Only for local scripts**
 

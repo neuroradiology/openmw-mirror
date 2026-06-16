@@ -96,6 +96,8 @@ namespace MWWorld
     class DateTimeManager;
     class Weather;
 
+    struct LuaProjectileSpecification;
+
     typedef std::vector<std::pair<MWWorld::Ptr, MWMechanics::Movement>> PtrMovementList;
 }
 
@@ -471,14 +473,12 @@ namespace MWBase
          */
         virtual MWWorld::SpellCastState startSpellCast(const MWWorld::Ptr& actor) = 0;
 
-        virtual void castSpell(const MWWorld::Ptr& actor, bool scriptedSpell = false) = 0;
-
-        virtual void launchMagicBolt(const ESM::RefId& spellId, const MWWorld::Ptr& caster,
-            const osg::Vec3f& fallbackDirection, ESM::RefNum item)
-            = 0;
         virtual void launchProjectile(MWWorld::Ptr& actor, MWWorld::Ptr& projectile, const osg::Vec3f& worldPos,
             const osg::Quat& orient, MWWorld::Ptr& bow, float speed, float attackStrength)
             = 0;
+
+        virtual void launchLuaProjectile(const MWWorld::LuaProjectileSpecification& spec) = 0;
+
         virtual void updateProjectilesCasters() = 0;
 
         virtual void applyLoopingParticles(const MWWorld::Ptr& ptr) const = 0;
@@ -567,6 +567,9 @@ namespace MWBase
 
         /// Return physical or rendering half extents of the given actor.
         virtual osg::Vec3f getHalfExtents(const MWWorld::ConstPtr& actor, bool rendering = false) const = 0;
+
+        /// Return the bounding box of the collision shape of the given actor or object
+        virtual osg::Vec3f getCollisionObjectPosition(const MWWorld::Ptr& ptr) const = 0;
 
         /// Export scene graph to a file and return the filename.
         /// \param ptr object to export scene graph for (if empty, export entire scene graph)

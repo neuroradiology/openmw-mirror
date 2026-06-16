@@ -24,6 +24,7 @@ namespace MWLua
                 &mOnActivateHandlers,
                 &mOnUseItemHandlers,
                 &mOnNewExteriorHandlers,
+                &mOnProjectileHit,
             });
         }
 
@@ -41,6 +42,22 @@ namespace MWLua
             callEngineHandlers(mOnUseItemHandlers, obj, actor, force);
         }
         void onNewExterior(const GCell& cell) { callEngineHandlers(mOnNewExteriorHandlers, cell); }
+        void onProjectileHit(std::string_view id, const GObject& target, const osg::Vec3f& hitPos,
+            const osg::Vec3f& hitNormal, const osg::Vec3f& hitVelocity, bool hitWater)
+        {
+            mLua.protectedCall([&](LuaUtil::LuaView& view) {
+                sol::table impactResult = view.newTable();
+                if (!target.ptrOrEmpty().isEmpty())
+                {
+                    impactResult["hitObject"] = target;
+                }
+                impactResult["hitPos"] = hitPos;
+                impactResult["hitNormal"] = hitNormal;
+                impactResult["hitVelocity"] = hitVelocity;
+                impactResult["hitWater"] = hitWater;
+                callEngineHandlers(mOnProjectileHit, id, impactResult);
+            });
+        }
 
     private:
         EngineHandlerList mObjectActiveHandlers{ "onObjectActive" };
@@ -51,6 +68,7 @@ namespace MWLua
         EngineHandlerList mOnActivateHandlers{ "onActivate" };
         EngineHandlerList mOnUseItemHandlers{ "_onUseItem" };
         EngineHandlerList mOnNewExteriorHandlers{ "onNewExterior" };
+        EngineHandlerList mOnProjectileHit{ "onProjectileHit" };
     };
 
 }

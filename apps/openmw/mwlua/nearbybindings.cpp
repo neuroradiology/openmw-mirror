@@ -4,10 +4,12 @@
 #include <components/detournavigator/navigatorutils.hpp>
 #include <components/lua/luastate.hpp>
 #include <components/misc/constants.hpp>
+#include <components/misc/finitevalues.hpp>
 #include <components/settings/values.hpp>
 
 #include "../mwbase/environment.hpp"
 #include "../mwbase/world.hpp"
+#include "../mwmechanics/combat.hpp"
 #include "../mwphysics/raycasting.hpp"
 #include "../mwworld/cell.hpp"
 #include "../mwworld/cellstore.hpp"
@@ -375,6 +377,22 @@ namespace MWLua
                 agentBounds, position, *searchAreaHalfExtents, includeFlags);
         };
 
+        api["_getHitContact"]
+            = [](const Object& attacker, Misc::FiniteFloat reach) -> std::tuple<std::optional<LObject>, osg::Vec3f> {
+            std::optional<LObject> hitTarget = sol::nullopt;
+            osg::Vec3f hitLocation = osg::Vec3f(0.f, 0.f, 0.f);
+
+            MWWorld::Ptr actor = attacker.ptr();
+            if (!actor.isEmpty())
+            {
+                auto hit = MWMechanics::getHitContact(actor, reach);
+                if (!hit.first.isEmpty())
+                    hitTarget.emplace(hit.first);
+                hitLocation = hit.second;
+            }
+
+            return std::make_tuple(hitTarget, hitLocation);
+        };
         return LuaUtil::makeReadOnly(api);
     }
 }

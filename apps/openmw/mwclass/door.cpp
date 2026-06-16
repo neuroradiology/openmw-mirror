@@ -16,12 +16,12 @@
 #include "../mwphysics/physicssystem.hpp"
 #include "../mwworld/actiondoor.hpp"
 #include "../mwworld/actionteleport.hpp"
-#include "../mwworld/actiontrap.hpp"
 #include "../mwworld/cellstore.hpp"
 #include "../mwworld/containerstore.hpp"
 #include "../mwworld/customdata.hpp"
 #include "../mwworld/esmstore.hpp"
 #include "../mwworld/failedaction.hpp"
+#include "../mwworld/nullaction.hpp"
 #include "../mwworld/ptr.hpp"
 #include "../mwworld/worldmodel.hpp"
 
@@ -174,11 +174,8 @@ namespace MWClass
         {
             if (isTrapped)
             {
-                // Trap activation
-                std::unique_ptr<MWWorld::Action> action
-                    = std::make_unique<MWWorld::ActionTrap>(ptr.getCellRef().getTrap(), ptr);
-                action->setSound(ESM::RefId::stringRefId("Disarm Trap Fail"));
-                return action;
+                // Handled in Lua
+                return std::make_unique<MWWorld::NullAction>();
             }
 
             if (ptr.getCellRef().getTeleport())

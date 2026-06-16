@@ -268,6 +268,8 @@ namespace LuaUtil
 
         const std::string mNamePrefix;
         LuaUtil::LuaState& mLua;
+        const UserdataSerializer* mSerializer = nullptr;
+        const UserdataSerializer* mSavedDataDeserializer = nullptr;
 
     private:
         struct Script
@@ -326,8 +328,6 @@ namespace LuaUtil
         void save(LuaView&, ESM::LuaScripts&);
 
         ScriptIdsWithInitializationData mAutoStartScripts;
-        const UserdataSerializer* mSerializer = nullptr;
-        const UserdataSerializer* mSavedDataDeserializer = nullptr;
 
         std::map<std::string, sol::main_object> mAPI;
         struct LoadedData

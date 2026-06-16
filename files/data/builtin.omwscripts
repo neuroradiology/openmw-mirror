@@ -13,7 +13,6 @@ GLOBAL: scripts/omw/worldeventhandlers.lua
 GLOBAL: scripts/omw/crimes.lua
 CREATURE, NPC, PLAYER: scripts/omw/mechanics/animationcontroller.lua
 PLAYER: scripts/omw/skillhandlers.lua
-PLAYER: scripts/omw/mechanics/playercontroller.lua
 MENU: scripts/omw/camera/settings.lua
 MENU: scripts/omw/input/settings.lua
 PLAYER: scripts/omw/input/playercontrols.lua
@@ -23,8 +22,13 @@ PLAYER: scripts/omw/input/smoothmovement.lua
 PLAYER: scripts/omw/input/gamepadcontrols.lua
 NPC,CREATURE: scripts/omw/ai.lua
 GLOBAL: scripts/omw/mechanics/globalcontroller.lua
+GLOBAL: scripts/omw/mechanics/projectiles.lua
 CREATURE, NPC, PLAYER: scripts/omw/mechanics/actorcontroller.lua
 NPC,CREATURE,PLAYER: scripts/omw/combat/interface.lua
+CREATURE, NPC, PLAYER: scripts/omw/spellcasting/interface_local.lua
+GLOBAL: scripts/omw/spellcasting/interface_global.lua
+CREATURE: scripts/omw/mechanics/creaturecontroller.lua
+PLAYER: scripts/omw/mechanics/playercontroller.lua
 
 # User interface
 PLAYER: scripts/omw/ui.lua

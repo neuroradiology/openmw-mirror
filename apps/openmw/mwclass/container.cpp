@@ -16,7 +16,6 @@
 #include "../mwphysics/physicssystem.hpp"
 #include "../mwworld/actionharvest.hpp"
 #include "../mwworld/actionopen.hpp"
-#include "../mwworld/actiontrap.hpp"
 #include "../mwworld/cellstore.hpp"
 #include "../mwworld/esmstore.hpp"
 #include "../mwworld/failedaction.hpp"
@@ -202,11 +201,8 @@ namespace MWClass
             }
             else
             {
-                // Activate trap
-                std::unique_ptr<MWWorld::Action> action
-                    = std::make_unique<MWWorld::ActionTrap>(ptr.getCellRef().getTrap(), ptr);
-                action->setSound(ESM::RefId::stringRefId("Disarm Trap Fail"));
-                return action;
+                // Handled in Lua
+                return std::make_unique<MWWorld::NullAction>();
             }
         }
         else

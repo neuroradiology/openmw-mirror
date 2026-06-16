@@ -417,8 +417,17 @@
 -- @param self
 
 ---
--- If true, the actor has not used this power in the last 24h. Will return true for powers the actor does not have.
+-- If true, the actor is allowed to use this power. If false, the actor is not. By default, the actor is allowed to use each power once every 24 hours.
 -- @function [parent=#ActorSpells] canUsePower
+-- @param self
+-- @param #any spellOrId A @{openmw.core#Spell} or string record ID.
+
+---
+-- Permanently changes whether the actor is allowed to use a power or not. Power timeout is managed by the SpellCasting interface.
+-- If you want to mark a power as used with the regular 24h timeout, this is not the function you are looking for
+-- use the markPowerUsed function of the [SpellCasting](interface_spellcasting.html) Interface instead.
+-- Making calls directly to this function while the SpellCasting interface is active could lead to inconsistent behaviors.
+-- @function [parent=#ActorSpells] setCanUsePower
 -- @param self
 -- @param #any spellOrId A @{openmw.core#Spell} or string record ID.
 

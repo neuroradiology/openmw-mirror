@@ -1,6 +1,7 @@
 #ifndef OPENMW_MWWORLD_PROJECTILEMANAGER_H
 #define OPENMW_MWWORLD_PROJECTILEMANAGER_H
 
+#include <optional>
 #include <string>
 
 #include <osg/PositionAttitudeTransform>
@@ -42,6 +43,32 @@ namespace MWRender
 
 namespace MWWorld
 {
+    class RotateCallback;
+
+    struct LuaProjectileSpecification
+    {
+        using Attachment = std::pair<std::string, VFS::Path::Normalized>;
+
+        // Obligatory params
+        ESM::RefId mId;
+        MWWorld::Ptr mCaster;
+        VFS::Path::Normalized mModel;
+        std::vector<Attachment> mAttachments;
+        osg::Vec3f mOrigin;
+        osg::Quat mOrientation;
+
+        // Optional params
+        std::set<ESM::RefId> mSoundIds;
+        bool mRemoveOnCasterDeath{ false };
+        std::optional<float> mRadius;
+        std::optional<float> mSpeed;
+        std::optional<float> mGravityMultiplier;
+        std::optional<float> mRotateSpeed;
+        std::optional<osg::Vec3f> mRotateAxis;
+        std::optional<osg::Vec4> mLightDiffuseColor;
+        std::optional<osg::Vec4> mGlowColor;
+        std::optional<std::string> mTexture;
+    };
 
     class ProjectileManager
     {
@@ -49,12 +76,10 @@ namespace MWWorld
         ProjectileManager(osg::Group* parent, Resource::ResourceSystem* resourceSystem,
             MWRender::RenderingManager* rendering, MWPhysics::PhysicsSystem* physics);
 
-        /// If caster is an actor, the actor's facing orientation is used. Otherwise fallbackDirection is used.
-        void launchMagicBolt(const ESM::RefId& spellId, const MWWorld::Ptr& caster, const osg::Vec3f& fallbackDirection,
-            ESM::RefNum item);
-
         void launchProjectile(const MWWorld::Ptr& actor, const MWWorld::ConstPtr& projectile, const osg::Vec3f& pos,
             const osg::Quat& orient, const MWWorld::Ptr& bow, float speed, float attackStrength);
+
+        void launchLuaProjectile(const LuaProjectileSpecification& spec);
 
         void updateCasters();
 
@@ -88,12 +113,9 @@ namespace MWWorld
             MWWorld::Ptr getCaster();
 
             // MW-ids of a magic projectile
-            std::vector<ESM::RefId> mIdMagic;
+            std::vector<LuaProjectileSpecification::Attachment> mAttachments;
 
-            // MW-id of an arrow projectile
-            ESM::RefId mIdArrow;
-
-            int mProjectileId;
+            int mPhysicsId;
             bool mToDelete;
         };
 
@@ -112,6 +134,7 @@ namespace MWWorld
 
             std::vector<MWBase::Sound*> mSounds;
             std::set<ESM::RefId> mSoundIds;
+            ESM::RefId mProjectileId;
         };
 
         struct ProjectileState : public State
@@ -121,20 +144,41 @@ namespace MWWorld
 
             osg::Vec3f mVelocity;
             float mAttackStrength;
+            ESM::RefId mProjectileId;
         };
 
-        std::vector<MagicBoltState> mMagicBolts;
+        struct LuaProjectileState : public State
+        {
+            ESM::RefId mId;
+            VFS::Path::Normalized mModel;
+            std::vector<MWBase::Sound*> mSounds;
+            std::set<ESM::RefId> mSoundIds;
+            osg::Vec3f mVelocity;
+            bool mRemoveOnCasterDeath;
+            std::optional<float> mRadius;
+            std::optional<float> mSpeed;
+            std::optional<float> mGravityMultiplier;
+            std::optional<float> mRotateSpeed;
+            std::optional<osg::Vec3f> mRotateAxis;
+            std::optional<osg::Vec4f> mLightDiffuseColor;
+            std::optional<osg::Vec4f> mGlowColor;
+            std::optional<std::string> mTexture;
+        };
+
         std::vector<ProjectileState> mProjectiles;
+        std::vector<LuaProjectileState> mLuaProjectiles;
 
         void cleanupProjectile(ProjectileState& state);
         void cleanupMagicBolt(MagicBoltState& state);
+        void cleanupLuaProjectile(LuaProjectileState& state);
         void periodicCleanup(float dt);
 
         void moveProjectiles(float dt);
-        void moveMagicBolts(float dt);
+        void moveLuaProjectiles(float dt);
 
         void createModel(State& state, VFS::Path::NormalizedView model, const osg::Vec3f& pos, const osg::Quat& orient,
-            bool rotate, bool createLight, osg::Vec4 lightDiffuseColor, const std::string& texture = "");
+            RotateCallback* rotate, std::optional<osg::Vec4> lightDiffuseColor, std::optional<osg::Vec4> glow,
+            std::optional<std::string> texture = std::nullopt);
         void update(State& state, float duration);
 
         void operator=(const ProjectileManager&);

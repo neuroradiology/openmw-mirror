@@ -7,6 +7,7 @@
 
 #include <osg/Stats>
 
+#include <components/esm3/effectlist.hpp>
 #include <components/lua/inputactions.hpp>
 #include <components/lua/luastate.hpp>
 #include <components/lua/scripttracker.hpp>
@@ -99,6 +100,7 @@ namespace MWLua
         void skillUse(const MWWorld::Ptr& actor, ESM::RefId skillId, int useType, float scale) override;
         void skillLevelUp(const MWWorld::Ptr& actor, ESM::RefId skillId, std::string_view source) override;
         void jailTimeServed(const MWWorld::Ptr& actor, int days) override;
+        void projectileHit(ESM::RefId id, const MWPhysics::Projectile& projectile, const osg::Vec3f& velocity) override;
         void onHit(const MWWorld::Ptr& attacker, const MWWorld::Ptr& victim, const MWWorld::Ptr& weapon,
             const MWWorld::Ptr& ammo, int attackType, float attackStrength, float damage, bool isHealth,
             const osg::Vec3f& hitPos, bool successful, MWMechanics::DamageSourceType sourceType) override;
@@ -113,8 +115,12 @@ namespace MWLua
         void actorDied(const MWWorld::Ptr& actor) override;
         void onDialogueResponse(
             const MWWorld::Ptr& actor, const ESM::DialInfo& info, const ESM::Dialogue& record) override;
+        void mwscriptCast(const MWWorld::Ptr& caster, ESM::RefId spell, const MWWorld::Ptr& target) override;
+        void applyMagicEffects(const MWWorld::Ptr& caster, const MWWorld::Ptr& item, const MWWorld::Ptr& target,
+            const std::vector<int>& effects) override;
 
         MWBase::LuaManager::ActorControls* getActorControls(const MWWorld::Ptr&) const override;
+        MWBase::LuaManager::ActorMechanics* getActorMechanics(const MWWorld::Ptr&) const override;
 
         void clear() override; // should be called before loading game or starting a new game to reset internal state.
         void setupPlayer(const MWWorld::Ptr& ptr) override; // Should be called once after each "clear".
@@ -180,7 +186,9 @@ namespace MWLua
         LuaUtil::InputTrigger::Registry& inputTriggers() { return mInputTriggers; }
 
         void sendLocalEvent(
-            const MWWorld::Ptr& target, const std::string& name, const std::optional<sol::table>& data = std::nullopt);
+            const MWWorld::Ptr& target, std::string_view name, const std::optional<sol::table>& data = std::nullopt);
+
+        void sendGlobalEvent(std::string_view name, const std::optional<sol::table>& data = std::nullopt);
 
         bool isSynchronizedUpdateRunning() const { return mRunningSynchronizedUpdates; }
 

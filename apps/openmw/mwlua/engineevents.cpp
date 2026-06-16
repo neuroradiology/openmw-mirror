@@ -132,6 +132,12 @@ namespace MWLua
                 scripts->onJailTimeServed(event.mDays);
         }
 
+        void operator()(const OnProjectileHit& event) const
+        {
+            mGlobalScripts.onProjectileHit(event.mId, GObject(event.mTarget), event.mHitPos, event.mHitNormal,
+                event.mHitVelocity, event.mHitWater);
+        }
+
     private:
         MWWorld::Ptr getPtr(ESM::RefNum id) const
         {

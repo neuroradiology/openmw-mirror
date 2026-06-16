@@ -8,6 +8,9 @@
   * - :doc:`Activation </reference/lua-scripting/interface_activation>`
     - |bdg-ctx-global|
     - Allows to extend or override built-in activation mechanics.
+  * - :doc:`ActorController </reference/lua-scripting/interface_actorcontroller>`
+    - |bdg-ctx-local|
+    - Allows to extend or override built-in actor mechanics.
   * - :doc:`AI </reference/lua-scripting/interface_ai>`
     - |bdg-ctx-local|
     - Control basic AI of NPCs and creatures.
@@ -35,12 +38,18 @@
   * - :doc:`MWUI </reference/lua-scripting/interface_mwui>`
     - |bdg-ctx-menu| |bdg-ctx-player|
     - Morrowind-style UI templates.
+  * - :doc:`Projectiles </reference/lua-scripting/interface_projectiles>`
+    - |bdg-ctx-global|
+    - Launch and react to Lua projectiles
   * - :doc:`Settings </reference/lua-scripting/interface_settings>`
     - |bdg-ctx-global| |bdg-ctx-menu| |bdg-ctx-player| 
     - Save, display and track changes of setting values.
   * - :doc:`SkillProgression </reference/lua-scripting/interface_skill_progression>`
     - |bdg-ctx-player|
     - Control, extend, and override skill progression of the player.
+  * - :doc:`SpellCasting </reference/lua-scripting/interface_spellcasting>`
+    - |bdg-ctx-local|
+    - Allows to control, extend, and override spell casting
   * - :doc:`UI </reference/lua-scripting/interface_ui>`
     - |bdg-ctx-player|
     - High-level UI modes interface. Allows to override parts of the interface.

@@ -462,9 +462,10 @@ namespace ESSImport
             if (!pnam.isMagic())
             {
                 ESM::ProjectileState out;
+                out.mProjectileId = ESM::RefId::stringRefId(pnam.mArrowId.toStringView());
                 convertBaseState(out, pnam);
 
-                out.mBowId = ESM::RefId::stringRefId(pnam.mBowId.toString());
+                out.mBowId = ESM::RefId::stringRefId(pnam.mBowId.toStringView());
                 out.mVelocity = pnam.mVelocity;
                 out.mAttackStrength = pnam.mAttackStrength;
 
@@ -475,6 +476,7 @@ namespace ESSImport
             else
             {
                 ESM::MagicBoltState out;
+                out.mProjectileId = ESM::RefId::stringRefId(pnam.mArrowId.toStringView());
                 convertBaseState(out, pnam);
 
                 auto it = std::find_if(mContext->mActiveSpells.begin(), mContext->mActiveSpells.end(),
@@ -482,12 +484,12 @@ namespace ESSImport
 
                 if (it == mContext->mActiveSpells.end())
                 {
-                    std::cerr << "Warning: Skipped conversion for magic projectile \"" << pnam.mArrowId.toString()
+                    std::cerr << "Warning: Skipped conversion for magic projectile \"" << pnam.mArrowId.toStringView()
                               << "\" (invalid spell link)" << std::endl;
                     continue;
                 }
 
-                out.mSpellId = ESM::RefId::stringRefId(it->mSPDT.mId.toString());
+                out.mSpellId = ESM::RefId::stringRefId(it->mSPDT.mId.toStringView());
                 out.mSpeed = pnam.mSpeed * 0.001f; // not sure where this factor comes from
                 out.mItem = ESM::RefNum();
 
@@ -500,7 +502,6 @@ namespace ESSImport
 
     void ConvertPROJ::convertBaseState(ESM::BaseProjectileState& base, const PROJ::PNAM& pnam) const
     {
-        base.mId = ESM::RefId::stringRefId(pnam.mArrowId.toString());
         base.mPosition = pnam.mPosition;
 
         osg::Quat orient;

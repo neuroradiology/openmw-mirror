@@ -557,16 +557,11 @@ namespace MWWorld
          */
         MWWorld::SpellCastState startSpellCast(const MWWorld::Ptr& actor) override;
 
-        /**
-         * @brief Cast the actual spell, should be called mid-animation
-         * @param actor
-         */
-        void castSpell(const MWWorld::Ptr& actor, bool manualSpell = false) override;
-
-        void launchMagicBolt(const ESM::RefId& spellId, const MWWorld::Ptr& caster, const osg::Vec3f& fallbackDirection,
-            ESM::RefNum item) override;
         void launchProjectile(MWWorld::Ptr& actor, MWWorld::Ptr& projectile, const osg::Vec3f& worldPos,
             const osg::Quat& orient, MWWorld::Ptr& bow, float speed, float attackStrength) override;
+
+        void launchLuaProjectile(const LuaProjectileSpecification& spec) override;
+
         void updateProjectilesCasters() override;
 
         void applyLoopingParticles(const MWWorld::Ptr& ptr) const override;
@@ -639,6 +634,8 @@ namespace MWWorld
 
         /// Return physical or rendering half extents of the given actor.
         osg::Vec3f getHalfExtents(const MWWorld::ConstPtr& actor, bool rendering = false) const override;
+
+        osg::Vec3f getCollisionObjectPosition(const MWWorld::Ptr& ptr) const override;
 
         /// Export scene graph to a file and return the filename.
         /// \param ptr object to export scene graph for (if empty, export entire scene graph)

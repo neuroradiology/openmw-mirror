@@ -50,6 +50,7 @@
 
 #include "actorutil.hpp"
 #include "aicombataction.hpp"
+#include "apps/openmw/mwmechanics/aipackage.hpp"
 #include "creaturestats.hpp"
 #include "movement.hpp"
 #include "npcstats.hpp"
@@ -1150,7 +1151,11 @@ namespace MWMechanics
             }
         }
         else if (action == "shoot attach")
-            mAnimation->attachArrow();
+        {
+            CreatureStats& stats = mPtr.getClass().getCreatureStats(mPtr);
+            if (stats.getDrawState() == DrawState::Weapon)
+                mAnimation->attachArrow();
+        }
         else if (action == "shoot release")
         {
             // See notes for melee release above
@@ -1161,16 +1166,10 @@ namespace MWMechanics
             }
         }
         else if (action == "shoot follow attach")
-            mAnimation->attachArrow();
-        // Make sure this key is actually for the RangeType we are casting. The flame atronach has
-        // the same animation for all range types, so there are 3 "release" keys on the same time, one for each range
-        // type.
-        else if (groupname == "spellcast" && action == mAttackType + " release")
         {
-            if (mCanCast)
-                MWBase::Environment::get().getWorld()->castSpell(mPtr, mCastingScriptedSpell);
-            mCastingScriptedSpell = false;
-            mCanCast = false;
+            CreatureStats& stats = mPtr.getClass().getCreatureStats(mPtr);
+            if (stats.getDrawState() == DrawState::Weapon)
+                mAnimation->attachArrow();
         }
         else if (groupname == "containeropen" && action == "loot")
             MWBase::Environment::get().getWindowManager()->pushGuiMode(MWGui::GM_Container, mPtr);
@@ -1275,6 +1274,12 @@ namespace MWMechanics
         // If the current animation is scripted, we can't do anything here.
         if (isScriptedAnimPlaying())
             return false;
+
+        if (mUpperBodyState == UpperBodyState::Lua)
+        {
+            // Lua script is doing its own sequence, so keep aiming straight and skip this section.
+            return false;
+        }
 
         const auto world = MWBase::Environment::get().getWorld();
         auto& prng = world->getPrng();
@@ -1533,135 +1538,26 @@ namespace MWMechanics
                 {
                     mCurrentWeapon = chooseRandomAttackAnimation();
                 }
-
-                if (mWeaponType == ESM::Weapon::Spell)
+                if (mWeaponType == ESM::Weapon::Spell && mCastingScriptedSpell)
                 {
-                    // Unset casting flag, otherwise pressing the mouse button down would
-                    // continue casting every frame if there is no animation
-                    setAttackingOrSpell(false);
-                    if (mPtr == getPlayer())
+                    MWWorld::Ptr target;
+                    if (mPtr != MWMechanics::getPlayer())
                     {
-                        // For the player, set the spell we want to cast
-                        // This has to be done at the start of the casting animation,
-                        // *not* when selecting a spell in the GUI (otherwise you could change the spell mid-animation)
-                        const ESM::RefId& selectedSpell
-                            = MWBase::Environment::get().getWindowManager()->getSelectedSpell();
-                        stats.getSpells().setSelectedSpell(selectedSpell);
-                    }
-                    ESM::RefId spellid = stats.getSpells().getSelectedSpell();
-                    bool isMagicItem = false;
-
-                    // Play hand VFX and allow castSpell use (assuming an animation is going to be played) if
-                    // spellcasting is successful. Scripted spellcasting bypasses restrictions.
-                    MWWorld::SpellCastState spellCastResult = MWWorld::SpellCastState::Success;
-                    if (!mCastingScriptedSpell)
-                        spellCastResult = world->startSpellCast(mPtr);
-                    mCanCast = spellCastResult == MWWorld::SpellCastState::Success;
-
-                    if (spellid.empty())
-                    {
-                        const MWWorld::ContainerStore& inv = cls.getContainerStore(mPtr);
-                        if (inv.getSelectedEnchantItem() != inv.end())
+                        for (const auto& package : stats.getAiSequence())
                         {
-                            const MWWorld::ConstPtr& enchantItem = *inv.getSelectedEnchantItem();
-                            spellid = enchantItem.getClass().getEnchantment(enchantItem);
-                            isMagicItem = true;
-                        }
-                    }
-
-                    if (isMagicItem && !Settings::game().mUseMagicItemAnimations)
-                    {
-                        world->breakInvisibility(mPtr);
-                        // Enchanted items by default do not use casting animations
-                        world->castSpell(mPtr);
-                        // Spellcasting animation needs to "play" for at least one frame to reset the aiming factor
-                        animPlaying = true;
-                        mUpperBodyState = UpperBodyState::Casting;
-                        // But idle should not be reset
-                        mResetIdleOnAttackEnd = false;
-                    }
-                    // Play the spellcasting animation/VFX if the spellcasting was successful or failed due to
-                    // insufficient magicka. Used up powers are exempt from this from some reason.
-                    else if (!spellid.empty() && spellCastResult != MWWorld::SpellCastState::PowerAlreadyUsed)
-                    {
-                        world->breakInvisibility(mPtr);
-                        MWMechanics::CastSpell cast(mPtr, {}, false, mCastingScriptedSpell);
-
-                        const std::vector<ESM::IndexedENAMstruct>* effects{ nullptr };
-                        const MWWorld::ESMStore& store = world->getStore();
-                        if (isMagicItem)
-                        {
-                            const ESM::Enchantment* enchantment = store.get<ESM::Enchantment>().find(spellid);
-                            effects = &enchantment->mEffects.mList;
-                            cast.playSpellCastingEffects(enchantment);
-                        }
-                        else
-                        {
-                            const ESM::Spell* spell = store.get<ESM::Spell>().find(spellid);
-                            effects = &spell->mEffects.mList;
-                            cast.playSpellCastingEffects(spell);
-                        }
-                        if (!effects->empty())
-                        {
-                            if (mCanCast)
+                            if (package->getTypeId() == MWMechanics::AiPackageTypeId::Cast)
                             {
-                                const ESM::MagicEffect* effect = store.get<ESM::MagicEffect>().find(
-                                    effects->back().mData.mEffectID); // use last effect of list for color of VFX_Hands
-
-                                const ESM::Static* castStatic
-                                    = world->getStore().get<ESM::Static>().find(ESM::RefId::stringRefId("VFX_Hands"));
-
-                                const VFS::Path::Normalized castStaticModel
-                                    = Misc::ResourceHelpers::correctMeshPath(VFS::Path::Normalized(castStatic->mModel));
-
-                                if (mAnimation->getNode("Bip01 L Hand"))
-                                    mAnimation->addEffect(
-                                        castStaticModel.value(), "", false, "Bip01 L Hand", effect->mParticle);
-
-                                if (mAnimation->getNode("Bip01 R Hand"))
-                                    mAnimation->addEffect(
-                                        castStaticModel.value(), "", false, "Bip01 R Hand", effect->mParticle);
+                                target = package->getTarget();
+                                break;
                             }
-                            // first effect used for casting animation
-                            const ESM::ENAMstruct& firstEffect = effects->front().mData;
-
-                            std::string startKey;
-                            std::string stopKey;
-                            if (isRandomAttackAnimation(mCurrentWeapon))
-                            {
-                                startKey = "start";
-                                stopKey = "stop";
-                                if (mCanCast)
-                                    world->castSpell(mPtr,
-                                        mCastingScriptedSpell); // No "release" text key to use, so cast immediately
-                                mCastingScriptedSpell = false;
-                                mCanCast = false;
-                            }
-                            else
-                            {
-                                switch (firstEffect.mRange)
-                                {
-                                    case 0:
-                                        mAttackType = "self";
-                                        break;
-                                    case 1:
-                                        mAttackType = "touch";
-                                        break;
-                                    case 2:
-                                        mAttackType = "target";
-                                        break;
-                                }
-
-                                startKey = mAttackType + " start";
-                                stopKey = mAttackType + " stop";
-                            }
-                            playBlendedAnimation(mCurrentWeapon, priorityWeapon, MWRender::BlendMask_All, false, 1,
-                                startKey, stopKey, 0.0f, 0);
-                            mUpperBodyState = UpperBodyState::Casting;
                         }
                     }
+                    if (!target.isEmpty())
+                        MWBase::Environment::get().getLuaManager()->mwscriptCast(
+                            mPtr, stats.getSpells().getSelectedSpell(), target);
+                    mCastingScriptedSpell = false;
                 }
-                else
+                else if (mWeaponType != ESM::Weapon::Spell)
                 {
                     std::string startKey = "start";
                     std::string stopKey = "stop";
@@ -1890,8 +1786,6 @@ namespace MWMechanics
                     mAnimation->setPitchFactor(1.f - complete);
             }
         }
-
-        mAnimation->setAccurateAiming(mUpperBodyState > UpperBodyState::WeaponEquipped);
 
         return forcestateupdate;
     }
@@ -2758,7 +2652,6 @@ namespace MWMechanics
 
         // Make sure we canceled the current attack or spellcasting,
         // because we disabled attack animations anyway.
-        mCanCast = false;
         mCastingScriptedSpell = false;
         setAttackingOrSpell(false);
         if (mUpperBodyState != UpperBodyState::None)
@@ -3223,5 +3116,10 @@ namespace MWMechanics
         }
         return 0;
     }
-
+    bool CharacterController::isStateHardcoded(std::string_view state)
+    {
+        static std::set<std::string_view> sHardcodedStates = { "none", "equipping", "unequipping", "attackwindup",
+            "attackrelease", "attackend", "knockback", "knockdown", "knockout", "dying", "dead" };
+        return sHardcodedStates.contains(state);
+    }
 }

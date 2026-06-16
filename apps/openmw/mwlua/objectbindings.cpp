@@ -337,6 +337,18 @@ namespace MWLua
                 osg::BoundingBox bb = renderingManager->getCullSafeBoundingBox(o.ptr());
                 return LuaUtil::Box{ bb.center(), bb._max - bb.center() };
             };
+            objectT["getCollisionBoundingBox"] = [](const ObjectT& o) {
+                auto ptr = o.ptr();
+                auto world = MWBase::Environment::get().getWorld();
+                if (!ptr.getClass().isActor())
+                {
+                    auto bb = world->getRenderingManager()->getCullSafeBoundingBox(ptr);
+                    return LuaUtil::Box{ bb.center(), bb._max - bb.center() };
+                }
+                auto center = world->getCollisionObjectPosition(o.ptr());
+                auto halfExtents = world->getHalfExtents(o.ptr());
+                return LuaUtil::Box{ center, halfExtents };
+            };
 
             objectT["type"] = sol::readonly_property(
                 [types = getTypeToPackageTable(context.sol())](

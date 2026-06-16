@@ -273,8 +273,6 @@ namespace MWRender
         , mNpcType(getNpcType(ptr))
         , mFirstPersonFieldOfView(firstPersonFieldOfView)
         , mSoundsDisabled(disableSounds)
-        , mAccurateAiming(false)
-        , mAimingFactor(0.f)
     {
         mNpc = mPtr.get<ESM::NPC>()->mBase;
 
@@ -711,15 +709,16 @@ namespace MWRender
 
         if (mFirstPersonNeckController)
         {
-            if (mAccurateAiming)
-                mAimingFactor = 1.f;
+            if (mFirstPersonPitch)
+                mFirstPersonNeckController->setRotate(osg::Quat(mFirstPersonPitch.value(), osg::Vec3f(-1, 0, 0)));
             else
-                mAimingFactor = std::max(0.f, mAimingFactor - timepassed * 0.5f);
-
-            float rotateFactor = 0.75f + 0.25f * mAimingFactor;
-
-            mFirstPersonNeckController->setRotate(
-                osg::Quat(mPtr.getRefData().getPosition().rot[0] * rotateFactor, osg::Vec3f(-1, 0, 0)));
+            {
+                // This rotation is now controlled by Lua, but that has a 1 frame startup delay creating a single
+                // jarring frame for the hands, so we initialize the rotation to something matching vanilla behavior to
+                // avoid the skip.
+                mFirstPersonNeckController->setRotate(
+                    osg::Quat(mPtr.getRefData().getPosition().rot[0] * 0.75f, osg::Vec3f(-1, 0, 0)));
+            }
             mFirstPersonNeckController->setOffset(mFirstPersonOffset);
         }
 
@@ -1119,6 +1118,11 @@ namespace MWRender
         mHeadAnimationTime->setEnabled(enable);
     }
 
+    void NpcAnimation::setFirstPersonPitch(float pitch)
+    {
+        mFirstPersonPitch = pitch;
+    }
+
     void NpcAnimation::setWeaponGroup(const std::string& group, bool relativeDuration)
     {
         mWeaponAnimationTime->setGroup(group, relativeDuration);
@@ -1294,11 +1298,6 @@ namespace MWRender
             }
             return parts;
         }
-    }
-
-    void NpcAnimation::setAccurateAiming(bool enabled)
-    {
-        mAccurateAiming = enabled;
     }
 
     bool NpcAnimation::isArrowAttached() const

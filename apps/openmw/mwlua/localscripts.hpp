@@ -66,6 +66,7 @@ namespace MWLua
         bool isSelfObject() const override { return true; }
 
         MWBase::LuaManager::ActorControls mControls;
+        MWBase::LuaManager::ActorMechanics mMechanics;
         bool mIsActive;
 
     private:
@@ -80,6 +81,7 @@ namespace MWLua
         LocalScripts(LuaUtil::LuaState* lua, const LObject& obj, LuaUtil::ScriptTracker* tracker = nullptr);
 
         MWBase::LuaManager::ActorControls* getActorControls() { return &mData.mControls; }
+        MWBase::LuaManager::ActorMechanics* getActorMechanics() { return &mData.mMechanics; }
         const MWWorld::Ptr& getPtrOrEmpty() const { return mData.ptrOrEmpty(); }
 
         void setActive(bool active, bool callHandlers = true);

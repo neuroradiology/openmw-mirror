@@ -46,29 +46,29 @@ local function onUpdate(dt)
 end
 
 return {
-    engineHandlers = { 
+    engineHandlers = {
         _onPlayAnimation = playBlendedAnimation,
         _onAnimationEnded = onAnimationEnded,
         _onAnimationTextKey = onAnimationTextKey,
         onUpdate = onUpdate,
     },
-    
+
     interfaceName = 'AnimationController',
-    --- 
+    ---
     -- Animation controller interface
     -- @module AnimationController
     -- @context local
     -- @usage local anim = require('openmw.animation')
     -- local I = require('openmw.interfaces')
     --
-    -- -- play spellcast animation 
+    -- -- play spellcast animation
     -- I.AnimationController.playBlendedAnimation('spellcast', { startkey = 'self start', stopkey = 'self stop', priority = {
     --      [anim.BONE_GROUP.RightArm] = anim.PRIORITY.Weapon,
     --      [anim.BONE_GROUP.LeftArm] = anim.PRIORITY.Weapon,
     --      [anim.BONE_GROUP.Torso] = anim.PRIORITY.Weapon,
     --      [anim.BONE_GROUP.LowerBody] = anim.PRIORITY.WeaponLowerBody
     --      } })
-    -- 
+    --
     -- @usage -- react to the spellcast release textkey
     -- I.AnimationController.addTextKeyHandler('spellcast', function(groupname, key)
     --     -- Note, Lua is 1-indexed so have to subtract 1 less than the length of 'release'
@@ -83,28 +83,28 @@ return {
     --         print('Hit!')
     --     end
     -- end)
-    -- 
+    --
     -- @usage -- Make a handler that changes player attack speed based on current fatigue
     -- I.AnimationController.addPlayBlendedAnimationHandler(function (groupname, options)
     --     local stop = options.stopkey
     --     if #stop > 10 and stop.sub(stop, #stop - 10) == ' max attack' then
-    --         -- This is an attack wind up animation, scale its speed by attack 
+    --         -- This is an attack wind up animation, scale its speed by attack
     --         local fatigue = Actor.stats.dynamic.fatigue(self)
     --         local factor = 1 - fatigue.current / fatigue.base
     --         speed = 1 - factor * 0.8
     --         options.speed = speed
     --     end
     -- end)
-    -- 
-    
+    --
+
     interface = {
         --- Interface version
         -- @field [parent=#AnimationController] #number version
         version = 1,
-        
+
         --- AnimationController Package
         -- @type Package
-        
+
         --- Make this actor play an animation. Makes a call to @{openmw.animation#playBlended}, after invoking handlers added through addPlayBlendedAnimationHandler
         -- @function [parent=#AnimationController] playBlendedAnimation
         -- @param #string groupname The animation group to be played
@@ -155,6 +155,19 @@ return {
             end
             handlers[#handlers + 1] = handler
         end,
+
+        --- Sets the first person animation pitch
+        -- Used by built-in scripts to make the hands follow the camera
+        -- @function [parent=#AnimationController] setFirstPersonPitch
+        -- @param #number rotation The rotation in radians
+        setFirstPersonPitch = function(pitch) anim._setFirstPersonPitch(self, pitch) end,
+
+        defaultWeaponPriority = {
+            [anim.BONE_GROUP.RightArm] = anim.PRIORITY.Weapon,
+            [anim.BONE_GROUP.LeftArm] = anim.PRIORITY.Weapon,
+            [anim.BONE_GROUP.Torso] = anim.PRIORITY.Weapon,
+            [anim.BONE_GROUP.LowerBody] = anim.PRIORITY.WeaponLowerBody
+        },
     },
 
     eventHandlers = {

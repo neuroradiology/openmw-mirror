@@ -14,6 +14,9 @@
 #include <components/esm/luascripts.hpp>
 #include <components/esm3/esmreader.hpp>
 #include <components/esm3/esmwriter.hpp>
+#include <components/esm3/loadmgef.hpp>
+
+#include <components/misc/convert.hpp>
 
 #include <components/settings/values.hpp>
 
@@ -25,9 +28,12 @@
 #include "../mwbase/windowmanager.hpp"
 #include "../mwbase/world.hpp"
 
+#include "../mwphysics/projectile.hpp"
+
 #include "../mwrender/bonegroup.hpp"
 #include "../mwrender/postprocessor.hpp"
 
+#include "../mwworld/class.hpp"
 #include "../mwworld/datetimemanager.hpp"
 #include "../mwworld/esmstore.hpp"
 #include "../mwworld/player.hpp"
@@ -201,14 +207,24 @@ namespace MWLua
     }
 
     void LuaManager::sendLocalEvent(
-        const MWWorld::Ptr& target, const std::string& name, const std::optional<sol::table>& data)
+        const MWWorld::Ptr& target, std::string_view name, const std::optional<sol::table>& data)
     {
         LuaUtil::BinaryData binary = {};
         if (data)
         {
             binary = LuaUtil::serialize(*data, mLocalSerializer.get());
         }
-        mLuaEvents.addLocalEvent({ getId(target), name, std::move(binary) });
+        mLuaEvents.addLocalEvent({ getId(target), std::string(name), std::move(binary) });
+    }
+
+    void LuaManager::sendGlobalEvent(std::string_view name, const std::optional<sol::table>& data)
+    {
+        LuaUtil::BinaryData binary = {};
+        if (data)
+        {
+            binary = LuaUtil::serialize(*data, mLocalSerializer.get());
+        }
+        mLuaEvents.addGlobalEvent({ std::string(name), std::move(binary) });
     }
 
     void LuaManager::update()
@@ -520,6 +536,38 @@ namespace MWLua
         });
     }
 
+    void LuaManager::mwscriptCast(const MWWorld::Ptr& caster, ESM::RefId spell, const MWWorld::Ptr& target)
+    {
+        mLua.protectedCall([&](LuaUtil::LuaView& view) {
+            sol::table data = view.newTable();
+            data["caster"] = LObject(caster);
+            data["id"] = spell.serializeText();
+            data["target"] = LObject(target);
+            data["godMode"] = true;
+            if (caster.getClass().isActor())
+                sendLocalEvent(caster, "CastSpell", data);
+            else
+                sendGlobalEvent("CastSpell", data);
+        });
+    }
+
+    void LuaManager::applyMagicEffects(const MWWorld::Ptr& caster, const MWWorld::Ptr& item, const MWWorld::Ptr& target,
+        const std::vector<int>& effects)
+    {
+        mLua.protectedCall([&](LuaUtil::LuaView& view) {
+            sol::table luaEffects = view.newTable();
+            for (int i = 1; i <= static_cast<int>(effects.size()); i++)
+                luaEffects[i] = effects[i - 1];
+            sol::table data = view.newTable();
+            data["caster"] = LObject(caster);
+            data["item"] = LObject(item);
+            data["id"] = item.getCellRef().getRefId().serializeText();
+            data["target"] = LObject(target);
+            data["effects"] = luaEffects;
+            sendLocalEvent(target, "ApplyMagicEffects", data);
+        });
+    }
+
     void LuaManager::useItem(const MWWorld::Ptr& object, const MWWorld::Ptr& actor, bool force)
     {
         MWBase::Environment::get().getWorldModel()->registerPtr(object);
@@ -576,6 +624,19 @@ namespace MWLua
     {
         mEngineEvents.addToQueue(EngineEvents::OnAnimationEnded{
             getId(actor), std::string(groupname), std::string(startKey), std::string(stopKey), time, completion });
+    }
+
+    void LuaManager::projectileHit(ESM::RefId id, const MWPhysics::Projectile& projectile, const osg::Vec3f& velocity)
+    {
+        bool hitWater = projectile.getHitWater();
+        auto target = projectile.getTarget();
+        auto hitPos = Misc::Convert::toOsg(projectile.getHitPosition());
+        auto hitNormal = Misc::Convert::toOsg(projectile.getHitNormal());
+        ESM::RefNum targetRefNum;
+        if (!target.isEmpty())
+            targetRefNum = getId(target);
+        mEngineEvents.addToQueue(
+            EngineEvents::OnProjectileHit{ id.serializeText(), targetRefNum, hitPos, hitNormal, velocity, hitWater });
     }
 
     void LuaManager::skillUse(const MWWorld::Ptr& actor, ESM::RefId skillId, int useType, float scale)
@@ -688,6 +749,14 @@ namespace MWLua
         if (!localScripts)
             return nullptr;
         return localScripts->getActorControls();
+    }
+
+    MWBase::LuaManager::ActorMechanics* LuaManager::getActorMechanics(const MWWorld::Ptr& ptr) const
+    {
+        LocalScripts* localScripts = ptr.getRefData().getLuaScripts();
+        if (!localScripts)
+            return nullptr;
+        return localScripts->getActorMechanics();
     }
 
     void LuaManager::addCustomLocalScript(const MWWorld::Ptr& ptr, int scriptId, std::string_view initData)

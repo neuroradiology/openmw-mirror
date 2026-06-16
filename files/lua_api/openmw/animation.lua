@@ -152,7 +152,7 @@
 
 ---
 -- Acts as a slightly extended version of MWScript's LoopGroup. Plays this animation exclusively
--- until it ends, or the queue is cleared using #clearAnimationQueue. Use #clearAnimationQueue and the `startkey` option
+-- until it ends, or the queue is cleared using #clearAnimationQueue. Use #clearAnimationQueue and the `startKey` option
 -- to imitate the behavior of LoopGroup's play modes.
 -- Can only be used on self.
 -- @function [parent=#animation] playQueued

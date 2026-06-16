@@ -241,6 +241,16 @@ namespace MWLua
             return anim->getNode(bonename) != nullptr;
         };
 
+        api["addGlow"] = [context](const SelfObject& object, const sol::table& options) {
+            auto color = options.get<Misc::Color>("color");
+            auto duration = options.get<Misc::FiniteFloat>("duration");
+            context.mLuaManager->addAction(
+                [object = Object(object), color = color.toVec(), duration = duration] {
+                    MWRender::Animation* anim = getMutableAnimationOrThrow(object);
+                    anim->addSpellCastGlow(color, duration);
+                },
+                "addGlowAction");
+        };
         api["addVfx"] = [context](const SelfObject& object, std::string_view model, sol::optional<sol::table> options) {
             if (options)
             {
@@ -294,6 +304,17 @@ namespace MWLua
                     anim->removeEffects();
                 },
                 "removeVfxAction");
+        };
+
+        api["_setFirstPersonPitch"] = [context](const SelfObject& object, float pitch) {
+            if (object.ptr() != MWMechanics::getPlayer())
+                throw std::runtime_error("First person pitch can only be set on the player");
+            context.mLuaManager->addAction(
+                [object = Object(object), pitch = pitch] {
+                    MWRender::Animation* anim = getMutableAnimationOrThrow(object);
+                    anim->setFirstPersonPitch(pitch);
+                },
+                "setFirstPersonPitch");
         };
 
         return LuaUtil::makeReadOnly(api);

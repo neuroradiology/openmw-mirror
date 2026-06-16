@@ -184,15 +184,12 @@ namespace MWMechanics
                       + 0.1f * creatureStats.getAttribute(ESM::Attribute::Luck).getModified())
             * creatureStats.getFatigueTerm();
 
+        // The roll for success is now done in Lua
+        // Once successful, magnitude is computed based on x and a random number from 0-1
         auto& prng = MWBase::Environment::get().getWorld()->getPrng();
-        int roll = Misc::Rng::roll0to99(prng);
-        if (roll > x)
-        {
-            return std::nullopt;
-        }
+        float y = Misc::Rng::rollClosedProbability(prng);
 
         float magnitude = 0;
-        float y = roll / std::min(x, 100.f);
         y *= 0.25f * x;
         if (magicEffect->mData.mFlags & ESM::MagicEffect::NoDuration)
             effect.mDuration = 1;

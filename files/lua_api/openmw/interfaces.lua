@@ -7,6 +7,9 @@
 -- @field [parent=#interfaces] scripts.omw.activationhandlers#scripts.omw.activationhandlers Activation
 
 ---
+-- @field [parent=#interfaces] scripts.omw.mechanics.actorcontroller#scripts.omw.mechanics.actorcontroller ActorController
+
+---
 -- @field [parent=#interfaces] scripts.omw.mechanics.animationcontroller#scripts.omw.mechanics.animationcontroller AnimationController
 
 ---
@@ -32,6 +35,12 @@
 
 ---
 -- @field [parent=#interfaces] scripts.omw.skillhandlers#scripts.omw.skillhandlers SkillProgression
+
+---
+-- @field [parent=#interfaces] scripts.omw.spellcasting.interface_local#scripts.omw.spellcasting.interface_local SpellCasting
+
+---
+-- @field [parent=#interfaces] scripts.omw.mechanics.projectiles#scripts.omw.mechanics.projectiles Projectiles
 
 ---
 -- @field [parent=#interfaces] scripts.omw.crimes#scripts.omw.crimes Crimes

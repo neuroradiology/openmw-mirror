@@ -12,7 +12,19 @@
 #include "../mwmechanics/attacktype.hpp"
 #include "../mwmechanics/damagesourcetype.hpp"
 #include "../mwrender/animationpriority.hpp"
+#include "components/esm3/refnum.hpp"
 #include <components/sdlutil/events.hpp>
+#include <vector>
+
+namespace osg
+{
+    class Vec3f;
+}
+
+namespace MWPhysics
+{
+    class Projectile;
+}
 
 namespace MWWorld
 {
@@ -30,6 +42,7 @@ namespace ESM
     class ESMReader;
     class ESMWriter;
     class RefId;
+    struct EffectList;
     struct LuaScripts;
     struct DialInfo;
     struct Dialogue;
@@ -79,6 +92,8 @@ namespace MWBase
             const MWRender::AnimPriority& priority, int blendMask, bool autodisable, float speedmult,
             std::string_view start, std::string_view stop, float startpoint, uint32_t loops, bool loopfallback)
             = 0;
+        virtual void projectileHit(ESM::RefId id, const MWPhysics::Projectile& projectile, const osg::Vec3f& velocity)
+            = 0;
         virtual void animationEnded(const MWWorld::Ptr& actor, std::string_view groupname, float time, float completion,
             std::string_view startKey, std::string_view stopKey)
             = 0;
@@ -99,6 +114,10 @@ namespace MWBase
         virtual void uiModeChanged(const MWWorld::Ptr& arg) = 0;
         virtual void viewportResized(int width, int height) = 0;
         virtual void savePermanentStorage(const std::filesystem::path& userConfigPath) = 0;
+        virtual void mwscriptCast(const MWWorld::Ptr& caster, ESM::RefId spell, const MWWorld::Ptr& target) = 0;
+        virtual void applyMagicEffects(const MWWorld::Ptr& caster, const MWWorld::Ptr& item, const MWWorld::Ptr& target,
+            const std::vector<int>& effects)
+            = 0;
 
         // TODO: notify LuaManager about other events
         // virtual void objectOnHit(const MWWorld::Ptr &ptr, float damage, bool ishealth, const MWWorld::Ptr &object,
@@ -147,6 +166,18 @@ namespace MWBase
         };
 
         virtual ActorControls* getActorControls(const MWWorld::Ptr&) const = 0;
+
+        struct ActorMechanics
+        {
+            bool mChanged = false;
+
+            // Note: The engine splits the character state into hit state and death state. For the Lua API we simplify
+            // this to a single state.
+            std::string mCharacterState{ "none" };
+            std::string mUpperBodyState{ "none" };
+        };
+
+        virtual ActorMechanics* getActorMechanics(const MWWorld::Ptr&) const = 0;
 
         virtual void clear() = 0;
         virtual void setupPlayer(const MWWorld::Ptr&) = 0;

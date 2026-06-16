@@ -84,8 +84,18 @@ namespace MWLua
             ESM::RefNum mActor;
             int mDays;
         };
+        struct OnProjectileHit
+        {
+            std::string mId;
+            ESM::RefNum mTarget;
+            osg::Vec3f mHitPos;
+            osg::Vec3f mHitNormal;
+            osg::Vec3f mHitVelocity;
+            bool mHitWater;
+        };
+
         using Event = std::variant<OnActive, OnInactive, OnConsume, OnActivate, OnUseItem, OnNewExterior, OnTeleported,
-            OnAnimationTextKey, OnAnimationEnded, OnSkillUse, OnSkillLevelUp, OnJailTimeServed>;
+            OnAnimationTextKey, OnAnimationEnded, OnSkillUse, OnSkillLevelUp, OnJailTimeServed, OnProjectileHit>;
 
         void clear() { mQueue.clear(); }
         void addToQueue(Event e) { mQueue.push_back(std::move(e)); }
