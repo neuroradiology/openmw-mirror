@@ -20,6 +20,7 @@
 #include <components/resource/resourcesystem.hpp>
 
 #include "../mwbase/environment.hpp"
+#include "../mwbase/mechanicsmanager.hpp"
 #include "../mwbase/windowmanager.hpp"
 #include "../mwbase/world.hpp"
 #include "../mwmechanics/activespells.hpp"
@@ -28,11 +29,11 @@
 #include "../mwmechanics/magiceffects.hpp"
 #include "../mwmechanics/spellutil.hpp"
 #include "../mwworld/class.hpp"
+#include "../mwworld/datetimemanager.hpp"
 #include "../mwworld/esmstore.hpp"
 #include "../mwworld/inventorystore.hpp"
 #include "../mwworld/worldmodel.hpp"
 
-#include "apps/openmw/mwbase/mechanicsmanager.hpp"
 #include "localscripts.hpp"
 #include "luamanagerimp.hpp"
 #include "magictypebindings.hpp"
@@ -803,7 +804,7 @@ namespace MWLua
                 }
 
                 // Need to update UI explicitly in case game is currently paused
-                if (targetIsPlayer && MWBase::Environment::get().getWindowManager()->isGuiMode())
+                if (targetIsPlayer && MWBase::Environment::get().getWorld()->getTimeManager()->isPaused())
                 {
                     context.mLuaManager->addAction([]() {
                         MWBase::Environment::get().getMechanicsManager()->updateMagicEffects(MWMechanics::getPlayer());
