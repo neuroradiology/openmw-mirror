@@ -163,10 +163,10 @@ namespace LuaUi
         return size;
     }
 
-    void LuaFlex::updateCoord()
+    void LuaFlex::updateCoord(bool isInitialRender)
     {
         updateChildren();
-        WidgetExtension::updateCoord();
+        WidgetExtension::updateCoord(isInitialRender);
     }
 
     const std::vector<std::string_view>& LuaFlex::allUsedProperties() const

@@ -277,7 +277,7 @@ namespace LuaUi
         mForceSize = false;
     }
 
-    void WidgetExtension::updateCoord()
+    void WidgetExtension::updateCoord(bool isInitialRender)
     {
         updateVisible();
 
@@ -285,7 +285,18 @@ namespace LuaUi
         MyGUI::IntCoord newCoord = calculateCoord();
 
         if (oldCoord != newCoord)
+        {
             mWidget->setCoord(newCoord);
+            if (oldCoord.width != newCoord.width || oldCoord.height != newCoord.height)
+            {
+                sol::table table = sol::table(mLua, sol::create);
+                table["isInitialRender"] = isInitialRender;
+                table["width"] = newCoord.width;
+                table["height"] = newCoord.height;
+                triggerEvent("resize", table);
+            }
+        }
+
         updateChildrenCoord();
     }
 
@@ -310,12 +321,12 @@ namespace LuaUi
         mWidget->setInheritsAlpha(propertyValue("inheritAlpha", true));
     }
 
-    void WidgetExtension::updateChildrenCoord()
+    void WidgetExtension::updateChildrenCoord(bool isInitialRender)
     {
         for (WidgetExtension* w : mTemplateChildren)
-            w->updateCoord();
+            w->updateCoord(isInitialRender);
         for (WidgetExtension* w : mChildren)
-            w->updateCoord();
+            w->updateCoord(isInitialRender);
     }
 
     MyGUI::IntSize WidgetExtension::parentSize() const

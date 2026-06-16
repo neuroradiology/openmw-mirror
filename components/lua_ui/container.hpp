@@ -11,7 +11,7 @@ namespace LuaUi
 
     public:
         MyGUI::IntSize calculateSize() const override;
-        void updateCoord() override;
+        void updateCoord(bool isInitialRender = false) override;
 
     protected:
         void updateChildren() override;

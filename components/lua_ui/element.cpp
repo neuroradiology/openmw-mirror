@@ -105,7 +105,7 @@ namespace LuaUi
         }
 
         WidgetExtension* createWidget(const sol::table& layout, bool isRoot, uint64_t depth);
-        void updateWidget(WidgetExtension* ext, const sol::table& layout, uint64_t depth);
+        void updateWidget(WidgetExtension* ext, const sol::table& layout, uint64_t depth, bool isInitialRender);
 
         std::vector<WidgetExtension*> updateContent(
             const std::vector<WidgetExtension*>& children, const sol::object& contentObj, uint64_t depth)
@@ -138,7 +138,7 @@ namespace LuaUi
                     sol::table newLayout = child.as<sol::table>();
                     if (ext->widget()->getTypeName() == widgetType(newLayout))
                     {
-                        updateWidget(ext, newLayout, depth);
+                        updateWidget(ext, newLayout, depth, false);
                     }
                     else
                     {
@@ -208,11 +208,11 @@ namespace LuaUi
                 throw std::runtime_error("Invalid widget!");
             ext->initialize(layout.lua_state(), widget, isRoot);
 
-            updateWidget(ext, layout, depth);
+            updateWidget(ext, layout, depth, true);
             return ext;
         }
 
-        void updateWidget(WidgetExtension* ext, const sol::table& layout, uint64_t depth)
+        void updateWidget(WidgetExtension* ext, const sol::table& layout, uint64_t depth, bool isInitialRender)
         {
             if (depth >= maxDepth)
                 throw std::runtime_error("Maximum layout depth exceeded, probably caused by a circular reference");
@@ -223,7 +223,7 @@ namespace LuaUi
             ext->setProperties(layout.get<sol::object>(LayoutKeys::props));
             setEventCallbacks(ext, layout.get<sol::object>(LayoutKeys::events));
             ext->setChildren(updateContent(ext->children(), layout.get<sol::object>(LayoutKeys::content), depth));
-            ext->updateCoord();
+            ext->updateCoord(isInitialRender);
         }
 
         std::string setLayer(WidgetExtension* ext, const sol::table& layout)
@@ -322,7 +322,7 @@ namespace LuaUi
             }
             else
             {
-                updateWidget(mRoot, layout(), 0);
+                updateWidget(mRoot, layout(), 0, false);
             }
             mLayer = setLayer(mRoot, layout());
             updateRootCoord(mRoot);

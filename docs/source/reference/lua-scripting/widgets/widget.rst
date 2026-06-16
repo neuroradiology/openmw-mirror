@@ -94,6 +94,11 @@ The event is still allowed to propagate if the event handler returns `true`.
   * - textInput
     - string
     - Text input with this widget in focus
+  * - resize
+    - `ResizeEvent <../openmw_ui.html##(ResizeEvent)>`_
+    - | The widget was resized by the OpenMW engine. Doesn't propagate.
+      | This can happen when the widget is first created, when autoSize is enabled and a 
+      | new size is calculated, or when the widget is first created.
 
 External
 --------

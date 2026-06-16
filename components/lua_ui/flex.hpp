@@ -18,7 +18,7 @@ namespace LuaUi
         void updateChildren() override;
         MyGUI::IntSize childScalingSize() const override;
 
-        void updateCoord() override;
+        void updateCoord(bool isInitialRender = false) override;
 
         const std::vector<std::string_view>& allUsedProperties() const override;
 
