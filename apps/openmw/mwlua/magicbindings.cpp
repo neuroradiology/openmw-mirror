@@ -796,10 +796,10 @@ namespace MWLua
                 store->addSpell(params);
                 if (affectsHealth && casterIsPlayer && !targetIsPlayer)
                 {
-                    context.mLuaManager->addAction([enemy = spells.mActor.ptr()]() {
+                    context.mLuaManager->addAction([enemy = spells.mActor.object()]() {
                         // If player is attempting to cast a harmful spell on or is healing a living target, show
                         // the target's HP bar.
-                        MWBase::Environment::get().getWindowManager()->setEnemy(enemy);
+                        MWBase::Environment::get().getWindowManager()->setEnemy(enemy.ptr());
                     });
                 }
 
