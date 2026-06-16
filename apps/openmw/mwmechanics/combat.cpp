@@ -76,8 +76,7 @@ namespace MWMechanics
 
         MWMechanics::CreatureStats& blockerStats = blocker.getClass().getCreatureStats(blocker);
 
-        if (blockerStats.getKnockedDown() // Used for both knockout or knockdown
-            || blockerStats.getHitRecovery() || blockerStats.isParalyzed())
+        if (blockerStats.isIncapacitated() || blockerStats.getHitRecovery() || blockerStats.isParalyzed())
             return false;
 
         if (!MWBase::Environment::get().getMechanicsManager()->isReadyToBlock(blocker))
@@ -277,12 +276,12 @@ namespace MWMechanics
             const MWMechanics::AiSequence& sequence = victim.getClass().getCreatureStats(victim).getAiSequence();
             bool unaware = attacker == getPlayer() && !sequence.isInCombat()
                 && !MWBase::Environment::get().getMechanicsManager()->awarenessCheck(attacker, victim);
-            bool knockedDown = victim.getClass().getCreatureStats(victim).getKnockedDown();
-            if (knockedDown || unaware)
+            bool incapacitated = victim.getClass().getCreatureStats(victim).isIncapacitated();
+            if (incapacitated || unaware)
             {
                 static const float fCombatKODamageMult = gmst.find("fCombatKODamageMult")->mValue.getFloat();
                 damage *= fCombatKODamageMult;
-                if (!knockedDown)
+                if (!incapacitated)
                     MWBase::Environment::get().getSoundManager()->playSound3D(
                         victim, ESM::RefId::stringRefId("critical damage"), 1.0f, 1.0f);
             }
@@ -322,7 +321,7 @@ namespace MWMechanics
             // Maybe we should keep an aware state for actors updated every so often instead of testing every time
             bool unaware = (!victimStats.getAiSequence().isInCombat()) && (attacker == getPlayer())
                 && (!MWBase::Environment::get().getMechanicsManager()->awarenessCheck(attacker, victim));
-            if (!(victimStats.getKnockedDown() || victimStats.isParalyzed() || unaware))
+            if (!(victimStats.isIncapacitated() || victimStats.isParalyzed() || unaware))
             {
                 defenseTerm = victimStats.getEvasion();
             }
@@ -479,7 +478,7 @@ namespace MWMechanics
         damage *= minstrike + ((maxstrike - minstrike) * attackStrength);
 
         MWMechanics::CreatureStats& otherstats = victim.getClass().getCreatureStats(victim);
-        healthdmg = otherstats.isParalyzed() || otherstats.getKnockedDown();
+        healthdmg = otherstats.isParalyzed() || otherstats.isIncapacitated();
         bool isWerewolf = (attacker.getClass().isNpc() && attacker.getClass().getNpcStats(attacker).isWerewolf());
 
         // Options in the launcher's combo box: unarmedFactorsStrengthComboBox

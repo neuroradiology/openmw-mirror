@@ -419,6 +419,7 @@ namespace MWMechanics
                 mHitState = CharState_None;
                 mCurrentHit.clear();
                 stats.setKnockedDown(false);
+                stats.setKnockedOut(false);
                 stats.setHitRecovery(false);
                 resetCurrentIdleState();
             }
@@ -436,11 +437,12 @@ namespace MWMechanics
         if (knockout)
         {
             mHitState = isSwimming ? CharState_SwimKnockOut : CharState_KnockOut;
-            stats.setKnockedDown(true);
+            stats.setKnockedOut(true);
         }
         else if (knockdown)
         {
             mHitState = isSwimming ? CharState_SwimKnockDown : CharState_KnockDown;
+            stats.setKnockedDown(true);
         }
         else if (recovery)
         {
@@ -2803,6 +2805,16 @@ namespace MWMechanics
 
         resetCurrentDeathState();
         mWeaponType = ESM::Weapon::None;
+    }
+
+    bool CharacterController::deathAnimationHasSoundGen(std::string_view soundgen) const
+    {
+        if (!mAnimation || mCurrentDeath.empty())
+            return false;
+
+        std::string fullKey = "soundgen: ";
+        fullKey += soundgen;
+        return mAnimation->hasTextKeyInGroup(mCurrentDeath, fullKey);
     }
 
     void CharacterController::updateContinuousVfx() const

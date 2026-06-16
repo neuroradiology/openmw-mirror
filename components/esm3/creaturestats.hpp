@@ -64,7 +64,10 @@ namespace ESM
             KnockdownOverOneFrame = 0x0200,
             HitRecovery = 0x0400,
             Block = 0x0800,
-            RecalcDynamicStats = 0x1000
+            RecalcDynamicStats = 0x1000,
+            KnockedOut = 0x2000,
+            KnockedOutOneFrame = 0x4000,
+            KnockedOutOverOneFrame = 0x8000
         };
         bool mDead;
         bool mDeathAnimationFinished;
@@ -76,6 +79,9 @@ namespace ESM
         bool mKnockdown;
         bool mKnockdownOneFrame;
         bool mKnockdownOverOneFrame;
+        bool mKnockedOut;
+        bool mKnockedOutOneFrame;
+        bool mKnockedOutOverOneFrame;
         bool mHitRecovery;
         bool mBlock;
         uint32_t mMovementFlags;

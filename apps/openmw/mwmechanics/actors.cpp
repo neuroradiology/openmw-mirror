@@ -63,7 +63,7 @@ namespace
     bool isConscious(const MWWorld::Ptr& ptr)
     {
         const MWMechanics::CreatureStats& stats = ptr.getClass().getCreatureStats(ptr);
-        return !stats.isDead() && !stats.getKnockedDown();
+        return !stats.isDead() && !stats.isIncapacitated();
     }
 
     bool isCommanded(const MWWorld::Ptr& actor)
@@ -325,10 +325,10 @@ namespace MWMechanics
             const MWMechanics::CreatureStats& stats = ptr.getClass().getCreatureStats(ptr);
             const bool firstPersonPlayer = isPlayer && MWBase::Environment::get().getWorld()->isFirstPerson();
 
-            // 1. Unconsious actor can not track target
+            // 1. Incapacitated actor can not track target
             // 2. Actors in combat and pursue mode do not bother to headtrack anyone except their target
             // 3. Player character does not use headtracking in the 1st-person view
-            if (!stats.getKnockedDown() && !firstPersonPlayer)
+            if (!stats.isIncapacitated() && !firstPersonPlayer)
             {
                 bool inCombatOrPursue = stats.getAiSequence().isInCombat() || stats.getAiSequence().isInPursuit();
                 if (inCombatOrPursue)
@@ -1738,17 +1738,26 @@ namespace MWMechanics
                 const MWWorld::Class& cls = actor.getPtr().getClass();
                 CreatureStats& stats = cls.getCreatureStats(actor.getPtr());
 
-                // KnockedOutOneFrameLogic
-                // Used for "OnKnockedOut" command
-                // Put here to ensure that it's run for PRECISELY one frame.
+                // KnockedDownOneFrameLogic - for combat knockdown
                 if (stats.getKnockedDown() && !stats.getKnockedDownOneFrame() && !stats.getKnockedDownOverOneFrame())
-                { // Start it for one frame if necessary
+                {
                     stats.setKnockedDownOneFrame(true);
                 }
                 else if (stats.getKnockedDownOneFrame() && !stats.getKnockedDownOverOneFrame())
-                { // Turn off KnockedOutOneframe
+                {
                     stats.setKnockedDownOneFrame(false);
                     stats.setKnockedDownOverOneFrame(true);
+                }
+
+                // KnockedOutOneFrameLogic - for fatigue knockout (the "OnKnockedOut" script event)
+                if (stats.getKnockedOut() && !stats.getKnockedOutOneFrame() && !stats.getKnockedOutOverOneFrame())
+                {
+                    stats.setKnockedOutOneFrame(true);
+                }
+                else if (stats.getKnockedOutOneFrame() && !stats.getKnockedOutOverOneFrame())
+                {
+                    stats.setKnockedOutOneFrame(false);
+                    stats.setKnockedOutOverOneFrame(true);
                 }
             }
 
@@ -1796,14 +1805,30 @@ namespace MWMechanics
             CharacterController::KillResult killResult = actor.getCharacterController().kill();
             if (killResult == CharacterController::Result_DeathAnimStarted)
             {
-                // Play dying words
-                // Note: It's not known whether the soundgen tags scream, roar, and moan are reliable
-                // for NPCs since some of the npc death animation files are missing them.
-                MWBase::Environment::get().getDialogueManager()->say(actor.getPtr(), ESM::RefId::stringRefId("hit"));
+                // Clear incapacitation states so death sounds can play via say()
+                stats.setKnockedDown(false);
+                stats.setKnockedOut(false);
 
-                // Apply soultrap
-                if (actor.getPtr().getType() == ESM::Creature::sRecordId)
+                if (cls.isNpc())
+                {
+                    // NPCs use dialogue system for dying words
+                    MWBase::Environment::get().getDialogueManager()->say(
+                        actor.getPtr(), ESM::RefId::stringRefId("hit"));
+                }
+                else
+                {
+                    // Creatures use SoundGen system, not dialogue.
+                    // Only manually trigger if the death animation lacks soundgen: scream
+                    if (!actor.getCharacterController().deathAnimationHasSoundGen("scream"))
+                    {
+                        const ESM::RefId sound = cls.getSoundIdFromSndGen(actor.getPtr(), "scream");
+                        if (!sound.empty())
+                            MWBase::Environment::get().getSoundManager()->playSound3D(
+                                actor.getPtr(), sound, 1.0f, 1.0f);
+                    }
+
                     soulTrap(actor.getPtr());
+                }
 
                 if (cls.isEssential(actor.getPtr()))
                     MWBase::Environment::get().getWindowManager()->messageBox("#{sKilledEssential}");

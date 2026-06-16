@@ -921,7 +921,7 @@ namespace MWMechanics
                 return true;
 
             // check if a player tries to pickpocket a target NPC
-            if (target.getClass().getCreatureStats(target).getKnockedDown() || isSneaking(ptr))
+            if (target.getClass().getCreatureStats(target).getKnockedOut() || isSneaking(ptr))
                 return false;
 
             return true;
@@ -1220,8 +1220,8 @@ namespace MWMechanics
         if (actor.getClass().getCreatureStats(actor).getAiSequence().isInCombat(victim))
             return false;
 
-        // Unconsious actor can not report about crime and should not become hostile
-        if (actor.getClass().getCreatureStats(actor).getKnockedDown())
+        // Incapacitated actor can not report about crime and should not become hostile
+        if (actor.getClass().getCreatureStats(actor).isIncapacitated())
             return false;
 
         // Player's followers should not attack player, or try to arrest him

@@ -103,7 +103,7 @@ namespace MWGui
 
     bool PickpocketItemModel::onTakeItem(const MWWorld::Ptr& item, int count)
     {
-        if (mActor.getClass().getCreatureStats(mActor).getKnockedDown())
+        if (mActor.getClass().getCreatureStats(mActor).getKnockedOut())
             return mSourceModel->onTakeItem(item, count);
 
         bool success = stealItem(item, count);

@@ -688,7 +688,7 @@ namespace MWClass
             }
         }
 
-        if (othercls.getCreatureStats(victim).getKnockedDown())
+        if (othercls.getCreatureStats(victim).isIncapacitated())
             damage *= store.find("fCombatKODamageMult")->mValue.getFloat();
 
         // Apply "On hit" enchanted weapons
@@ -880,7 +880,7 @@ namespace MWClass
         {
             const bool allowStealingFromKO
                 = Settings::game().mAlwaysAllowStealingFromKnockedOutActors || !inCombatWithActor;
-            if (stats.getKnockedDown() && allowStealingFromKO)
+            if (stats.getKnockedOut() && allowStealingFromKO)
                 return std::make_unique<MWWorld::ActionOpen>(ptr);
 
             const bool allowStealingWhileSneaking = !inCombatWithActor;
@@ -921,7 +921,7 @@ namespace MWClass
         // TODO: This function is called several times per frame for each NPC.
         // It would be better to calculate it only once per frame for each NPC and save the result in CreatureStats.
         const MWMechanics::NpcStats& stats = getNpcStats(ptr);
-        if (stats.isParalyzed() || stats.getKnockedDown() || stats.isDead())
+        if (stats.isParalyzed() || stats.isIncapacitated() || stats.isDead())
             return 0.f;
 
         const MWBase::World* world = MWBase::Environment::get().getWorld();
@@ -966,7 +966,7 @@ namespace MWClass
             return 0.f;
 
         const MWMechanics::NpcStats& stats = getNpcStats(ptr);
-        if (stats.isParalyzed() || stats.getKnockedDown() || stats.isDead())
+        if (stats.isParalyzed() || stats.isIncapacitated() || stats.isDead())
             return 0.f;
 
         const GMST& gmst = getGmst();
@@ -1025,7 +1025,7 @@ namespace MWClass
         if (!aiSeq.isInCombat() || aiSeq.isFleeing())
             return true;
 
-        if (Settings::game().mAlwaysAllowStealingFromKnockedOutActors && customData.mNpcStats.getKnockedDown())
+        if (Settings::game().mAlwaysAllowStealingFromKnockedOutActors && customData.mNpcStats.getKnockedOut())
             return true;
 
         return false;

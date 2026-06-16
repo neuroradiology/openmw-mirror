@@ -181,7 +181,7 @@ namespace MWMechanics
 
         const MWWorld::Class& actorClass = actor.getClass();
         MWMechanics::CreatureStats& stats = actorClass.getCreatureStats(actor);
-        if (stats.isParalyzed() || stats.getKnockedDown())
+        if (stats.isParalyzed() || stats.isIncapacitated())
             return false;
 
         bool forceFlee = false;

@@ -169,7 +169,7 @@ namespace MWGui
             {
                 // we are stealing stuff
                 model = std::make_unique<PickpocketItemModel>(mPtr, std::make_unique<InventoryItemModel>(container),
-                    !mPtr.getClass().getCreatureStats(mPtr).getKnockedDown());
+                    !mPtr.getClass().getCreatureStats(mPtr).getKnockedOut());
             }
             else
                 model = std::make_unique<InventoryItemModel>(container);

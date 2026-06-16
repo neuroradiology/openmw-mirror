@@ -369,7 +369,7 @@ namespace MWGui
         // Delay action executing,
         // if player is busy for now (casting a spell, attacking someone, etc.)
         bool isDelayNeeded = MWBase::Environment::get().getMechanicsManager()->isAttackingOrSpell(player)
-            || playerStats.getKnockedDown() || playerStats.getHitRecovery();
+            || playerStats.isIncapacitated() || playerStats.getHitRecovery();
 
         bool isReturnNeeded = playerStats.isParalyzed() || playerStats.isDead();
 

@@ -330,11 +330,11 @@ namespace MWScript
                 bool allowDecreaseBelowZero = false;
                 if (mIndex == 2) // Fatigue-specific logic
                 {
-                    // For fatigue, a negative current value is allowed and means the actor will be knocked down
+                    // For fatigue, a negative current value is allowed and means the actor will be knocked out
                     allowDecreaseBelowZero = true;
-                    // Knock down the actor immediately if a non-positive new value is the case
+                    // Knock out the actor immediately if a non-positive new value is the case
                     if (diff + current <= 0.f)
-                        ptr.getClass().getCreatureStats(ptr).setKnockedDown(true);
+                        ptr.getClass().getCreatureStats(ptr).setKnockedOut(true);
                 }
                 stat.setCurrent(diff + current, allowDecreaseBelowZero);
 
@@ -1154,7 +1154,7 @@ namespace MWScript
 
                 Interpreter::Type_Integer value = 0;
                 if (ptr.getClass().isActor())
-                    value = ptr.getClass().getCreatureStats(ptr).getKnockedDownOneFrame();
+                    value = ptr.getClass().getCreatureStats(ptr).getKnockedOutOneFrame();
 
                 runtime.push(value);
             }

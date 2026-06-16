@@ -254,7 +254,7 @@ namespace MWMechanics
             const CreatureStats& stats = enemy.getClass().getCreatureStats(enemy);
 
             // Enemy can't attack
-            if (stats.isParalyzed() || stats.getKnockedDown())
+            if (stats.isParalyzed() || stats.isIncapacitated())
                 return 0.f;
 
             // Enemy doesn't attack
@@ -272,7 +272,7 @@ namespace MWMechanics
             if (stats.getMagicEffects().getOrDefault(ESM::MagicEffect::Silence).getMagnitude() > 0)
                 return 0.f;
 
-            if (stats.isParalyzed() || stats.getKnockedDown())
+            if (stats.isParalyzed() || stats.isIncapacitated())
                 return 0.f;
 
             // Enemy doesn't cast spells
@@ -287,7 +287,7 @@ namespace MWMechanics
             const CreatureStats& stats = enemy.getClass().getCreatureStats(enemy);
 
             // Enemy can't cast spells
-            if (stats.isParalyzed() || stats.getKnockedDown())
+            if (stats.isParalyzed() || stats.isIncapacitated())
                 return 0.f;
 
             // Enemy doesn't cast spells

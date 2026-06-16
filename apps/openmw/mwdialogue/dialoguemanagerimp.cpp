@@ -637,9 +637,9 @@ namespace MWDialogue
             return false;
         }
 
-        if (actor.getClass().getCreatureStats(actor).getKnockedDown())
+        if (actor.getClass().getCreatureStats(actor).isIncapacitated())
         {
-            // Unconscious actors can not speak
+            // Incapacitated actors can not speak
             return false;
         }
 
