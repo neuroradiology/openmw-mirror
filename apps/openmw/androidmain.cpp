@@ -26,7 +26,8 @@ extern const char** argvData;
 void releaseArgv();
 static OMW::Engine* sEngine = nullptr;
 
-void setEngineInstance(OMW::Engine* engine) {
+void setEngineInstance(OMW::Engine* engine)
+{
     sEngine = engine;
 }
 
