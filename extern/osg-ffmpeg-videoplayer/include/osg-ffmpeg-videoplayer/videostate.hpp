@@ -15,6 +15,7 @@
 namespace osg
 {
     class Texture2D;
+    class Image;
 }
 
 #if defined(_MSC_VER)
@@ -148,6 +149,9 @@ struct VideoState {
     void video_display(VideoPicture* vp);
     void video_refresh();
 
+    // Called from the main/render thread, before OSG's rendering traversal.
+    void commitFrame();
+
     int queue_picture(const AVFrame &pFrame, double pts);
     double synchronize_video(const AVFrame &src_frame, double pts);
 
@@ -206,6 +210,9 @@ struct VideoState {
     std::atomic<bool> mVideoEnded;
     std::atomic<bool> mPaused;
     std::atomic<bool> mQuit;
+
+    osg::ref_ptr<osg::Image> mStagedFrame;
+    std::mutex mStagedMutex;
 };
 
 }

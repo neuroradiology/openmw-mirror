@@ -2127,6 +2127,7 @@ namespace MWGui
 
                 mViewer->eventTraversal();
                 mViewer->updateTraversal();
+                mVideoWidget->commitFrame();
                 mViewer->renderingTraversals();
             }
             // at the time this function is called we are in the middle of a frame,

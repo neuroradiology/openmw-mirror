@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cassert>
 #include <cstddef>
+#include <cstring>
 #include <iostream>
 #include <memory>
 #include <thread>
@@ -49,6 +50,7 @@ namespace
 {
     const int MAX_AUDIOQ_SIZE = (5 * 16 * 1024);
     const int MAX_VIDEOQ_SIZE = (5 * 256 * 1024);
+    constexpr int RGBA_IMAGE_ALIGN = 1;
 
     struct AVPacketUnref
     {
@@ -92,6 +94,7 @@ VideoState::VideoState()
     , pictq_size(0), pictq_rindex(0), pictq_windex(0)
     , mSeekRequested(false)
     , mSeekPos(0)
+    , mStagedFrame(new osg::Image)
     , mVideoEnded(false)
     , mPaused(false)
     , mQuit(false)
@@ -213,10 +216,10 @@ int VideoPicture::set_dimensions(int w, int h) {
   frame->format = kPixFmt;
   frame->width = w;
   frame->height = h;
-  if (av_image_alloc(frame->data, frame->linesize, frame->width, frame->height,
-                     kPixFmt, 1) < 0) {
-    OSG_FATAL << "av_image_alloc failed" << std::endl;
-    return -1;
+  if (av_image_alloc(frame->data, frame->linesize, frame->width, frame->height, kPixFmt, RGBA_IMAGE_ALIGN) < 0)
+  {
+      OSG_FATAL << "av_image_alloc failed" << std::endl;
+      return -1;
   }
 
   this->rgbaFrame = std::move(frame);
@@ -288,26 +291,34 @@ int64_t VideoState::istream_seek(void *user_data, int64_t offset, int whence)
     return stream.tellg();
 }
 
-void VideoState::video_display(VideoPicture *vp)
+void VideoState::video_display(VideoPicture* vp)
 {
-    if(this->video_ctx->width != 0 && this->video_ctx->height != 0)
+    if (this->video_ctx->width == 0 || this->video_ctx->height == 0)
+        return;
+
+    const int w = vp->rgbaFrame->width;
+    const int h = vp->rgbaFrame->height;
+    const int byteSize = av_image_get_buffer_size(AV_PIX_FMT_RGBA, w, h, RGBA_IMAGE_ALIGN);
+
+    unsigned char* frameData = new unsigned char[byteSize];
+    std::memcpy(frameData, vp->rgbaFrame->data[0], byteSize);
+    std::lock_guard<std::mutex> lock(mStagedMutex);
+    mStagedFrame->setImage(w, h, 1, GL_RGBA, GL_RGBA, GL_UNSIGNED_BYTE, frameData, osg::Image::USE_NEW_DELETE);
+}
+
+void VideoState::commitFrame()
+{
+    if (!mTexture.get())
     {
-        if (!mTexture.get())
-        {
-            mTexture = new osg::Texture2D;
-            mTexture->setDataVariance(osg::Object::DYNAMIC);
-            mTexture->setResizeNonPowerOfTwoHint(false);
-            mTexture->setWrap(osg::Texture::WRAP_S, osg::Texture::REPEAT);
-            mTexture->setWrap(osg::Texture::WRAP_T, osg::Texture::REPEAT);
-        }
-
-        osg::ref_ptr<osg::Image> image = new osg::Image;
-
-        image->setImage(this->video_ctx->width, this->video_ctx->height,
-                        1, GL_RGBA, GL_RGBA, GL_UNSIGNED_BYTE, vp->rgbaFrame->data[0], osg::Image::NO_DELETE);
-
-        mTexture->setImage(image);
+        mTexture = new osg::Texture2D;
+        mTexture->setDataVariance(osg::Object::DYNAMIC);
+        mTexture->setResizeNonPowerOfTwoHint(false);
+        mTexture->setWrap(osg::Texture::WRAP_S, osg::Texture::REPEAT);
+        mTexture->setWrap(osg::Texture::WRAP_T, osg::Texture::REPEAT);
     }
+
+    std::lock_guard<std::mutex> lock(mStagedMutex);
+    mTexture->setImage(mStagedFrame);
 }
 
 void VideoState::video_refresh()
@@ -822,6 +833,11 @@ void VideoState::deinit()
     this->videoq.flush();
 
     mAudioDecoder.reset();
+
+    {
+        std::lock_guard<std::mutex> lock(mStagedMutex);
+        mStagedFrame = nullptr;
+    }
 
     if (this->parse_thread)
     {
