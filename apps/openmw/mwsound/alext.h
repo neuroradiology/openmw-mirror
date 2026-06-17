@@ -580,6 +580,27 @@ extern "C"
 #endif
 #endif
 
+#ifndef ALC_SOFT_system_events
+#define ALC_SOFT_system_events
+#define ALC_PLAYBACK_DEVICE_SOFT 0x19D4
+#define ALC_CAPTURE_DEVICE_SOFT 0x19D5
+#define ALC_EVENT_TYPE_DEFAULT_DEVICE_CHANGED_SOFT 0x19D6
+#define ALC_EVENT_TYPE_DEVICE_ADDED_SOFT 0x19D7
+#define ALC_EVENT_TYPE_DEVICE_REMOVED_SOFT 0x19D8
+#define ALC_EVENT_SUPPORTED_SOFT 0x19D9
+#define ALC_EVENT_NOT_SUPPORTED_SOFT 0x19DA
+    typedef void(ALC_APIENTRY* ALCEVENTPROCTYPESOFT)(ALCenum eventType, ALCenum deviceType, ALCdevice* device,
+        ALCsizei length, const ALCchar* message, void* userParam);
+    typedef ALCenum(ALC_APIENTRY* LPALCEVENTISSUPPORTEDSOFT)(ALCenum eventType, ALCenum deviceType);
+    typedef ALCboolean(ALC_APIENTRY* LPALCEVENTCONTROLSOFT)(ALCsizei count, const ALCenum* events, ALCboolean enable);
+    typedef void(ALC_APIENTRY* LPALCEVENTCALLBACKSOFT)(ALCEVENTPROCTYPESOFT callback, void* userParam);
+#ifdef AL_ALEXT_PROTOTYPES
+    ALCenum ALC_APIENTRY alcEventIsSupportedSOFT(ALCenum eventType, ALCenum deviceType);
+    ALCboolean ALC_APIENTRY alcEventControlSOFT(ALCsizei count, const ALCenum* events, ALCboolean enable);
+    void ALC_APIENTRY alcEventCallbackSOFT(ALCEVENTPROCTYPESOFT callback, void* userParam);
+#endif
+#endif
+
 #ifndef AL_SOFT_callback_buffer
 #define AL_SOFT_callback_buffer
 #define AL_BUFFER_CALLBACK_FUNCTION_SOFT 0x19A0
