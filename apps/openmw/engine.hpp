@@ -202,6 +202,7 @@ namespace OMW
 
     public:
         Engine(Files::ConfigurationManager& configurationManager);
+        osg::ref_ptr<osgViewer::Viewer> getViewer() { return mViewer; }
         virtual ~Engine();
 
         /// Set data dirs

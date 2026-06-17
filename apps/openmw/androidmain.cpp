@@ -24,6 +24,11 @@ extern void SDL_Android_Init(JNIEnv* env, jclass cls);
 extern int argcData;
 extern const char** argvData;
 void releaseArgv();
+static OMW::Engine* sEngine = nullptr;
+
+void setEngineInstance(OMW::Engine* engine) {
+    sEngine = engine;
+}
 
 extern "C" int Java_org_libsdl_app_SDLActivity_getMouseX(JNIEnv* env, jclass cls, jobject obj)
 {
@@ -99,9 +104,9 @@ private:
 
 extern "C" void Java_org_libsdl_app_SDLActivity_omwSurfaceDestroyed(JNIEnv* env, jclass cls, jobject obj)
 {
-    auto viewer = OMW::Engine::get().getViewer();
-    if (!viewer)
+    if (!sEngine)
         return;
+    auto viewer = sEngine->getViewer();
 
     auto ctx = viewer->getCamera()->getGraphicsContext();
     if (ctx)
@@ -115,9 +120,9 @@ extern "C" void Java_org_libsdl_app_SDLActivity_omwSurfaceDestroyed(JNIEnv* env,
 
 extern "C" void Java_org_libsdl_app_SDLActivity_omwSurfaceRecreated(JNIEnv* env, jclass cls, jobject obj)
 {
-    auto viewer = OMW::Engine::get().getViewer();
-    if (!viewer)
+    if (!sEngine)
         return;
+    auto viewer = sEngine->getViewer();
 
     auto ctx = viewer->getCamera()->getGraphicsContext();
     if (ctx)
