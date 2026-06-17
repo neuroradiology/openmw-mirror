@@ -24,6 +24,7 @@
 
 #include "../mwbase/dialoguemanager.hpp"
 #include "../mwbase/environment.hpp"
+#include "../mwbase/luamanager.hpp"
 #include "../mwbase/soundmanager.hpp"
 #include "../mwbase/statemanager.hpp"
 #include "../mwbase/windowmanager.hpp"
@@ -1685,80 +1686,7 @@ namespace MWMechanics
     void MechanicsManager::startCombat(
         const MWWorld::Ptr& ptr, const MWWorld::Ptr& target, const std::set<MWWorld::Ptr>* targetAllies)
     {
-        CreatureStats& stats = ptr.getClass().getCreatureStats(ptr);
-
-        // Don't add duplicate packages nor add packages to dead actors.
-        if (stats.isDead() || stats.getAiSequence().isInCombat(target))
-            return;
-
-        // The target is somehow the same as the actor. Early-out.
-        if (ptr == target)
-        {
-            // We don't care about dialogue filters since the target is invalid.
-            // We still want to play the combat taunt.
-            MWBase::Environment::get().getDialogueManager()->say(ptr, ESM::RefId::stringRefId("attack"));
-            if (!stats.getAiSequence().isInCombat())
-                stats.resetFriendlyHits();
-            return;
-        }
-
-        const bool inCombat = stats.getAiSequence().isInCombat();
-        bool shout = !inCombat;
-        if (inCombat)
-        {
-            const auto isInCombatWithOneOf = [&](const auto& allies) {
-                for (const MWWorld::Ptr& ally : allies)
-                {
-                    if (stats.getAiSequence().isInCombat(ally))
-                        return true;
-                }
-                return false;
-            };
-            if (targetAllies)
-                shout = !isInCombatWithOneOf(*targetAllies);
-            else
-            {
-                shout = stats.getAiSequence().isInCombat(target);
-                if (!shout)
-                {
-                    std::set<MWWorld::Ptr> sidingActors;
-                    getActorsSidingWith(target, sidingActors);
-                    shout = !isInCombatWithOneOf(sidingActors);
-                }
-            }
-        }
-        stats.getAiSequence().stack(MWMechanics::AiCombat(target), ptr);
-        if (target == getPlayer())
-        {
-            // if guard starts combat with player, guards pursuing player should do the same
-            if (ptr.getClass().isClass(ptr, "Guard"))
-            {
-                const ESM::RefNum playerNum = target.getCellRef().getRefNum();
-                // Stops guard from ending combat if player is unreachable
-                stats.setHitAttemptActor(playerNum);
-                for (const Actor& actor : mActors)
-                {
-                    if (actor.isInvalid())
-                        continue;
-                    if (actor.getPtr().getClass().isClass(actor.getPtr(), "Guard"))
-                    {
-                        MWMechanics::AiSequence& aiSeq
-                            = actor.getPtr().getClass().getCreatureStats(actor.getPtr()).getAiSequence();
-                        if (aiSeq.getTypeId() == MWMechanics::AiPackageTypeId::Pursue)
-                        {
-                            aiSeq.stopPursuit();
-                            aiSeq.stack(MWMechanics::AiCombat(target), ptr);
-                            // Stops guard from ending combat if player is unreachable
-                            actor.getPtr().getClass().getCreatureStats(actor.getPtr()).setHitAttemptActor(playerNum);
-                        }
-                    }
-                }
-            }
-        }
-
-        // Must be done after the target is set up, so that CreatureTargetted dialogue filter works properly
-        if (shout)
-            MWBase::Environment::get().getDialogueManager()->say(ptr, ESM::RefId::stringRefId("attack"));
+        MWBase::Environment::get().getLuaManager()->onStartCombat(ptr, target, targetAllies);
     }
 
     void MechanicsManager::stopCombat(const MWWorld::Ptr& actor)

@@ -2,10 +2,17 @@ local self = require('openmw.self')
 local interfaces = require('openmw.interfaces')
 local types = require('openmw.types')
 local util = require('openmw.util')
+local auxUtil = require('openmw_aux.util')
+
+local handlersPerType = {}
 
 local function startPackage(args)
+    if args.cancelOther == nil then args.cancelOther = true end
     local cancelOther = args.cancelOther
-    if cancelOther == nil then cancelOther = true end
+
+    local handled = auxUtil.callEventHandlers(handlersPerType[args.type], args)
+    if handled then return false end
+
     if args.type == 'Combat' then
         if not args.target then error("target required") end
         self:_startAiCombat(args.target, cancelOther)
@@ -15,11 +22,13 @@ local function startPackage(args)
         self:_startAiPursue(args.target, cancelOther)
     elseif args.type == 'Follow' then
         if not args.target then error("target required") end
-        self:_startAiFollow(args.target, args.cellId, args.duration or 0, args.destPosition or util.vector3(0, 0, 0), args.isRepeat or false, cancelOther)
+        self:_startAiFollow(args.target, args.cellId, args.duration or 0, args.destPosition or util.vector3(0, 0, 0),
+            args.isRepeat or false, cancelOther)
     elseif args.type == 'Escort' then
         if not args.target then error("target required") end
         if not args.destPosition then error("destPosition required") end
-        self:_startAiEscort(args.target, args.destCell or self.cell, args.duration or 0, args.destPosition, args.isRepeat or false, cancelOther)
+        self:_startAiEscort(args.target, args.destCell or self.cell, args.duration or 0, args.destPosition,
+            args.isRepeat or false, cancelOther)
     elseif args.type == 'Wander' then
         local key = "idle"
         local idle = {}
@@ -28,13 +37,13 @@ local function startPackage(args)
             for i = 2, 9 do
                 local val = args.idle[key .. i]
                 if val == nil then
-                    idle[i-1] = 0
+                    idle[i - 1] = 0
                 else
                     local v = tonumber(val) or 0
                     if v < 0 or v > 100 then
                         error("idle values cannot exceed 100")
                     end
-                    idle[i-1] = v
+                    idle[i - 1] = v
                 end
             end
         end
@@ -48,10 +57,43 @@ local function startPackage(args)
     else
         error('Unsupported AI Package: ' .. args.type)
     end
+    return true
 end
 
 local function filterPackages(filter)
     self:_iterateAndFilterAiSequence(filter)
+end
+
+local function forEachPackage(callback)
+    local filter = function(p)
+        callback(p)
+        return true
+    end
+    filterPackages(filter)
+end
+
+local function getNumberOfPackages(packageType)
+    local count = 0
+    forEachPackage(function(package)
+        if package.type == packageType then
+            count = count + 1
+        end
+    end)
+    return count
+end
+
+local function isInCombat(target)
+    local numOfCombatPackages = getNumberOfPackages('Combat')
+    if numOfCombatPackages <= 0 then return false end
+    if not target then return true end
+    local inCombat = false
+    forEachPackage(function(package)
+        if package.type == 'Combat' and package.target == target then
+            inCombat = true
+            return
+        end
+    end)
+    return inCombat
 end
 
 return {
@@ -89,6 +131,7 @@ return {
         --- Start a new AI package.
         -- @function [parent=#AI] startPackage
         -- @param #table options See the "AI packages" page.
+        -- @return #boolean Whether the package is successfully started
         startPackage = startPackage,
 
         --- Iterate over all packages starting from the active one and remove those where `filterCallback` returns false.
@@ -100,13 +143,7 @@ return {
         -- The same as `filterPackage`, but without removal.
         -- @function [parent=#AI] forEachPackage
         -- @param #function callback
-        forEachPackage = function(callback)
-            local filter = function(p)
-                callback(p)
-                return true
-            end
-            filterPackages(filter)
-        end,
+        forEachPackage = forEachPackage,
 
         --- Remove packages of given type (remove all packages if the type is not specified).
         -- @function [parent=#AI] removePackages
@@ -141,6 +178,34 @@ return {
                 return true
             end)
             return res
+        end,
+
+        --- Get the number of packages of the given type.
+        -- @function [parent=#AI] getNumberOfPackages
+        -- @param #string packageType
+        -- @return #number
+        getNumberOfPackages = getNumberOfPackages,
+
+        --- Returns whether the actor is in combat.
+        --- If a target is specified, returns whether the actor is in combat with that target.
+        -- @function [parent=#AI] isInCombat
+        -- @param openmw.core#GameObject target (optional)
+        -- @return #boolean
+        isInCombat = isInCombat,
+
+        --- Add a new handler for a type of AI package.
+        -- If `handler(packageArg)` returns false, other handlers for
+        -- the same type of package will be skipped.
+        -- @function [parent=#AI] addHandlerForType
+        -- @param #string packageType The type of AI package.
+        -- @param #function handler The handler.
+        addHandlerForType = function(type, handler)
+            local handlers = handlersPerType[type]
+            if handlers == nil then
+                handlers = {}
+                handlersPerType[type] = handlers
+            end
+            handlers[#handlers + 1] = handler
         end,
     },
     eventHandlers = {

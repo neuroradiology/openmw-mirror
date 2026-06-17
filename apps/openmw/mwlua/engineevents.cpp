@@ -132,6 +132,20 @@ namespace MWLua
                 scripts->onJailTimeServed(event.mDays);
         }
 
+        void operator()(const OnStartCombat& event) const
+        {
+            MWWorld::Ptr actor = getPtr(event.mActor);
+            MWWorld::Ptr target = getPtr(event.mTarget);
+
+            if (actor.isEmpty() || target.isEmpty())
+                return;
+
+            auto shared = std::make_shared<std::vector<ObjectId>>(std::move(event.mTargetAllies));
+
+            if (auto* scripts = getLocalScripts(actor))
+                scripts->onStartCombat(LObject(target), LObjectList{ shared });
+        }
+
     private:
         MWWorld::Ptr getPtr(ESM::RefNum id) const
         {

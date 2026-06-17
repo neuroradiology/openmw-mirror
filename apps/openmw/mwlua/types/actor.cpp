@@ -442,6 +442,19 @@ namespace MWLua
                 "SetBarterGoldAction");
         };
 
+        auto getActorsSidingWith = [](const Object& target) {
+            const MWWorld::Ptr& targetPtr = target.ptr();
+            std::set<MWWorld::Ptr> sidingActors;
+            MWBase::Environment::get().getMechanicsManager()->getActorsSidingWith(targetPtr, sidingActors);
+            ObjectIdList allies = std::make_shared<std::vector<ObjectId>>();
+            for (const auto& ally : sidingActors)
+                allies->push_back(getId(ally));
+            return allies;
+        };
+        actor["_getActorsSidingWith"]
+            = sol::overload([&](const LObject& o) { return LObjectList{ getActorsSidingWith(o) }; },
+                [&](const GObject& o) { return GObjectList{ getActorsSidingWith(o) }; });
+
         actor["_onHit"] = [context](const SelfObject& self, const sol::table& options) {
             sol::optional<sol::table> damageLua = options.get<sol::optional<sol::table>>("damage");
             std::map<std::string, float> damageCpp;

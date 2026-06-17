@@ -84,8 +84,14 @@ namespace MWLua
             ESM::RefNum mActor;
             int mDays;
         };
+        struct OnStartCombat
+        {
+            ESM::RefNum mActor;
+            ESM::RefNum mTarget;
+            std::vector<ESM::RefNum> mTargetAllies;
+        };
         using Event = std::variant<OnActive, OnInactive, OnConsume, OnActivate, OnUseItem, OnNewExterior, OnTeleported,
-            OnAnimationTextKey, OnAnimationEnded, OnSkillUse, OnSkillLevelUp, OnJailTimeServed>;
+            OnAnimationTextKey, OnAnimationEnded, OnSkillUse, OnSkillLevelUp, OnJailTimeServed, OnStartCombat>;
 
         void clear() { mQueue.clear(); }
         void addToQueue(Event e) { mQueue.push_back(std::move(e)); }

@@ -594,6 +594,22 @@ namespace MWLua
         mEngineEvents.addToQueue(EngineEvents::OnJailTimeServed{ getId(actor), days });
     }
 
+    void LuaManager::onStartCombat(
+        const MWWorld::Ptr& ptr, const MWWorld::Ptr& target, const std::set<MWWorld::Ptr>* targetAllies)
+    {
+        std::vector<ESM::RefNum> allies;
+
+        if (targetAllies)
+        {
+            allies.reserve(targetAllies->size());
+
+            for (const auto& ally : *targetAllies)
+                allies.push_back(getId(ally));
+        }
+
+        mEngineEvents.addToQueue(EngineEvents::OnStartCombat{ getId(ptr), getId(target), std::move(allies) });
+    }
+
     void LuaManager::onHit(const MWWorld::Ptr& attacker, const MWWorld::Ptr& victim, const MWWorld::Ptr& weapon,
         const MWWorld::Ptr& ammo, int attackType, float attackStrength, float damage, bool isHealth,
         const osg::Vec3f& hitPos, bool successful, MWMechanics::DamageSourceType sourceType)

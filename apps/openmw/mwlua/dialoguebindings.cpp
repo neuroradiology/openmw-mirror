@@ -2,6 +2,7 @@
 
 #include "context.hpp"
 
+#include "apps/openmw/mwbase/dialoguemanager.hpp"
 #include "apps/openmw/mwbase/environment.hpp"
 #include "apps/openmw/mwworld/esmstore.hpp"
 #include "apps/openmw/mwworld/store.hpp"
@@ -11,6 +12,8 @@
 #include <components/lua/util.hpp>
 #include <components/misc/resourcehelpers.hpp>
 #include <components/vfs/pathutil.hpp>
+
+#include "object.hpp"
 
 namespace
 {
@@ -488,6 +491,9 @@ namespace MWLua
             ESM::DialogueCondition::Function::Function_NotCell, "NotLocal",
             ESM::DialogueCondition::Function::Function_NotLocal));
 
+        api["_runDialogueSay"] = [](const Object& o, std::string_view topic) {
+            MWBase::Environment::get().getDialogueManager()->say(o.ptr(), ESM::RefId::deserializeText(topic));
+        };
         return LuaUtil::makeReadOnly(api);
     }
 }
