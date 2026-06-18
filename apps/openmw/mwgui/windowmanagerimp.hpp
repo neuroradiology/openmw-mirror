@@ -206,6 +206,7 @@ namespace MWGui
         void setDrowningTimeLeft(float time, float maxTime) override;
 
         void changeCell(const MWWorld::CellStore* cell) override; ///< change the active cell
+        void refreshCell(MWWorld::CellStore* cell) override;
 
         void setFocusObject(const MWWorld::Ptr& focus) override;
         void setFocusObjectScreenCoords(float x, float y) override;
@@ -613,7 +614,7 @@ namespace MWGui
         void setCullMask(uint32_t mask) override;
         uint32_t getCullMask() override;
 
-        void setActiveMap(const MWWorld::Cell& cell);
+        void setActiveMap(const MWWorld::Cell& cell, bool force = false);
         ///< set the indices of the map texture that should be used
 
         void inventoryUpdated(const MWWorld::Ptr& ptr) const override;

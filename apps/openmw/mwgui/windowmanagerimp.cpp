@@ -1142,10 +1142,17 @@ namespace MWGui
         setActiveMap(*cellCommon);
     }
 
-    void WindowManager::setActiveMap(const MWWorld::Cell& cell)
+    void WindowManager::refreshCell(MWWorld::CellStore* cell)
     {
-        mMap->setActiveCell(cell);
-        mHud->setActiveCell(cell);
+        removeCell(cell);
+        mMap->requestMapRender(cell);
+        setActiveMap(*cell->getCell(), true);
+    }
+
+    void WindowManager::setActiveMap(const MWWorld::Cell& cell, bool force)
+    {
+        mMap->setActiveCell(cell, force);
+        mHud->setActiveCell(cell, force);
     }
 
     void WindowManager::setDrowningBarVisibility(bool visible)

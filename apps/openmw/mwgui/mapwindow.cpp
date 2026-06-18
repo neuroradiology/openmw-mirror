@@ -375,9 +375,9 @@ namespace MWGui
         redraw();
     }
 
-    void LocalMapBase::setActiveCell(const MWWorld::Cell& cell)
+    void LocalMapBase::setActiveCell(const MWWorld::Cell& cell, bool force)
     {
-        if (&cell == mActiveCell)
+        if (&cell == mActiveCell && !force)
             return; // don't do anything if we're still in the same cell
 
         // Remove all interior door markers

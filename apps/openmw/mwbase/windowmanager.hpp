@@ -186,6 +186,7 @@ namespace MWBase
 
         virtual void changeCell(const MWWorld::CellStore* cell) = 0;
         ///< change the active cell
+        virtual void refreshCell(MWWorld::CellStore* cell) = 0;
 
         virtual void setFocusObject(const MWWorld::Ptr& focus) = 0;
         virtual void setFocusObjectScreenCoords(float x, float y) = 0;

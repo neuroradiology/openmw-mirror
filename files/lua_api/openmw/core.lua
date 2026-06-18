@@ -315,6 +315,23 @@
 -- @field #PathGrid pathGrid The cell's @{#PathGrid} if it has one.
 
 ---
+-- Returns the compass angle (yaw, in radians) of the cell's north marker, or 0 if no north marker is present.
+-- In global scripts, loads the cell if it is not already loaded. In local scripts, returns nil if the cell is not
+-- currently loaded.
+-- @function [parent=#Cell] getCompassAngle
+-- @param self
+-- @return #number The compass angle in radians (nil if called from a local script on an unloaded cell).
+
+---
+-- Sets the compass angle (yaw, in radians) for the cell. Creates a north marker if one is not already present.
+-- Only available from global scripts. Raises an error on exterior cells.
+-- The existing local map render is discarded and will be regenerated on next cell visit.
+-- If the angle changes by 5 degrees or more, any previously saved fog of war for the cell is also discarded.
+-- @function [parent=#Cell] setCompassAngle
+-- @param self
+-- @param #number angle The desired yaw angle in radians.
+
+---
 -- Returns true if the cell has given tag.
 -- @function [parent=#Cell] hasTag
 -- @param self
