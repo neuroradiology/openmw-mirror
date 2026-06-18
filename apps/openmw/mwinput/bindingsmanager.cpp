@@ -1,5 +1,6 @@
 #include "bindingsmanager.hpp"
 
+#include <array>
 #include <filesystem>
 
 #include <MyGUI_EditBox.h>
@@ -180,8 +181,25 @@ namespace MWInput
         mListener = std::make_unique<BindingsListener>(mInputBinder.get(), this);
         mInputBinder->setDetectingBindingListener(mListener.get());
 
-        loadKeyDefaults();
-        loadControllerDefaults();
+        std::array<bool, A_Last> keyLoadedFromFile{};
+        bool fileHasAnyControllerBinding = false;
+        for (int i = 0; i < A_Last; ++i)
+        {
+            if (mInputBinder->getChannel(i)->getControlsCount() == 0)
+                continue;
+            keyLoadedFromFile[i] = true;
+            ICS::Control* ctrl = mInputBinder->getChannel(i)->getAttachedControls().front().control;
+            if ((mInputBinder->getJoystickAxisBinding(ctrl, sFakeDeviceId, ICS::Control::INCREASE)
+                    != ICS::InputControlSystem::UNASSIGNED)
+                || (mInputBinder->getJoystickButtonBinding(ctrl, sFakeDeviceId, ICS::Control::INCREASE)
+                    != ICS_MAX_DEVICE_BUTTONS))
+            {
+                fileHasAnyControllerBinding = true;
+            }
+        }
+
+        loadKeyDefaults(false, keyLoadedFromFile);
+        loadControllerDefaults(false, fileHasAnyControllerBinding ? keyLoadedFromFile : std::span<const bool>{});
 
         for (int i = 0; i < A_Last; ++i)
         {
@@ -245,7 +263,7 @@ namespace MWInput
         return getActionValue(id) == 1.0;
     }
 
-    void BindingsManager::loadKeyDefaults(bool force)
+    void BindingsManager::loadKeyDefaults(bool force, std::span<const bool> loadedFromFile)
     {
         // using hardcoded key defaults is inevitable, if we want the configuration files to stay valid
         // across different versions of OpenMW (in the case where another input action is added)
@@ -315,11 +333,8 @@ namespace MWInput
                 control = mInputBinder->getChannel(i)->getAttachedControls().front().control;
             }
 
-            if (!controlExists || force
-                || (mInputBinder->getKeyBinding(control, ICS::Control::INCREASE) == SDL_SCANCODE_UNKNOWN
-                    && mInputBinder->getMouseButtonBinding(control, ICS::Control::INCREASE) == ICS_MAX_DEVICE_BUTTONS
-                    && mInputBinder->getMouseWheelBinding(control, ICS::Control::INCREASE)
-                        == ICS::InputControlSystem::MouseWheelClick::UNASSIGNED))
+            const bool isNewAction = loadedFromFile.empty() ? !controlExists : !loadedFromFile[i];
+            if (isNewAction || force)
             {
                 clearAllKeyBindings(mInputBinder.get(), control);
 
@@ -358,7 +373,7 @@ namespace MWInput
         }
     }
 
-    void BindingsManager::loadControllerDefaults(bool force)
+    void BindingsManager::loadControllerDefaults(bool force, std::span<const bool> loadedFromFile)
     {
         // using hardcoded key defaults is inevitable, if we want the configuration files to stay valid
         // across different versions of OpenMW (in the case where another input action is added)
@@ -405,11 +420,8 @@ namespace MWInput
                 control = mInputBinder->getChannel(i)->getAttachedControls().front().control;
             }
 
-            if (!controlExists || force
-                || (mInputBinder->getJoystickAxisBinding(control, sFakeDeviceId, ICS::Control::INCREASE)
-                        == ICS::InputControlSystem::UNASSIGNED
-                    && mInputBinder->getJoystickButtonBinding(control, sFakeDeviceId, ICS::Control::INCREASE)
-                        == ICS_MAX_DEVICE_BUTTONS))
+            const bool isNewAction = loadedFromFile.empty() ? !controlExists : !loadedFromFile[i];
+            if (isNewAction || force)
             {
                 clearAllControllerBindings(mInputBinder.get(), control);
 
