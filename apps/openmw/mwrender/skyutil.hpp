@@ -113,15 +113,30 @@ namespace MWRender
     public:
         OcclusionCallback(
             osg::ref_ptr<osg::OcclusionQueryNode> oqnVisible, osg::ref_ptr<osg::OcclusionQueryNode> oqnTotal);
+        float getVisibleRatio(osg::Camera* camera, bool smooth);
+        virtual ~OcclusionCallback();
 
     protected:
-        float getVisibleRatio(osg::Camera* camera);
+        virtual float updateVisibleRatio(osg::Camera* camera);
 
     private:
         osg::ref_ptr<osg::OcclusionQueryNode> mOcclusionQueryVisiblePixels;
         osg::ref_ptr<osg::OcclusionQueryNode> mOcclusionQueryTotalPixels;
-
         std::map<osg::observer_ptr<osg::Camera>, float> mLastRatio;
+    };
+
+    class SunOcclusionCallback : public OcclusionCallback
+    {
+    public:
+        SunOcclusionCallback(
+            osg::ref_ptr<osg::OcclusionQueryNode> oqnVisible, osg::ref_ptr<osg::OcclusionQueryNode> oqnTotal);
+        virtual ~SunOcclusionCallback();
+        virtual float updateVisibleRatio(osg::Camera* camera) override;
+        void setUnderwater(bool underwater);
+        bool isUnderwater();
+
+    private:
+        bool mUnderwater;
     };
 
     class AtmosphereUpdater : public SceneUtil::StateSetUpdater
@@ -247,7 +262,7 @@ namespace MWRender
 
         void setColor(const osg::Vec4f& color);
         void adjustTransparency(const float ratio) override;
-
+        void setUnderwater(bool underwater);
         void setDirection(const osg::Vec3f& direction);
         void setGlareTimeOfDayFade(float val);
         void setSunglare(bool enabled);

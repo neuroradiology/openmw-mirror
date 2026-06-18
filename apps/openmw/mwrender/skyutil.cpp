@@ -133,47 +133,87 @@ namespace MWRender
     {
     }
 
-    float OcclusionCallback::getVisibleRatio(osg::Camera* camera)
+    float OcclusionCallback::getVisibleRatio(osg::Camera* camera, bool smooth)
+    {
+        float visibleRatio = updateVisibleRatio(camera);
+        float dt = MWBase::Environment::get().getFrameDuration();
+
+        if (smooth)
+        {
+            float lastRatio = mLastRatio[osg::observer_ptr<osg::Camera>(camera)];
+
+            float change = dt * 5;
+
+            if (visibleRatio > lastRatio)
+                visibleRatio = std::min(visibleRatio, lastRatio + change);
+            else
+                visibleRatio = std::max(visibleRatio, lastRatio - change);
+        }
+
+        mLastRatio[osg::observer_ptr<osg::Camera>(camera)] = visibleRatio;
+        return visibleRatio;
+    }
+
+    OcclusionCallback::~OcclusionCallback() {}
+
+    float OcclusionCallback::updateVisibleRatio(osg::Camera* camera)
     {
         int visible = mOcclusionQueryVisiblePixels->getQueryGeometry()->getNumPixels(camera);
         int total = mOcclusionQueryTotalPixels->getQueryGeometry()->getNumPixels(camera);
-
         float visibleRatio = 0.f;
+
         if (total > 0)
             visibleRatio = static_cast<float>(visible) / static_cast<float>(total);
-
-        float dt = MWBase::Environment::get().getFrameDuration();
-
-        float lastRatio = mLastRatio[osg::observer_ptr<osg::Camera>(camera)];
-
-        float change = dt * 10;
-
-        if (visibleRatio > lastRatio)
-            visibleRatio = std::min(visibleRatio, lastRatio + change);
-        else
-            visibleRatio = std::max(visibleRatio, lastRatio - change);
-
-        mLastRatio[osg::observer_ptr<osg::Camera>(camera)] = visibleRatio;
 
         return visibleRatio;
     }
 
+    SunOcclusionCallback::SunOcclusionCallback(
+        osg::ref_ptr<osg::OcclusionQueryNode> oqnVisible, osg::ref_ptr<osg::OcclusionQueryNode> oqnTotal)
+        : OcclusionCallback(oqnVisible, oqnTotal)
+        , mUnderwater(false)
+    {
+    }
+
+    SunOcclusionCallback::~SunOcclusionCallback() {}
+
+    float SunOcclusionCallback::updateVisibleRatio(osg::Camera* camera)
+    {
+        if (mUnderwater)
+        {
+            return 0.0f;
+        }
+        return OcclusionCallback::updateVisibleRatio(camera);
+    }
+
+    void SunOcclusionCallback::setUnderwater(bool underwater)
+    {
+        mUnderwater = underwater;
+    }
+
+    bool SunOcclusionCallback::isUnderwater()
+    {
+        return mUnderwater;
+    }
+
     /// SunFlashCallback handles fading/scaling of a node depending on occlusion query result. Must be attached as a
     /// cull callback.
-    class SunFlashCallback : public OcclusionCallback,
+    class SunFlashCallback : public SunOcclusionCallback,
                              public SceneUtil::NodeCallback<SunFlashCallback, osg::Node*, osgUtil::CullVisitor*>
     {
     public:
         SunFlashCallback(
             osg::ref_ptr<osg::OcclusionQueryNode> oqnVisible, osg::ref_ptr<osg::OcclusionQueryNode> oqnTotal)
-            : OcclusionCallback(std::move(oqnVisible), std::move(oqnTotal))
+            : SunOcclusionCallback(std::move(oqnVisible), std::move(oqnTotal))
             , mGlareView(1.f)
         {
         }
 
+        virtual ~SunFlashCallback() {}
+
         void operator()(osg::Node* node, osgUtil::CullVisitor* cv)
         {
-            float visibleRatio = getVisibleRatio(cv->getCurrentCamera());
+            float visibleRatio = getVisibleRatio(cv->getCurrentCamera(), !isUnderwater());
 
             osg::ref_ptr<osg::StateSet> stateset;
 
@@ -232,13 +272,13 @@ namespace MWRender
 
     /// SunGlareCallback controls a full-screen glare effect depending on occlusion query result and the angle between
     /// sun and camera. Must be attached as a cull callback to the node above the glare node.
-    class SunGlareCallback : public OcclusionCallback,
+    class SunGlareCallback : public SunOcclusionCallback,
                              public SceneUtil::NodeCallback<SunGlareCallback, osg::Node*, osgUtil::CullVisitor*>
     {
     public:
         SunGlareCallback(osg::ref_ptr<osg::OcclusionQueryNode> oqnVisible,
             osg::ref_ptr<osg::OcclusionQueryNode> oqnTotal, osg::ref_ptr<osg::PositionAttitudeTransform> sunTransform)
-            : OcclusionCallback(std::move(oqnVisible), std::move(oqnTotal))
+            : SunOcclusionCallback(std::move(oqnVisible), std::move(oqnTotal))
             , mSunTransform(std::move(sunTransform))
             , mTimeOfDayFade(1.f)
             , mGlareView(1.f)
@@ -255,10 +295,12 @@ namespace MWRender
                 mColor[i] = std::min(1.f, mColor[i]);
         }
 
+        virtual ~SunGlareCallback() {}
+
         void operator()(osg::Node* node, osgUtil::CullVisitor* cv)
         {
             float angleRadians = getAngleToSunInRadians(*cv->getCurrentRenderStage()->getInitialViewMatrix());
-            float visibleRatio = getVisibleRatio(cv->getCurrentCamera());
+            float visibleRatio = getVisibleRatio(cv->getCurrentCamera(), !isUnderwater());
 
             const float angleMaxRadians = osg::DegreesToRadians(mSunGlareFaderAngleMax);
 
@@ -714,6 +756,14 @@ namespace MWRender
             mSunGlareCallback->setGlareView(ratio);
         if (mSunFlashCallback)
             mSunFlashCallback->setGlareView(ratio);
+    }
+
+    void Sun::setUnderwater(bool underwater)
+    {
+        if (mSunFlashCallback)
+            mSunFlashCallback->setUnderwater(underwater);
+        if (mSunGlareCallback)
+            mSunGlareCallback->setUnderwater(underwater);
     }
 
     void Sun::setDirection(const osg::Vec3f& direction)

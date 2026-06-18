@@ -426,6 +426,7 @@
     Bug #8048: Actors can generate negative collision extents and have no collision
     Bug #8063: menu_background.bik video with audio freezes the game forever
     Bug #8064: Lua move360 script doesn't respect the enableZoom/disableZoom Camera interface setting
+    Bug #8083: Sun glare visible when underwater
     Bug #8085: Don't search in scripts or shaders directories for "Select directories you wish to add" menu in launcher
     Bug #8097: GetEffect doesn't detect 0 magnitude spells
     Bug #8099: Reaching Lua memory limit leads to a crash
