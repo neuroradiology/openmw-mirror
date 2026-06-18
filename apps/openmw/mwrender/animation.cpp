@@ -1703,6 +1703,31 @@ namespace MWRender
         mExtraLightSource->setActorFade(mAlpha);
     }
 
+    void Animation::removeCustomMesh(std::string_view meshId)
+    {
+        mCustomMeshesMap.erase(std::string(meshId));
+    }
+
+    void Animation::removeCustomMeshes()
+    {
+        mCustomMeshesMap.clear();
+    }
+
+    void Animation::addCustomMesh(std::string_view model, std::string_view bonename, std::string_view meshId)
+    {
+        SceneUtil::FindByNameVisitor findVisitor(bonename);
+        mObjectRoot->accept(findVisitor);
+        osg::Group* parent = findVisitor.mFoundNode;
+
+        if (!parent)
+            return;
+
+        VFS::Path::Normalized mesh(model);
+        osg::ref_ptr<osg::Node> instance = mResourceSystem->getSceneManager()->getInstance(mesh, parent);
+        PartHolderPtr holder = std::make_unique<PartHolder>(instance);
+        mCustomMeshesMap.insert(std::pair<std::string, PartHolderPtr>(meshId, std::move(holder)));
+    }
+
     void Animation::addEffect(std::string_view model, std::string_view effectId, bool loop, std::string_view bonename,
         std::string_view texture, bool useAmbientLight, bool autoTransform, const std::optional<osg::Matrix>& transform)
     {
