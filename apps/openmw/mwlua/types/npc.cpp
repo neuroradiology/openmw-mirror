@@ -244,6 +244,20 @@ namespace MWLua
             [](const ESM::NPC& rec) -> bool { return rec.mRecordFlags & ESM::FLAG_Persistent; });
         record["baseGold"] = sol::readonly_property([](const ESM::NPC& rec) -> int { return rec.mNpdt.mGold; });
         record["bloodType"] = sol::readonly_property([](const ESM::NPC& rec) -> int { return rec.mBloodType; });
+        record["lootTable"] = [](sol::this_state lua, const ESM::NPC& rec) -> sol::table {
+            sol::table table(lua, sol::create);
+            const ESM::InventoryList& invList = rec.mInventory;
+
+            for (ESM::ContItem item : invList.mList)
+            {
+                sol::table tableEntry(lua, sol::create);
+                tableEntry["id"] = item.mItem.serializeText();
+                tableEntry["count"] = item.mCount;
+                table.add(tableEntry);
+            }
+
+            return table;
+        };
         addActorServicesBindings<ESM::NPC>(record, context);
 
         npc["classes"] = initClassRecordBindings(context);

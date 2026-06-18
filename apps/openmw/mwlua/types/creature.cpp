@@ -168,6 +168,20 @@ namespace MWLua
         record["isPersistent"] = sol::readonly_property(
             [](const ESM::Creature& rec) -> bool { return rec.mRecordFlags & ESM::FLAG_Persistent; });
         record["bloodType"] = sol::readonly_property([](const ESM::Creature& rec) -> int { return rec.mBloodType; });
+        record["lootTable"] = [](sol::this_state state, const ESM::Creature& rec) -> sol::table {
+            sol::table table(state, sol::create);
+            const ESM::InventoryList& invList = rec.mInventory;
+
+            for (ESM::ContItem item : invList.mList)
+            {
+                sol::table tableEntry(state, sol::create);
+                tableEntry["id"] = item.mItem.serializeText();
+                tableEntry["count"] = item.mCount;
+                table.add(tableEntry);
+            }
+
+            return table;
+        };
 
         addActorServicesBindings<ESM::Creature>(record, context);
     }

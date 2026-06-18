@@ -25,6 +25,7 @@ NPC,CREATURE: scripts/omw/ai.lua
 GLOBAL: scripts/omw/mechanics/globalcontroller.lua
 CREATURE, NPC, PLAYER: scripts/omw/mechanics/actorcontroller.lua
 NPC,CREATURE,PLAYER: scripts/omw/combat/interface.lua
+GLOBAL: scripts/omw/itemresolutionhandlers.lua
 
 # User interface
 PLAYER: scripts/omw/ui.lua

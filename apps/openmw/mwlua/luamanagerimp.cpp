@@ -14,6 +14,7 @@
 #include <components/esm/luascripts.hpp>
 #include <components/esm3/esmreader.hpp>
 #include <components/esm3/esmwriter.hpp>
+#include <components/esm3/loadlevlist.hpp>
 
 #include <components/settings/values.hpp>
 
@@ -634,6 +635,21 @@ namespace MWLua
             }
 
             sendLocalEvent(victim, "Hit", data);
+        });
+    }
+
+    void LuaManager::resolveItem(
+        const MWWorld::Ptr& container, const ESM::RefId& id, const ESM::RefId& owner, int count, bool randomize)
+    {
+        if (container.isEmpty())
+            return;
+
+        mEngineEvents.addToQueue(EngineEvents::OnResolveItem{
+            getId(container),
+            id,
+            owner,
+            count,
+            randomize,
         });
     }
 

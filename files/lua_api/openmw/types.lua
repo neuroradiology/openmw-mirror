@@ -194,6 +194,13 @@
 -- Actor.setEquipment(self, {}) -- unequip all
 
 ---
+-- Automatically choose equipment for the given actor according to value. 
+-- If the provided actor is a player, also updates the corresponding
+-- `OnPCEquip` MWScript variables and respects `PCSkipEquip`.
+-- @function[parent=#Actor] autoEquip
+-- @param openmw.core#GameObject actor
+
+---
 -- Get currently selected spell
 -- @function [parent=#Actor] getSelectedSpell
 -- @param openmw.core#GameObject actor

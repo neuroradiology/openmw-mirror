@@ -27,6 +27,14 @@ namespace MWLua
         {
             ESM::RefNum mObject;
         };
+        struct OnResolveItem
+        {
+            ESM::RefNum mContainer;
+            ESM::RefId mId;
+            ESM::RefId mOwner;
+            int mCount;
+            bool mRandom;
+        };
         struct OnTeleported
         {
             ESM::RefNum mObject;
@@ -84,8 +92,8 @@ namespace MWLua
             ESM::RefNum mActor;
             int mDays;
         };
-        using Event = std::variant<OnActive, OnInactive, OnConsume, OnActivate, OnUseItem, OnNewExterior, OnTeleported,
-            OnAnimationTextKey, OnAnimationEnded, OnSkillUse, OnSkillLevelUp, OnJailTimeServed>;
+        using Event = std::variant<OnActive, OnInactive, OnResolveItem, OnConsume, OnActivate, OnUseItem, OnNewExterior,
+            OnTeleported, OnAnimationTextKey, OnAnimationEnded, OnSkillUse, OnSkillLevelUp, OnJailTimeServed>;
 
         void clear() { mQueue.clear(); }
         void addToQueue(Event e) { mQueue.push_back(std::move(e)); }

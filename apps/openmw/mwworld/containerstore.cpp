@@ -13,6 +13,7 @@
 #include <components/sceneutil/positionattitudetransform.hpp>
 
 #include "../mwbase/environment.hpp"
+#include "../mwbase/luamanager.hpp"
 #include "../mwbase/windowmanager.hpp"
 #include "../mwbase/world.hpp"
 
@@ -739,13 +740,14 @@ void MWWorld::ContainerStore::addInitialItem(
         ManualRef ref(*MWBase::Environment::get().getESMStore(), id, count);
         if (ref.getPtr().getClass().getScript(ref.getPtr()).empty())
         {
-            addInitialItemImp(ref.getPtr(), owner, count, prng, topLevel);
+            MWBase::Environment::get().getLuaManager()->resolveItem(getPtr(), id, owner, count, prng != nullptr);
         }
         else
         {
             // Adding just one item per time to make sure there isn't a stack of scripted items
             for (int i = 0; i < std::abs(count); i++)
-                addInitialItemImp(ref.getPtr(), owner, count < 0 ? -1 : 1, prng, topLevel);
+                MWBase::Environment::get().getLuaManager()->resolveItem(
+                    getPtr(), id, owner, count < 0 ? -1 : 1, prng != nullptr);
         }
     }
     catch (const std::exception& e)

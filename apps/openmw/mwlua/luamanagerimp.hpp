@@ -79,6 +79,8 @@ namespace MWLua
         void noGame() override;
         void objectAddedToScene(const MWWorld::Ptr& ptr) override;
         void objectRemovedFromScene(const MWWorld::Ptr& ptr) override;
+        void resolveItem(const MWWorld::Ptr& container, const ESM::RefId& id, const ESM::RefId& owner, int count,
+            bool randomize) override;
         void inputEvent(const InputEvent& event) override;
         void itemConsumed(const MWWorld::Ptr& consumable, const MWWorld::Ptr& actor) override
         {
