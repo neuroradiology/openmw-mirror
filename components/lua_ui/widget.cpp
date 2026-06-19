@@ -71,6 +71,7 @@ namespace LuaUi
         w->eventMouseButtonReleased += MyGUI::newDelegate(this, &WidgetExtension::mouseRelease);
         w->eventMouseMove += MyGUI::newDelegate(this, &WidgetExtension::mouseMove);
         w->eventMouseDrag += MyGUI::newDelegate(this, &WidgetExtension::mouseDrag);
+        w->eventMouseWheel += MyGUI::newDelegate(this, &WidgetExtension::mouseWheel);
 
         w->eventMouseSetFocus += MyGUI::newDelegate(this, &WidgetExtension::focusGain);
         w->eventMouseLostFocus += MyGUI::newDelegate(this, &WidgetExtension::focusLoss);
@@ -87,6 +88,7 @@ namespace LuaUi
         w->eventMouseButtonReleased.clear();
         w->eventMouseMove.clear();
         w->eventMouseDrag.clear();
+        w->eventMouseWheel.clear();
 
         w->eventMouseSetFocus.clear();
         w->eventMouseLostFocus.clear();
@@ -215,6 +217,7 @@ namespace LuaUi
             attach(mChildren[i]);
         }
         updateChildren();
+        slot()->setSlotChildren(children);
     }
 
     void WidgetExtension::setTemplateChildren(const std::vector<WidgetExtension*>& children)
@@ -228,13 +231,24 @@ namespace LuaUi
         updateTemplate();
     }
 
+    void WidgetExtension::setSlotChildren(const std::vector<WidgetExtension*>& children)
+    {
+        mSlotChildren.resize(children.size());
+        for (size_t i = 0; i < children.size(); ++i)
+            mSlotChildren[i] = children[i];
+        updateCoord();
+    }
+
     void WidgetExtension::updateTemplate()
     {
+        slot()->setSlotChildren({});
+
         WidgetExtension* slot = findDeepInTemplates("slot");
         if (slot == nullptr)
             mSlot = this;
         else
             mSlot = slot->mSlot;
+        mSlot->setSlotChildren(children());
     }
 
     void WidgetExtension::setCallback(const std::string& name, const LuaUtil::Callback& callback)
@@ -519,6 +533,11 @@ namespace LuaUi
         protectedCall([=, this](LuaUtil::LuaView& view) {
             propagateEvent("mouseRelease", [&](auto w) { return w->mouseEvent(view, left, top, button); });
         });
+    }
+
+    void mouseWHeel(MyGUI::Widget*, int steps)
+    {
+        propagateEvent("mouseWheel", [steps](auto w) { return steps; });
     }
 
     void WidgetExtension::focusGain(MyGUI::Widget*, MyGUI::Widget*)

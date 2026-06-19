@@ -15,7 +15,7 @@ namespace LuaUi
 
     void LuaTextEdit::deinitialize()
     {
-        mEditBox->eventEditTextChange -= MyGUI::newDelegate(this, &LuaTextEdit::textChange);
+        mEditBox->eventEditTextChange.clear();
         clearEvents(mEditBox);
         WidgetExtension::deinitialize();
     }

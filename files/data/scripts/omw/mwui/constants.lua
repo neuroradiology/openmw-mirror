@@ -11,4 +11,7 @@ return {
     thickBorder = 4,
     padding = 2,
     whiteTexture = ui.texture { path = 'white' },
+    scrollButtonSize = 10,
+    scrollBarSize = 9,
+    scrollPadding = 3,
 }

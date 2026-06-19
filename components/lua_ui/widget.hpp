@@ -41,6 +41,8 @@ namespace LuaUi
         void detachChildrenIf(auto&& predicate) { detachChildrenIf(predicate, mChildren); }
         void detachTemplateChildrenIf(auto&& predicate) { detachChildrenIf(predicate, mTemplateChildren); }
 
+        WidgetExtension* getParent() const { return mParent; }
+
         void reset();
 
         const std::vector<WidgetExtension*>& children() { return mChildren; }
@@ -48,6 +50,9 @@ namespace LuaUi
 
         const std::vector<WidgetExtension*>& templateChildren() { return mTemplateChildren; }
         void setTemplateChildren(const std::vector<WidgetExtension*>&);
+
+        const std::vector<WidgetExtension*>& slotChildren() { return mSlotChildren; }
+        void setSlotChildren(const std::vector<WidgetExtension*>&);
 
         void setCallback(const std::string&, const LuaUtil::Callback&);
         void clearCallbacks();
@@ -100,6 +105,7 @@ namespace LuaUi
             return parseProperty(mProperties, mTemplateProperties, name, defaultValue);
         }
 
+        WidgetExtension* findDeep(std::string_view name);
         WidgetExtension* findDeepInTemplates(std::string_view flagName);
         std::vector<WidgetExtension*> findAllInTemplates(std::string_view flagName);
 
@@ -165,8 +171,11 @@ namespace LuaUi
         // use lua_State* instead of sol::state_view because MyGUI requires a default constructor
         lua_State* mLua;
         MyGUI::Widget* mWidget;
+
         std::vector<WidgetExtension*> mChildren;
         std::vector<WidgetExtension*> mTemplateChildren;
+        std::vector<WidgetExtension*> mSlotChildren;
+
         WidgetExtension* mSlot;
         std::map<std::string, LuaUtil::Callback, std::less<>> mCallbacks;
         sol::main_table mLayout;
@@ -180,7 +189,6 @@ namespace LuaUi
         void attach(WidgetExtension* ext);
         void attachTemplate(WidgetExtension* ext);
 
-        WidgetExtension* findDeep(std::string_view name);
         void findAll(std::string_view flagName, std::vector<WidgetExtension*>& result);
 
         void updateChildrenCoord();
@@ -193,6 +201,7 @@ namespace LuaUi
         void mouseDoubleClick(MyGUI::Widget*);
         void mousePress(MyGUI::Widget*, int, int, MyGUI::MouseButton);
         void mouseRelease(MyGUI::Widget*, int, int, MyGUI::MouseButton);
+        void mouseWHeel(MyGUI::Widget*, int);
         void focusGain(MyGUI::Widget*, MyGUI::Widget*);
         void focusLoss(MyGUI::Widget*, MyGUI::Widget*);
 
