@@ -1,8 +1,13 @@
 #include "mousemanager.hpp"
 
+#include <cstdlib>
+#include <string_view>
+
 #include <MyGUI_Button.h>
 #include <MyGUI_InputManager.h>
 #include <MyGUI_RenderManager.h>
+
+#include <SDL_video.h>
 
 #include <components/sdlutil/sdlinputwrapper.hpp>
 #include <components/sdlutil/sdlmappings.hpp>
@@ -23,6 +28,29 @@
 
 namespace MWInput
 {
+    namespace
+    {
+        bool isWaylandSession()
+        {
+            if (const char* const videoDriver = SDL_GetCurrentVideoDriver();
+                videoDriver != nullptr && std::string_view(videoDriver) == "wayland")
+            {
+                return true;
+            }
+            if (const char* const waylandDisplay = std::getenv("WAYLAND_DISPLAY");
+                waylandDisplay != nullptr && waylandDisplay[0] != '\0')
+            {
+                return true;
+            }
+            if (const char* const sessionType = std::getenv("XDG_SESSION_TYPE");
+                sessionType != nullptr && std::string_view(sessionType) == "wayland")
+            {
+                return true;
+            }
+            return false;
+        }
+    }
+
     MouseManager::MouseManager(
         BindingsManager* bindingsManager, SDLUtil::InputWrapper* inputWrapper, SDL_Window* window)
         : mBindingsManager(bindingsManager)
@@ -278,6 +306,18 @@ namespace MWInput
 
     void MouseManager::warpMouse()
     {
+        if (Settings::gui().mControllerMenus)
+        {
+            MWBase::WindowManager* winMgr = MWBase::Environment::get().getWindowManager();
+            MWBase::InputManager* inputMgr = MWBase::Environment::get().getInputManager();
+            if (isWaylandSession() && winMgr->getCursorVisible() && inputMgr->joystickLastUsed())
+            {
+                MyGUI::InputManager::getInstance().injectMouseMove(
+                    static_cast<int>(mGuiCursorX), static_cast<int>(mGuiCursorY), mMouseWheel);
+                return;
+            }
+        }
+
         float guiUiScale = Settings::gui().mScalingFactor;
         mInputWrapper->warpMouse(
             static_cast<int>(mGuiCursorX * guiUiScale), static_cast<int>(mGuiCursorY * guiUiScale));
