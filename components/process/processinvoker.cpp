@@ -6,6 +6,8 @@
 #include <QString>
 #include <QStringList>
 
+#include <components/misc/resizablemessagebox.hpp>
+
 Process::ProcessInvoker::ProcessInvoker(QObject* parent)
     : QObject(parent)
 {
@@ -98,7 +100,7 @@ bool Process::ProcessInvoker::startProcess(const QString& name, const QStringLis
     {
         if (!mProcess->startDetached(path, arguments))
         {
-            QMessageBox msgBox;
+            Misc::ResizableMessageBox msgBox;
             msgBox.setWindowTitle(tr("Error starting executable"));
             msgBox.setIcon(QMessageBox::Critical);
             msgBox.setStandardButtons(QMessageBox::Ok);
@@ -157,7 +159,7 @@ void Process::ProcessInvoker::processError(QProcess::ProcessError error)
 {
     if (mIgnoreErrors)
         return;
-    QMessageBox msgBox;
+    Misc::ResizableMessageBox msgBox;
     msgBox.setWindowTitle(tr("Error running executable"));
     msgBox.setIcon(QMessageBox::Critical);
     msgBox.setStandardButtons(QMessageBox::Ok);
@@ -180,7 +182,7 @@ void Process::ProcessInvoker::processFinished(int exitCode, QProcess::ExitStatus
         error.append(tr("\nArguments:\n"));
         error.append(mArguments.join(" "));
 
-        QMessageBox msgBox;
+        Misc::ResizableMessageBox msgBox;
         msgBox.setWindowTitle(tr("Error running executable"));
         msgBox.setIcon(QMessageBox::Critical);
         msgBox.setStandardButtons(QMessageBox::Ok);
