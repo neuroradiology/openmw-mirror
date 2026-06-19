@@ -32,6 +32,7 @@ namespace LuaUi
         , mParent(nullptr)
         , mTemplateChild(false)
         , mElementRoot(false)
+        , mContentWidget(nullptr)
     {
     }
 
@@ -48,6 +49,11 @@ namespace LuaUi
     {
         // \todo might be more efficient to only register these if there are Lua callbacks
         registerEvents(mWidget);
+
+        mContentWidget = mWidget->createWidget<MyGUI::Widget>("", MyGUI::IntCoord(), MyGUI::Align::Default);
+        mContentWidget->setNeedMouseFocus(false);
+        mContentWidget->setNeedKeyFocus(false);
+        mContentWidget->setInheritsPick(true);
     }
 
     void WidgetExtension::deinitialize()
@@ -124,7 +130,7 @@ namespace LuaUi
         }
         ext->mParent = this;
         ext->mTemplateChild = false;
-        ext->widget()->attachToWidget(mSlot->widget());
+        ext->widget()->attachToWidget(mSlot->contentWidget());
     }
 
     void WidgetExtension::attachTemplate(WidgetExtension* ext)
@@ -286,6 +292,10 @@ namespace LuaUi
 
         if (oldCoord != newCoord)
             mWidget->setCoord(newCoord);
+
+        if (mContentWidget)
+            mContentWidget->setCoord(MyGUI::IntCoord(getContentOffset(), getContentSize()));
+
         updateChildrenCoord();
     }
 
@@ -308,6 +318,38 @@ namespace LuaUi
         mWidget->setPointer(propertyValue("pointer", std::string("arrow")));
         mWidget->setAlpha(propertyValue("alpha", 1.f));
         mWidget->setInheritsAlpha(propertyValue("inheritAlpha", true));
+        parsePadding();
+    }
+
+    void WidgetExtension::parsePadding()
+    {
+        mPadding = osg::Vec4();
+        sol::object padding = propertyValue("padding", sol::object(mLua, sol::in_place, sol::lua_nil));
+        if (padding.is<double>() || padding.is<float>() || padding.is<int>())
+        {
+            float value = padding.as<float>();
+            mPadding = osg::Vec4(value, value, value, value);
+        }
+        else if (padding.is<sol::table>())
+        {
+            sol::table table = padding.as<sol::table>();
+            sol::optional<float> left = table.get<sol::optional<float>>("left");
+            sol::optional<float> top = table.get<sol::optional<float>>("top");
+            sol::optional<float> right = table.get<sol::optional<float>>("right");
+            sol::optional<float> bottom = table.get<sol::optional<float>>("bottom");
+
+            if (!left.has_value() && !top.has_value() && !right.has_value() && !bottom.has_value())
+            {
+                left = table.get<sol::optional<float>>(1);
+                top = table.get<sol::optional<float>>(2);
+                right = table.get<sol::optional<float>>(3);
+                bottom = table.get<sol::optional<float>>(4);
+            }
+
+            mPadding = osg::Vec4(left.value_or(0.f), top.value_or(0.f), right.value_or(0.f), bottom.value_or(0.f));
+        }
+        else if (padding != sol::nil)
+            throw std::logic_error("Property \"padding\" must be either a number or a table");
     }
 
     void WidgetExtension::updateChildrenCoord()
@@ -326,6 +368,18 @@ namespace LuaUi
             return mParent->templateScalingSize();
         else
             return mParent->childScalingSize();
+    }
+
+    MyGUI::IntPoint WidgetExtension::getContentOffset() const
+    {
+        return MyGUI::IntPoint(static_cast<int>(mPadding.x()), static_cast<int>(mPadding.y()));
+    }
+
+    MyGUI::IntSize WidgetExtension::getContentSize() const
+    {
+        MyGUI::IntSize fullSize = calculateSize();
+        return MyGUI::IntSize(std::max(0, fullSize.width - static_cast<int>(mPadding.x() + mPadding.z())),
+            std::max(0, fullSize.height - static_cast<int>(mPadding.y() + mPadding.w())));
     }
 
     MyGUI::IntSize WidgetExtension::calculateSize() const
@@ -357,6 +411,7 @@ namespace LuaUi
             newPosition.left += static_cast<int>(mRelativeCoord.left * pSize.width - mAnchor.width * size.width);
             newPosition.top += static_cast<int>(mRelativeCoord.top * pSize.height - mAnchor.height * size.height);
         }
+
         newPosition.left = std::clamp(newPosition.left, -sExtCalcPositionLeftCap, sExtCalcPositionLeftCap);
         newPosition.top = std::clamp(newPosition.top, -sExtCalcPositionTopCap, sExtCalcPositionTopCap);
         return newPosition;
@@ -370,9 +425,16 @@ namespace LuaUi
         return newCoord;
     }
 
+    MyGUI::Widget* WidgetExtension::contentWidget() const
+    {
+        if (!mContentWidget)
+            return mWidget;
+        return mContentWidget;
+    }
+
     MyGUI::IntSize WidgetExtension::childScalingSize() const
     {
-        return mSlot->widget()->getSize();
+        return mSlot->getContentSize();
     }
 
     MyGUI::IntSize WidgetExtension::templateScalingSize() const
@@ -456,6 +518,7 @@ namespace LuaUi
             "pointer",
             "alpha",
             "inheritAlpha",
+            "padding",
         };
         return usedProps;
     }

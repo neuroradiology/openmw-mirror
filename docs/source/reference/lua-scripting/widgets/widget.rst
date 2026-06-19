@@ -31,6 +31,12 @@ Properties
     - util.vector2 (0, 0)
     - | Offsets the widget's position by a fraction of its size.
       | Useful for centering or aligning to a corner.
+  * - padding
+    - number or table (default 0)
+    - | Adds inset spacing between the outer edge of the widget and its content.
+    - | When providing a number: the top, right, bottom, and right margins are all set
+    - | to that provided numebr. When providing a table, you can provide any of the padding directions
+    - | individually. Such as `{ top = 10, right = 5 }`.
   * - visible
     - boolean (true)
     - Defines if the widget is visible
@@ -109,3 +115,21 @@ External
     - | Only applies for template content (ignored in layout content).
       | If true, all the widgets defined in layout content will be rendered as children of this widget.
       | Only one widget per template can have slot = true (others will be ignored).
+  * - column
+    - int (nil)
+    - | The column index to place the child in.
+      | Takes priority over the column assigned by the order of children.
+      | Only applicable when widget is a child of a grid.
+  * - row
+    - int (nil)
+    - | The row index to place the child in.
+      | Takes priority over the row assigned by the order of children.
+      | Only applicable when widget is a child of a grid.
+  * - columnSpan
+    - int (nil)
+    - | The number of columns the child should span in addition to its assigned column.
+    - | Only applicable when widget is a child of a grid.
+  * - rowSpan
+    - int (nil)
+    - | The number of rows the child should span in addition to its assigned row.
+    - | Only applicable when widget is a child of a grid.
