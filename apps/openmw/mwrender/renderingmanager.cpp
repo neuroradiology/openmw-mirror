@@ -216,6 +216,8 @@ namespace MWRender
         globalDefines["groundcoverStompMode"] = std::to_string(Settings::groundcover().mStompMode);
         globalDefines["groundcoverStompIntensity"] = std::to_string(Settings::groundcover().mStompIntensity);
 
+        globalDefines["parallaxSteps"] = std::to_string(Settings::shaders().mParallaxSteps);
+
         globalDefines["reverseZ"] = reverseZ ? "1" : "0";
 
         // It is unnecessary to stop/start the viewer as no frames are being rendered yet.

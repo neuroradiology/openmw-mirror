@@ -121,12 +121,13 @@ void main()
     vec2 offset = vec2(0.0);
 
 #if @parallax || @diffuseParallax
+    mat3 tbn = transpose(normalToViewMatrix);
+    vec3 eyeDir = tbn * normalize(-passViewPos);
 #if @parallax
-    float height = texture2D(normalMap, normalMapUV).a;
+    offset = getIterativeParallaxOffset(normalMap, normalMapUV, eyeDir);
 #else
-    float height = texture2D(diffuseMap, diffuseMapUV).a;
+    offset = getDiffuseParallaxOffset(diffuseMap, diffuseMapUV, eyeDir);
 #endif
-    offset = getParallaxOffset(transpose(normalToViewMatrix) * normalize(-passViewPos), height);
 #endif
 
 vec2 screenCoords = gl_FragCoord.xy / screenRes;
