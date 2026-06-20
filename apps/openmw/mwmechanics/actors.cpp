@@ -729,7 +729,7 @@ namespace MWMechanics
             }
         }
 
-        // Make guards go aggressive with creatures and werewolves that are in combat
+        // Make guards go aggressive with hostile creatures and werewolves that are in combat
         const auto world = MWBase::Environment::get().getWorld();
         if (!aggressive && actor1.getClass().isClass(actor1, "Guard") && creatureStats2.getAiSequence().isInCombat())
         {
@@ -739,8 +739,11 @@ namespace MWMechanics
             if (sqrDist > fAlarmRadius * fAlarmRadius)
                 return;
 
+            // Check if the creature is normally hostile
             bool targetIsCreature = !actor2.getClass().isNpc();
-            if (targetIsCreature || actor2.getClass().getNpcStats(actor2).isWerewolf())
+            bool targetIsHostileCreature = targetIsCreature
+                && actor2.getClass().getCreatureStats(actor2).getAiSetting(AiSetting::Fight).getModified() > 80;
+            if (targetIsHostileCreature || actor2.getClass().getNpcStats(actor2).isWerewolf())
             {
                 bool followerOrEscorter = false;
                 // ...unless the creature has allies
