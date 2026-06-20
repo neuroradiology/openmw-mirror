@@ -38,7 +38,14 @@
 
 #include "../mwmechanics/aibreathe.hpp"
 
+#include "../mwrender/camera.hpp"
+#include "../mwrender/renderingmanager.hpp"
 #include "../mwrender/vismask.hpp"
+
+#include <components/debug/debugdraw.hpp>
+
+#include "../mwphysics/collisiontype.hpp"
+#include "../mwphysics/raycasting.hpp"
 
 #include "../mwsound/constants.hpp"
 
@@ -1216,11 +1223,13 @@ namespace MWMechanics
         if (MWBase::Environment::get().getWorld()->getPlayer().wasTeleported())
             return;
 
-        updateVisibility(ptr, it->getCharacterController());
+        updateVisibility(*it, it->getCharacterController(), nullptr, osg::Vec3f{}, osg::Vec3f{}, 0);
     }
 
-    void Actors::updateVisibility(const MWWorld::Ptr& ptr, CharacterController& ctrl) const
+    void Actors::updateVisibility(Actor& actorState, CharacterController& ctrl, const osg::Polytope* frustum,
+        const osg::Vec3f& cameraPos, const osg::Vec3f& cameraRight, int actorIndex)
     {
+        const MWWorld::Ptr& ptr = actorState.getPtr();
         MWWorld::Ptr player = MWMechanics::getPlayer();
         if (ptr == player)
             return;
@@ -1233,8 +1242,131 @@ namespace MWMechanics
             ptr.getRefData().getBaseNode()->setNodeMask(0);
             return;
         }
-        else
-            ptr.getRefData().getBaseNode()->setNodeMask(MWRender::Mask_Actor);
+
+        // Frustum culling: hide actors outside the camera frustum.
+        // A padding radius prevents pop-in when an actor crosses the frustum boundary.
+        if (frustum != nullptr)
+        {
+            const osg::Vec3f actorPos = ptr.getRefData().getPosition().asVec3();
+            constexpr float paddingRadius = 92.f; // ~1 cell unit padding, roughly 1.5m in MW units
+            osg::Polytope localFrustum = *frustum; // osg::Polytope::contains() is not const
+            if (!localFrustum.contains(osg::BoundingSphere(actorPos, paddingRadius)))
+            {
+                ptr.getRefData().getBaseNode()->setNodeMask(0);
+                actorState.forceOccluded();
+                return;
+            }
+        }
+
+        // Occlusion culling: hide actors fully behind static world geometry.
+        // Tests 1/4 of actors per frame (amortized by actorIndex mod 4), caching the result.
+        //
+        // Eight rays are cast from the actor's camera-plane silhouette toward the camera:
+        //   [0-3] Tight corners (1.0× actor bounds) — prevent false occlusion in narrow passages
+        //         or from thin nearby objects (e.g. swinging signs). All 8 must be blocked.
+        //   [4-7] Wide corners (1.0×–4.0× scaled by distance) — ensure distant actors behind
+        //         broad walls/buildings are reliably occluded.
+        //
+        // Rays are cast target→camera (not camera→target) so geometry near/behind the player
+        // does not falsely block the view. Terrain is excluded from the collision mask so
+        // bottom rays can extend below the actor's feet without false hits.
+        //
+        // cameraPos is zero when camera is unavailable (e.g. addActor path); skip in that case.
+        if (frustum != nullptr && cameraPos.length2() > 0.f)
+        {
+            constexpr int kOcclusionBuckets = 4;
+            if (actorIndex % kOcclusionBuckets == mOcclusionFrameCounter % kOcclusionBuckets)
+            {
+                const osg::Vec3f actorPos = ptr.getRefData().getPosition().asVec3();
+                // Use physics half-extents for accurate bounds per actor/race/scale.
+                const osg::Vec3f he = MWBase::Environment::get().getWorld()->getHalfExtents(ptr);
+
+                // 8-point silhouette: 4 tight corners (1.0×, always) + 4 expanded corners
+                // (scaled by distance). All 8 must be blocked to occlude the actor.
+                // - Tight corners prevent false occlusion in narrow passages close by.
+                // - Expanded corners grow with distance so distant actors behind broad
+                //   walls/terrain are reliably occluded.
+                constexpr float kNearDist = 200.f;
+                constexpr float kFarDist = 2000.f;
+                constexpr float kFarScale = 4.0f;
+                const float actorDist = (actorPos - cameraPos).length();
+                const float t = std::clamp((actorDist - kNearDist) / (kFarDist - kNearDist), 0.f, 1.f);
+                const float expand = 1.0f + t * (kFarScale - 1.0f);
+
+                const float hBase = std::max(he.x(), he.y()) * 2.f;
+                const float hTight = hBase * 0.75f;
+                const float hWide = hBase * expand;
+                const osg::Vec3f horizTight = cameraRight * hTight;
+                const osg::Vec3f horizWide = cameraRight * hWide;
+
+                const float topTight = he.z() * 2.f * 0.75f * 0.98f;
+                const float botTight = -he.z() * 2.f * 0.75f * 0.98f;
+                const float topWide = he.z() * 2.f * expand * 0.98f;
+                const float botWide = -he.z() * 2.f * expand * 0.98f;
+
+                // [0-3] tight corners (75% of actor bounds), [4-7] expanded corners (distance-scaled)
+                const osg::Vec3f targets[8] = {
+                    actorPos + osg::Vec3f(horizTight.x(), horizTight.y(), topTight), // tight top-right
+                    actorPos + osg::Vec3f(-horizTight.x(), -horizTight.y(), topTight), // tight top-left
+                    actorPos + osg::Vec3f(horizTight.x(), horizTight.y(), botTight), // tight bot-right
+                    actorPos + osg::Vec3f(-horizTight.x(), -horizTight.y(), botTight), // tight bot-left
+                    actorPos + osg::Vec3f(horizWide.x(), horizWide.y(), topWide), // wide top-right
+                    actorPos + osg::Vec3f(-horizWide.x(), -horizWide.y(), topWide), // wide top-left
+                    actorPos + osg::Vec3f(horizWide.x(), horizWide.y(), botWide), // wide bot-right
+                    actorPos + osg::Vec3f(-horizWide.x(), -horizWide.y(), botWide), // wide bot-left
+                };
+
+                const auto* rayCasting = MWBase::Environment::get().getWorld()->getRayCasting();
+                // Exclude terrain from the mask — terrain never occludes actors visually,
+                // and excluding it lets the bottom rays extend below the actor's feet safely.
+                const int staticMask = MWPhysics::CollisionType_World;
+
+                // Cast from each target toward the camera so that geometry near/behind the
+                // player does not falsely occlude actors that are clearly visible.
+                bool allBlocked = true;
+                for (int i = 0; i < 8; ++i)
+                {
+                    const MWPhysics::RayCastingResult result
+                        = rayCasting->castRay(targets[i], cameraPos, {}, {}, staticMask);
+                    bool thisBlocked = false;
+                    if (result.mHit)
+                    {
+                        const osg::Vec3f toHit = result.mHitPos - targets[i];
+                        const osg::Vec3f toCamera = cameraPos - targets[i];
+                        thisBlocked = toHit.length2() < toCamera.length2() * 0.98f;
+                    }
+                    if (!thisBlocked)
+                        allBlocked = false;
+
+                    actorState.mDebugTargets[i] = targets[i];
+                    actorState.mDebugBlocked[i] = thisBlocked;
+                }
+                actorState.mDebugTargetsValid = true;
+                actorState.setOcclusionResult(allBlocked);
+            }
+
+            // Draw cached debug lines every frame so all actors are visible, not just
+            // those in the current amortization bucket.
+            if (MWBase::Environment::get().getWorld()->getRenderingManager()->getOcclusionDebug()
+                && actorState.mDebugTargetsValid)
+            {
+                auto& dbg = MWBase::Environment::get().getWorld()->getRenderingManager()->getDebugDrawer();
+                for (int i = 0; i < 8; ++i)
+                {
+                    const osg::Vec3f& color = actorState.mDebugBlocked[i] ? Debug::colorRed : Debug::colorGreen;
+                    dbg.addLine(cameraPos, actorState.mDebugTargets[i], color);
+                    dbg.drawCube(actorState.mDebugTargets[i], osg::Vec3f(8.f, 8.f, 8.f), color);
+                }
+            }
+
+            if (actorState.isOccluded())
+            {
+                ptr.getRefData().getBaseNode()->setNodeMask(0);
+                return;
+            }
+        }
+
+        ptr.getRefData().getBaseNode()->setNodeMask(MWRender::Mask_Actor);
 
         // Fade away actors on large distance (>90% of actor's processing distance)
         float visibilityRatio = 1.0;
@@ -1515,6 +1647,25 @@ namespace MWMechanics
             MWBase::World* const world = MWBase::Environment::get().getWorld();
             const bool showTorches = world->useTorches();
 
+            // Build camera frustum once per frame for actor visibility culling.
+            // Near/far planes are excluded — distance-based processing range handles those.
+            osg::Polytope cameraFrustum;
+            osg::Vec3f cameraPos;
+            osg::Vec3f cameraRight;
+            if (const MWRender::Camera* camera = world->getCamera())
+            {
+                const osg::Matrixf& viewMat = camera->getViewMatrix();
+                const osg::Matrixf viewProj = viewMat * camera->getProjectionMatrix();
+                cameraFrustum.setToUnitFrustum(/*withNear=*/false, /*withFar=*/false);
+                cameraFrustum.transformProvidingInverse(osg::Matrixd(viewProj));
+                cameraPos = osg::Vec3f(camera->getPosition());
+                // Row 0 of the view matrix is the camera's right vector in world space
+                // (the view matrix is the inverse of the camera transform, so its rows
+                // are the world-space camera axes).
+                cameraRight = osg::Vec3f(viewMat(0, 0), viewMat(1, 0), viewMat(2, 0));
+                cameraRight.normalize();
+            }
+
             const MWWorld::Ptr player = getPlayer();
             const osg::Vec3f playerPos = player.getRefData().getPosition().asVec3();
 
@@ -1535,6 +1686,7 @@ namespace MWMechanics
             const int actorsProcessingRange = Settings::game().mActorsProcessingRange;
 
             // AI and magic effects update
+            int actorIndex = 0;
             for (Actor& actor : mActors)
             {
                 if (actor.isInvalid())
@@ -1712,8 +1864,11 @@ namespace MWMechanics
 
                 ctrl.update(duration);
 
-                updateVisibility(actor.getPtr(), ctrl);
+                updateVisibility(actor, ctrl, cameraFrustum.getPlaneList().empty() ? nullptr : &cameraFrustum,
+                    cameraPos, cameraRight, actorIndex);
+                ++actorIndex;
             }
+            ++mOcclusionFrameCounter;
 
             if (playerCharacter)
             {
