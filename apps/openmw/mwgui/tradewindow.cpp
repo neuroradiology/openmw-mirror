@@ -93,6 +93,7 @@ namespace
         // (or if player tries to buy things and get money)
         if (roll > x || (merchantOffer < 0 && 0 < playerOffer))
         {
+            player.getClass().skillUsageFailed(player, ESM::Skill::Mercantile, ESM::Skill::Mercantile_Success);
             return false;
         }
 
@@ -455,12 +456,8 @@ namespace MWGui
             MWBase::Environment::get().getDialogueManager()->applyBarterDispositionChange(dispositionDelta);
         }
 
-        // display message on haggle failure
         if (!offerAccepted)
-        {
-            MWBase::Environment::get().getWindowManager()->messageBox("#{sNotifyMessage9}");
             return;
-        }
 
         // make the item transfer
         mTradeModel->transferItems();

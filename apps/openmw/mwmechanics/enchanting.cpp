@@ -82,7 +82,11 @@ namespace MWMechanics
         {
             auto& prng = MWBase::Environment::get().getWorld()->getPrng();
             if (getEnchantChance() <= (Misc::Rng::roll0to99(prng)))
+            {
+                mEnchanter.getClass().skillUsageFailed(
+                    mEnchanter, ESM::Skill::Enchant, ESM::Skill::Enchant_CreateMagicItem);
                 return false;
+            }
 
             mEnchanter.getClass().skillUsageSucceeded(
                 mEnchanter, ESM::Skill::Enchant, ESM::Skill::Enchant_CreateMagicItem);

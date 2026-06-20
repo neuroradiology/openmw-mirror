@@ -68,7 +68,10 @@ namespace MWMechanics
                 mActor.getClass().skillUsageSucceeded(mActor, ESM::Skill::Security, ESM::Skill::Security_PickLock);
             }
             else
+            {
                 resultMessage = "#{sLockFail}";
+                mActor.getClass().skillUsageFailed(mActor, ESM::Skill::Security, ESM::Skill::Security_PickLock);
+            }
         }
 
         lockpick.getCellRef().setCharge(--uses);
@@ -119,7 +122,10 @@ namespace MWMechanics
                 mActor.getClass().skillUsageSucceeded(mActor, ESM::Skill::Security, ESM::Skill::Security_DisarmTrap);
             }
             else
+            {
                 resultMessage = "#{sTrapFail}";
+                mActor.getClass().skillUsageFailed(mActor, ESM::Skill::Security, ESM::Skill::Security_DisarmTrap);
+            }
         }
 
         probe.getCellRef().setCharge(--uses);

@@ -241,6 +241,13 @@ namespace MWWorld
         ///
         /// (default implementations: throws an exception)
 
+        virtual void skillUsageFailed(
+            const MWWorld::Ptr& ptr, ESM::RefId skill, int usageType, float extraFactor = 1.f) const;
+        ///< Inform actor \a ptr that a skill use has failed (e.g. missed swing,
+        ///  failed lockpick, fizzled spell, detected pickpocket).
+        ///
+        /// (default implementation: throws an exception)
+
         virtual bool isEssential(const MWWorld::ConstPtr& ptr) const;
         ///< Is \a ptr essential? (i.e. may losing \a ptr make the game unwinnable)
         ///

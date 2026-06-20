@@ -574,12 +574,14 @@ MWMechanics::Alchemy::Result MWMechanics::Alchemy::createSingle()
     {
         // all effects were nullified due to insufficient skill
         removeIngredients();
+        mAlchemist.getClass().skillUsageFailed(mAlchemist, ESM::Skill::Alchemy, ESM::Skill::Alchemy_CreatePotion);
         return Result_RandomFailure;
     }
     auto& prng = MWBase::Environment::get().getWorld()->getPrng();
     if (getAlchemyFactor() < Misc::Rng::roll0to99(prng))
     {
         removeIngredients();
+        mAlchemist.getClass().skillUsageFailed(mAlchemist, ESM::Skill::Alchemy, ESM::Skill::Alchemy_CreatePotion);
         return Result_RandomFailure;
     }
 

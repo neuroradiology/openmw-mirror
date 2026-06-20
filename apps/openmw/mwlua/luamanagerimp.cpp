@@ -583,6 +583,12 @@ namespace MWLua
         mEngineEvents.addToQueue(EngineEvents::OnSkillUse{ getId(actor), skillId.serializeText(), useType, scale });
     }
 
+    void LuaManager::skillUseFailed(const MWWorld::Ptr& actor, ESM::RefId skillId, int useType, float scale)
+    {
+        mEngineEvents.addToQueue(
+            EngineEvents::OnSkillUseFailed{ getId(actor), skillId.serializeText(), useType, scale });
+    }
+
     void LuaManager::skillLevelUp(const MWWorld::Ptr& actor, ESM::RefId skillId, std::string_view source)
     {
         mEngineEvents.addToQueue(

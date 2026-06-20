@@ -170,7 +170,32 @@ local function skillUsedHandler(skillid, params)
     end
 end
 
+-- Default vanilla "you failed" messages. Mods that want to suppress these can
+-- register their own skillUsedFailed handler and return false to stop propagation
+-- (mod handlers run before this one in reverse-iteration dispatch order).
+local SPELL_SCHOOL_SKILLS = {
+    alteration = true, conjuration = true, destruction = true,
+    illusion = true, mysticism = true, restoration = true,
+}
+local function skillUsedFailedHandler(skillid, params)
+    local USE_TYPES = I.SkillProgression.SKILL_USE_TYPES
+    local gmst
+    if skillid == 'armorer' and params.useType == USE_TYPES.Armorer_Repair then
+        gmst = 'sRepairFailed'
+    elseif skillid == 'mercantile' and params.useType == USE_TYPES.Mercantile_Success then
+        gmst = 'sNotifyMessage9'
+    elseif skillid == 'enchant' and params.useType == USE_TYPES.Enchant_CreateMagicItem then
+        gmst = 'sNotifyMessage34'
+    elseif SPELL_SCHOOL_SKILLS[skillid] and params.useType == USE_TYPES.Spellcast_Success then
+        gmst = 'sMagicSkillFail'
+    end
+    if gmst then
+        ui.showMessage(core.getGMST(gmst))
+    end
+end
+
 I.SkillProgression.addSkillUsedHandler(skillUsedHandler)
+I.SkillProgression.addSkillUsedFailedHandler(skillUsedFailedHandler)
 I.SkillProgression.addSkillLevelUpHandler(skillLevelUpHandler)
 
 local interface = auxUtil.shallowCopy(I.SkillProgression)

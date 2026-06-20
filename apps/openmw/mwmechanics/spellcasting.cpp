@@ -405,14 +405,13 @@ namespace MWMechanics
                 float successChance = getSpellSuccessChance(spell, mCaster, nullptr, true, false);
                 auto& prng = MWBase::Environment::get().getWorld()->getPrng();
                 if (Misc::Rng::roll0to99(prng) >= successChance)
-                {
-                    if (mCaster == getPlayer())
-                        MWBase::Environment::get().getWindowManager()->messageBox("#{sMagicSkillFail}");
                     fail = true;
-                }
 
                 if (fail)
                 {
+                    if (mCaster == getPlayer() && spellIncreasesSkill(spell))
+                        mCaster.getClass().skillUsageFailed(mCaster, school, ESM::Skill::Spellcast_Success);
+
                     // Failure sound
                     MWBase::SoundManager* sndMgr = MWBase::Environment::get().getSoundManager();
                     const ESM::Skill* skill = MWBase::Environment::get().getESMStore()->get<ESM::Skill>().find(school);
