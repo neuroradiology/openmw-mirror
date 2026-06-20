@@ -100,6 +100,7 @@ namespace MyGUIPlatform
 
             mReadFrom = (mReadFrom + 1) % sNumBuffers;
             const std::vector<Batch>& vec = mBatchVector[mReadFrom];
+
             for (std::vector<Batch>::const_iterator it = vec.begin(); it != vec.end(); ++it)
             {
                 const Batch& batch = *it;
@@ -346,10 +347,10 @@ namespace MyGUIPlatform
     // ---------------------------------------------------------------------------
 
     RenderManager::RenderManager(
-        osgViewer::Viewer* viewer, osg::Group* sceneroot, Resource::ImageManager* imageManager, float scalingFactor)
+        osgViewer::Viewer* viewer, osg::Group* sceneroot, Resource::ResourceSystem* resourceSystem, float scalingFactor)
         : mViewer(viewer)
         , mSceneRoot(sceneroot)
-        , mImageManager(imageManager)
+        , mResourceSystem(resourceSystem)
         , mUpdate(false)
         , mIsInitialise(false)
         , mInvScalingFactor(1.f)
@@ -446,6 +447,7 @@ namespace MyGUIPlatform
         if (OSGTexture* osgtexture = static_cast<OSGTexture*>(texture))
         {
             batch.mTexture = osgtexture->getTexture();
+            batch.mStateSet = osgtexture->getStateSet();
             if (batch.mTexture->getDataVariance() == osg::Object::DYNAMIC)
                 mDrawable->setDataVariance(osg::Object::DYNAMIC); // only for this frame, reset in begin()
             if (!mInjectState && osgtexture->getInjectState())
@@ -514,7 +516,7 @@ namespace MyGUIPlatform
 
     MyGUI::ITexture* RenderManager::createTexture(const std::string& name)
     {
-        const auto it = mTextures.insert_or_assign(name, OSGTexture(name, mImageManager)).first;
+        const auto it = mTextures.insert_or_assign(name, OSGTexture(name, mResourceSystem)).first;
         return &it->second;
     }
 
