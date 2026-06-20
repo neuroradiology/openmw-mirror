@@ -75,6 +75,8 @@ namespace MWRender
 
         bool hasRain() const;
 
+        bool hasSnow() const;
+
         bool getRainRipplesEnabled() const;
 
         float getPrecipitationAlpha() const;
@@ -114,6 +116,11 @@ namespace MWRender
         void switchUnderwaterRain();
         void updateRainParameters();
 
+        void createSnow();
+        void destroySnow();
+        void switchUnderwaterSnow();
+        void updateSnowParameters();
+
         Resource::SceneManager* mSceneManager;
 
         osg::Camera* mCamera;
@@ -148,8 +155,14 @@ namespace MWRender
         osg::ref_ptr<osg::Group> mRainNode;
         osg::ref_ptr<osgParticle::ParticleSystem> mRainParticleSystem;
         osg::ref_ptr<osgParticle::BoxPlacer> mPlacer;
-        osg::ref_ptr<RainCounter> mCounter;
-        osg::ref_ptr<RainShooter> mRainShooter;
+        osg::ref_ptr<PrecipitationCounter> mCounter;
+        osg::ref_ptr<PrecipitationShooter> mRainShooter;
+
+        osg::ref_ptr<osg::Group> mSnowNode;
+        osg::ref_ptr<osgParticle::ParticleSystem> mSnowParticleSystem;
+        osg::ref_ptr<osgParticle::BoxPlacer> mSnowPlacer;
+        osg::ref_ptr<PrecipitationCounter> mSnowCounter;
+        osg::ref_ptr<PrecipitationShooter> mSnowShooter;
 
         bool mPrecipitationOcclusion = false;
         std::unique_ptr<PrecipitationOccluder> mPrecipitationOccluder;
@@ -185,6 +198,15 @@ namespace MWRender
         float mRainMaxHeight;
         float mRainEntranceSpeed;
         int mRainMaxRaindrops;
+
+        std::string mSnowEffect;
+        float mSnowSpeed;
+        float mSnowDiameter;
+        float mSnowMinHeight;
+        float mSnowMaxHeight;
+        float mSnowEntranceSpeed;
+        int mSnowMaxFlakes;
+
         bool mRainRipplesEnabled;
         bool mSnowRipplesEnabled;
         float mWindSpeed;

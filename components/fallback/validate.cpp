@@ -5,18 +5,18 @@
 #include <set>
 #include <string>
 
-static const std::set<std::string_view> allowedKeysInt
-    = { "LightAttenuation_LinearMethod", "LightAttenuation_OutQuadInLin", "LightAttenuation_QuadraticMethod",
-          "LightAttenuation_UseConstant", "LightAttenuation_UseLinear", "LightAttenuation_UseQuadratic",
-          "Water_MaxNumberRipples", "Water_NearWaterRadius", "Water_NearWaterPoints", "Water_RippleFrameCount",
-          "Water_SurfaceTileCount", "Water_SurfaceFrameCount", "Weather_Ashstorm_Max_Raindrops",
-          "Weather_Blight_Max_Raindrops", "Weather_Blizzard_Max_Raindrops", "Weather_Clear_Max_Raindrops",
-          "Weather_Cloudy_Max_Raindrops", "Weather_Foggy_Max_Raindrops", "Weather_Overcast_Max_Raindrops",
-          "Weather_Rain_Max_Raindrops", "Weather_Snow_Max_Raindrops", "Weather_Thunderstorm_Max_Raindrops",
-          "Weather_Clear_Using_Precip", "Weather_Cloudy_Using_Precip", "Weather_Foggy_Using_Precip",
-          "Weather_Overcast_Using_Precip", "Weather_Rain_Using_Precip", "Weather_Thunderstorm_Using_Precip",
-          "Weather_Ashstorm_Using_Precip", "Weather_Blight_Using_Precip", "Weather_Snow_Using_Precip",
-          "Weather_Blizzard_Using_Precip", "Weather_Rain_Ripples", "Weather_Snow_Ripples", "Weather_Timescale_Clouds" };
+static const std::set<std::string_view> allowedKeysInt = { "LightAttenuation_LinearMethod",
+    "LightAttenuation_OutQuadInLin", "LightAttenuation_QuadraticMethod", "LightAttenuation_UseConstant",
+    "LightAttenuation_UseLinear", "LightAttenuation_UseQuadratic", "Water_MaxNumberRipples", "Water_NearWaterRadius",
+    "Water_NearWaterPoints", "Water_RippleFrameCount", "Water_SurfaceTileCount", "Water_SurfaceFrameCount",
+    "Weather_Ashstorm_Max_Raindrops", "Weather_Blight_Max_Raindrops", "Weather_Blizzard_Max_Raindrops",
+    "Weather_Clear_Max_Raindrops", "Weather_Cloudy_Max_Raindrops", "Weather_Foggy_Max_Raindrops",
+    "Weather_Overcast_Max_Raindrops", "Weather_Rain_Max_Raindrops", "Weather_Snow_Max_Raindrops",
+    "Weather_Thunderstorm_Max_Raindrops", "Weather_Clear_Using_Precip", "Weather_Cloudy_Using_Precip",
+    "Weather_Foggy_Using_Precip", "Weather_Overcast_Using_Precip", "Weather_Rain_Using_Precip",
+    "Weather_Thunderstorm_Using_Precip", "Weather_Ashstorm_Using_Precip", "Weather_Blight_Using_Precip",
+    "Weather_Snow_Using_Precip", "Weather_Blizzard_Using_Precip", "Weather_Rain_Ripples", "Weather_Snow_Ripples",
+    "Weather_Timescale_Clouds", "Weather_Snow_Max_Snowflakes" };
 
 static const std::set<std::string_view> allowedKeysFloat = { "General_Werewolf_FOV", "Inventory_DirectionalAmbientB",
     "Inventory_DirectionalAmbientG", "Inventory_DirectionalAmbientR", "Inventory_DirectionalDiffuseB",
@@ -79,7 +79,7 @@ static const std::set<std::string_view> allowedKeysFloat = { "General_Werewolf_F
     "Weather_Rain_Thunder_Frequency", "Weather_Rain_Thunder_Threshold", "Weather_Rain_Transition_Delta",
     "Weather_Rain_Wind_Speed", "Weather_Sky_Post-Sunrise_Time", "Weather_Sky_Post-Sunset_Time",
     "Weather_Sky_Pre-Sunrise_Time", "Weather_Sky_Pre-Sunset_Time", "Weather_Snow_Clouds_Maximum_Percent",
-    "Weather_Snow_Cloud_Speed", "Weather_Snow_Flash_Decrement", "Weather_Snow_Glare_View",
+    "Weather_Snow_Cloud_Speed", "Weather_Snow_Flash_Decrement", "Weather_Snow_Glare_View", "Weather_Snow_Gravity_Scale",
     "Weather_Snow_Land_Fog_Day_Depth", "Weather_Snow_Land_Fog_Night_Depth", "Weather_Snow_Rain_Diameter",
     "Weather_Snow_Rain_Entrance_Speed", "Weather_Snow_Rain_Height_Max", "Weather_Snow_Rain_Height_Min",
     "Weather_Snow_Rain_Threshold", "Weather_Snow_Thunder_Frequency", "Weather_Snow_Thunder_Threshold",
@@ -94,7 +94,8 @@ static const std::set<std::string_view> allowedKeysFloat = { "General_Werewolf_F
     "Weather_Thunderstorm_Rain_Height_Max", "Weather_Thunderstorm_Rain_Height_Min",
     "Weather_Thunderstorm_Rain_Threshold", "Weather_Thunderstorm_Thunder_Frequency",
     "Weather_Thunderstorm_Thunder_Threshold", "Weather_Thunderstorm_Transition_Delta",
-    "Weather_Thunderstorm_Wind_Speed" };
+    "Weather_Thunderstorm_Wind_Speed", "Weather_Snow_Snow_Diameter", "Weather_Snow_Snow_Entrance_Speed",
+    "Weather_Snow_Snow_Height_Max", "Weather_Snow_Snow_Height_Min", "Weather_Snow_Snow_Threshold" };
 
 static const std::set<std::string_view> allowedKeysNonNumeric = { "Blood_Model_0", "Blood_Model_1", "Blood_Model_2",
     "FontColor_color_active", "FontColor_color_active_over", "FontColor_color_active_pressed", "FontColor_color_answer",
@@ -169,14 +170,12 @@ static const std::set<std::string_view> allowedKeysNonNumeric = { "Blood_Model_0
     "Weather_Snow_Ambient_Day_Color", "Weather_Snow_Ambient_Loop_Sound_ID", "Weather_Snow_Ambient_Night_Color",
     "Weather_Snow_Ambient_Sunrise_Color", "Weather_Snow_Ambient_Sunset_Color", "Weather_Snow_Cloud_Texture",
     "Weather_Snow_Fog_Day_Color", "Weather_Snow_Fog_Night_Color", "Weather_Snow_Fog_Sunrise_Color",
-    "Weather_Snow_Fog_Sunset_Color", "Weather_Snow_Gravity_Scale", "Weather_Snow_High_Kill", "Weather_Snow_Low_Kill",
-    "Weather_Snow_Max_Snowflakes", "Weather_Snow_Ripple_Radius", "Weather_Snow_Ripple_Scale",
-    "Weather_Snow_Ripple_Speed", "Weather_Snow_Ripples_Per_Flake", "Weather_Snow_Sky_Day_Color",
-    "Weather_Snow_Sky_Night_Color", "Weather_Snow_Sky_Sunrise_Color", "Weather_Snow_Sky_Sunset_Color",
-    "Weather_Snow_Snow_Diameter", "Weather_Snow_Snow_Entrance_Speed", "Weather_Snow_Snow_Height_Max",
-    "Weather_Snow_Snow_Height_Min", "Weather_Snow_Snow_Threshold", "Weather_Snow_Sun_Day_Color",
-    "Weather_Snow_Sun_Disc_Sunset_Color", "Weather_Snow_Sun_Night_Color", "Weather_Snow_Sun_Sunrise_Color",
-    "Weather_Snow_Sun_Sunset_Color", "Weather_Sun_Glare_Fader_Color", "Weather_Thunderstorm_Ambient_Day_Color",
+    "Weather_Snow_Fog_Sunset_Color", "Weather_Snow_High_Kill", "Weather_Snow_Low_Kill", "Weather_Snow_Ripple_Radius",
+    "Weather_Snow_Ripple_Scale", "Weather_Snow_Ripple_Speed", "Weather_Snow_Ripples_Per_Flake",
+    "Weather_Snow_Sky_Day_Color", "Weather_Snow_Sky_Night_Color", "Weather_Snow_Sky_Sunrise_Color",
+    "Weather_Snow_Sky_Sunset_Color", "Weather_Snow_Sun_Day_Color", "Weather_Snow_Sun_Disc_Sunset_Color",
+    "Weather_Snow_Sun_Night_Color", "Weather_Snow_Sun_Sunrise_Color", "Weather_Snow_Sun_Sunset_Color",
+    "Weather_Sun_Glare_Fader_Color", "Weather_Thunderstorm_Ambient_Day_Color",
     "Weather_Thunderstorm_Ambient_Loop_Sound_ID", "Weather_Thunderstorm_Ambient_Night_Color",
     "Weather_Thunderstorm_Ambient_Sunrise_Color", "Weather_Thunderstorm_Ambient_Sunset_Color",
     "Weather_Thunderstorm_Cloud_Texture", "Weather_Thunderstorm_Fog_Day_Color", "Weather_Thunderstorm_Fog_Night_Color",

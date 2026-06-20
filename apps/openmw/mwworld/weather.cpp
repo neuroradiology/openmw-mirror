@@ -1,5 +1,8 @@
 #include "weather.hpp"
 
+#include <osg/Math>
+#include <osg/Vec3>
+
 #include <components/esm/stringrefid.hpp>
 #include <components/settings/values.hpp>
 
@@ -48,8 +51,8 @@ namespace MWWorld
         osg::Vec3f calculateStormDirection(const std::string& particleEffect)
         {
             osg::Vec3f stormDirection = MWWorld::Weather::defaultDirection();
-            if (particleEffect == Settings::models().mWeatherashcloud.get()
-                || particleEffect == Settings::models().mWeatherblightcloud.get())
+            if (particleEffect == Settings::models().mWeatherashcloud.get().value()
+                || particleEffect == Settings::models().mWeatherblightcloud.get().value())
             {
                 osg::Vec3f playerPos = MWMechanics::getPlayer().getRefData().getPosition().asVec3();
                 playerPos.z() = 0;
@@ -59,6 +62,7 @@ namespace MWWorld
             }
             return stormDirection;
         }
+
     }
 
     template <typename T>
@@ -180,8 +184,16 @@ namespace MWWorld
         , mRainThreshold(Fallback::Map::getFloat("Weather_" + name + "_Rain_Threshold"))
         , mRainMinHeight(Fallback::Map::getFloat("Weather_" + name + "_Rain_Height_Min"))
         , mRainMaxHeight(Fallback::Map::getFloat("Weather_" + name + "_Rain_Height_Max"))
+        , mSnowSpeed(Fallback::Map::getFloat("Weather_Snow_Gravity_Scale") * 100.f)
+        , mSnowEntranceSpeed(Fallback::Map::getFloat("Weather_Snow_Snow_Entrance_Speed"))
+        , mSnowMaxFlakes(Fallback::Map::getInt("Weather_Snow_Max_Snowflakes"))
+        , mSnowDiameter(Fallback::Map::getFloat("Weather_Snow_Snow_Diameter"))
+        , mSnowThreshold(Fallback::Map::getFloat("Weather_Snow_Snow_Threshold"))
+        , mSnowMinHeight(Fallback::Map::getFloat("Weather_Snow_Snow_Height_Min"))
+        , mSnowMaxHeight(Fallback::Map::getFloat("Weather_Snow_Snow_Height_Max"))
         , mParticleEffect(particleEffect)
         , mRainEffect(Fallback::Map::getBool("Weather_" + name + "_Using_Precip") ? "meshes\\raindrop.nif" : "")
+        , mSnowEffect(name == "Snow" ? "textures/tx_bm_snowflakes_01.dds" : "")
         , mStormDirection(Weather::defaultDirection())
         , mCloudsMaximumPercent(Fallback::Map::getFloat("Weather_" + name + "_Clouds_Maximum_Percent"))
         , mTransitionDelta(Fallback::Map::getFloat("Weather_" + name + "_Transition_Delta"))
@@ -1293,8 +1305,16 @@ namespace MWWorld
         mResult.mRainMaxHeight = current.mRainMaxHeight;
         mResult.mRainMaxRaindrops = current.mRainMaxRaindrops;
 
+        mResult.mSnowSpeed = current.mSnowSpeed;
+        mResult.mSnowEntranceSpeed = current.mSnowEntranceSpeed;
+        mResult.mSnowDiameter = current.mSnowDiameter;
+        mResult.mSnowMinHeight = current.mSnowMinHeight;
+        mResult.mSnowMaxHeight = current.mSnowMaxHeight;
+        mResult.mSnowMaxFlakes = current.mSnowMaxFlakes;
+
         mResult.mParticleEffect = current.mParticleEffect;
         mResult.mRainEffect = current.mRainEffect;
+        mResult.mSnowEffect = current.mSnowEffect;
 
         mResult.mNight = (gameHour < mSunriseTime
             || gameHour
@@ -1395,6 +1415,7 @@ namespace MWWorld
             mResult.mIsStorm = current.mIsStorm;
             mResult.mParticleEffect = current.mParticleEffect;
             mResult.mRainEffect = current.mRainEffect;
+            mResult.mSnowEffect = current.mSnowEffect;
             mResult.mRainSpeed = current.mRainSpeed;
             mResult.mRainEntranceSpeed = current.mRainEntranceSpeed;
             mResult.mAmbientSoundVolume = 1.f - factor / threshold;
@@ -1405,12 +1426,19 @@ namespace MWWorld
             mResult.mRainMinHeight = current.mRainMinHeight;
             mResult.mRainMaxHeight = current.mRainMaxHeight;
             mResult.mRainMaxRaindrops = current.mRainMaxRaindrops;
+            mResult.mSnowSpeed = current.mSnowSpeed;
+            mResult.mSnowEntranceSpeed = current.mSnowEntranceSpeed;
+            mResult.mSnowDiameter = current.mSnowDiameter;
+            mResult.mSnowMinHeight = current.mSnowMinHeight;
+            mResult.mSnowMaxHeight = current.mSnowMaxHeight;
+            mResult.mSnowMaxFlakes = current.mSnowMaxFlakes;
         }
         else
         {
             mResult.mIsStorm = other.mIsStorm;
             mResult.mParticleEffect = other.mParticleEffect;
             mResult.mRainEffect = other.mRainEffect;
+            mResult.mSnowEffect = other.mSnowEffect;
             mResult.mRainSpeed = other.mRainSpeed;
             mResult.mRainEntranceSpeed = other.mRainEntranceSpeed;
             mResult.mAmbientSoundVolume = (factor - threshold) / (1 - threshold);
@@ -1422,6 +1450,12 @@ namespace MWWorld
             mResult.mRainMinHeight = other.mRainMinHeight;
             mResult.mRainMaxHeight = other.mRainMaxHeight;
             mResult.mRainMaxRaindrops = other.mRainMaxRaindrops;
+            mResult.mSnowSpeed = other.mSnowSpeed;
+            mResult.mSnowEntranceSpeed = other.mSnowEntranceSpeed;
+            mResult.mSnowDiameter = other.mSnowDiameter;
+            mResult.mSnowMinHeight = other.mSnowMinHeight;
+            mResult.mSnowMaxHeight = other.mSnowMaxHeight;
+            mResult.mSnowMaxFlakes = other.mSnowMaxFlakes;
         }
     }
 }

@@ -1015,7 +1015,7 @@ namespace MWRender
         }
     }
 
-    int RainCounter::numParticlesToCreate(double dt) const
+    int PrecipitationCounter::numParticlesToCreate(double dt) const
     {
         // limit dt to avoid large particle emissions if there are jumps in the simulation time
         // 0.2 seconds is the same cap as used in Engine's frame loop
@@ -1023,35 +1023,35 @@ namespace MWRender
         return ConstantRateCounter::numParticlesToCreate(dt);
     }
 
-    RainShooter::RainShooter()
+    PrecipitationShooter::PrecipitationShooter()
         : mAngle(0.f)
     {
     }
 
-    void RainShooter::shoot(osgParticle::Particle* particle) const
+    void PrecipitationShooter::shoot(osgParticle::Particle* particle) const
     {
         particle->setVelocity(mVelocity);
         particle->setAngle(osg::Vec3f(-mAngle, 0.f, 0.f));
     }
 
-    void RainShooter::setVelocity(const osg::Vec3f& velocity)
+    void PrecipitationShooter::setVelocity(const osg::Vec3f& velocity)
     {
         mVelocity = velocity;
     }
 
-    void RainShooter::setAngle(float angle)
+    void PrecipitationShooter::setAngle(float angle)
     {
         mAngle = angle;
     }
 
-    osg::Object* RainShooter::cloneType() const
+    osg::Object* PrecipitationShooter::cloneType() const
     {
-        return new RainShooter;
+        return new PrecipitationShooter;
     }
 
-    osg::Object* RainShooter::clone(const osg::CopyOp&) const
+    osg::Object* PrecipitationShooter::clone(const osg::CopyOp&) const
     {
-        return new RainShooter(*this);
+        return new PrecipitationShooter(*this);
     }
 
     ModVertexAlphaVisitor::ModVertexAlphaVisitor(ModVertexAlphaVisitor::MeshType type)

@@ -79,6 +79,15 @@ namespace MWRender
         float mRainEntranceSpeed;
         int mRainMaxRaindrops;
 
+        float mSnowDiameter;
+        float mSnowMinHeight;
+        float mSnowMaxHeight;
+        float mSnowSpeed;
+        float mSnowEntranceSpeed;
+        int mSnowMaxFlakes;
+
+        std::string mSnowEffect;
+
         osg::Vec3f mStormDirection;
         osg::Vec3f mNextStormDirection;
     };
@@ -300,16 +309,16 @@ namespace MWRender
         void setPhase(const MoonState::Phase& phase);
     };
 
-    class RainCounter : public osgParticle::ConstantRateCounter
+    class PrecipitationCounter : public osgParticle::ConstantRateCounter
     {
     public:
         int numParticlesToCreate(double dt) const override;
     };
 
-    class RainShooter : public osgParticle::Shooter
+    class PrecipitationShooter : public osgParticle::Shooter
     {
     public:
-        RainShooter();
+        PrecipitationShooter();
 
         osg::Object* cloneType() const override;
 
