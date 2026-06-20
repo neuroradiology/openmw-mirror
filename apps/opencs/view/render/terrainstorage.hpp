@@ -31,6 +31,7 @@ namespace CSVRender
 
         bool useAlteration() const override { return true; }
         float getSumOfAlteredAndTrueHeight(int cellX, int cellY, int inCellX, int inCellY);
+        std::optional<float> getOriginalHeight(int cellX, int cellY, int inCellX, int inCellY);
         float* getAlteredHeight(int inCellX, int inCellY);
 
     private:
@@ -51,9 +52,6 @@ namespace CSVRender
         int getHeightDifferenceToRight(int col, int row, std::span<const float> heightData) const;
         int getHeightDifferenceToUp(int col, int row, std::span<const float> heightData) const;
         int getHeightDifferenceToDown(int col, int row, std::span<const float> heightData) const;
-        bool leftOrUpIsOverTheLimit(int col, int row, int heightWarningLimit, std::span<const float> heightData) const;
-        bool rightOrDownIsOverTheLimit(
-            int col, int row, int heightWarningLimit, std::span<const float> heightData) const;
 
         void adjustColor(int col, int row, const ESM::LandData* heightData, osg::Vec4ub& color) const override;
         float getAlteredHeight(int col, int row) const override;

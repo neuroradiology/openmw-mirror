@@ -59,16 +59,21 @@ namespace CSVRender
 
     float TerrainStorage::getSumOfAlteredAndTrueHeight(int cellX, int cellY, int inCellX, int inCellY)
     {
-        float height = 0.f;
+        std::optional<float> true_height = getOriginalHeight(cellX, cellY, inCellX, inCellY);
+        if (true_height)
+            return *true_height + *getAlteredHeight(inCellX, inCellY);
+        return 0.0f;
+    }
 
+    std::optional<float> TerrainStorage::getOriginalHeight(int cellX, int cellY, int inCellX, int inCellY)
+    {
         const int index
             = mData.getLand().searchId(ESM::RefId::stringRefId(CSMWorld::Land::createUniqueRecordId(cellX, cellY)));
         if (index == -1) // no land!
-            return height;
+            return {};
 
         const ESM::Land::LandData* landData = mData.getLand().getRecord(index).get().getLandData(ESM::Land::DATA_VHGT);
-        height = landData->mHeights[inCellY * ESM::Land::LAND_SIZE + inCellX];
-        return mAlteredHeight[inCellY * ESM::Land::LAND_SIZE + inCellX] + height;
+        return landData->mHeights[inCellY * ESM::Land::LAND_SIZE + inCellX];
     }
 
     float* TerrainStorage::getAlteredHeight(int inCellX, int inCellY)
@@ -102,14 +107,14 @@ namespace CSVRender
 
     int TerrainStorage::getUpHeight(int col, int row, std::span<const float> heightData) const
     {
-        return heightData[(col - 1) * ESM::Land::LAND_SIZE + row]
-            + mAlteredHeight[static_cast<unsigned int>((col - 1) * ESM::Land::LAND_SIZE + row)];
+        return heightData[(col + 1) * ESM::Land::LAND_SIZE + row]
+            + mAlteredHeight[static_cast<unsigned int>((col + 1) * ESM::Land::LAND_SIZE + row)];
     }
 
     int TerrainStorage::getDownHeight(int col, int row, std::span<const float> heightData) const
     {
-        return heightData[(col + 1) * ESM::Land::LAND_SIZE + row]
-            + mAlteredHeight[static_cast<unsigned int>((col + 1) * ESM::Land::LAND_SIZE + row)];
+        return heightData[(col - 1) * ESM::Land::LAND_SIZE + row]
+            + mAlteredHeight[static_cast<unsigned int>((col - 1) * ESM::Land::LAND_SIZE + row)];
     }
 
     int TerrainStorage::getHeightDifferenceToLeft(int col, int row, std::span<const float> heightData) const
@@ -132,29 +137,19 @@ namespace CSVRender
         return abs(getThisHeight(col, row, heightData) - getDownHeight(col, row, heightData));
     }
 
-    bool TerrainStorage::leftOrUpIsOverTheLimit(
-        int col, int row, int heightWarningLimit, std::span<const float> heightData) const
-    {
-        return getHeightDifferenceToLeft(col, row, heightData) >= heightWarningLimit
-            || getHeightDifferenceToUp(col, row, heightData) >= heightWarningLimit;
-    }
-
-    bool TerrainStorage::rightOrDownIsOverTheLimit(
-        int col, int row, int heightWarningLimit, std::span<const float> heightData) const
-    {
-        return getHeightDifferenceToRight(col, row, heightData) >= heightWarningLimit
-            || getHeightDifferenceToDown(col, row, heightData) >= heightWarningLimit;
-    }
-
     void TerrainStorage::adjustColor(int col, int row, const ESM::LandData* heightData, osg::Vec4ub& color) const
     {
         if (!heightData)
             return;
         // Highlight broken height changes
         int heightWarningLimit = 1024;
-        if (((col > 0 && row > 0) && leftOrUpIsOverTheLimit(col, row, heightWarningLimit, heightData->getHeights()))
-            || ((col < ESM::Land::LAND_SIZE - 1 && row < ESM::Land::LAND_SIZE - 1)
-                && rightOrDownIsOverTheLimit(col, row, heightWarningLimit, heightData->getHeights())))
+        if ((row > 0 && (getHeightDifferenceToRight(col, row, heightData->getHeights()) >= heightWarningLimit))
+            || (row > 0 && row < ESM::Land::LAND_SIZE
+                && (getHeightDifferenceToLeft(col, row, heightData->getHeights()) >= heightWarningLimit))
+            || (row == 0 && col > 0
+                && (getHeightDifferenceToDown(col, row, heightData->getHeights()) >= heightWarningLimit))
+            || (row == 0 && col < ESM::Land::LAND_SIZE
+                && (getHeightDifferenceToUp(col, row, heightData->getHeights()) >= heightWarningLimit)))
         {
             color.r() = 255;
             color.g() = 0;

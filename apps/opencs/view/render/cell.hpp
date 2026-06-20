@@ -125,6 +125,8 @@ namespace CSVRender
 
         float getSumOfAlteredAndTrueHeight(int cellX, int cellY, int inCellX, int inCellY);
 
+        std::optional<float> getOriginalHeight(int cellX, int cellY, int inCellX, int inCellY);
+
         float* getAlteredHeight(int inCellX, int inCellY);
 
         void resetAlteredHeights();
