@@ -75,27 +75,32 @@ namespace MWClass
         Static::registerSelf();
         BodyPart::registerSelf();
 
+        // World objects (not inventory items) - use ESM4Named
         ESM4Named<ESM4::Activator>::registerSelf();
-        ESM4Named<ESM4::Ammunition>::registerSelf();
-        ESM4Named<ESM4::Armor>::registerSelf();
-        ESM4Named<ESM4::Book>::registerSelf();
-        ESM4Named<ESM4::Clothing>::registerSelf();
         ESM4Named<ESM4::Creature>::registerSelf();
         ESM4Named<ESM4::Container>::registerSelf();
         ESM4Named<ESM4::Door>::registerSelf();
         ESM4Named<ESM4::Flora>::registerSelf();
         ESM4Named<ESM4::Furniture>::registerSelf();
-        ESM4Named<ESM4::Ingredient>::registerSelf();
-        ESM4Named<ESM4::ItemMod>::registerSelf();
-        ESM4Light::registerSelf();
-        ESM4Named<ESM4::MiscItem>::registerSelf();
         ESM4Named<ESM4::MovableStatic>::registerSelf();
-        ESM4Npc::registerSelf();
-        ESM4Named<ESM4::Potion>::registerSelf();
-        ESM4Static::registerSelf();
         ESM4Named<ESM4::StaticCollection>::registerSelf();
         ESM4Named<ESM4::Terminal>::registerSelf();
+
+        // Inventory items - use ESM4Item (has isItem() = true for Lua API)
+        ESM4Item<ESM4::Ammunition>::registerSelf();
+        ESM4Item<ESM4::Armor>::registerSelf();
+        ESM4Item<ESM4::Book>::registerSelf();
+        ESM4Item<ESM4::Clothing>::registerSelf();
+        ESM4Item<ESM4::Ingredient>::registerSelf();
+        ESM4Item<ESM4::ItemMod>::registerSelf();
+        ESM4Item<ESM4::MiscItem>::registerSelf();
+        ESM4Item<ESM4::Potion>::registerSelf();
+        ESM4Item<ESM4::Weapon>::registerSelf();
+
+        // Special cases with custom classes
+        ESM4Light::registerSelf();
+        ESM4Npc::registerSelf();
+        ESM4Static::registerSelf();
         ESM4Tree::registerSelf();
-        ESM4Named<ESM4::Weapon>::registerSelf();
     }
 }
