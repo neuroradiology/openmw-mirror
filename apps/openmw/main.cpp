@@ -208,6 +208,7 @@ namespace
         }
     };
 }
+extern void setEngineInstance(OMW::Engine* engine);
 
 int runApplication(int argc, char* argv[])
 {
@@ -220,6 +221,7 @@ int runApplication(int argc, char* argv[])
     osg::setNotifyHandler(new OSGLogHandler());
     Files::ConfigurationManager cfgMgr;
     std::unique_ptr<OMW::Engine> engine = std::make_unique<OMW::Engine>(cfgMgr);
+    setEngineInstance(engine.get());
 
     engine->setRecastMaxLogLevel(Debug::getRecastMaxLogLevel());
 
@@ -230,6 +232,7 @@ int runApplication(int argc, char* argv[])
 
         engine->go();
     }
+    setEngineInstance(nullptr);
 
     return 0;
 }
