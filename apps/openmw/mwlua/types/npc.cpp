@@ -5,6 +5,7 @@
 #include "servicesoffered.hpp"
 
 #include <components/esm3/loadfact.hpp>
+#include <components/esm3/loadgmst.hpp>
 #include <components/esm3/loadnpc.hpp>
 #include <components/lua/luastate.hpp>
 #include <components/lua/util.hpp>
@@ -305,6 +306,22 @@ namespace MWLua
             verifyNpc(cls);
             auto& stats = cls.getNpcStats(o.ptr());
             stats.setBaseDisposition(stats.getBaseDisposition() + value);
+        };
+
+        npc["_getBreathTimer"] = [](const Object& o) -> float {
+            const MWWorld::Class& cls = o.ptr().getClass();
+            if (!cls.isNpc())
+                throw std::runtime_error("NPC or Player expected");
+            return cls.getNpcStats(o.ptr()).getTimeToStartDrowning();
+        };
+
+        npc["_setBreathTimer"] = [](Object& o, float time) {
+            if (o.isLObject() && !o.isSelfObject())
+                throw std::runtime_error("Local scripts can modify only self");
+            const MWWorld::Class& cls = o.ptr().getClass();
+            if (!cls.isNpc())
+                throw std::runtime_error("NPC or Player expected");
+            cls.getNpcStats(o.ptr()).setTimeToStartDrowning(time);
         };
 
         npc["createRecordDraft"] = tableToNPC;

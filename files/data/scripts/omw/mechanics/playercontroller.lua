@@ -1,4 +1,5 @@
 local core = require('openmw.core')
+local debug = require('openmw.debug')
 local nearby = require('openmw.nearby')
 local self = require('openmw.self')
 local types = require('openmw.types')
@@ -52,6 +53,15 @@ return {
     eventHandlers = {
         ShowMessage = function(data)
             if data.message then ui.showMessage(data.message) end
-        end
+        end,
+        DrownDamage = function(data)
+            if not debug.isGodMode() then
+                self:sendEvent('ModifyStat', { stat = 'health', amount = -data.amount })
+                ui._activateHitOverlay()
+                if not core.sound.isSoundPlaying(data.sound, self) then
+                    core.sound.playSound3d(data.sound, self)
+                end
+            end
+        end,
     },
 }

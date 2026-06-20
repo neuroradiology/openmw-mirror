@@ -73,6 +73,16 @@ Modify the corresponding stat.
     -- Consume 10 magicka
     actor:sendEvent('ModifyStat', {stat = 'magicka', amount = -10})
 
+**DrownDamage**
+
+Sent to the player by the built-in drowning mechanic. Applies ``amount`` points of
+health damage (unless god mode is active), shows the hit overlay, and plays the
+given ``sound``.
+
+.. code-block:: Lua
+
+    player:sendEvent('DrownDamage', {amount = 3, sound = 'drown'})
+
 **AddVfx**
 
 Calls the corresponding method in openmw.animation
