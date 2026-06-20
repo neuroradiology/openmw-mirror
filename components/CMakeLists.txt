@@ -111,6 +111,10 @@ add_component_dir (bgsm
     stream file
     )
 
+add_component_dir (spt
+    stream file readtree readprop readmap readmisc
+    )
+
 add_component_dir (bsa
     bsafile compressedbsafile ba2gnrlfile ba2dx10file ba2file memorystream
     )
@@ -129,7 +133,7 @@ add_component_dir (vfs
 
 add_component_dir (resource
     scenemanager keyframemanager imagemanager animblendrulesmanager bulletshapemanager bulletshape niffilemanager objectcache multiobjectcache resourcesystem
-    resourcemanager stats animation foreachbulletobject errormarker selectionmarker cachestats bgsmfilemanager
+    resourcemanager stats animation foreachbulletobject errormarker selectionmarker cachestats bgsmfilemanager sptfilemanager
     )
 
 add_component_dir (shader
@@ -150,6 +154,10 @@ add_component_dir (nif
 
 add_component_dir (nifosg
     nifloader controller particle matrixtransform fog
+    )
+
+add_component_dir (sptosg
+    sptloader
     )
 
 add_component_dir (nifbullet

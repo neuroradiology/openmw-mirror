@@ -263,7 +263,7 @@ namespace MWRender
             void handleCallbacks(const osg::Node* node, osg::Node* cloned) const
             {
                 for (const osg::Callback* callback = node->getCullCallback(); callback != nullptr;
-                     callback = callback->getNestedCallback())
+                    callback = callback->getNestedCallback())
                 {
                     if (callback->className() == std::string_view("BillboardCallback"))
                     {
@@ -743,7 +743,13 @@ namespace MWRender
             VFS::Path::Normalized model(getModel(type, ref.mRefId, store));
             if (model.empty())
                 continue;
-            model = Misc::ResourceHelpers::correctMeshPath(model);
+            if (type == ESM::REC_TREE4)
+            {
+                static constexpr VFS::Path::NormalizedView prefix("trees");
+                model = prefix / model;
+            }
+            else
+                model = Misc::ResourceHelpers::correctMeshPath(model);
 
             if (activeGrid && type != ESM::REC_STAT && type != ESM::REC_STAT4)
             {
