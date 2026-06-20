@@ -149,3 +149,54 @@ Table with the following fields:
   * - type
     - 'action', 'trigger'
     - Type of the key
+
+slider
+------
+
+Visual slider with draggable handle, arrow buttons, and editable text input
+
+**Argument**
+
+Table with the following fields:
+
+.. list-table::
+  :header-rows: 1
+  :widths: 20 20 60
+
+  * - name
+    - type (default)
+    - description
+  * - disabled
+    - bool (false)
+    - Disables changing the setting from the UI
+  * - min
+    - number (0)
+    - Minimum allowed value
+  * - max
+    - number (100)
+    - Maximum allowed value
+  * - default
+    - number (min)
+    - Default value for reset button and default mark
+  * - step
+    - number (required)
+    - Step size for arrow buttons and dragging
+  * - showDefaultMark
+    - bool (false)
+    - Shows a vertical line at the default value position
+  * - showResetButton
+    - bool (false)
+    - Shows a "Reset" button that restores the default value
+  * - resetLabel
+    - string ('Reset')
+    - Text displayed on the Reset button
+  * - stepAffectsTextInput
+    - bool (false)
+    - If true, typed values are snapped to the step size
+  * - minLabel
+    - string (nil)
+    - Text label displayed below the left side of the slider bar
+  * - maxLabel
+    - string (nil)
+    - Text label displayed below the right side of the slider bar
+
