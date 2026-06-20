@@ -383,9 +383,13 @@ namespace MWMechanics
         const auto currentPosition = actor.getRefData().getPosition().asVec3();
 
         std::size_t attempts = 10; // If a unit can't wander out of water, don't want to hang here
-        const bool isWaterCreature = actor.getClass().isPureWaterCreature(actor);
-        const bool isFlyingCreature = actor.getClass().isPureFlyingCreature(actor);
         MWBase::World& world = *MWBase::Environment::get().getWorld();
+        // Treat any creature capable of swimming as a water creature if it's currently swimming.
+        // Otherwise, amphibious creatures like horkers will fail to find wander destinations
+        // because all nearby positions are underwater and rejected by land-based pathfinding.
+        const bool isWaterCreature = actor.getClass().isPureWaterCreature(actor)
+            || (actor.getClass().canSwim(actor) && world.isSwimming(actor));
+        const bool isFlyingCreature = actor.getClass().isPureFlyingCreature(actor);
         const auto agentBounds = world.getPathfindingAgentBounds(actor);
         const auto navigator = world.getNavigator();
         const DetourNavigator::Flags navigatorFlags = getNavigatorFlags(actor);
