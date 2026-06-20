@@ -352,7 +352,8 @@ namespace SDLUtil
 
         SDL_ShowCursor(mWantMouseVisible || !mWindowHasFocus);
 
-        bool relative = mWantRelative && mMouseInWindow && mWindowHasFocus;
+        const bool relative = mWantRelative && mMouseInWindow && mWindowHasFocus;
+        const bool enablingRelative = relative && !mMouseRelative;
         if (mMouseRelative == relative)
             return;
 
@@ -371,6 +372,12 @@ namespace SDLUtil
         // now remove all mouse events using the old setting from the queue
         SDL_PumpEvents();
         SDL_FlushEvent(SDL_MOUSEMOTION);
+
+        if (enablingRelative)
+        {
+            SDL_GetRelativeMouseState(nullptr, nullptr);
+            mFirstMouseMove = true;
+        }
     }
 
     /// \brief Internal method for ignoring relative motions as a side effect

@@ -47,6 +47,9 @@ namespace MWInput
 
     void MouseManager::mouseMoved(const SDLUtil::MouseMotionEvent& arg)
     {
+        if (mMouseLookEnabled && !mInputWrapper->getMouseRelative())
+            return;
+
         mBindingsManager->mouseMoved(arg);
 
         MWBase::InputManager* input = MWBase::Environment::get().getInputManager();
