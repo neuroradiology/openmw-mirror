@@ -1867,7 +1867,7 @@ namespace MWMechanics
         if (ptr.getClass().getCreatureStats(ptr).getAiSequence().isInCombat(target))
             return true;
 
-        // Immobile creatures can enter combat, but are never the aggressor
+        // Immobile creatures can enter combat, but are never aggressive
         if (!ptr.getClass().isMobile(ptr))
             return false;
 
