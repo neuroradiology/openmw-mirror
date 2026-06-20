@@ -50,6 +50,7 @@
 #include "aiwander.hpp"
 #include "attacktype.hpp"
 #include "character.hpp"
+#include "combat.hpp"
 #include "creaturestats.hpp"
 #include "greetingstate.hpp"
 #include "movement.hpp"
@@ -742,11 +743,12 @@ namespace MWMechanics
             // Check if the creature is normally hostile and mobile or a werewolf
             const MWWorld::Class& actor2Class = actor2.getClass();
             bool targetIsCreature = !actor2Class.isNpc();
-            bool targetIsAggressor = targetIsCreature
-                ? creatureStats2.getAiSetting(AiSetting::Fight).getModified() >= 80 && actor2Class.isMobile(actor2)
-                : actor2Class.getNpcStats(actor2).isWerewolf();
 
-            if (targetIsAggressor)
+            int fight = creatureStats2.getAiSetting(AiSetting::Fight).getModified()
+                + static_cast<int>(MWMechanics::getFightDistanceBias(actor2, player));
+
+            if ((targetIsCreature && fight >= 100 && actor2Class.isMobile(actor2))
+                || (!targetIsCreature && actor2Class.getNpcStats(actor2).isWerewolf()))
             {
                 bool followerOrEscorter = false;
                 // ...unless the creature has allies
