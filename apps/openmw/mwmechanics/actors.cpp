@@ -743,7 +743,7 @@ namespace MWMechanics
             const MWWorld::Class& actor2Class = actor2.getClass();
             bool targetIsCreature = !actor2Class.isNpc();
             bool targetIsAggressor = targetIsCreature
-                ? creatureStats2.getAiSetting(AiSetting::Fight).getModified() > 80 && actor2Class.isMobile(actor2)
+                ? creatureStats2.getAiSetting(AiSetting::Fight).getModified() >= 80 && actor2Class.isMobile(actor2)
                 : actor2Class.getNpcStats(actor2).isWerewolf();
 
             if (targetIsAggressor)
