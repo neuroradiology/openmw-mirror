@@ -739,11 +739,14 @@ namespace MWMechanics
             if (sqrDist > fAlarmRadius * fAlarmRadius)
                 return;
 
-            // Check if the creature is normally hostile
-            bool targetIsCreature = !actor2.getClass().isNpc();
-            bool targetIsHostileCreature = targetIsCreature
-                && actor2.getClass().getCreatureStats(actor2).getAiSetting(AiSetting::Fight).getModified() > 80;
-            if (targetIsHostileCreature || actor2.getClass().getNpcStats(actor2).isWerewolf())
+            // Check if the creature is normally hostile and mobile or a werewolf
+            const MWWorld::Class& actor2Class = actor2.getClass();
+            bool targetIsCreature = !actor2Class.isNpc();
+            bool targetIsAggressor = targetIsCreature
+                ? creatureStats2.getAiSetting(AiSetting::Fight).getModified() > 80 && actor2Class.isMobile(actor2)
+                : actor2Class.getNpcStats(actor2).isWerewolf();
+
+            if (targetIsAggressor)
             {
                 bool followerOrEscorter = false;
                 // ...unless the creature has allies
