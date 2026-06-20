@@ -50,6 +50,7 @@
 #include "aiwander.hpp"
 #include "attacktype.hpp"
 #include "character.hpp"
+#include "combat.hpp"
 #include "creaturestats.hpp"
 #include "greetingstate.hpp"
 #include "movement.hpp"
@@ -729,7 +730,7 @@ namespace MWMechanics
             }
         }
 
-        // Make guards go aggressive with creatures and werewolves that are in combat
+        // Make guards go aggressive with hostile creatures and werewolves that are in combat
         const auto world = MWBase::Environment::get().getWorld();
         if (!aggressive && actor1.getClass().isClass(actor1, "Guard") && creatureStats2.getAiSequence().isInCombat())
         {
@@ -739,8 +740,19 @@ namespace MWMechanics
             if (sqrDist > fAlarmRadius * fAlarmRadius)
                 return;
 
-            bool targetIsCreature = !actor2.getClass().isNpc();
-            if (targetIsCreature || actor2.getClass().getNpcStats(actor2).isWerewolf())
+            // Check if the guard is under a calm spell
+            if (creatureStats1.getMagicEffects().getOrDefault(ESM::MagicEffect::CalmHumanoid).getMagnitude() > 0)
+                return;
+
+            // Check if the creature is normally hostile and mobile or a werewolf
+            const MWWorld::Class& actor2Class = actor2.getClass();
+            bool targetIsCreature = !actor2Class.isNpc();
+
+            int fight = creatureStats2.getAiSetting(AiSetting::Fight).getModified()
+                + static_cast<int>(MWMechanics::getFightDistanceBias(actor2, player));
+
+            if ((targetIsCreature && fight >= 100 && actor2Class.isMobile(actor2))
+                || (!targetIsCreature && actor2Class.getNpcStats(actor2).isWerewolf()))
             {
                 bool followerOrEscorter = false;
                 // ...unless the creature has allies

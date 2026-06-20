@@ -1867,6 +1867,10 @@ namespace MWMechanics
         if (ptr.getClass().getCreatureStats(ptr).getAiSequence().isInCombat(target))
             return true;
 
+        // Immobile creatures can enter combat, but are never aggressive
+        if (!ptr.getClass().isMobile(ptr))
+            return false;
+
         // Don't become aggressive if a calm effect is active, since it would cause combat to cycle on/off as
         // combat is activated here and then canceled by the calm effect
         if ((ptr.getClass().isNpc()
