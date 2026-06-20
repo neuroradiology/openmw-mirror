@@ -436,7 +436,7 @@ namespace EsmTool
     void Record<ESM::Activator>::print()
     {
         std::cout << "  Name: " << mData.mName << std::endl;
-        std::cout << "  Model: " << mData.mModel << std::endl;
+        std::cout << "  Model: " << mData.mModel.getOriginal() << std::endl;
         if (!mData.mScript.empty())
             std::cout << "  Script: " << mData.mScript << std::endl;
         std::cout << "  Deleted: " << mIsDeleted << std::endl;
@@ -446,8 +446,8 @@ namespace EsmTool
     void Record<ESM::Potion>::print()
     {
         std::cout << "  Name: " << mData.mName << std::endl;
-        std::cout << "  Model: " << mData.mModel << std::endl;
-        std::cout << "  Icon: " << mData.mIcon << std::endl;
+        std::cout << "  Model: " << mData.mModel.getOriginal() << std::endl;
+        std::cout << "  Icon: " << mData.mIcon.getOriginal() << std::endl;
         if (!mData.mScript.empty())
             std::cout << "  Script: " << mData.mScript << std::endl;
         std::cout << "  Weight: " << mData.mData.mWeight << std::endl;
@@ -461,8 +461,8 @@ namespace EsmTool
     void Record<ESM::Armor>::print()
     {
         std::cout << "  Name: " << mData.mName << std::endl;
-        std::cout << "  Model: " << mData.mModel << std::endl;
-        std::cout << "  Icon: " << mData.mIcon << std::endl;
+        std::cout << "  Model: " << mData.mModel.getOriginal() << std::endl;
+        std::cout << "  Icon: " << mData.mIcon.getOriginal() << std::endl;
         if (!mData.mScript.empty())
             std::cout << "  Script: " << mData.mScript << std::endl;
         if (!mData.mEnchant.empty())
@@ -488,8 +488,8 @@ namespace EsmTool
     void Record<ESM::Apparatus>::print()
     {
         std::cout << "  Name: " << mData.mName << std::endl;
-        std::cout << "  Model: " << mData.mModel << std::endl;
-        std::cout << "  Icon: " << mData.mIcon << std::endl;
+        std::cout << "  Model: " << mData.mModel.getOriginal() << std::endl;
+        std::cout << "  Icon: " << mData.mIcon.getOriginal() << std::endl;
         if (!mData.mScript.empty())
             std::cout << "  Script: " << mData.mScript << std::endl;
         std::cout << "  Type: " << apparatusTypeLabel(mData.mData.mType) << " (" << mData.mData.mType << ")"
@@ -518,8 +518,8 @@ namespace EsmTool
     void Record<ESM::Book>::print()
     {
         std::cout << "  Name: " << mData.mName << std::endl;
-        std::cout << "  Model: " << mData.mModel << std::endl;
-        std::cout << "  Icon: " << mData.mIcon << std::endl;
+        std::cout << "  Model: " << mData.mModel.getOriginal() << std::endl;
+        std::cout << "  Icon: " << mData.mIcon.getOriginal() << std::endl;
         if (!mData.mScript.empty())
             std::cout << "  Script: " << mData.mScript << std::endl;
         if (!mData.mEnchant.empty())
@@ -612,8 +612,8 @@ namespace EsmTool
     void Record<ESM::Clothing>::print()
     {
         std::cout << "  Name: " << mData.mName << std::endl;
-        std::cout << "  Model: " << mData.mModel << std::endl;
-        std::cout << "  Icon: " << mData.mIcon << std::endl;
+        std::cout << "  Model: " << mData.mModel.getOriginal() << std::endl;
+        std::cout << "  Icon: " << mData.mIcon.getOriginal() << std::endl;
         if (!mData.mScript.empty())
             std::cout << "  Script: " << mData.mScript << std::endl;
         if (!mData.mEnchant.empty())
@@ -1270,7 +1270,7 @@ namespace EsmTool
     template <>
     void Record<ESM::Static>::print()
     {
-        std::cout << "  Model: " << mData.mModel << std::endl;
+        std::cout << "  Model: " << mData.mModel.getOriginal() << std::endl;
     }
 
     template <>
