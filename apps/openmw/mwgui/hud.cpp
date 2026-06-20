@@ -14,6 +14,7 @@
 #include <components/settings/values.hpp>
 
 #include "../mwbase/environment.hpp"
+#include "../mwbase/inputmanager.hpp"
 #include "../mwbase/windowmanager.hpp"
 #include "../mwbase/world.hpp"
 
@@ -92,6 +93,7 @@ namespace MWGui
         getWidget(mWeaponSpellBox, "WeaponSpellName");
 
         getWidget(mCrosshair, "Crosshair");
+        getWidget(mMouseEmulationCursor, "MouseEmulationCursor");
 
         LocalMapBase::init(mMinimap, mCompass);
 
@@ -466,6 +468,22 @@ namespace MWGui
         {
             mCrosshair->changeWidgetSkin("HUD_Crosshair");
         }
+    }
+
+    bool HUD::isMouseEmulationCursorVisible() const
+    {
+        return mMouseEmulationCursor->getVisible();
+    }
+
+    void HUD::setMouseEmulationCursorVisible(bool visible)
+    {
+        mMouseEmulationCursor->setVisible(visible);
+    }
+
+    void HUD::setMouseEmulationCursorPosition(int left, int top)
+    {
+        mMouseEmulationCursor->setPosition(
+            left - mMouseEmulationCursor->getWidth() / 2, top - mMouseEmulationCursor->getHeight() / 2);
     }
 
     void HUD::setHmsVisible(bool visible)
