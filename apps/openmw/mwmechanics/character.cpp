@@ -59,6 +59,7 @@
 
 namespace
 {
+    const ESM::RefId wolfRun = ESM::RefId::stringRefId("WolfRun");
 
     std::string_view getBestAttack(const ESM::Weapon* weapon)
     {
@@ -863,6 +864,8 @@ namespace MWMechanics
         resetCurrentIdleState();
         resetCurrentJumpState();
 
+        MWBase::Environment::get().getSoundManager()->stopSound3D(mPtr, wolfRun);
+
         playBlendedAnimation(
             mCurrentDeath, Priority_Death, MWRender::BlendMask_All, false, 1.0f, "start", "stop", startpoint, 0);
     }
@@ -1505,13 +1508,25 @@ namespace MWMechanics
 
         if (isWerewolf)
         {
-            const ESM::RefId wolfRun = ESM::RefId::stringRefId("WolfRun");
-            if (isRunning() && !world->isSwimming(mPtr) && mWeaponType == ESM::Weapon::None)
-            {
-                if (!sndMgr->getSoundPlaying(mPtr, wolfRun))
-                    sndMgr->playSound3D(mPtr, wolfRun, 1.0f, 1.0f, MWSound::Type::Sfx, MWSound::PlayMode::Loop);
-            }
-            else
+            const bool isUnequipping = mUpperBodyState == UpperBodyState::Unequipping;
+            const bool isPlaying = sndMgr->getSoundPlaying(mPtr, wolfRun);
+            const auto& creatureStats = cls.getCreatureStats(mPtr);
+            const bool isSneaking = creatureStats.getStance(MWMechanics::CreatureStats::Stance_Sneak);
+            const bool runStance = creatureStats.getStance(MWMechanics::CreatureStats::Stance_Run);
+            Movement& movementSettings = cls.getMovementSettings(mPtr);
+            const bool isMoving
+                = std::abs(movementSettings.mPosition[0]) > .5f || std::abs(movementSettings.mPosition[1]) > .5f;
+            const bool shouldPlay = runStance && isMoving && !world->isSwimming(mPtr) && !isSneaking
+                && (mWeaponType == ESM::Weapon::None || isUnequipping);
+
+            if (shouldPlay && !isPlaying)
+                sndMgr->playSound3D(mPtr, wolfRun, 1.0f, 1.0f, MWSound::Type::Sfx, MWSound::PlayMode::Loop);
+            else if (!shouldPlay && isPlaying)
+                sndMgr->stopSound3D(mPtr, wolfRun);
+        }
+        else
+        {
+            if (sndMgr->getSoundPlaying(mPtr, wolfRun))
                 sndMgr->stopSound3D(mPtr, wolfRun);
         }
 
